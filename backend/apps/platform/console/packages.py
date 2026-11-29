@@ -5,6 +5,7 @@ on /packages; on payment each included course becomes a ContentEntitlement(sourc
 This module is the staff CRUD that was missing, so bundles can be created without a seed.
 """
 
+from typing import Literal
 from uuid import UUID, uuid4
 
 from django.db import transaction
@@ -66,6 +67,8 @@ class PackageQuoteOut(Schema):
 
 
 class ConsolePackageOut(Schema):
+    pricing_mode: Literal["fixed", "percentage"]
+    discount_bps: int | None
     pricing: PackageQuoteOut | None = None
     pricing_warning: str | None = None
     currency_prices: dict[str, int] = Field(default_factory=dict)
@@ -73,8 +76,8 @@ class ConsolePackageOut(Schema):
     name: str
     slug: str
     description: str
-    price_tier_id: UUID
-    price_gbp_minor: int
+    price_tier_id: UUID | None
+    price_gbp_minor: int | None
     # Sum of the included courses' own cash prices — lets the UI show the saving, and the
     # server blocks a bundle that costs more than buying the courses separately.
     courses_cash_total_minor: int
@@ -84,6 +87,8 @@ class ConsolePackageOut(Schema):
 
 
 class ConsolePackageIn(Schema):
+    pricing_mode: Literal["fixed", "percentage"] = "fixed"
+    discount_bps: int | None = Field(None, ge=1, le=9999, strict=True)
     model_config = {"extra": "forbid"}
     name: str = Field(..., min_length=2, max_length=200)
     description: str = Field("", max_length=4000)
@@ -94,6 +99,8 @@ class ConsolePackageIn(Schema):
 
 
 class ConsolePackagePatch(Schema):
+    pricing_mode: Literal["fixed", "percentage"] | None = None
+    discount_bps: int | None = Field(None, ge=1, le=9999, strict=True)
     model_config = {"extra": "forbid"}
     gbp_minor: int | None = Field(None, ge=1, le=10**7, strict=True)
     currency_prices: dict[str, StrictInt | None] | None = None
@@ -189,7 +196,29 @@ def _input_price(body, *, existing=None):
     return base, source
 
 
+def _mode_config(body, *, existing=None):
+    """Validate the effective mode before any price writes, including sparse PATCHes."""
+    sent = body.model_fields_set
+    mode = body.pricing_mode if "pricing_mode" in sent or existing is None else existing.pricing_mode
+    if mode not in ("fixed", "percentage"):
+        raise ServiceError("bad_mode", "Choose fixed or percentage pricing.")
+    if mode == "percentage":
+        if body.gbp_minor is not None or getattr(body, "price_tier_id", None) is not None or body.currency_prices:
+            raise ServiceError("bad_price", "Percentage packages cannot have fixed prices or currency overrides.")
+        discount = body.discount_bps if "discount_bps" in sent else (
+            existing.discount_bps if existing and existing.pricing_mode == "percentage" else None
+        )
+        if type(discount) is not int or not 1 <= discount <= 9999:
+            raise ServiceError("bad_discount", "Enter a discount from 0.01% to 99.99%.")
+        return mode, discount
+    if body.discount_bps is not None:
+        raise ServiceError("bad_price", "Fixed packages cannot also apply a percentage discount.")
+    return mode, None
+
+
 class PackagePreviewIn(Schema):
+    pricing_mode: Literal["fixed", "percentage"] = "fixed"
+    discount_bps: int | None = Field(None, ge=1, le=9999, strict=True)
     model_config = {"extra": "forbid"}
     package_id: UUID | None = None
     course_ids: list[UUID] = Field(..., min_length=1, max_length=500)
@@ -202,12 +231,13 @@ class PackagePreviewIn(Schema):
 @router.post("/packages/preview", response=PackageQuoteOut)
 def preview_package(request, body: PackagePreviewIn):
     staff(request)
+    mode, discount = _mode_config(body)
     ids, _ = _validate_courses(body.course_ids)
     _validate_overrides(body.currency_prices)
     pkg = get_object_or_404(CashPackage.objects.select_related("price_tier"), pk=body.package_id) if body.package_id else None
-    return pricing.quote_package(ids, body.currency, tier=pkg.price_tier if pkg else None,
-                                 gbp_minor=body.gbp_minor, overrides=body.currency_prices, country=body.country,
-                                 comparison_only=body.gbp_minor is None)
+    return pricing.quote_package(ids, body.currency, tier=pkg.price_tier if pkg and mode == "fixed" else None,
+                                 mode=mode, discount_bps=discount, gbp_minor=body.gbp_minor, overrides=body.currency_prices, country=body.country,
+                                 comparison_only=mode == "fixed" and body.gbp_minor is None)
 
 
 def _set_courses(pkg: CashPackage, ids: set, snapshots: dict) -> None:
@@ -233,20 +263,22 @@ def _row(pkg: CashPackage) -> dict:
         ids = [item.course_id for item in courses]
         if not ids or _eligible().filter(pk__in=ids).count() != len(ids):
             raise ServiceError("invalid_courses", "Some package courses are no longer available for individual purchase.")
-        calculated = pricing.quote_package(ids, "GBP", tier=pkg.price_tier, country="")
+        calculated = pricing.quote_package(ids, "GBP", tier=pkg.price_tier, mode=pkg.pricing_mode, discount_bps=pkg.discount_bps, country="")
     except ServiceError as exc:
         warning = exc.message
     current = calculated["individual"] if calculated else {}
     return {
+        "pricing_mode": pkg.pricing_mode,
+        "discount_bps": pkg.discount_bps,
         "pricing": calculated,
         "pricing_warning": warning,
-        "currency_prices": dict(pkg.price_tier.amounts.filter(is_locked=True).exclude(currency_id="GBP").values_list("currency_id", "amount_minor")),
+        "currency_prices": dict(pkg.price_tier.amounts.filter(is_locked=True).exclude(currency_id="GBP").values_list("currency_id", "amount_minor")) if pkg.price_tier_id else {},
         "id": pkg.id,
         "name": pkg.name,
         "slug": pkg.slug,
         "description": pkg.description,
         "price_tier_id": pkg.price_tier_id,
-        "price_gbp_minor": pkg.price_tier.gbp_minor,
+        "price_gbp_minor": pkg.price_tier.gbp_minor if pkg.price_tier_id else (calculated["amount_minor"] if calculated else None),
         "courses_cash_total_minor": calculated["full_minor"] if calculated else 0,
         "is_active": pkg.is_active,
         "course_count": len(courses),
@@ -288,15 +320,20 @@ def list_packages(request):
 @transaction.atomic
 def create_package(request, body: ConsolePackageIn):
     staff(request)
+    mode, discount = _mode_config(body)
     ids, snapshots = _validate_courses(body.course_ids)
-    base, source = _input_price(body)
-    tier = _fixed_price(base=base, source=source, changes=body.currency_prices)
-    pricing.quote_package(ids, "GBP", tier=tier, country="")
+    tier = None
+    if mode == "fixed":
+        base, source = _input_price(body)
+        tier = _fixed_price(base=base, source=source, changes=body.currency_prices)
+    pricing.quote_package(ids, "GBP", tier=tier, mode=mode, discount_bps=discount, country="")
     pkg = CashPackage.objects.create(
         name=html.plain(body.name, 200),
         slug=_unique_slug(body.name),
         description=html.plain(body.description, 4000),
         price_tier=tier,
+        pricing_mode=mode,
+        discount_bps=discount,
         is_active=True,
         created_by=request.user,
     )
@@ -306,7 +343,7 @@ def create_package(request, body: ConsolePackageIn):
         "cash_package.create",
         "cash_package",
         pkg.id,
-        {"name": pkg.name, "price_tier_id": str(tier.id), "course_ids": len(ids)},
+        {"name": pkg.name, "price_tier_id": str(tier.id) if tier else None, "pricing_mode": mode, "discount_bps": discount, "course_ids": len(ids)},
     )
     return {"id": pkg.id}
 
@@ -315,13 +352,16 @@ def create_package(request, body: ConsolePackageIn):
 @transaction.atomic
 def update_package(request, package_id: UUID, body: ConsolePackagePatch):
     staff(request)
-    pkg = get_object_or_404(CashPackage.objects.select_for_update().select_related("price_tier"), pk=package_id)
+    # Lock only the package: the nullable price-tier join cannot be FOR UPDATE on PostgreSQL.
+    pkg = get_object_or_404(CashPackage.objects.select_for_update(of=("self",)).select_related("price_tier"), pk=package_id)
     sent = body.dict(exclude_unset=True)
 
-    if any(sent.get(key) is None for key in ("gbp_minor", "currency_prices") if key in sent):
-        raise ServiceError("bad_price", "Price fields cannot be null.")
-    tier = pkg.price_tier
-    if any(key in sent for key in ("gbp_minor", "currency_prices", "price_tier_id")):
+    mode, discount = _mode_config(body, existing=pkg)
+    tier = pkg.price_tier if mode == "fixed" else None
+    pricing_changed = any(key in sent for key in ("pricing_mode", "discount_bps", "gbp_minor", "currency_prices", "price_tier_id"))
+    if mode == "fixed" and pricing_changed:
+        if any(sent.get(key) is None for key in ("gbp_minor", "currency_prices", "price_tier_id") if key in sent):
+            raise ServiceError("bad_price", "Fixed price fields cannot be null.")
         base, source = _input_price(body, existing=tier)
         tier = _fixed_price(base=base, source=source, changes=body.currency_prices)
     # Deactivation always works, including after a constituent becomes unavailable.
@@ -335,7 +375,12 @@ def update_package(request, package_id: UUID, body: ConsolePackagePatch):
         pkg.name = html.plain(sent["name"], 200)
     if sent.get("description") is not None:
         pkg.description = html.plain(sent["description"], 4000)
+    if pricing_changed or ids is not None:
+        quote_ids = ids if ids is not None else list(CashPackageCourse.objects.filter(package=pkg).values_list("course_id", flat=True))
+        pricing.quote_package(quote_ids, "GBP", tier=tier, mode=mode, discount_bps=discount, country="")
     pkg.price_tier = tier
+    pkg.pricing_mode = mode
+    pkg.discount_bps = discount
     if sent.get("is_active") is not None:
         pkg.is_active = sent["is_active"]
     pkg.save()

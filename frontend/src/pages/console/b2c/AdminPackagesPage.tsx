@@ -43,7 +43,7 @@ export function AdminPackagesPage() {
     <div className="space-y-6">
       <PageHeader
         title="Course packages"
-        description="Set a direct package price. Totals below compare current GBP prices without regional overrides."
+        description="Set a fixed price or percentage discount. Totals below compare current GBP prices without regional overrides."
       />
       <Card>
         <CardHeader
@@ -78,7 +78,7 @@ export function AdminPackagesPage() {
                     <Tr key={p.id}>
                       <Td className="font-medium">{p.name}{p.pricing_warning || p.pricing?.warning ? <p className="mt-1 text-xs text-warning">{p.pricing_warning ?? p.pricing?.warning}</p> : null}</Td>
                       <Td className="tabular-nums">{p.pricing ? money(p.courses_cash_total_minor, 'GBP', 2) : 'Unavailable'}</Td>
-                      <Td className="tabular-nums">£{(p.price_gbp_minor / 100).toFixed(2)}</Td>
+                      <Td className="tabular-nums">{p.price_gbp_minor != null ? money(p.price_gbp_minor, 'GBP', 2) : 'Unavailable'}<p className="text-xs text-muted">{p.pricing_mode === 'percentage' ? `${(p.discount_bps ?? 0) / 100}% discount / dynamic price` : 'Fixed price'}</p></Td>
                       <Td className="tabular-nums">
                         {save > 0 ? <Badge tone="success">£{(save / 100).toFixed(2)} · {savePct}%</Badge> : <span className="text-muted">—</span>}
                       </Td>
@@ -133,7 +133,9 @@ function PackageForm({ pkg, onDone }: { pkg: Pkg | null; onDone: () => void }) {
 
   const [name, setName] = useState(pkg?.name ?? '')
   const [description, setDescription] = useState(pkg?.description ?? '')
-  const [base, setBase] = useState(pkg ? toMajor(pkg.price_gbp_minor) : '')
+  const [base, setBase] = useState(pkg?.price_gbp_minor != null ? toMajor(pkg.price_gbp_minor) : '')
+  const [mode, setMode] = useState<'fixed' | 'percentage'>(pkg?.pricing_mode ?? 'fixed')
+  const [discount, setDiscount] = useState(pkg?.discount_bps != null ? toMajor(pkg.discount_bps) : '')
   const [code, setCode] = useState('GBP')
   const [country, setCountry] = useState('')
   const [custom, setCustom] = useState<Record<string, string>>({})
@@ -156,13 +158,19 @@ function PackageForm({ pkg, onDone }: { pkg: Pkg | null; onDone: () => void }) {
     if (amount === null || amount <= 0 || amount > 10**9) customValid = false
     changes[currency] = amount
   }
-  const body: PackagePreviewBody = { package_id: pkg?.id, course_ids: [...picked], gbp_minor: baseMinor, currency_prices: changes, currency: code, country }
+  const discountBps = toMinor(discount)
+  const fixedValid = baseMinor !== null && baseMinor > 0 && baseMinor <= 10**7 && customValid
+  const percentageValid = discountBps !== null && discountBps >= 1 && discountBps <= 9999
+  const priceInput = mode === 'fixed'
+    ? { pricing_mode: mode, gbp_minor: baseMinor, currency_prices: changes }
+    : { pricing_mode: mode, discount_bps: discountBps }
+  const body: PackagePreviewBody = { package_id: pkg?.id, course_ids: [...picked], ...priceInput, currency: code, country }
   const deferredJson = useDebounced(JSON.stringify(body), 300)
   const deferred = useMemo(() => JSON.parse(deferredJson) as PackagePreviewBody, [deferredJson])
-  const preview = usePackagePreview(deferred, picked.size > 0 && (base === '' || (baseMinor !== null && baseMinor > 0 && baseMinor <= 10**7)) && customValid && /^(?:[A-Z]{2})?$/.test(country))
+  const preview = usePackagePreview(deferred, picked.size > 0 && (mode === 'fixed' ? ((base === '' || fixedValid) && customValid) : percentageValid) && /^(?:[A-Z]{2})?$/.test(country))
   const current = deferredJson === JSON.stringify(body) && !preview.isPlaceholderData
   const quote = preview.data
-  const valid = name.trim().length >= 2 && baseMinor !== null && baseMinor > 0 && baseMinor <= 10**7 && picked.size > 0 && customValid && current && !!quote && !preview.error && !preview.isFetching
+  const valid = name.trim().length >= 2 && (mode === 'fixed' ? fixedValid : percentageValid) && picked.size > 0 && current && !!quote && !preview.error && !preview.isFetching
   const saving = create.isPending || update.isPending
   const override = code !== 'GBP' && (custom[code] !== undefined || (!reset.includes(code) && pkg?.currency_prices?.[code] != null))
   const exponent = active.find((c) => c.code === code)?.exponent ?? 2
@@ -172,9 +180,9 @@ function PackageForm({ pkg, onDone }: { pkg: Pkg | null; onDone: () => void }) {
     const course_ids = [...picked]
     const done = { onSuccess: () => { toast.success(pkg ? 'Package updated.' : 'Package created.'); onDone() }, onError: (e: unknown) => toast.error((e as Error).message) }
     if (pkg) {
-      update.mutate({ packageId: pkg.id, body: { name: name.trim(), description: description.trim(), gbp_minor: baseMinor!, currency_prices: changes, course_ids } }, done)
+      update.mutate({ packageId: pkg.id, body: { name: name.trim(), description: description.trim(), ...priceInput, course_ids } }, done)
     } else {
-      create.mutate({ name: name.trim(), description: description.trim(), gbp_minor: baseMinor!, currency_prices: changes, course_ids } as PackageBody, done)
+      create.mutate({ name: name.trim(), description: description.trim(), ...priceInput, course_ids } as PackageBody, done)
     }
   }
 
@@ -222,12 +230,13 @@ function PackageForm({ pkg, onDone }: { pkg: Pkg | null; onDone: () => void }) {
       </div>
 
       <div className="border-t border-border pt-4 space-y-4">
-        <Field label="Package price (GBP)" hint="Fixed price. Currency conversion is automatic unless you set a custom price.">{(p) => <Input {...p} inputMode="decimal" value={base} onChange={(e) => setBase(e.target.value)} placeholder="75.00" />}</Field>
+        <Field label="Pricing mode">{(p) => <NativeSelect {...p} value={mode} onChange={(e) => setMode(e.target.value as 'fixed' | 'percentage')}><option value="fixed">Fixed price</option><option value="percentage">Percentage discount</option></NativeSelect>}</Field>
+        {mode === 'fixed' ? <Field label="Package price (GBP)" hint="Fixed price. Currency conversion is automatic unless you set a custom price.">{(p) => <Input {...p} inputMode="decimal" value={base} onChange={(e) => setBase(e.target.value)} placeholder="75.00" />}</Field> : <Field label="Discount (%)" hint="0.01% to 99.99%. Calculated from current individual purchase prices in each currency, including public offers.">{(p) => <Input {...p} inputMode="decimal" value={discount} onChange={(e) => setDiscount(e.target.value)} placeholder="20.00" />}</Field>}
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="Preview currency">{(p) => <NativeSelect {...p} value={code} onChange={(e) => setCode(e.target.value)}>{active.map((c) => <option key={c.code} value={c.code}>{c.code} - {c.name}</option>)}</NativeSelect>}</Field>
           <Field label="Comparison country" hint="Optional two-letter code, e.g. EG. Blank uses prices without regional overrides.">{(p) => <Input {...p} value={country} maxLength={2} onChange={(e) => setCountry(e.target.value.toUpperCase())} placeholder="EG" />}</Field>
         </div>
-        {code !== 'GBP' ? <div className="rounded-lg border border-border p-3 space-y-2">
+        {mode === 'fixed' && code !== 'GBP' ? <div className="rounded-lg border border-border p-3 space-y-2">
           <label className="flex items-center gap-2 text-sm"><Checkbox checked={!!override} onCheckedChange={(on) => {
             if (on) { setReset((prev) => prev.filter((c) => c !== code)); setCustom((prev) => ({ ...prev, [code]: toMajor(quote?.amount_minor ?? pkg?.currency_prices?.[code] ?? 0, exponent) })) }
             else { setCustom((prev) => { const next = { ...prev }; delete next[code]; return next }); setReset((prev) => [...new Set([...prev, code])]) }
@@ -246,7 +255,7 @@ function PackageForm({ pkg, onDone }: { pkg: Pkg | null; onDone: () => void }) {
         {quote?.savings_minor != null && current ? <div className={`flex justify-between ${quote.savings_minor > 0 ? 'text-success' : 'text-muted'}`}><span>Savings</span><strong>{money(quote.savings_minor, code, quote.exponent)}{` / ${(quote.savings_bps ?? 0) / 100}%`}</strong></div> : null}
         {quote?.warning && current ? <p role="status" className="text-warning">{quote.warning}</p> : null}
         {!picked.size ? <p className="text-muted">Choose courses to see their combined total.</p> : null}
-        <p className="text-xs text-muted">New checkouts use the saved price. Existing reservations and purchases keep their original prices.</p>
+        <p className="text-xs text-muted">New checkouts use the current package quote. Existing reservations and purchases keep their original prices.</p>
       </div>
 
       <div className="flex justify-end gap-2 pt-2">

@@ -72,7 +72,7 @@ def owned_course_ids(user, course_ids: list) -> set:
 def quote_package(pkg, course_ids, currency_code, *, now=None):
     """All package surfaces share the existing pricing module's quote."""
     from . import pricing
-    return pricing.quote_package(course_ids, currency_code, tier=pkg.price_tier, now=now)
+    return pricing.quote_package(course_ids, currency_code, tier=pkg.price_tier, mode=pkg.pricing_mode, discount_bps=pkg.discount_bps, now=now)
 
 
 def list_active_packages(currency_code: str, user=None) -> list[dict]:
@@ -162,7 +162,8 @@ def create_package_checkout(
         existing = package_checkout.existing_checkout(user.id, package_id)
     if existing is not None:
         return existing
-    pkg = CashPackage.objects.select_for_update().select_related("price_tier").filter(pk=package_id, is_active=True).first()
+    # PostgreSQL cannot lock the nullable side of the price-tier outer join.
+    pkg = CashPackage.objects.select_for_update(of=("self",)).select_related("price_tier").filter(pk=package_id, is_active=True).first()
     if pkg is None:
         from core.errors import ServiceError
 

@@ -918,7 +918,13 @@ class CashPackage(BaseModel):
     name = models.CharField(max_length=200)
     slug = models.SlugField(max_length=120, unique=True)
     description = models.TextField(blank=True, max_length=4000)
-    price_tier = models.ForeignKey(PriceTier, on_delete=models.PROTECT, related_name="cash_packages")
+    class PricingMode(models.TextChoices):
+        FIXED = "fixed", "Fixed price"
+        PERCENTAGE = "percentage", "Percentage discount"
+
+    pricing_mode = models.CharField(max_length=10, choices=PricingMode.choices, default=PricingMode.FIXED)
+    discount_bps = models.PositiveSmallIntegerField(null=True, blank=True)
+    price_tier = models.ForeignKey(PriceTier, on_delete=models.PROTECT, related_name="cash_packages", null=True, blank=True)
     is_active = models.BooleanField(default=True)
     starts_at = models.DateTimeField(null=True, blank=True)
     ends_at = models.DateTimeField(null=True, blank=True)
@@ -926,6 +932,16 @@ class CashPackage(BaseModel):
 
     class Meta:
         db_table = table(SCHEMA, "cash_packages")
+        constraints = [
+            models.CheckConstraint(
+                name="ck_cpkg_pricing_mode",
+                condition=(
+                    models.Q(pricing_mode="fixed", price_tier__isnull=False, discount_bps__isnull=True)
+                    | models.Q(pricing_mode="percentage", price_tier__isnull=True,
+                               discount_bps__isnull=False, discount_bps__gte=1, discount_bps__lte=9999)
+                ),
+            ),
+        ]
         indexes = [
             models.Index(fields=["is_active", "slug"], name="ix_cpkg_active"),
         ]

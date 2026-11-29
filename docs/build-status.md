@@ -1148,3 +1148,8 @@ Implemented Reports-only receipt projections, explicit financial-data limitation
 ### Package direct pricing (partial; 2026-11-29)
 
 Implemented direct fixed package prices, course-first selection, currency overrides and one backend quote across Admin, public packages and checkout. Comparisons use current public individual offers in the same currency/region. Existing allocation, reservation replay, K02/F02/P06 and historical snapshots remain protected. Percentage persistence/UI is blocked pending the explicit schema proposal; no package-mode migration was added or run. See [package-pricing-completion.md](package-pricing-completion.md) and [package-pricing-migration-proposal.md](package-pricing-migration-proposal.md). Validation: 24 focused offline tests, TypeScript, scoped Ruff/Oxlint. No shared-database or payment activity.
+
+
+### Package percentage pricing completed (2026-11-29)
+
+Completed the approved explicit package modes and migration 0015, depending on 0014, without executing migrations. Admin fixed/percentage selection, strict mode validation, nullable-tier-safe PostgreSQL locks, public package quotes and checkout now support dynamic percentage pricing. Fixed currency overrides and existing reservation/allocation/K02/F02/P06 safeguards remain intact. Validation: 33 focused offline tests, TypeScript and scoped Ruff/Oxlint. Deployment still requires separately authorized migration application; no shared database or payment activity. See [package-pricing-completion.md](package-pricing-completion.md).

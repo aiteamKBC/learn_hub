@@ -9997,6 +9997,14 @@ export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         PackagePreviewIn: {
+            /**
+             * Pricing Mode
+             * @default fixed
+             * @enum {string}
+             */
+            pricing_mode: "fixed" | "percentage";
+            /** Discount Bps */
+            discount_bps?: number | null;
             /** Package Id */
             package_id?: string | null;
             /** Course Ids */
@@ -21213,6 +21221,13 @@ export interface components {
         };
         /** ConsolePackageOut */
         ConsolePackageOut: {
+            /**
+             * Pricing Mode
+             * @enum {string}
+             */
+            pricing_mode: "fixed" | "percentage";
+            /** Discount Bps */
+            discount_bps: number | null;
             pricing?: components["schemas"]["PackageQuoteOut"] | null;
             /** Pricing Warning */
             pricing_warning?: string | null;
@@ -21231,13 +21246,10 @@ export interface components {
             slug: string;
             /** Description */
             description: string;
-            /**
-             * Price Tier Id
-             * Format: uuid
-             */
-            price_tier_id: string;
+            /** Price Tier Id */
+            price_tier_id: string | null;
             /** Price Gbp Minor */
-            price_gbp_minor: number;
+            price_gbp_minor: number | null;
             /** Courses Cash Total Minor */
             courses_cash_total_minor: number;
             /** Is Active */
@@ -21249,6 +21261,14 @@ export interface components {
         };
         /** ConsolePackageIn */
         ConsolePackageIn: {
+            /**
+             * Pricing Mode
+             * @default fixed
+             * @enum {string}
+             */
+            pricing_mode: "fixed" | "percentage";
+            /** Discount Bps */
+            discount_bps?: number | null;
             /** Name */
             name: string;
             /**
@@ -21269,6 +21289,10 @@ export interface components {
         };
         /** ConsolePackagePatch */
         ConsolePackagePatch: {
+            /** Pricing Mode */
+            pricing_mode?: ("fixed" | "percentage") | null;
+            /** Discount Bps */
+            discount_bps?: number | null;
             /** Gbp Minor */
             gbp_minor?: number | null;
             /** Currency Prices */
