@@ -7,10 +7,11 @@ import { toast } from '@/lib/toast'
 import { Button } from '@/components/ui/button'
 import { Card, CardBody } from '@/components/ui/card'
 import { Input, NativeSelect } from '@/components/ui/input'
-import { PageHeader } from '@/components/ui/misc'
+import { ErrorState, PageHeader } from '@/components/ui/misc'
 import {
   usePackCheckout,
   usePackageCheckout,
+  useCashPackages,
   useSubscriptionCheckout,
   useSubscriptionQuote,
   useTopUpCheckout,
@@ -24,7 +25,7 @@ import { COUNTRIES } from '@/lib/countries'
 export type ReviewItem =
   | { kind: 'pack'; packId: string; name: string; tokenAmount: number; amountMinor: number; currency: string; successPath: string; cancelPath: string }
   | { kind: 'topup'; amountMinor: number; currency: string; estTokens: number | null; successPath: string; cancelPath: string }
-  | { kind: 'package'; packageId: string; name: string; courseCount: number; amountMinor: number; currency: string; successPath: string; cancelPath: string }
+  | { kind: 'package'; exponent?: number; packageId: string; name: string; courseCount: number; amountMinor: number; currency: string; successPath: string; cancelPath: string }
   | { kind: 'subscription'; planId: string; name: string; interval: string; amountMinor: number; currency: string; successPath: string; cancelPath: string }
 
 // ------------------------------------------------------------------ page
@@ -32,14 +33,25 @@ export type ReviewItem =
 export function CheckoutReviewPage() {
   const location = useLocation()
   const navigate = useNavigate()
-  const item = location.state as ReviewItem | null
+  const requested = location.state as ReviewItem | null
+  const packages = useCashPackages(requested?.kind === 'package')
+  const currentPackage = requested?.kind === 'package' ? packages.data?.find((p) => p.id === requested.packageId) : undefined
+  const item: ReviewItem | null = requested?.kind === 'package' && currentPackage ? { ...requested,
+    amountMinor: currentPackage.amount_minor, currency: currentPackage.currency, exponent: currentPackage.exponent,
+    name: currentPackage.name, courseCount: currentPackage.courses.length,
+  } : requested
 
   // If someone lands here without state (e.g. a direct link), send them back.
   useEffect(() => {
-    if (!item) navigate('/plans', { replace: true })
-  }, [item, navigate])
+    if (!requested) navigate('/plans', { replace: true })
+  }, [requested, navigate])
 
   if (!item) return null
+  if (item.kind === 'package') {
+    if (packages.isLoading) return <p className="p-8 text-muted">Checking the current package price...</p>
+    if (packages.error) return <ErrorState message="Could not confirm this package price." onRetry={() => void packages.refetch()} />
+    if (!currentPackage) return <PageHeader title="Package unavailable" description="This package is not available at the current individual course prices." />
+  }
 
   return (
     <>
@@ -90,7 +102,7 @@ function ItemSummary({ item }: { item: ReviewItem }) {
           <p className="font-bold">{title}</p>
           <p className="text-sm text-muted">{subtitle}</p>
         </div>
-        <p className="text-xl font-bold tabular-nums">{money(item.amountMinor, item.currency)}</p>
+        <p className="text-xl font-bold tabular-nums">{money(item.amountMinor, item.currency, item.kind === 'package' ? item.exponent ?? 2 : 2)}</p>
       </CardBody>
     </Card>
   )
@@ -180,6 +192,7 @@ function BuyerForm({ item }: { item: ReviewItem }) {
       } else if (item.kind === 'package') {
         const r = await packageCheckout.mutateAsync({
           packageId: item.packageId,
+          currency: item.currency,
           successPath: item.successPath,
           cancelPath: item.cancelPath,
           customerEmail,
@@ -275,7 +288,7 @@ function BuyerForm({ item }: { item: ReviewItem }) {
         ) : null}
 
         <Button className="w-full" size="lg" disabled={!canSubmit} loading={submitting} onClick={confirm}>
-          {item.kind === 'subscription' ? 'Confirm & continue to payment' : <>Confirm &amp; pay {money(item.amountMinor, item.currency)}</>}
+          {item.kind === 'subscription' ? 'Confirm & continue to payment' : <>Confirm &amp; pay {money(item.amountMinor, item.currency, item.kind === 'package' ? item.exponent ?? 2 : 2)}</>}
         </Button>
 
         <p className="text-center text-xs text-muted">

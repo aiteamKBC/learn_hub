@@ -199,6 +199,11 @@ def detach_template_courses(tier):
         price.tier = copied
         price.save(update_fields=["tier", "updated_at"])
         Course.objects.filter(pk=price.course_id, cash_price_tier=tier).update(cash_price_tier=copied)
+    from .models import CashPackage
+
+    for package in CashPackage.objects.select_for_update().filter(price_tier=tier):
+        package.price_tier = copy_course_tier(tier)
+        package.save(update_fields=["price_tier", "updated_at"])
 
 
 
@@ -438,3 +443,84 @@ def quote(course_ids, code: str, now=None, country=_UNSET, *, resolved_currency=
         if cid in regional:
             out[cid]["regional"] = True  # only present when it applies (the order records the country)
     return out
+
+
+def quote_package(course_ids, code: str, *, tier=None, gbp_minor=None, overrides=None,
+                  mode="fixed", discount_bps=None, country=_UNSET, now=None, comparison_only=False):
+    """One package quote for editor, public display and checkout; no buyer-specific discounts.
+
+    Reuses course quotes, public promotions and currency conversion. Overrides are
+    explicit minor-unit fixed prices, never another discount layer. This function
+    never writes prices, reservations or historical allocation snapshots.
+    """
+    ids = list(dict.fromkeys(course_ids))
+    if not ids:
+        raise ServiceError("no_courses", "Choose at least one course.")
+    country = buyer_country() if country is _UNSET else (country or "")
+    currency = Currency.objects.filter(code=code, is_active=True).first()
+    if currency is None:
+        raise ServiceError("bad_currency", f"{code} is not offered.")
+    quotes = quote(ids, code, now=now, country=country,
+                   resolved_currency={"code": code, "exponent": currency.exponent, "rounding": currency.rounding})
+    if set(quotes) != set(ids) or any(q["free"] or q["list_minor"] is None for q in quotes.values()):
+        raise ServiceError("missing_price", "Every package course needs a current individual price.")
+    individual = {cid: min(q["list_minor"], q["sale_minor"]) if q["sale_minor"] is not None
+                  else q["list_minor"] for cid, q in quotes.items()}
+    total = sum(individual.values())
+    if comparison_only:
+        return {"currency": code, "exponent": currency.exponent, "country": country,
+                "amount_minor": None, "full_minor": total, "savings_minor": None,
+                "savings_bps": None, "individual": individual, "quotes": quotes,
+                "available": False, "warning": None}
+    if mode == "percentage":
+        if tier is not None or gbp_minor is not None or overrides:
+            raise ServiceError("bad_price", "Percentage packages cannot have fixed prices or currency overrides.")
+        if type(discount_bps) is not int or not 1 <= discount_bps <= 9999:
+            raise ServiceError("bad_discount", "Discount must be between 0.01% and 99.99%.")
+        # Round consideration up to a minor unit: never overstate the discount.
+        amount = (total * (10000 - discount_bps) + 9999) // 10000
+    elif mode == "fixed":
+        if discount_bps is not None:
+            raise ServiceError("bad_price", "Fixed packages cannot also apply a percentage discount.")
+        base = gbp_minor if gbp_minor is not None else getattr(tier, "gbp_minor", None)
+        if type(base) is not int or not 1 <= base <= 10**7:
+            raise ServiceError("bad_price", "Enter a positive GBP price up to 100,000.")
+        changes = overrides or {}
+        row = tier.amounts.filter(currency_id=code).first() if tier else None
+        if code == BASE:
+            amount = base
+        elif changes.get(code) is not None:
+            amount = changes[code]
+        elif code in changes:
+            amount = converted_minor(base, code, currency.exponent, latest_rate(code), currency.rounding)
+        elif row is not None and (row.is_locked or gbp_minor is None):
+            amount = row.amount_minor
+        else:
+            amount = converted_minor(base, code, currency.exponent, latest_rate(code), currency.rounding)
+        if type(amount) is not int or not 1 <= amount <= 2**31 - 1:
+            raise ServiceError("bad_amount", "Enter a positive package price within the allowed limit.")
+    else:
+        raise ServiceError("bad_mode", "Choose fixed or percentage pricing.")
+    if currency.stripe_supported and amount:
+        checkout_amount(amount, code, currency=currency)
+    from .models import CoursePrice
+    from .package_finance import allocate
+
+    # Preserve the existing GBP-weight allocation policy. Freeze these same weights
+    # at reservation instead of re-reading prices after the package quote.
+    weights = dict(CoursePrice.objects.filter(course_id__in=ids).values_list("course_id", "tier__gbp_minor"))
+    if set(weights) != set(ids) or any(not weight for weight in weights.values()):
+        raise ServiceError("missing_price", "Every course needs a GBP allocation reference price.")
+    allocation = allocate(amount, weights)
+    allocation_valid = all(allocation[cid] <= individual[cid] for cid in ids)
+    saving = max(0, total - amount)
+    # Floor the percentage to two decimals: even tiny savings are never exaggerated.
+    saving_bps = saving * 10000 // total if total else 0
+    return {"currency": code, "exponent": currency.exponent, "country": country,
+            "amount_minor": amount, "full_minor": total, "savings_minor": saving,
+            "savings_bps": saving_bps, "individual": individual, "quotes": quotes,
+            "gbp_weights": weights, "allocation": allocation,
+            "available": 0 < amount <= total and currency.stripe_supported and allocation_valid,
+            "warning": ("No savings compared with currently available individual prices." if saving <= 0
+                        else "Existing allocation limits cannot support this currency price. Lower the package price." if not allocation_valid
+                        else "Card payments are unavailable in this currency." if not currency.stripe_supported else None)}

@@ -1144,3 +1144,7 @@ Supersedes the package/pool implementation findings above; runtime acceptance re
 ## Reports and analytics corrections — 2026-11-28
 
 Implemented Reports-only receipt projections, explicit financial-data limitations, personal/company scopes, activity evidence, historical course rows, current subscription billing status, applied-filter exports with complete rows and native-currency totals, and chart date-label correction. See [reports-completion.md](reports-completion.md) for five-tab status, reconciliation differences, validation and unresolved financial-data/runtime blockers. Ten offline regression tests pass; database and browser acceptance remain pending. No schema changes or external writes; K02/F02 unchanged.
+
+### Package direct pricing (partial; 2026-11-29)
+
+Implemented direct fixed package prices, course-first selection, currency overrides and one backend quote across Admin, public packages and checkout. Comparisons use current public individual offers in the same currency/region. Existing allocation, reservation replay, K02/F02/P06 and historical snapshots remain protected. Percentage persistence/UI is blocked pending the explicit schema proposal; no package-mode migration was added or run. See [package-pricing-completion.md](package-pricing-completion.md) and [package-pricing-migration-proposal.md](package-pricing-migration-proposal.md). Validation: 24 focused offline tests, TypeScript, scoped Ruff/Oxlint. No shared-database or payment activity.

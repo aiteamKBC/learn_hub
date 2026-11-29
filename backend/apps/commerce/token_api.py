@@ -411,6 +411,9 @@ class PackageCourseOut(Schema):
 
 
 class CashPackageOut(Schema):
+    exponent: int = 2
+    savings_minor: int = 0
+    savings_bps: int = 0
     id: UUID
     name: str
     slug: str
@@ -521,6 +524,8 @@ def subscription_checkout(request, body: SubCheckoutIn):
 
 
 class PackageCheckoutIn(Schema):
+    model_config = {"extra": "forbid"}
+    currency: str | None = Field(None, pattern="^[A-Z]{3}$")
     success_url: str = Field(..., min_length=1)
     cancel_url: str = Field(..., min_length=1)
     customer_email: str | None = None
@@ -535,7 +540,7 @@ class PackageCheckoutOut(Schema):
 def package_checkout(request, package_id: UUID, body: PackageCheckoutIn):
     from . import packages
 
-    cur = request_currency(request)
+    cur = request_currency(request, body.currency)
     result = packages.create_package_checkout(
         user=request.user,
         package_id=package_id,

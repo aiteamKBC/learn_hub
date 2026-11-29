@@ -6,7 +6,7 @@
  * financial rule: policies that an admin hasn't configured are shown as such, and actions the
  * backend blocks (e.g. bonus-campaign activation) surface the block truthfully.
  */
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { api, unwrap } from '@/api/client'
 import type { paths } from '@/api/schema'
@@ -189,6 +189,11 @@ export function useDistributeTokens() {
 // ------------------------------------------------------------------ cash packages (B2C course bundles)
 export type PackageBody = Body<'/api/v1/console/packages', 'post'>
 export type PackagePatchBody = Body<'/api/v1/console/packages/{package_id}', 'patch'>
+export type PackagePreviewBody = Body<'/api/v1/console/packages/preview', 'post'>
+
+export function usePackagePreview(body: PackagePreviewBody, enabled: boolean) {
+  return useQuery({ queryKey: ['b2c-package-preview', body], queryFn: () => unwrap(api.POST('/api/v1/console/packages/preview', { body })), enabled, placeholderData: keepPreviousData, staleTime: 0 })
+}
 
 export function useAdminPackages() {
   return useQuery({ queryKey: ['b2c-admin-packages'], queryFn: () => unwrap(api.GET('/api/v1/console/packages')) })
@@ -203,7 +208,7 @@ export function useEligiblePackageCourses(q: string, page: number) {
 }
 
 export function useCreatePackage() {
-  const refresh = useInvalidate(['b2c-admin-packages', 'b2c-admin-audit'])
+  const refresh = useInvalidate(['b2c-admin-packages', 'b2c-admin-audit', 'b2c-cash-packages', 'b2c-package-preview'])
   return useMutation({
     mutationFn: (body: PackageBody) => unwrap(api.POST('/api/v1/console/packages', { body })),
     onSuccess: refresh,
@@ -211,7 +216,7 @@ export function useCreatePackage() {
 }
 
 export function useUpdatePackage() {
-  const refresh = useInvalidate(['b2c-admin-packages', 'b2c-admin-audit'])
+  const refresh = useInvalidate(['b2c-admin-packages', 'b2c-admin-audit', 'b2c-cash-packages', 'b2c-package-preview'])
   return useMutation({
     mutationFn: (v: { packageId: string; body: PackagePatchBody }) =>
       unwrap(api.PATCH('/api/v1/console/packages/{package_id}', { params: { path: { package_id: v.packageId } }, body: v.body })),
@@ -220,7 +225,7 @@ export function useUpdatePackage() {
 }
 
 export function useDeletePackage() {
-  const refresh = useInvalidate(['b2c-admin-packages', 'b2c-admin-audit'])
+  const refresh = useInvalidate(['b2c-admin-packages', 'b2c-admin-audit', 'b2c-cash-packages', 'b2c-package-preview'])
   return useMutation({
     mutationFn: (packageId: string) => unwrap(api.DELETE('/api/v1/console/packages/{package_id}', { params: { path: { package_id: packageId } } })),
     onSuccess: refresh,

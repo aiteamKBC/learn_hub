@@ -1,5 +1,5 @@
 import { Package, Pencil, Plus, Search, Trash2 } from 'lucide-react'
-import { useDeferredValue, useEffect, useMemo, useState } from 'react'
+import { useDeferredValue, useMemo, useState } from 'react'
 import { toast } from '@/lib/toast'
 
 import { Badge } from '@/components/ui/badge'
@@ -16,16 +16,20 @@ import {
   useAdminPackages,
   useCreatePackage,
   useDeletePackage,
-  usePriceTiers,
+  usePackagePreview,
+  type PackagePreviewBody,
   useEligiblePackageCourses,
   useUpdatePackage,
 } from '@/features/b2c/console'
-import { Link } from '@/lib/router'
+import { useCurrencies } from '@/features/console/pricing'
+import { toMajor, toMinor } from '@/features/console/money-ui'
+import { useDebounced } from '@/features/org/ui'
+import { money } from '@/lib/format'
 
 type Pkg = NonNullable<ReturnType<typeof useAdminPackages>['data']>[number]
 
 /** Console > Packages. Staff create and manage the B2C course bundles sold on /packages:
- * a set of courses for one cash price (via a price tier). Deactivating keeps buyers' access. */
+ * a set of courses for one direct cash price. Deactivating keeps buyers' access. */
 export function AdminPackagesPage() {
   const list = useAdminPackages()
   const del = useDeletePackage()
@@ -39,7 +43,7 @@ export function AdminPackagesPage() {
     <div className="space-y-6">
       <PageHeader
         title="Course packages"
-        description="Bundle several courses for one price. Learners buy them on the Packages page."
+        description="Set a direct package price. Totals below compare current GBP prices without regional overrides."
       />
       <Card>
         <CardHeader
@@ -68,12 +72,12 @@ export function AdminPackagesPage() {
               </thead>
               <tbody>
                 {list.data.map((p) => {
-                  const save = p.courses_cash_total_minor - p.price_gbp_minor
-                  const savePct = p.courses_cash_total_minor > 0 ? Math.round((save / p.courses_cash_total_minor) * 100) : 0
+                  const save = p.pricing?.savings_minor ?? 0
+                  const savePct = (p.pricing?.savings_bps ?? 0) / 100
                   return (
                     <Tr key={p.id}>
-                      <Td className="font-medium">{p.name}</Td>
-                      <Td className="tabular-nums">£{(p.courses_cash_total_minor / 100).toFixed(2)}</Td>
+                      <Td className="font-medium">{p.name}{p.pricing_warning || p.pricing?.warning ? <p className="mt-1 text-xs text-warning">{p.pricing_warning ?? p.pricing?.warning}</p> : null}</Td>
+                      <Td className="tabular-nums">{p.pricing ? money(p.courses_cash_total_minor, 'GBP', 2) : 'Unavailable'}</Td>
                       <Td className="tabular-nums">£{(p.price_gbp_minor / 100).toFixed(2)}</Td>
                       <Td className="tabular-nums">
                         {save > 0 ? <Badge tone="success">£{(save / 100).toFixed(2)} · {savePct}%</Badge> : <span className="text-muted">—</span>}
@@ -119,7 +123,7 @@ function PackageDialog({ open, onOpenChange, pkg }: { open: boolean; onOpenChang
 }
 
 function PackageForm({ pkg, onDone }: { pkg: Pkg | null; onDone: () => void }) {
-  const tiers = usePriceTiers('GBP')
+  const currencies = useCurrencies()
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(1)
   const deferredSearch = useDeferredValue(search)
@@ -129,34 +133,48 @@ function PackageForm({ pkg, onDone }: { pkg: Pkg | null; onDone: () => void }) {
 
   const [name, setName] = useState(pkg?.name ?? '')
   const [description, setDescription] = useState(pkg?.description ?? '')
-  const [tierId, setTierId] = useState(pkg?.price_tier_id ?? '')
+  const [base, setBase] = useState(pkg ? toMajor(pkg.price_gbp_minor) : '')
+  const [code, setCode] = useState('GBP')
+  const [country, setCountry] = useState('')
+  const [custom, setCustom] = useState<Record<string, string>>({})
+  const [reset, setReset] = useState<string[]>([])
   const [picked, setPicked] = useState<Set<string>>(new Set(pkg?.courses.map((c) => c.id) ?? []))
   type Course = Pkg['courses'][number]
   const [selected, setSelected] = useState<Map<string, Course>>(new Map(pkg?.courses.map((course) => [course.id, course]) ?? []))
-  useEffect(() => { setPage(1) }, [deferredSearch])
 
   // Keep already-picked courses visible even when they are not in the current search page.
   const toggle = (course: Course) => {
     setPicked((previous) => { const next = new Set(previous); if (next.has(course.id)) next.delete(course.id); else next.add(course.id); return next })
     setSelected((previous) => { const next = new Map(previous); if (next.has(course.id)) next.delete(course.id); else next.set(course.id, course); return next })
   }
-  const total = useMemo(() => [...selected.values()].reduce((sum, course) => sum + course.price_gbp_minor, 0), [selected])
-  const tier = tiers.data?.find((item) => item.id === tierId)
-  const price = tier?.gbp_minor ?? 0
-  const savings = total - price
-  const percent = total > 0 ? Math.round((savings / total) * 100) : 0
-
-  const valid = name.trim().length >= 2 && !!tier && picked.size > 0 && [...selected.values()].every((course) => course.price_gbp_minor > 0) && price <= total
+  const active = (currencies.data ?? []).filter((c) => c.is_active)
+  const baseMinor = toMinor(base)
+  const changes: Record<string, number | null> = Object.fromEntries(reset.map((c) => [c, null]))
+  let customValid = true
+  for (const [currency, value] of Object.entries(custom)) {
+    const amount = toMinor(value, active.find((c) => c.code === currency)?.exponent ?? 2)
+    if (amount === null || amount <= 0 || amount > 10**9) customValid = false
+    changes[currency] = amount
+  }
+  const body: PackagePreviewBody = { package_id: pkg?.id, course_ids: [...picked], gbp_minor: baseMinor, currency_prices: changes, currency: code, country }
+  const deferredJson = useDebounced(JSON.stringify(body), 300)
+  const deferred = useMemo(() => JSON.parse(deferredJson) as PackagePreviewBody, [deferredJson])
+  const preview = usePackagePreview(deferred, picked.size > 0 && (base === '' || (baseMinor !== null && baseMinor > 0 && baseMinor <= 10**7)) && customValid && /^(?:[A-Z]{2})?$/.test(country))
+  const current = deferredJson === JSON.stringify(body) && !preview.isPlaceholderData
+  const quote = preview.data
+  const valid = name.trim().length >= 2 && baseMinor !== null && baseMinor > 0 && baseMinor <= 10**7 && picked.size > 0 && customValid && current && !!quote && !preview.error && !preview.isFetching
   const saving = create.isPending || update.isPending
+  const override = code !== 'GBP' && (custom[code] !== undefined || (!reset.includes(code) && pkg?.currency_prices?.[code] != null))
+  const exponent = active.find((c) => c.code === code)?.exponent ?? 2
 
   const submit = () => {
     if (!valid) return toast.error('Give it a name, a price and at least one course.')
     const course_ids = [...picked]
     const done = { onSuccess: () => { toast.success(pkg ? 'Package updated.' : 'Package created.'); onDone() }, onError: (e: unknown) => toast.error((e as Error).message) }
     if (pkg) {
-      update.mutate({ packageId: pkg.id, body: { name: name.trim(), description: description.trim(), price_tier_id: tierId, course_ids } }, done)
+      update.mutate({ packageId: pkg.id, body: { name: name.trim(), description: description.trim(), gbp_minor: baseMinor!, currency_prices: changes, course_ids } }, done)
     } else {
-      create.mutate({ name: name.trim(), description: description.trim(), price_tier_id: tierId, course_ids } as PackageBody, done)
+      create.mutate({ name: name.trim(), description: description.trim(), gbp_minor: baseMinor!, currency_prices: changes, course_ids } as PackageBody, done)
     }
   }
 
@@ -168,21 +186,11 @@ function PackageForm({ pkg, onDone }: { pkg: Pkg | null; onDone: () => void }) {
       <Field label="Description" hint="Shown on the package card.">
         {(p) => <Textarea {...p} value={description} onChange={(e) => setDescription(e.target.value)} rows={2} placeholder="What's in it and who it's for." />}
       </Field>
-      <Field label="Price">
-        {(p) => (
-          <NativeSelect {...p} value={tierId} onChange={(e) => setTierId(e.target.value)}>
-            <option value="">Choose a price…</option>
-            {tiers.data?.map((t) => <option key={t.id} value={t.id}>£{(t.gbp_minor / 100).toFixed(2)} — {t.name}</option>)}
-          </NativeSelect>
-        )}
-      </Field>
-      <p className="text-xs text-muted">Need another selling price? Add a Price Tier in <Link to="/console/pricing" className="text-primary underline">Pricing</Link>.</p>
-
       <div>
         <p className="mb-2 text-sm font-medium">Courses in this package <span className="text-muted">({picked.size} selected)</span></p>
         <div className="relative mb-2">
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
-          <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search courses to add…" className="pl-9" aria-label="Search courses" />
+          <Input value={search} onChange={(e) => { setSearch(e.target.value); setPage(1) }} placeholder="Search courses to add…" className="pl-9" aria-label="Search courses" />
         </div>
         <div className="max-h-56 overflow-y-auto rounded-lg border border-border">
           {courses.isLoading ? (
@@ -213,13 +221,32 @@ function PackageForm({ pkg, onDone }: { pkg: Pkg | null; onDone: () => void }) {
         <div className="mt-2 flex items-center justify-between text-xs text-muted"><span>{courses.data?.total ?? 0} eligible courses · page {courses.data?.page ?? page} of {courses.data?.pages ?? 1}</span><div className="flex gap-2"><Button size="sm" variant="ghost" disabled={page <= 1} onClick={() => setPage(page - 1)}>Previous</Button><Button size="sm" variant="ghost" disabled={page >= (courses.data?.pages ?? 1)} onClick={() => setPage(page + 1)}>Next</Button></div></div>
       </div>
 
-      <div className="rounded-lg border border-border bg-surface-2 p-4 text-sm">
+      <div className="border-t border-border pt-4 space-y-4">
+        <Field label="Package price (GBP)" hint="Fixed price. Currency conversion is automatic unless you set a custom price.">{(p) => <Input {...p} inputMode="decimal" value={base} onChange={(e) => setBase(e.target.value)} placeholder="75.00" />}</Field>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field label="Preview currency">{(p) => <NativeSelect {...p} value={code} onChange={(e) => setCode(e.target.value)}>{active.map((c) => <option key={c.code} value={c.code}>{c.code} - {c.name}</option>)}</NativeSelect>}</Field>
+          <Field label="Comparison country" hint="Optional two-letter code, e.g. EG. Blank uses prices without regional overrides.">{(p) => <Input {...p} value={country} maxLength={2} onChange={(e) => setCountry(e.target.value.toUpperCase())} placeholder="EG" />}</Field>
+        </div>
+        {code !== 'GBP' ? <div className="rounded-lg border border-border p-3 space-y-2">
+          <label className="flex items-center gap-2 text-sm"><Checkbox checked={!!override} onCheckedChange={(on) => {
+            if (on) { setReset((prev) => prev.filter((c) => c !== code)); setCustom((prev) => ({ ...prev, [code]: toMajor(quote?.amount_minor ?? pkg?.currency_prices?.[code] ?? 0, exponent) })) }
+            else { setCustom((prev) => { const next = { ...prev }; delete next[code]; return next }); setReset((prev) => [...new Set([...prev, code])]) }
+          }} />Set a custom {code} price</label>
+          {override ? <Field label={`Fixed price in ${code}`} hint="Stays fixed when the GBP price or exchange rate changes.">{(p) => <Input {...p} inputMode="decimal" value={custom[code] ?? toMajor(pkg?.currency_prices?.[code] ?? 0, exponent)} onChange={(e) => setCustom((prev) => ({ ...prev, [code]: e.target.value }))} />}</Field> : <p className="text-xs text-muted">Converted automatically from GBP.</p>}
+        </div> : null}
+      </div>
+      {currencies.error ? <ErrorState message={(currencies.error as Error).message} onRetry={() => void currencies.refetch()} /> : null}
+      {preview.error ? <ErrorState message={(preview.error as Error).message} onRetry={() => void preview.refetch()} /> : null}
+      <div className="rounded-lg border border-border bg-surface-2 p-4 text-sm space-y-2" aria-busy={preview.isFetching || !current}>
         <p className="font-semibold">Price summary</p>
-        {[...selected.values()].map((course) => <div key={course.id} className="mt-2 flex justify-between gap-3"><span className="truncate">{course.title}</span><span>£{(course.price_gbp_minor / 100).toFixed(2)}</span></div>)}
-        <div className="mt-3 flex justify-between border-t border-border pt-2"><span>Individual total</span><strong>£{(total / 100).toFixed(2)}</strong></div>
-        <div className="flex justify-between"><span>Package price</span><strong>£{(price / 100).toFixed(2)}</strong></div>
-        <div className="flex justify-between text-success"><span>Savings</span><strong>£{(Math.max(0, savings) / 100).toFixed(2)} · {Math.max(0, percent)}%</strong></div>
-        {tier && price > total ? <p className="mt-2 text-danger">Package price exceeds the individual total.</p> : null}
+        <p className="text-xs text-muted">Current individual purchase prices in {code}{country ? ` for ${country}` : ' without regional pricing'}, including eligible public offers. Personal coupons and subscription access are excluded.</p>
+        {[...selected.values()].map((course) => <div key={course.id} className="flex justify-between gap-3"><span className="truncate">{course.title}</span><span>{quote?.individual[course.id] != null && current ? money(quote.individual[course.id]!, code, quote.exponent) : '?'}</span></div>)}
+        <div className="flex justify-between border-t border-border pt-2"><span>Individual total</span><strong>{quote && current ? money(quote.full_minor, code, quote.exponent) : '?'}</strong></div>
+        <div className="flex justify-between"><span>Package price</span><strong>{quote?.amount_minor != null && current ? money(quote.amount_minor, code, quote.exponent) : '?'}</strong></div>
+        {quote?.savings_minor != null && current ? <div className={`flex justify-between ${quote.savings_minor > 0 ? 'text-success' : 'text-muted'}`}><span>Savings</span><strong>{money(quote.savings_minor, code, quote.exponent)}{` / ${(quote.savings_bps ?? 0) / 100}%`}</strong></div> : null}
+        {quote?.warning && current ? <p role="status" className="text-warning">{quote.warning}</p> : null}
+        {!picked.size ? <p className="text-muted">Choose courses to see their combined total.</p> : null}
+        <p className="text-xs text-muted">New checkouts use the saved price. Existing reservations and purchases keep their original prices.</p>
       </div>
 
       <div className="flex justify-end gap-2 pt-2">

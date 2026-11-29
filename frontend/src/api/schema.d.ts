@@ -4,6 +4,23 @@
  */
 
 export interface paths {
+    "/api/v1/console/packages/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Preview Package */
+        post: operations["apps_platform_console_packages_preview_package"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/console/pricing/preview": {
         parameters: {
             query?: never;
@@ -9979,6 +9996,52 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        PackagePreviewIn: {
+            /** Package Id */
+            package_id?: string | null;
+            /** Course Ids */
+            course_ids: string[];
+            /** Gbp Minor */
+            gbp_minor?: number | null;
+            /** Currency Prices */
+            currency_prices?: {
+                [key: string]: number | null;
+            };
+            /**
+             * Currency
+             * @default GBP
+             */
+            currency: string;
+            /**
+             * Country
+             * @default
+             */
+            country: string;
+        };
+        PackageQuoteOut: {
+            /** Currency */
+            currency: string;
+            /** Exponent */
+            exponent: number;
+            /** Country */
+            country: string;
+            /** Amount Minor */
+            amount_minor: number | null;
+            /** Full Minor */
+            full_minor: number;
+            /** Savings Minor */
+            savings_minor: number | null;
+            /** Savings Bps */
+            savings_bps: number | null;
+            /** Available */
+            available: boolean;
+            /** Warning */
+            warning: string | null;
+            /** Individual */
+            individual: {
+                [key: string]: number;
+            };
+        };
         /** OkOut */
         OkOut: {
             /**
@@ -12523,6 +12586,21 @@ export interface components {
         /** CashPackageOut */
         CashPackageOut: {
             /**
+             * Exponent
+             * @default 2
+             */
+            exponent: number;
+            /**
+             * Savings Minor
+             * @default 0
+             */
+            savings_minor: number;
+            /**
+             * Savings Bps
+             * @default 0
+             */
+            savings_bps: number;
+            /**
              * Id
              * Format: uuid
              */
@@ -12719,6 +12797,8 @@ export interface components {
         };
         /** PackageCheckoutIn */
         PackageCheckoutIn: {
+            /** Currency */
+            currency?: string | null;
             /** Success Url */
             success_url: string;
             /** Cancel Url */
@@ -21133,6 +21213,13 @@ export interface components {
         };
         /** ConsolePackageOut */
         ConsolePackageOut: {
+            pricing?: components["schemas"]["PackageQuoteOut"] | null;
+            /** Pricing Warning */
+            pricing_warning?: string | null;
+            /** Currency Prices */
+            currency_prices?: {
+                [key: string]: number;
+            };
             /**
              * Id
              * Format: uuid
@@ -21169,16 +21256,25 @@ export interface components {
              * @default
              */
             description: string;
-            /**
-             * Price Tier Id
-             * Format: uuid
-             */
-            price_tier_id: string;
+            /** Price Tier Id */
+            price_tier_id?: string | null;
+            /** Gbp Minor */
+            gbp_minor?: number | null;
+            /** Currency Prices */
+            currency_prices?: {
+                [key: string]: number | null;
+            };
             /** Course Ids */
             course_ids?: string[];
         };
         /** ConsolePackagePatch */
         ConsolePackagePatch: {
+            /** Gbp Minor */
+            gbp_minor?: number | null;
+            /** Currency Prices */
+            currency_prices?: {
+                [key: string]: number | null;
+            } | null;
             /** Name */
             name?: string | null;
             /** Description */
@@ -24154,6 +24250,30 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    apps_platform_console_packages_preview_package: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PackagePreviewIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PackageQuoteOut"];
+                };
+            };
+        };
+    };
     apps_platform_console_pricing_preview_course_price: {
         parameters: {
             query?: never;

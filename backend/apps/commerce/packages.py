@@ -16,7 +16,7 @@ from apps.platform.models import ContentEntitlement
 from apps.platform.services import audit
 from core.tenancy import tenant_context
 
-from .models import CashPackage, CashPackageCourse, PriceTierAmount, Subscription
+from .models import CashPackage, CashPackageCourse, Subscription
 
 
 def owned_course_ids(user, course_ids: list) -> set:
@@ -69,6 +69,12 @@ def owned_course_ids(user, course_ids: list) -> set:
     return owned
 
 
+def quote_package(pkg, course_ids, currency_code, *, now=None):
+    """All package surfaces share the existing pricing module's quote."""
+    from . import pricing
+    return pricing.quote_package(course_ids, currency_code, tier=pkg.price_tier, now=now)
+
+
 def list_active_packages(currency_code: str, user=None) -> list[dict]:
     now = timezone.now()
     qs = CashPackage.objects.filter(is_active=True).select_related("price_tier")
@@ -78,9 +84,6 @@ def list_active_packages(currency_code: str, user=None) -> list[dict]:
             continue
         if pkg.ends_at and pkg.ends_at < now:
             continue
-        amount_row = PriceTierAmount.objects.filter(tier=pkg.price_tier, currency_id=currency_code).first()
-        amount = amount_row.amount_minor if amount_row else pkg.price_tier.gbp_minor
-        currency = currency_code if amount_row else "GBP"
         from apps.catalog.models import Section
         from apps.platform.console.packages import _eligible
 
@@ -90,16 +93,18 @@ def list_active_packages(currency_code: str, user=None) -> list[dict]:
         if not ids or _eligible().filter(pk__in=ids).count() != len(ids):
             continue
         owned = owned_course_ids(user, ids)
-        # "was" price: what the included courses cost bought separately, in the SAME currency as
-        # the package price — lets the UI show the saving. Never below the package price.
-        from . import pricing
+        from core.errors import ServiceError
 
-        quotes = pricing.quote(ids, currency) if ids else {}
-        if len(quotes) != len(ids) or any(q.get("free") or q.get("list_minor") is None for q in quotes.values()):
+        try:
+            calculated = quote_package(pkg, ids, currency_code, now=now)
+        except ServiceError as exc:
+            if exc.code not in {"missing_price", "no_rate", "bad_amount", "price_too_large"}:
+                raise
             continue
-        full_minor = sum(q["list_minor"] for q in quotes.values())
-        if amount > full_minor:
+        if not calculated["available"]:
             continue
+        amount, currency = calculated["amount_minor"], calculated["currency"]
+        full_minor = calculated["full_minor"]
         sections = Section.objects.filter(version_id__in=[link.course.live_version_id for link in links]).prefetch_related("lectures").order_by("position")
         curricula = {}
         for section in sections:
@@ -117,6 +122,9 @@ def list_active_packages(currency_code: str, user=None) -> list[dict]:
                 "full_minor": full_minor,
                 "currency": currency,
                 "price_tier_id": pkg.price_tier_id,
+                "exponent": calculated["exponent"],
+                "savings_minor": calculated["savings_minor"],
+                "savings_bps": calculated["savings_bps"],
                 "owned_count": len(owned),
                 "duration_sec": sum(link.course.total_duration_sec for link in links),
                 "courses": [{"id": link.course_id, "title": link.course.title, "slug": link.course.slug,
@@ -126,7 +134,7 @@ def list_active_packages(currency_code: str, user=None) -> list[dict]:
                              "lecture_count": link.course.lecture_count,
                              "duration_sec": link.course.total_duration_sec,
                              "access_days": link.course.access_days,
-                             "list_minor": quotes[link.course_id]["list_minor"],
+                             "list_minor": calculated["individual"][link.course_id],
                              "curriculum": curricula.get(link.course.live_version_id, [])}
                             for link in links],
             }
@@ -154,7 +162,7 @@ def create_package_checkout(
         existing = package_checkout.existing_checkout(user.id, package_id)
     if existing is not None:
         return existing
-    pkg = CashPackage.objects.select_related("price_tier").filter(pk=package_id, is_active=True).first()
+    pkg = CashPackage.objects.select_for_update().select_related("price_tier").filter(pk=package_id, is_active=True).first()
     if pkg is None:
         from core.errors import ServiceError
 
@@ -170,27 +178,21 @@ def create_package_checkout(
 
         raise ServiceError("expired", "This package has ended.", status=400)
 
-    amount_row = PriceTierAmount.objects.filter(tier=pkg.price_tier, currency_id=currency_code).first()
-    amount = amount_row.amount_minor if amount_row else pkg.price_tier.gbp_minor
-    currency = currency_code if amount_row else "GBP"
-
-    from .pricing import checkout_amount
-
-    stripe_amount = checkout_amount(amount, currency)
-
     course_ids = list(CashPackageCourse.objects.filter(package=pkg).values_list("course_id", flat=True))
     from apps.platform.console.packages import _eligible
     from core.errors import ServiceError
 
-    from . import pricing
+    from .pricing import checkout_amount
 
     if not course_ids or _eligible().filter(pk__in=course_ids).count() != len(course_ids):
         raise ServiceError("invalid_courses", "This package is no longer available.", status=409)
-    quotes = pricing.quote(course_ids, currency)
-    if len(quotes) != len(course_ids) or any(q.get("free") or q.get("list_minor") is None for q in quotes.values()):
-        raise ServiceError("missing_price", "A course in this package has no current cash price.", status=409)
-    if amount > sum(q["list_minor"] for q in quotes.values()):
-        raise ServiceError("price_too_high", "This package no longer saves money at the current prices.", status=409)
+    calculated = quote_package(pkg, course_ids, currency_code, now=now)
+    if not calculated["available"]:
+        raise ServiceError("price_too_high", "This package is not available at the current individual prices.", status=409)
+    amount, currency = calculated["amount_minor"], calculated["currency"]
+    stripe_amount = checkout_amount(amount, currency)
+    quotes = {cid: {**calculated["quotes"][cid], "list_minor": value}
+              for cid, value in calculated["individual"].items()}
 
     # Block only when the learner already owns EVERY course in the bundle (nothing to gain).
     if course_ids and owned_course_ids(user, course_ids) >= set(course_ids):
@@ -203,7 +205,7 @@ def create_package_checkout(
     from . import package_finance
 
     order = package_finance.prepare_order(
-        user=user, course_ids=course_ids, currency_code=currency, amount=amount, quotes=quotes,
+        user=user, course_ids=course_ids, currency_code=currency, amount=amount, quotes=quotes, country=calculated["country"], gbp_weights=calculated["gbp_weights"],
     )
     idempotency_key = f"cash_package_order:{order.id}"
     request = dict(

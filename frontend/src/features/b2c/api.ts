@@ -149,21 +149,23 @@ export function useUnlock() {
 }
 
 // ------------------------------------------------------------------ cash packages
-export function useCashPackages() {
+export function useCashPackages(enabled = true) {
   const { code } = useCurrency()
   return useQuery({
     queryKey: ['b2c-cash-packages', code],
+    enabled,
+    staleTime: 0,
     queryFn: () => unwrap(api.GET('/api/v1/commerce/tokens/packages', { params: { query: { currency: code } } })),
   })
 }
 
 export function usePackageCheckout() {
   return useMutation({
-    mutationFn: async (v: { packageId: string; successPath: string; cancelPath: string; customerEmail?: string }) => {
+    mutationFn: async (v: { packageId: string; currency?: string; successPath: string; cancelPath: string; customerEmail?: string }) => {
       for (let attempt = 0; attempt < 30; attempt++) {
         const result = await unwrap(api.POST('/api/v1/commerce/tokens/packages/{package_id}/checkout', {
           params: { path: { package_id: v.packageId } },
-          body: { success_url: returnUrl(v.successPath), cancel_url: returnUrl(v.cancelPath), customer_email: v.customerEmail },
+          body: { currency: v.currency, success_url: returnUrl(v.successPath), cancel_url: returnUrl(v.cancelPath), customer_email: v.customerEmail },
           headers: PERSONAL,
         }))
         if (result.url) return { url: result.url }

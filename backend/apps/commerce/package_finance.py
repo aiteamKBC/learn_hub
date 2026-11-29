@@ -36,10 +36,10 @@ def allocate(total: int, weights: dict) -> dict:
 
 
 @transaction.atomic
-def prepare_order(*, user, course_ids, currency_code, amount, quotes):
+def prepare_order(*, user, course_ids, currency_code, amount, quotes, country="", gbp_weights=None):
     """Freeze list prices, FX and allocated consideration before starting checkout."""
     currency = Currency.objects.get(pk=currency_code, is_active=True)
-    prices = dict(CoursePrice.objects.filter(course_id__in=course_ids).values_list("course_id", "tier__gbp_minor"))
+    prices = gbp_weights if gbp_weights is not None else dict(CoursePrice.objects.filter(course_id__in=course_ids).values_list("course_id", "tier__gbp_minor"))
     if set(prices) != set(course_ids) or any(not value for value in prices.values()):
         raise ServiceError("missing_price", "Every package course needs a GBP list price.")
     allocated = allocate(amount, prices)
@@ -49,7 +49,7 @@ def prepare_order(*, user, course_ids, currency_code, amount, quotes):
     if any(allocated[cid] > quotes[cid]["list_minor"] for cid in course_ids):
         raise ServiceError("invalid_allocation", "Package allocation exceeds a course's currency list price.")
     order = services._build_pending_order(user=user, priced={
-        "currency": currency, "coupon": None, "promotion": None, "country": "",
+        "currency": currency, "coupon": None, "promotion": None, "country": country,
         "subtotal": sum(quotes[cid]["list_minor"] for cid in course_ids),
         "total": amount, "rate": rate,
         "lines": [(cid, quotes[cid]["list_minor"], allocated[cid]) for cid in course_ids],
