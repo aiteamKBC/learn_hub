@@ -43,7 +43,9 @@ def owned_course_ids(user, course_ids: list) -> set:
     )
     owned |= set(
         Enrollment.objects.filter(user=user, course_id__in=course_ids)
-        .exclude(status__in=[Enrollment.Status.REVOKED, Enrollment.Status.SUPERSEDED, Enrollment.Status.EXPIRED])
+        .exclude(
+            status__in=[Enrollment.Status.REVOKED, Enrollment.Status.SUPERSEDED, Enrollment.Status.EXPIRED]
+        )
         .filter(Q(access_expires_at__isnull=True) | Q(access_expires_at__gt=now))
         .values_list("course_id", flat=True)
     )
@@ -87,8 +89,11 @@ def list_active_packages(currency_code: str, user=None) -> list[dict]:
         from apps.catalog.models import Section
         from apps.platform.console.packages import _eligible
 
-        links = list(CashPackageCourse.objects.filter(package=pkg).select_related(
-            "course", "course__category", "course__created_by"))
+        links = list(
+            CashPackageCourse.objects.filter(package=pkg).select_related(
+                "course", "course__category", "course__created_by"
+            )
+        )
         ids = [link.course_id for link in links]
         if not ids or _eligible().filter(pk__in=ids).count() != len(ids):
             continue
@@ -105,13 +110,21 @@ def list_active_packages(currency_code: str, user=None) -> list[dict]:
             continue
         amount, currency = calculated["amount_minor"], calculated["currency"]
         full_minor = calculated["full_minor"]
-        sections = Section.objects.filter(version_id__in=[link.course.live_version_id for link in links]).prefetch_related("lectures").order_by("position")
+        sections = (
+            Section.objects.filter(version_id__in=[link.course.live_version_id for link in links])
+            .prefetch_related("lectures")
+            .order_by("position")
+        )
         curricula = {}
         for section in sections:
-            curricula.setdefault(section.version_id, []).append({
-                "title": section.title,
-                "lectures": [{"title": lecture.title, "kind": lecture.kind} for lecture in section.lectures.all()],
-            })
+            curricula.setdefault(section.version_id, []).append(
+                {
+                    "title": section.title,
+                    "lectures": [
+                        {"title": lecture.title, "kind": lecture.kind} for lecture in section.lectures.all()
+                    ],
+                }
+            )
         packages.append(
             {
                 "id": pkg.id,
@@ -127,16 +140,24 @@ def list_active_packages(currency_code: str, user=None) -> list[dict]:
                 "savings_bps": calculated["savings_bps"],
                 "owned_count": len(owned),
                 "duration_sec": sum(link.course.total_duration_sec for link in links),
-                "courses": [{"id": link.course_id, "title": link.course.title, "slug": link.course.slug,
-                             "description": link.course.description, "thumbnail_url": link.course.thumbnail_url,
-                             "category": link.course.category.name if link.course.category else "",
-                             "instructor": link.course.created_by.full_name, "level": link.course.level,
-                             "lecture_count": link.course.lecture_count,
-                             "duration_sec": link.course.total_duration_sec,
-                             "access_days": link.course.access_days,
-                             "list_minor": calculated["individual"][link.course_id],
-                             "curriculum": curricula.get(link.course.live_version_id, [])}
-                            for link in links],
+                "courses": [
+                    {
+                        "id": link.course_id,
+                        "title": link.course.title,
+                        "slug": link.course.slug,
+                        "description": link.course.description,
+                        "thumbnail_url": link.course.thumbnail_url,
+                        "category": link.course.category.name if link.course.category else "",
+                        "instructor": link.course.created_by.full_name,
+                        "level": link.course.level,
+                        "lecture_count": link.course.lecture_count,
+                        "duration_sec": link.course.total_duration_sec,
+                        "access_days": link.course.access_days,
+                        "list_minor": calculated["individual"][link.course_id],
+                        "curriculum": curricula.get(link.course.live_version_id, []),
+                    }
+                    for link in links
+                ],
             }
         )
     return packages
@@ -302,9 +323,8 @@ def fulfil_package(*, session_id: str, user_id: UUID, package_id: UUID, course_i
         # A repurchase after access has expired renews the same enrolment, retaining its
         # progress and any valid historical access.  Existing, still-valid access is never
         # shortened or replaced by a package purchase.
-        has_valid_access = (
-            enrolment.status in (Enrollment.Status.ACTIVE, Enrollment.Status.COMPLETED)
-            and (enrolment.access_expires_at is None or enrolment.access_expires_at > now)
+        has_valid_access = enrolment.status in (Enrollment.Status.ACTIVE, Enrollment.Status.COMPLETED) and (
+            enrolment.access_expires_at is None or enrolment.access_expires_at > now
         )
         if not has_valid_access:
             fields = ["access_expires_at", "updated_at"]

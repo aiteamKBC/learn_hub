@@ -237,9 +237,11 @@ class PackagePricingTests(SimpleTestCase):
             with (self.subTest(start=start, changes=changes), patch.object(admin, "staff"),
                   patch.object(admin, "get_object_or_404", return_value=pkg), patch.object(admin.CashPackage, "objects") as manager,
                   patch.object(admin.CashPackageCourse, "objects") as links, patch.object(admin, "_fixed_price", return_value=new_tier) as fixed,
+                  patch.object(admin, "_validate_courses", return_value=(set(self.ids), {})) as validate,
                   patch.object(admin, "_set_courses") as membership, patch.object(admin, "audit_request")):
                 links.filter.return_value.values_list.return_value = self.ids
                 admin.update_package.__wrapped__(Mock(), pkg.id, admin.ConsolePackagePatch(**changes))
+            validate.assert_called_once_with(self.ids)
             self.assertEqual(pkg.pricing_mode, expected_mode)
             manager.select_for_update.assert_called_once_with(of=("self",))
             membership.assert_not_called()

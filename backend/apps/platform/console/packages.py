@@ -114,26 +114,43 @@ class ConsolePackagePatch(Schema):
 # ----------------------------------------------------------------------- helpers
 def _eligible():
     live = Lecture.objects.filter(version_id=OuterRef("live_version_id"), kind=Lecture.Kind.LIVE_SESSION)
-    return Course.objects.filter(
-        ownership__in=[Course.Ownership.PLATFORM, Course.Ownership.INSTRUCTOR],
-        owner_org_id__isnull=True, deleted_at__isnull=True, status=Course.Status.PUBLISHED,
-        live_version__isnull=False, price__is_free=False, price__tier__isnull=False,
-        price__tier__is_active=True,
-    ).annotate(has_live=Exists(live)).filter(has_live=False)
+    return (
+        Course.objects.filter(
+            ownership__in=[Course.Ownership.PLATFORM, Course.Ownership.INSTRUCTOR],
+            owner_org_id__isnull=True,
+            deleted_at__isnull=True,
+            status=Course.Status.PUBLISHED,
+            live_version__isnull=False,
+            price__is_free=False,
+            price__tier__isnull=False,
+            price__tier__is_active=True,
+        )
+        .annotate(has_live=Exists(live))
+        .filter(has_live=False)
+    )
 
 
 def _course_row(course, price):
-    return {"id": course.id, "title": course.title, "slug": course.slug,
-            "price_gbp_minor": price, "category": course.category.name if course.category else "",
-            "level": course.level, "lecture_count": course.lecture_count,
-            "duration_sec": course.total_duration_sec, "thumbnail_url": course.thumbnail_url,
-            "access_days": course.access_days}
+    return {
+        "id": course.id,
+        "title": course.title,
+        "slug": course.slug,
+        "price_gbp_minor": price,
+        "category": course.category.name if course.category else "",
+        "level": course.level,
+        "lecture_count": course.lecture_count,
+        "duration_sec": course.total_duration_sec,
+        "thumbnail_url": course.thumbnail_url,
+        "access_days": course.access_days,
+    }
 
 
 def _snapshot_map(course_ids) -> dict:
     """Each course's current GBP list price in pence, in ONE query (no N+1). Free/unpriced = 0."""
     rows = CoursePrice.objects.filter(course_id__in=course_ids).select_related("tier")
-    return {cp.course_id: cp.tier.gbp_minor for cp in rows if not cp.is_free and cp.tier and cp.tier.is_active}
+    return {
+        cp.course_id: cp.tier.gbp_minor for cp in rows if not cp.is_free and cp.tier and cp.tier.is_active
+    }
 
 
 def _validate_courses(course_ids: list) -> tuple[set, dict]:
@@ -304,9 +321,13 @@ def eligible_courses(request, q: str = "", page: int = 1, limit: int = 20):
     if q.strip():
         qs = qs.filter(Q(title__icontains=q.strip()) | Q(category__name__icontains=q.strip()))
     total = qs.count()
-    rows = qs[(page - 1) * limit:page * limit]
-    return {"items": [_course_row(c, c.price.tier.gbp_minor) for c in rows],
-            "total": total, "page": page, "pages": max(1, (total + limit - 1) // limit)}
+    rows = qs[(page - 1) * limit : page * limit]
+    return {
+        "items": [_course_row(c, c.price.tier.gbp_minor) for c in rows],
+        "total": total,
+        "page": page,
+        "pages": max(1, (total + limit - 1) // limit),
+    }
 
 
 @router.get("/packages", response=list[ConsolePackageOut])
@@ -368,7 +389,7 @@ def update_package(request, package_id: UUID, body: ConsolePackagePatch):
     ids, snapshots = None, None
     if sent.get("course_ids") is not None:
         ids, snapshots = _validate_courses(sent["course_ids"])
-    elif sent.get("is_active") is True:
+    elif pricing_changed or sent.get("is_active") is True:
         _validate_courses(list(CashPackageCourse.objects.filter(package=pkg).values_list("course_id", flat=True)))
 
     if sent.get("name") is not None:

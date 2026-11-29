@@ -97,9 +97,7 @@ class DiscoverySeedTest(CatalogTestBase):
                 self.assertEqual(fresh.rating_count, 1)
 
             # Stable free-course identity: the first two slugs, independent of enrolments.
-            free_slugs = set(
-                CoursePrice.objects.filter(is_free=True).values_list("course__slug", flat=True)
-            )
+            free_slugs = set(CoursePrice.objects.filter(is_free=True).values_list("course__slug", flat=True))
             self.assertEqual(free_slugs, set(TEST_SLUGS[:2]))
             # Course.is_free and CoursePrice.is_free stay in sync everywhere.
             for c in self.courses:

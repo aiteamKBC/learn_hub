@@ -2,6 +2,7 @@ import { Building2, Check, GraduationCap, LayoutDashboard, LogOut, PenTool, Shie
 
 import { toast } from '@/lib/toast'
 
+import { DEV_SWITCH } from '@/components/dev/ActorSwitcher'
 import { Avatar } from '@/components/ui/avatar'
 import { Menu, MenuContent, MenuItem, MenuLabel, MenuSeparator, MenuTrigger } from '@/components/ui/menu'
 import { useLogout, useMe } from '@/features/identity/auth'
@@ -10,12 +11,14 @@ import { cn } from '@/lib/cn'
 import { Link, useNavigate } from '@/lib/router'
 
 /** Avatar menu: where to go (learning, company, studio, console) and which space to use. */
-export function UserMenu({ onDark }: { onDark?: boolean }) {
+export function UserMenu({ onDark, compact = false }: { onDark?: boolean; compact?: boolean }) {
   const { data: me } = useMe()
   const { org, memberships, switchTo } = useWorkspace()
   const logout = useLogout()
   const navigate = useNavigate()
-  if (!me) return null
+  // while the dev actor switcher replaces login, the account menu is hidden (restore by
+  // turning DEV_ACTOR_SWITCH off, or removing this check)
+  if (!me || DEV_SWITCH) return null
   const manages = memberships.filter((m) => ['owner', 'admin', 'manager'].includes(m.role))
 
   return (
@@ -25,7 +28,7 @@ export function UserMenu({ onDark }: { onDark?: boolean }) {
         aria-label="Account menu"
       >
         <Avatar name={me.full_name || me.email} src={me.avatar_url} size="sm" />
-        <span className="hidden text-left leading-tight sm:block">
+        <span className={cn('hidden text-left leading-tight', !compact && 'sm:block')}>
           <span className={cn('block max-w-36 truncate text-[13px] font-medium', onDark ? 'text-white' : 'text-text')}>{me.full_name || me.email}</span>
           <span className={cn('block max-w-36 truncate text-[11px]', onDark ? 'text-nav-text' : 'text-muted')}>{org ? org.name : 'Personal'}</span>
         </span>

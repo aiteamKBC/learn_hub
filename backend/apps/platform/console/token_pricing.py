@@ -360,7 +360,9 @@ def list_token_courses(request, search: str = "", page: int = 1, page_size: int 
     staff(request)
     page = max(1, page)
     page_size = clamp(page_size, 200)
-    qs = Course.objects.filter(owner_org_id__isnull=True, deleted_at__isnull=True).select_related("price", "price__tier")
+    qs = Course.objects.filter(owner_org_id__isnull=True, deleted_at__isnull=True).select_related(
+        "price", "price__tier"
+    )
     if search:
         qs = qs.filter(title__icontains=search.strip()[:100])
     total = qs.count()

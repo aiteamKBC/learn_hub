@@ -1,4 +1,4 @@
-﻿import { Package } from 'lucide-react'
+import { Package } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { PackageCard } from '@/components/PackageCard'

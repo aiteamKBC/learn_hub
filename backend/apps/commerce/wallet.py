@@ -289,8 +289,12 @@ def admin_adjust(*, user, amount: int, note: str, actor, request=None, idempoten
             "token_grant",
             str(user.id),
             actor=actor,
-            data={"removed": to_remove, "note": note, "balance_after": new_balance,
-                  "idempotency_key": idempotency_key},
+            data={
+                "removed": to_remove,
+                "note": note,
+                "balance_after": new_balance,
+                "idempotency_key": idempotency_key,
+            },
             request=request,
         )
         return {"removed": to_remove, "balance_after": new_balance}

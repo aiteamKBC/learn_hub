@@ -121,6 +121,7 @@ def _month_start(d):
 @router.get("/commissions/overview", response=ConsoleCommissionOverviewOut)
 def commission_overview(request):
     staff(request)
+
     def build():
         now = timezone.now()
         month = _month_start(now)
@@ -131,8 +132,12 @@ def commission_overview(request):
             now=Sum(cut, filter=Q(earned_at__gte=month), default=0),
             before=Sum(cut, filter=Q(earned_at__gte=last, earned_at__lt=month), default=0),
         )
-        periods = list(Earning.objects.filter(kind="subscription").values("period").annotate(
-            t=Sum("amount_gbp_minor")).order_by("-period")[:2])
+        periods = list(
+            Earning.objects.filter(kind="subscription")
+            .values("period")
+            .annotate(t=Sum("amount_gbp_minor"))
+            .order_by("-period")[:2]
+        )
         rates = _rates()
         return {
             **subscription_pool_status(),
@@ -213,14 +218,27 @@ def instructor_commissions(
         rows = list(qs.order_by("-id")[: limit + 1])
         page = rows[:limit]
         ids = [p.user_id for p in page]
-        courses = dict(CourseInstructor.objects.filter(user_id__in=ids, course__deleted_at__isnull=True)
-                       .values("user_id").annotate(n=Count("course_id", distinct=True)).values_list("user_id", "n"))
+        courses = dict(
+            CourseInstructor.objects.filter(user_id__in=ids, course__deleted_at__isnull=True)
+            .values("user_id")
+            .annotate(n=Count("course_id", distinct=True))
+            .values_list("user_id", "n")
+        )
         totals = ledger.totals_by_user(ids)
-        latest = Earning.objects.filter(kind="subscription").order_by("-period").values_list("period", flat=True).first()
+        latest = (
+            Earning.objects.filter(kind="subscription")
+            .order_by("-period")
+            .values_list("period", flat=True)
+            .first()
+        )
         pool, pool_total = {}, 0
         if latest:
-            pool = dict(Earning.objects.filter(kind="subscription", period=latest).values("user_id").annotate(
-                t=Sum("amount_gbp_minor")).values_list("user_id", "t"))
+            pool = dict(
+                Earning.objects.filter(kind="subscription", period=latest)
+                .values("user_id")
+                .annotate(t=Sum("amount_gbp_minor"))
+                .values_list("user_id", "t")
+            )
             pool_total = sum(pool.values())
         rules = {}
         for rule in sorted(
@@ -229,18 +247,27 @@ def instructor_commissions(
         ):
             rules.setdefault(rule.target_id, rule)
         default = payouts.default_fee_bps()
-        items = [{
-            "user_id": p.user_id, "name": p.user.full_name, "email": p.user.email, "status": p.status,
-            "courses": courses.get(p.user_id, 0), "keeps_pct": pct(10000 - (p.platform_fee_bps if p.platform_fee_bps is not None else default)),
-            "fee_is_custom": p.platform_fee_bps is not None,
-            "rule_name": (rules[p.user_id].name or "Instructor rule") if p.user_id in rules else None,
-            "rule_keeps_pct": pct(rules[p.user_id].instructor_bps) if p.user_id in rules else None,
-            "pool_share_pct": round(pool.get(p.user_id, 0) * 100 / pool_total, 1) if pool_total else None,
-            "earnings_gbp_minor": totals.get(p.user_id) or 0,
-        } for p in page]
+        items = [
+            {
+                "user_id": p.user_id,
+                "name": p.user.full_name,
+                "email": p.user.email,
+                "status": p.status,
+                "courses": courses.get(p.user_id, 0),
+                "keeps_pct": pct(10000 - (p.platform_fee_bps if p.platform_fee_bps is not None else default)),
+                "fee_is_custom": p.platform_fee_bps is not None,
+                "rule_name": (rules[p.user_id].name or "Instructor rule") if p.user_id in rules else None,
+                "rule_keeps_pct": pct(rules[p.user_id].instructor_bps) if p.user_id in rules else None,
+                "pool_share_pct": round(pool.get(p.user_id, 0) * 100 / pool_total, 1) if pool_total else None,
+                "earnings_gbp_minor": totals.get(p.user_id) or 0,
+            }
+            for p in page
+        ]
         return {"items": items, "next_cursor": keyset.encode(page[-1].id) if len(rows) > limit else None}
 
-    return cache.get_or_set("console-commissions", "instructors", build, q, status, cursor or "first", limit, timeout=20)
+    return cache.get_or_set(
+        "console-commissions", "instructors", build, q, status, cursor or "first", limit, timeout=20
+    )
 
 
 class ConsoleInstructorKeepsIn(Schema):

@@ -250,7 +250,9 @@ def preferences(request):
     from .models import NotificationTemplate
     from .wording import DEFAULTS
 
-    memberships = list(OrgMember.objects.filter(user=request.user, removed_at__isnull=True).values_list("role", flat=True))
+    memberships = list(
+        OrgMember.objects.filter(user=request.user, removed_at__isnull=True).values_list("role", flat=True)
+    )
     audiences = {"learner"}
     if request.user.is_staff:
         audiences.add("staff")
@@ -260,13 +262,19 @@ def preferences(request):
     if any(role in {"owner", "admin", "manager"} for role in memberships):
         audiences.add("company_admin")
     labels = {
-        "announcement": "Course announcements", "broadcast": "Platform announcements",
-        "question_posted": "New learner questions", "answer_posted": "Answers to your questions",
-        "work_marked": "Assignment grades and feedback", "badge_awarded": "Achievement badges",
-        "course_assigned": "Company training assignments", "ticket_reply": "Support replies",
-        "ticket_opened": "Support request confirmations", "ticket_resolved": "Resolved support requests",
+        "announcement": "Course announcements",
+        "broadcast": "Platform announcements",
+        "question_posted": "New learner questions",
+        "answer_posted": "Answers to your questions",
+        "work_marked": "Assignment grades and feedback",
+        "badge_awarded": "Achievement badges",
+        "course_assigned": "Company training assignments",
+        "ticket_reply": "Support replies",
+        "ticket_opened": "Support request confirmations",
+        "ticket_resolved": "Resolved support requests",
         "staff_access_granted": "Staff access changes",
-        "mfa_enabled": "Two-step sign-in enabled", "mfa_disabled": "Two-step sign-in disabled",
+        "mfa_enabled": "Two-step sign-in enabled",
+        "mfa_disabled": "Two-step sign-in disabled",
         "course_instalment_manual_payment": "Course instalment payment reminders",
     }
 

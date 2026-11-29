@@ -517,6 +517,4 @@ class Command(BaseCommand):
         for q in questions:
             if q["prompt"] in existing:
                 continue
-            governance_services.create_question(
-                org_id=org.id, data={**q, "competency_id": competency_id}
-            )
+            governance_services.create_question(org_id=org.id, data={**q, "competency_id": competency_id})

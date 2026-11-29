@@ -104,7 +104,8 @@ def nav_counts(request):
     # These are sidebar badges, not a financial ledger.  A short shared cache
     # prevents four remote aggregate queries on every console navigation.
     return cache.get_or_set(
-        "console-nav", "counts",
+        "console-nav",
+        "counts",
         lambda: {
             "approvals": CourseVersion.objects.filter(status="in_review").count()
             + CertificateTemplate.objects.filter(status="pending").count(),

@@ -161,8 +161,11 @@ def _plans_out(plans) -> list[dict]:
     revenue = _plan_revenue()
     exp = dict(Currency.objects.values_list("code", "exponent"))
     in_sub = Course.objects.filter(
-        in_subscription=True, status="published", live_version__isnull=False,
-        deleted_at__isnull=True, owner_org_id__isnull=True,
+        in_subscription=True,
+        status="published",
+        live_version__isnull=False,
+        deleted_at__isnull=True,
+        owner_org_id__isnull=True,
     ).count()
     return [{"id": p.id, "code": p.code, "name": p.name, "description": p.description, "audience": p.audience,
              "interval": p.interval, "trial_days": p.trial_days, "min_seats": p.min_seats, "renewal": p.renewal,
@@ -381,13 +384,19 @@ def plan_courses(request, plan_id: UUID):
     plan = get_object_or_404(Plan, pk=plan_id)
     if plan.audience == Plan.Audience.PERSONAL:
         qs = Course.objects.filter(
-            in_subscription=True, status="published", live_version__isnull=False,
-            deleted_at__isnull=True, owner_org_id__isnull=True,
+            in_subscription=True,
+            status="published",
+            live_version__isnull=False,
+            deleted_at__isnull=True,
+            owner_org_id__isnull=True,
         )
-        return {"mode": "all_marked", "courses": [
-            {"id": c.id, "title": c.title, "in_subscription": c.in_subscription}
-            for c in qs.order_by("title")[:2000]
-        ]}
+        return {
+            "mode": "all_marked",
+            "courses": [
+                {"id": c.id, "title": c.title, "in_subscription": c.in_subscription}
+                for c in qs.order_by("title")[:2000]
+            ],
+        }
     ids = list(plan.course_links.values_list("course_id", flat=True))
     qs = Course.objects.filter(pk__in=ids) if ids else Course.objects.filter(
         in_subscription=True, live_version__isnull=False, deleted_at__isnull=True, owner_org_id__isnull=True)  # fmt: skip

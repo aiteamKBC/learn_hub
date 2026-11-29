@@ -984,6 +984,30 @@ The staged B2B source migrations (`corporate.0016_recorded_stage_instalments`, `
 - Follow-up migration commerce 0013 records when a Team Live cap takes effect. New and changed caps affect offers created from that timestamp onward; older offers retain their previous checkout option. Zero is rejected by the Admin API and UI, and an invalid zero value does not count as coverage.
 - Final PM-review verification: 10 focused tests passed, including zero-cap validation and preservation of offers created before a Team Live cap took effect.
 
+## Habiba and Diaa branch integration (2026-11-28)
+
+Integrated `enhance_habiba` (`ebaca13`) and `enhance_diaa` (`1ee1f63`) into main. The separate `enhance_Nieer` intake work is outside this integration.
+
+Conflict decisions:
+- Retained the updated course/player layout and category cover images, including fallback handling when a supplied image fails to load.
+- Retained configured course access durations and the explicit expired-access recovery screen.
+- Used the real bundle detail/checkout flow and purchase-history empty state. Static example bundles and receipts are not presented as financial data; refund enquiries retain the team-review flow.
+- Kept the new wellbeing assessment with the shared notification wrapper.
+- Removed the superseded KPI page; both department and individual routes use `KpiBoardPage`.
+
+Integration fixes:
+- Renamed the learning live-session response to `LearnerCourseLiveSessionOut`, avoiding a collision with the corporate response schema. Regenerated frontend types from the combined API without starting a server.
+- Applied the player's existing enrolment, subscription, prerequisite and paid-stage checks before exposing live join links. Added regressions for the join window, expired access and subscription enrolments without a current entitlement.
+- Corrected the existing access backfill migration to read and write through `schema_editor.connection.alias`, so fresh database setup does not query the application's separate default database.
+- Updated studio and package test fixtures for the existing publication-price requirements and the new usable package enrolments, preserving the documented legacy-enrolment access precedence.
+- Formatted the changed Python modules; no application dependencies changed.
+
+Validation completed: Django system/model migration checks without database access, both API contract tests, frontend TypeScript/production build, frontend lint, and the full backend Ruff lint/format checks.
+
+The final local database regression run passed all 78 selected commerce, subscription, package, conversion, studio, HCM and live-session-access tests. The six initially failing fixture/expectation cases also passed their focused rerun before the complete final run.
+
+The only new migration file from the upstream branches is `hcm.0009_wellbeingsurvey_answers`. A read-only query confirmed that it is already recorded on the shared development database. No migration or data change was applied there during this integration. Database regressions use a temporary local PostgreSQL 18 database with RLS enforced for `lms_app`, and third-party integrations disabled. The slower Neon E2E run was interrupted and is not counted as a successful test run.
+
 ## B2C-01 Discovery fixes (2026-11-27)
 
 Follow-up to the read-only B2C-01 Home & Course Discovery audit. No reset, no reseed, no destructive SQL.
@@ -1157,3 +1181,94 @@ Completed the approved explicit package modes and migration 0015, depending on 0
 ### Admin Instructor Management — 2026-11-29
 
 Improved the three instructor tabs and existing detail tabs, distinct learner counts, account-versus-teaching status, server-side multi-course selection and atomic assignments, canonical effective financial previews, invitation lifecycle/identity reuse, Studio permission enforcement, confirmations and audit records. No schema changes, shared DB writes, real emails or payments. Focused offline tests and static/build checks pass; PostgreSQL/RLS/concurrency and live browser/provider acceptance remain pending. See [instructor-management-completion.md](instructor-management-completion.md) for details and limits. Pre-existing staged work is excluded from the scoped commit.
+
+
+## Nieer branch integration (2026-11-28)
+
+Merged `enhance_Nieer` at `397d3babc632c93a418c9833b5fb24f68f416f47` into the reviewed `main` baseline `b98fc53e05fecb2d53b6a74810e1a9cea285abaa`, which already contains Habiba (`ebaca13`) and Diaa (`1ee1f63`). The later nine Diaa commits ending at `904f46f` are outside this merge.
+
+The incoming branch adds corporate bundles, pending employee seats and requests, live booking and terms, renewal notices, private intake requests and approval, recorded/live catalogue filters, and a short catalogue cache. Its actor switcher remains gated by both development settings and DEBUG; it is not mounted in production.
+
+Conflict resolutions preserve the existing responsive layouts and shared header, real personal bundle prices and catalogue statistics, promotion reservations, subscription locking, and the default-disabled content-unlock gate. Company members receive the incoming corporate purchase flows and company bundle section. Regenerated the frontend API types from the combined schema without starting a server.
+
+The query-budget regression now warms request settings consistently and invalidates catalogue results before measurement, so cached responses cannot conceal per-row queries. The studio builder loads its course together with the working version, eliminating a redundant query while retaining the existing query ceiling.
+
+Offline Django system/model migration checks, both API contract tests, frontend lint and production build, and full backend Ruff lint/format checks passed. No application dependency changes were needed.
+
+A read-only check found all nine incoming migrations already recorded on the shared development database: corporate 0021-0027 and engagement 0010-0011. No shared development migration or seed was run during this integration. This check does not establish the production migration state. Database regressions run against a temporary local PostgreSQL 18 database with RLS enforced for lms_app and external integrations disabled.
+
+The final selected database regression suite passed all 148 commerce, studio, HCM, live-access, corporate and query-budget tests. The focused query-budget rerun also passed after its cache measurement and studio lookup fixes. The temporary local test container and data volume are removed after verification; the existing Redis service remains available.
+
+
+## Reusable deployment command (2026-11-29)
+
+Added `tools/deploy/learnhub.py`, isolated deployment tests and its operating guide.
+The fixed server entry point is `/root/deploy-learnhub.sh`; it fetches the latest
+main commit and requires successful backend/frontend/secrets checks for that exact
+commit. It prepares builds before stopping services, installs changed dependencies
+separately, preserves existing scheduler/environment/assets/dependencies and rolls
+back failed publication checks. Pending migrations stop deployment for review;
+there is no automatic migration, seed or database-test execution.
+
+The updater and its independent Python environment were installed on the existing
+LearnHub server. All nine isolated deployment tests passed on Linux, including
+publication/rollback and concurrent environment-change protection. The latest main
+readiness run passed CI verification, the read-only database check, dependency
+validation, production configuration, frontend lint and the production build. This
+work prepared the entry point without publishing a new application release. The
+verified server layout and repeatable command are recorded in `docs/DEPLOY.md`.
+
+Current scenario policy retains the existing shared development database and Stripe
+test mode, uses production Django settings and disables outbound mail with console
+mode as explicitly requested. No other site or global web-server configuration was
+changed.
+
+
+## Deployment executed (2026-11-29)
+
+Executed the fixed deployment command at Khaled's request. The server now runs main
+commit `18831979f141de3d3ea331f89f6d18d38ad1a981`. The private rollback release is
+`/var/backups/learnhub/20261129T094344Z-be505d84`. All three LearnHub services started
+with production settings and console mail; the initial weak session key was rotated.
+No migration or seed was run. Stripe remains in test mode.
+
+Independent external HTTP verification passed for the home, login, learner and
+business routes, health and readiness, and all referenced JavaScript/CSS assets.
+HTTP redirects to HTTPS. Development actor switching and API docs return 404.
+Learner purchase/playback and company purchase/seat-allocation scenarios remain the
+next interactive checks; these have not yet been exercised on the deployed site.
+
+
+## Shared deployment source and team guide (2026-11-29)
+
+Published the reusable updater source, its shell entry point, isolated tests and
+team guide under `tools/deploy/`. The deployment runbook now names the verified
+server paths and the same SSH command for every main deployment. Repository access
+and server SSH access remain separate; no credentials or environment backups are
+included. The backend CI job now checks updater lint/format, runs all nine isolated
+tests on Linux, and checks the shell entry point syntax.
+
+## Main integration into enhance_diaa (2026-11-29)
+
+Resolved eight merge conflicts while retaining canonical package pricing, pending
+checkout responses, subscription currency validation, commission safeguards and
+distinct course lifecycle totals. Incoming personal-account checkout restrictions
+are retained alongside those protections. Package price edits and reactivation
+validate course eligibility without rewriting historical membership snapshots;
+deactivation remains possible when a package is no longer eligible.
+
+The reviewed integration keeps incoming main UI, learner-player content, development
+actor-switching behavior and B2B functionality as requested. Both branches' build
+history is retained. Incoming migration files are included but were not executed.
+
+Focused offline validation: 33 package/commission tests, seven merge-checkout/API
+contract tests and 12 admin-management tests passed with database/network disabled.
+TypeScript and scoped Ruff passed. CoursesPage Oxlint has no errors and five existing
+set-state-in-effect warnings. No shared database writes or payment calls were made.
+
+Runtime verification remains outstanding: database-backed tenant isolation,
+checkout and learner playback have not been exercised for this merged tree.
+Previously observed package-schema mismatch and inactive/unconfigured EGP pricing
+are not repaired by this merge; migration and currency configuration require a
+separate authorized operation. Incoming B2B migrations also need environment-specific
+review before deployment. This integration does not assert a full-suite pass.

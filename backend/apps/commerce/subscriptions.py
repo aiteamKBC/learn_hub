@@ -176,7 +176,9 @@ def create_subscription_checkout(
     from core.errors import ServiceError
 
     from .pricing import checkout_currency
+    from .services import personal_only
 
+    personal_only(user)
     checkout_currency(currency_code)
 
     now = timezone.now()

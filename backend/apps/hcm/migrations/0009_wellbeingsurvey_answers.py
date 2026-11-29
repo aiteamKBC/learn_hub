@@ -4,15 +4,14 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
-        ('hcm', '0008_trainingplanitem_completed_hours_and_more'),
+        ("hcm", "0008_trainingplanitem_completed_hours_and_more"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='wellbeingsurvey',
-            name='answers',
+            model_name="wellbeingsurvey",
+            name="answers",
             field=models.JSONField(blank=True, default=dict),
         ),
     ]

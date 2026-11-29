@@ -98,8 +98,7 @@ class Command(BaseCommand):
             )
             if not courses:
                 raise CommandError(
-                    "No published demo courses found (expected slugs from demo_content). "
-                    "Run seed_demo first."
+                    "No published demo courses found (expected slugs from demo_content). Run seed_demo first."
                 )
 
             published = self._publish_reviews(courses)
@@ -118,9 +117,7 @@ class Command(BaseCommand):
         """Publish the hidden reviews on the demo courses (nothing else). The DB counter
         trigger then recomputes rating_avg / rating_count. Idempotent: reviews that are
         already published are skipped, and this command never hides a review."""
-        hidden = list(
-            Review.objects.filter(course__in=courses, status="hidden").select_related("course")
-        )
+        hidden = list(Review.objects.filter(course__in=courses, status="hidden").select_related("course"))
         for review in hidden:
             social.moderate_review(review=review, hide=False)
         return len(hidden)

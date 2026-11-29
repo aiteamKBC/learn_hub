@@ -312,16 +312,23 @@ def _validate(body: ConsolePromotionIn, exclude=None) -> str:
             raise ServiceError("bad_target", "Choose the group of people.")
         if t.target_type == "plan" and body.kind != "subscription":
             raise ServiceError("bad_target", "Only subscription promotions can target plans.")
-        if t.target_type == "course" and not Course.objects.filter(
-            pk=t.target_id, owner_org_id__isnull=True, deleted_at__isnull=True,
-            status="published", live_version__isnull=False,
-        ).exists():
+        if (
+            t.target_type == "course"
+            and not Course.objects.filter(
+                pk=t.target_id,
+                owner_org_id__isnull=True,
+                deleted_at__isnull=True,
+                status="published",
+                live_version__isnull=False,
+            ).exists()
+        ):
             raise ServiceError("bad_target", "Choose a published public course.")
         if t.target_type == "category" and not Category.objects.filter(pk=t.target_id).exists():
             raise ServiceError("bad_target", "Choose an existing category.")
-        if t.target_type == "plan" and not Plan.objects.filter(
-            pk=t.target_id, audience="personal", kind="unlimited_b2c"
-        ).exists():
+        if (
+            t.target_type == "plan"
+            and not Plan.objects.filter(pk=t.target_id, audience="personal", kind="unlimited_b2c").exists()
+        ):
             raise ServiceError("bad_target", "Choose a personal unlimited plan.")
         if t.target_type == "user_segment" and t.target_id is not None:
             raise ServiceError("bad_target", "A group of people cannot have a course or plan ID.")
@@ -394,8 +401,10 @@ def update_promotion(request, promotion_id: UUID, body: ConsolePromotionIn):
         p.is_active = True
     p.save()
     _save_targets(p, body.targets)
-    if p.kind == Promotion.Kind.SUBSCRIPTION and not body.draft and (
-        old_pct != p.percent_off or not p.stripe_coupon_id
+    if (
+        p.kind == Promotion.Kind.SUBSCRIPTION
+        and not body.draft
+        and (old_pct != p.percent_off or not p.stripe_coupon_id)
     ):
         _stripe_coupon(p)
     audit_request(request, "promotion.update", "promotion", p.id, body.dict() | {"code": code})
@@ -462,8 +471,10 @@ def promotion_options(request, q: str = ""):
     from apps.commerce.models import Plan
 
     courses = Course.objects.filter(
-        owner_org_id__isnull=True, deleted_at__isnull=True,
-        status="published", live_version__isnull=False,
+        owner_org_id__isnull=True,
+        deleted_at__isnull=True,
+        status="published",
+        live_version__isnull=False,
     )
     if q:
         courses = courses.filter(title__icontains=q.strip()[:100])
@@ -474,7 +485,10 @@ def promotion_options(request, q: str = ""):
         "categories": [
             {"id": i, "label": n} for i, n in Category.objects.order_by("name").values_list("id", "name")
         ],
-        "plans": [{"id": i, "label": n} for i, n in Plan.objects.filter(
-            audience="personal", kind="unlimited_b2c"
-        ).order_by("name").values_list("id", "name")],
+        "plans": [
+            {"id": i, "label": n}
+            for i, n in Plan.objects.filter(audience="personal", kind="unlimited_b2c")
+            .order_by("name")
+            .values_list("id", "name")
+        ],
     }
