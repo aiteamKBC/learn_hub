@@ -43,3 +43,12 @@ The picker now hides old matches during the debounce interval, and damaged range
 Local logs showed successive course-picker requests during typing and a separate instructor-detail request taking 5.4 seconds / 21 queries. The picker now warms its instructor-scoped first page when Courses is visible, cancels superseded fetches, and reuses fresh results for 30 seconds. A fresh unfiltered response with fewer than the server's 50-row limit is complete and can answer narrower searches locally. Full 50-row pages, absent/expired/invalidated snapshots continue to use server-side search, preserving access to courses beyond the first page. Debounce reduced to 150ms. Assignment mutations still invalidate instructor queries and the server remains authoritative on save.
 
 Five Node offline regression tests cover complete/incomplete/expired/empty snapshots and server-equivalent query length. TypeScript and scoped Oxlint pass. This improves repeated typing and dialog opening; it does not claim to remove remote-database latency from the initial detail load. No shared database, schema, email or payment changes.
+
+
+## Smart course search
+
+Course titles now support unordered query words, prefixes/substrings, accent/punctuation normalization, Arabic diacritics/alif/yaa/taa-marbuta variants, and one insertion/deletion/substitution/adjacent swap for query tokens of four or more characters. Every query word must match; exact and phrase matches rank ahead of fuzzy matches. This is deterministic title matching, not semantic AI or translation.
+
+The same fixture cases run in Python and TypeScript so fresh complete-result caching preserves server ranking. Server searches stream only authorized, unassigned marketplace course metadata and retain the best 50 matches; matching is not limited to the first page. No extensions or schema changes. Large catalogs may eventually need a separately approved search index: tolerant server searches scan eligible titles, while small complete catalogs retain the fast client cache path.
+
+Verification: 61 offline Python tests, 17 Node search/cache tests, TypeScript, scoped Ruff and Oxlint pass. Existing no-real-email/payment/shared-database-write restrictions remain in place.

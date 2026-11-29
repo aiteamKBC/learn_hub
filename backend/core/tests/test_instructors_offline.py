@@ -299,7 +299,7 @@ class InstructorCoursePickerTests(unittest.TestCase):
         rows = MagicMock()
         rows.exclude.return_value = rows
         rows.filter.return_value = rows
-        rows.order_by.return_value.values.return_value.__getitem__.return_value = [
+        rows.order_by.return_value.values.return_value.iterator.return_value = [
             {"id": uuid4(), "title": "Test compliance", "status": "published"},
         ]
         with patch.object(people, "staff"), patch.object(people.Course, "objects") as courses:
@@ -307,7 +307,8 @@ class InstructorCoursePickerTests(unittest.TestCase):
             result = people.instructor_course_options(Mock(), q="  test comp  ", user_id=user_id)
         courses.filter.assert_called_once_with(deleted_at__isnull=True, ownership="instructor")
         rows.exclude.assert_called_once_with(instructor_links__user_id=user_id)
-        rows.filter.assert_called_once_with(title__icontains="test comp")
+        rows.filter.assert_not_called()
+        rows.order_by.return_value.values.return_value.iterator.assert_called_once_with(chunk_size=500)
         rows.order_by.assert_called_once_with("title", "id")
         self.assertEqual(result[0]["title"], "Test compliance")
 
@@ -319,3 +320,23 @@ class InstructorCoursePickerTests(unittest.TestCase):
             people.instructor_course_options(Mock(), q="   ")
         rows.filter.assert_not_called()
         rows.exclude.assert_not_called()
+
+
+class SmartInstructorSearchTests(unittest.TestCase):
+    def test_shared_frontend_backend_ranking_cases(self):
+        import json
+        from pathlib import Path
+
+        from apps.catalog.instructor_search import search_courses
+        cases = json.loads((Path(__file__).resolve().parents[3] / "tools/harness/instructor_search_cases.json").read_text())
+        for case in cases:
+            with self.subTest(case=case["name"]):
+                rows = [{"title": title, "id": str(i)} for i, title in enumerate(case["titles"])]
+                self.assertEqual([r["title"] for r in search_courses(iter(rows), case["query"])], case["expected"])
+
+    def test_matches_beyond_first_page_and_caps_result(self):
+        from apps.catalog.instructor_search import search_courses
+        rows = [{"id": str(i), "title": f"Course {i}"} for i in range(100)]
+        rows.append({"id": "target", "title": "Python Essentials"})
+        self.assertEqual(search_courses(iter(rows), "pyhton")[0]["id"], "target")
+        self.assertEqual(len(search_courses(iter(rows), "course")), 50)

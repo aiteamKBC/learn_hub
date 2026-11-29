@@ -12,6 +12,7 @@ from django.utils import timezone
 from ninja import Field, Schema
 
 from apps.catalog import instructor_assignments
+from apps.catalog.instructor_search import search_courses
 from apps.catalog.models import Course, CourseInstructor, InstructorPermission
 from apps.catalog.permissions import configured_for_user
 from apps.catalog.permissions import for_user as instructor_permissions
@@ -904,9 +905,10 @@ def instructor_course_options(request, q: str = "", user_id: UUID | None = None)
     rows = Course.objects.filter(deleted_at__isnull=True, ownership="instructor")
     if user_id:
         rows = rows.exclude(instructor_links__user_id=user_id)
+    rows = rows.order_by("title", "id").values("id", "title", "status")
     if q.strip():
-        rows = rows.filter(title__icontains=q.strip()[:100])
-    return list(rows.order_by("title", "id").values("id", "title", "status")[:50])
+        return search_courses(rows.iterator(chunk_size=500), q)
+    return list(rows[:50])
 
 
 @router.get("/people/instructors/{user_id}", response=ConsoleInstructorDetailOut)

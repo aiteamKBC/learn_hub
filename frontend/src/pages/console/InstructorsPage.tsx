@@ -279,8 +279,8 @@ function CourseAssignmentDialog({ instructorId, item, open, onOpenChange }: { in
           else assign.mutate({ userId: instructorId, assignments }, callbacks)
         }}>
           {!item && <div className="grid gap-2">
-            <SearchBox value={search} onChange={setSearch} label="Search courses" placeholder="Search marketplace courses" />
-            <p className="text-xs text-muted">Up to 50 matches. Refine your search; selected courses stay selected.</p>
+            <SearchBox value={search} onChange={setSearch} label="Search courses" placeholder="Try pyhton, safety fire, or part of a title" />
+            <p className="text-xs text-muted">Smart search: any word order, partial words and minor typos. Arabic letter variants are supported. Best 50 matches first; selections stay selected.</p>
             {options.error ? <ErrorState message={(options.error as Error).message} onRetry={() => void options.refetch()} /> : search.trim() !== query || options.isFetching ? <Skeleton className="h-20" /> : <div className="max-h-40 overflow-y-auto rounded-lg border border-border p-2">
               {options.data?.length === 0 && <p className="p-2 text-sm text-muted">No unassigned courses match.</p>}
               {options.data?.map(c => <label key={c.id} className="flex items-center gap-2 p-2 text-sm">

@@ -1,0 +1,122 @@
+[
+  {
+    "name": "exact before partial and typo",
+    "titles": [
+      "Python Basics",
+      "Pyhton",
+      "Python"
+    ],
+    "query": "Python",
+    "expected": [
+      "Python",
+      "Python Basics",
+      "Pyhton"
+    ]
+  },
+  {
+    "name": "words in any order",
+    "titles": [
+      "Fire Safety Essentials",
+      "Python Basics"
+    ],
+    "query": "safety fire",
+    "expected": [
+      "Fire Safety Essentials"
+    ]
+  },
+  {
+    "name": "transposition",
+    "titles": [
+      "Python Basics",
+      "Project Management"
+    ],
+    "query": "pyhton",
+    "expected": [
+      "Python Basics"
+    ]
+  },
+  {
+    "name": "missing letter",
+    "titles": [
+      "Python Basics"
+    ],
+    "query": "pythn",
+    "expected": [
+      "Python Basics"
+    ]
+  },
+  {
+    "name": "extra letter",
+    "titles": [
+      "Python Basics"
+    ],
+    "query": "pythonn",
+    "expected": [
+      "Python Basics"
+    ]
+  },
+  {
+    "name": "substitution",
+    "titles": [
+      "Python Basics"
+    ],
+    "query": "pythom",
+    "expected": [
+      "Python Basics"
+    ]
+  },
+  {
+    "name": "partial words",
+    "titles": [
+      "Project Management Essentials"
+    ],
+    "query": "manage proj",
+    "expected": [
+      "Project Management Essentials"
+    ]
+  },
+  {
+    "name": "all words required",
+    "titles": [
+      "Fire Safety"
+    ],
+    "query": "fire accounting",
+    "expected": []
+  },
+  {
+    "name": "no fuzzy short tokens",
+    "titles": [
+      "Fire Safety"
+    ],
+    "query": "fie",
+    "expected": []
+  },
+  {
+    "name": "accent and punctuation",
+    "titles": [
+      "Caf\u00e9: Food-Safety"
+    ],
+    "query": "food cafe",
+    "expected": [
+      "Caf\u00e9: Food-Safety"
+    ]
+  },
+  {
+    "name": "arabic variants and diacritics",
+    "titles": [
+      "\u0625\u062f\u0627\u0631\u0629 \u0627\u0644\u0633\u064e\u0644\u0627\u0645\u0629"
+    ],
+    "query": "\u0633\u0644\u0627\u0645\u0647 \u0627\u062f\u0627\u0631\u0647",
+    "expected": [
+      "\u0625\u062f\u0627\u0631\u0629 \u0627\u0644\u0633\u064e\u0644\u0627\u0645\u0629"
+    ]
+  },
+  {
+    "name": "punctuation only",
+    "titles": [
+      "Python Basics"
+    ],
+    "query": "---",
+    "expected": []
+  }
+]
