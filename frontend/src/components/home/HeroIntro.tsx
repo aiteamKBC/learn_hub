@@ -1,31 +1,22 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
-import { useMe } from '@/features/identity/auth'
 import { cn } from '@/lib/cn'
-import { hasSeenHeroIntro, markHeroIntroSeen } from '@/lib/hero-intro'
 import { reducedMotion } from '@/lib/motion'
 
 // A short ending clip that lands on the homepage hero's first frame, so the hand-off is
 // a cut rather than a dissolve. Played whole, from the start.
-// Packaged locally so it starts instantly on every refresh, with no dependency on a CDN.
+// Packaged locally, with no dependency on a CDN.
 // Swap this for a new clip by dropping the file in /public and pointing here.
 const INTRO_VIDEO = '/hero-intro.webm'
 // Quick enough to feel like an instant cut, long enough to avoid a hard flash as the
 // last video frame hands over to the hero section behind it.
 const FADE_MS = 200
 
-/** A short, one-time brand intro shown only before the public homepage. */
+/** Play before the public homepage on every visit or refresh, unless motion is reduced. */
 export function HeroIntro() {
-  const { data: me, isLoading } = useMe()
-  if (isLoading) return null
-  return <HeroIntroMedia viewerId={me?.id ?? 'guest'} />
-}
-
-function HeroIntroMedia({ viewerId }: { viewerId: string }) {
-  const [shouldShow] = useState(() => !reducedMotion() && !hasSeenHeroIntro(viewerId))
   const videoRef = useRef<HTMLVideoElement>(null)
   const fallbackTimer = useRef<number | undefined>(undefined)
-  const [active, setActive] = useState(shouldShow)
+  const [active, setActive] = useState(() => !reducedMotion())
   const [closing, setClosing] = useState(false)
   const [ready, setReady] = useState(false)
   const [remaining, setRemaining] = useState<number | null>(null)
@@ -34,16 +25,10 @@ function HeroIntroMedia({ viewerId }: { viewerId: string }) {
     setClosing((alreadyClosing) => {
       if (alreadyClosing) return true
       window.clearTimeout(fallbackTimer.current)
-      markHeroIntroSeen(viewerId)
       window.setTimeout(() => setActive(false), FADE_MS)
       return true
     })
-  }, [viewerId])
-
-  // Reduced-motion visitors never receive autoplay, and the decision is remembered.
-  useEffect(() => {
-    if (!shouldShow) markHeroIntroSeen(viewerId)
-  }, [shouldShow, viewerId])
+  }, [])
 
   // Escape and Enter both dismiss the intro immediately.
   useEffect(() => {
