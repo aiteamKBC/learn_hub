@@ -250,7 +250,7 @@ function AllocationPreview({ userId, courseId, share }: { userId: string; course
 
 function CourseAssignmentDialog({ instructorId, item, open, onOpenChange }: { instructorId: string; item: InstructorCourse | null; open: boolean; onOpenChange: (open: boolean) => void }) {
   const [search, setSearch] = useState('')
-  const query = useDebounced(search.trim())
+  const query = useDebounced(search.trim(), 150)
   const options = useInstructorCourseOptions(open && !item, query, instructorId)
   const assign = useAssignInstructorCourse()
   const edit = useEditInstructorCourse()
@@ -304,6 +304,8 @@ function CourseAssignmentDialog({ instructorId, item, open, onOpenChange }: { in
 }
 
 function InstructorCourses({ d }: { d: InstructorDetail }) {
+  // Warm the scoped first page while the Courses tab is visible.
+  useInstructorCourseOptions(true, '', d.user_id)
   const remove = useRemoveInstructorCourse()
   const [dialog, setDialog] = useState<{ open: boolean; item: InstructorCourse | null }>({ open: false, item: null })
   const [removing, setRemoving] = useState<InstructorCourse | null>(null)

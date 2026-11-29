@@ -36,3 +36,10 @@ Branch: `enhance_diaa`.
 The reported non-filtering picker was traced to a stale local Django `runserver --noreload` process: live OpenAPI on ports 8000 and 5173 exposed no picker query parameters and no bulk assignment endpoint, despite the updated frontend. Restarted that verified development process using its existing options. The proxied live OpenAPI now exposes `q`, `user_id` and the bulk endpoint. No authenticated mutation was used to verify this.
 
 The picker now hides old matches during the debounce interval, and damaged range/status punctuation was corrected. Added focused picker search/exclusion and whitespace-query regressions. Verification: 59 offline tests, TypeScript, scoped Ruff and Oxlint pass. Restart the backend after subsequent Python changes while running with `--noreload`; refresh/reopen the dialog to discard previously cached responses.
+
+
+## Picker responsiveness follow-up
+
+Local logs showed successive course-picker requests during typing and a separate instructor-detail request taking 5.4 seconds / 21 queries. The picker now warms its instructor-scoped first page when Courses is visible, cancels superseded fetches, and reuses fresh results for 30 seconds. A fresh unfiltered response with fewer than the server's 50-row limit is complete and can answer narrower searches locally. Full 50-row pages, absent/expired/invalidated snapshots continue to use server-side search, preserving access to courses beyond the first page. Debounce reduced to 150ms. Assignment mutations still invalidate instructor queries and the server remains authoritative on save.
+
+Five Node offline regression tests cover complete/incomplete/expired/empty snapshots and server-equivalent query length. TypeScript and scoped Oxlint pass. This improves repeated typing and dialog opening; it does not claim to remove remote-database latency from the initial detail load. No shared database, schema, email or payment changes.
