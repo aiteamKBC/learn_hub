@@ -40,4 +40,4 @@ export function ProgressCell({ value }: { value: number }) {
   )
 }
 
-export const personStatus = (s: string) => ({ active: 'Active', suspended: 'Suspended', deleted: 'Deleted', approved: 'Active', pending: 'Applied', rejected: 'Rejected' })[s] ?? s
+export const personStatus = (s: string) => ({ account_suspended: 'Account suspended', active: 'Active', suspended: 'Suspended', deleted: 'Deleted', approved: 'Active', pending: 'Applied', rejected: 'Rejected' })[s] ?? s

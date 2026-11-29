@@ -4,6 +4,40 @@
  */
 
 export interface paths {
+    "/api/v1/console/people/instructors/{user_id}/courses/bulk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Assign Instructor Courses */
+        post: operations["apps_platform_console_people_assign_instructor_courses"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/people/instructors/{user_id}/course-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Instructor Assignment Preview */
+        get: operations["apps_platform_console_people_instructor_assignment_preview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/console/enrolments/picker": {
         parameters: {
             query?: never;
@@ -9980,6 +10014,28 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        ConsoleInstructorBulkCoursesIn: {
+            /** Assignments */
+            assignments: components["schemas"]["ConsoleInstructorCourseIn"][];
+        };
+        ConsoleInstructorAllocationOut: {
+            /** Price Gbp Minor */
+            price_gbp_minor: number;
+            /** Allocation Pct */
+            allocation_pct: number;
+            /** Allocated Gbp Minor */
+            allocated_gbp_minor: number;
+            /** Commission Pct */
+            commission_pct: number;
+            /** Instructor Gbp Minor */
+            instructor_gbp_minor: number;
+            /** Platform Gbp Minor */
+            platform_gbp_minor: number;
+            /** Source */
+            source: string;
+            /** Rule Name */
+            rule_name: string | null;
+        };
         ConsolePickerPageOut: {
             /** Items */
             items: components["schemas"]["ConsoleEnrolmentOptionOut"][];
@@ -21926,6 +21982,8 @@ export interface components {
             suspended: number;
             /** Pending Applications */
             pending_applications: number;
+            /** Account Suspended */
+            account_suspended: number;
             /** Total Earnings Gbp Minor */
             total_earnings_gbp_minor: number;
         };
@@ -21973,6 +22031,8 @@ export interface components {
             send_count: number;
             /** Expired */
             expired: boolean;
+            /** Status */
+            status: string;
         };
         /** ConsoleInstructorPageOut */
         ConsoleInstructorPageOut: {
@@ -22016,6 +22076,7 @@ export interface components {
         };
         /** ConsoleInstructorBalanceOut */
         ConsoleInstructorBalanceOut: {
+            /** Reserved */
             reserved: number;
             /** Available */
             available: number;
@@ -22025,6 +22086,8 @@ export interface components {
             paid: number;
             /** In Payout */
             in_payout: number;
+            /** Reconciliation Required */
+            reconciliation_required: boolean;
         };
         /** ConsoleInstructorCourseOut */
         ConsoleInstructorCourseOut: {
@@ -22095,6 +22158,7 @@ export interface components {
             /** Rules */
             rules: components["schemas"]["ConsoleInstructorRuleOut"][];
             permissions: components["schemas"]["ConsoleInstructorPermissionsOut"];
+            configured_permissions: components["schemas"]["ConsoleInstructorPermissionsIn"];
             /** Course List */
             course_list: components["schemas"]["ConsoleInstructorCourseOut"][];
             balance: components["schemas"]["ConsoleInstructorBalanceOut"];
@@ -24266,6 +24330,57 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    apps_platform_console_people_assign_instructor_courses: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsoleInstructorBulkCoursesIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleOkOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_people_instructor_assignment_preview: {
+        parameters: {
+            query: {
+                course_id: string;
+                revenue_share_pct?: number;
+            };
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleInstructorAllocationOut"];
+                };
+            };
+        };
+    };
     apps_platform_console_enrolments_enrolment_detail: {
         parameters: {
             query?: never;
@@ -36861,6 +36976,7 @@ export interface operations {
         parameters: {
             query?: {
                 status?: string;
+                q?: string;
             };
             header?: never;
             path?: never;
@@ -37262,7 +37378,10 @@ export interface operations {
     };
     apps_platform_console_people_pending_invites: {
         parameters: {
-            query?: never;
+            query?: {
+                q?: string;
+                status?: "" | "pending" | "expired" | "accepted" | "cancelled";
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -37376,7 +37495,10 @@ export interface operations {
     };
     apps_platform_console_people_instructor_course_options: {
         parameters: {
-            query?: never;
+            query?: {
+                q?: string;
+                user_id?: string | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;

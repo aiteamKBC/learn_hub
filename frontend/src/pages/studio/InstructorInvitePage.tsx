@@ -48,7 +48,7 @@ export function InstructorInvitePage() {
               </span>
               <div className="min-w-0">
                 <p className="font-medium">Invitation for {email}</p>
-                <p className="text-sm text-muted">Accept to open your instructor studio. You can create courses straight away; they are reviewed before going live.</p>
+                <p className="text-sm text-muted">Accept to add teaching to your existing account. Your learning, company memberships and certificates stay intact. You can create courses straight away; they are reviewed before going live.</p>
               </div>
             </div>
             {wrongAccount ? (
@@ -61,7 +61,7 @@ export function InstructorInvitePage() {
                 <Link to="/learn">Not now</Link>
               </Button>
               <Button
-                disabled={wrongAccount}
+                disabled={wrongAccount || !me.data}
                 loading={accept.isPending}
                 onClick={() =>
                   accept.mutate(token, {

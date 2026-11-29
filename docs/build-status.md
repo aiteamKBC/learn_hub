@@ -1153,3 +1153,7 @@ Implemented direct fixed package prices, course-first selection, currency overri
 ### Package percentage pricing completed (2026-11-29)
 
 Completed the approved explicit package modes and migration 0015, depending on 0014, without executing migrations. Admin fixed/percentage selection, strict mode validation, nullable-tier-safe PostgreSQL locks, public package quotes and checkout now support dynamic percentage pricing. Fixed currency overrides and existing reservation/allocation/K02/F02/P06 safeguards remain intact. Validation: 33 focused offline tests, TypeScript and scoped Ruff/Oxlint. Deployment still requires separately authorized migration application; no shared database or payment activity. See [package-pricing-completion.md](package-pricing-completion.md).
+
+### Admin Instructor Management — 2026-11-29
+
+Improved the three instructor tabs and existing detail tabs, distinct learner counts, account-versus-teaching status, server-side multi-course selection and atomic assignments, canonical effective financial previews, invitation lifecycle/identity reuse, Studio permission enforcement, confirmations and audit records. No schema changes, shared DB writes, real emails or payments. Focused offline tests and static/build checks pass; PostgreSQL/RLS/concurrency and live browser/provider acceptance remain pending. See [instructor-management-completion.md](instructor-management-completion.md) for details and limits. Pre-existing staged work is excluded from the scoped commit.

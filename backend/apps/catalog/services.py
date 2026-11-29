@@ -375,7 +375,12 @@ def submit(*, version: CourseVersion, by, change_summary: str = "", requires_rec
     version.requires_recompletion = requires_recompletion
     version.is_major_change = bool(is_major_change and version.course.live_version_id)
     version.submitted_by, version.submitted_at = by, timezone.now()
-    if version.course.ownership in (Course.Ownership.INSTRUCTOR, Course.Ownership.ORGANIZATION):
+    from .permissions import publishes_without_review
+
+    needs_review = version.course.ownership == Course.Ownership.ORGANIZATION or (
+        version.course.ownership == Course.Ownership.INSTRUCTOR and not publishes_without_review(by, version.course)
+    )
+    if needs_review:
         version.status = CourseVersion.Status.IN_REVIEW
         version.save()
         _tell_staff("staff_course_submitted", {"course": version.course.title,

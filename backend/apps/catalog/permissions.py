@@ -12,6 +12,13 @@ from .models import Course, CourseInstructor, InstructorPermission, VideoLibrary
 FIELDS = ("can_publish_without_review", "can_create_coupons", "can_use_drm", "can_issue_certificates")
 
 
+def configured_for_user(user_id) -> dict:
+    """Editable values before platform-wide policy; preserve inherited course limits."""
+    row = InstructorPermission.objects.filter(user_id=user_id).first()
+    return {**{f: getattr(row, f) if row else InstructorPermission._meta.get_field(f).default for f in FIELDS},
+            "max_courses": row.max_courses if row else None}
+
+
 def for_user(user_id) -> dict:
     """The effective permissions of one instructor (row or defaults, settings applied)."""
     from apps.platform.services import get_setting
@@ -30,8 +37,8 @@ def ensure_active(user) -> None:
     """A suspended instructor keeps their courses live but loses the studio."""
     from apps.identity.models import InstructorProfile
 
-    if InstructorProfile.objects.filter(user=user, status=InstructorProfile.Status.SUSPENDED).exists():
-        raise ServiceError("suspended", "Your teaching account is suspended. Contact support.", status=403)
+    if not user.is_active or not InstructorProfile.objects.filter(user=user, status=InstructorProfile.Status.APPROVED).exists():
+        raise ServiceError("not_instructor", "An active, approved teaching account is required.", status=403)
 
 
 def check_course_limit(user) -> None:

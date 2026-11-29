@@ -19,7 +19,7 @@ export type InstructorRow = Awaited<ReturnType<typeof fetchInstructors>>['items'
 const fetchInstructor = (id: string) => unwrap(api.GET('/api/v1/console/people/instructors/{user_id}', { params: { path: { user_id: id } } }))
 export type InstructorDetail = Awaited<ReturnType<typeof fetchInstructor>>
 export type InstructorPermissions = components['schemas']['ConsoleInstructorPermissionsIn']
-const fetchApplications = () => unwrap(api.GET('/api/v1/console/instructors', { params: { query: { status: 'pending' } } }))
+const fetchApplications = (q = '', status = 'pending') => unwrap(api.GET('/api/v1/console/instructors', { params: { query: { status, q } } }))
 export type Application = Awaited<ReturnType<typeof fetchApplications>>[number]
 
 export const fetchStudentsExport = (f: StudentFilters) => unwrap(api.GET('/api/v1/console/people/students/export', { params: { query: clean(f) } }))
@@ -51,15 +51,15 @@ export function useInstructorKpis() {
 }
 
 export function useInstructors(f: InstructorFilters) {
-  return useInfiniteQuery({ queryKey: ['console', 'people', 'instructors', 'list', f], queryFn: ({ pageParam }) => fetchInstructors(f, pageParam), ...page })
+  return useInfiniteQuery({ queryKey: ['console', 'people', 'instructors', 'list', f], queryFn: ({ pageParam }) => fetchInstructors(f, pageParam), ...page, placeholderData: undefined })
 }
 
 export function useInstructor(id: string) {
   return useQuery({ queryKey: ['console', 'people', 'instructors', 'detail', id], queryFn: () => fetchInstructor(id), enabled: !!id })
 }
 
-export function useApplications() {
-  return useQuery({ queryKey: ['console', 'people', 'applications'], queryFn: fetchApplications })
+export function useApplications(q = '', status = 'pending') {
+  return useQuery({ queryKey: ['console', 'people', 'applications', q, status], queryFn: () => fetchApplications(q, status) })
 }
 
 /** People changed: lists, KPIs, details and the sidebar/dashboard counts. */
@@ -69,6 +69,8 @@ function usePeopleChanged() {
     void qc.invalidateQueries({ queryKey: ['console', 'people'] })
     void qc.invalidateQueries({ queryKey: ['console', 'commissions'] })
     void qc.invalidateQueries({ queryKey: ['console', 'nav-counts'] })
+    void qc.invalidateQueries({ queryKey: ['studio'] })
+    void qc.invalidateQueries({ queryKey: ['console', 'courses'] })
   }
 }
 
@@ -123,20 +125,25 @@ export function useEditInstructor() {
   })
 }
 
-const fetchInstructorCourseOptions = () => unwrap(api.GET('/api/v1/console/people/instructors/course-options'))
-
-export function useInstructorCourseOptions(enabled = true) {
-  return useQuery({ queryKey: ['console', 'people', 'instructors', 'course-options'], queryFn: fetchInstructorCourseOptions, enabled })
+export function useInstructorCourseOptions(enabled = true, q = '', userId = '') {
+  return useQuery({ queryKey: ['console', 'people', 'instructors', 'course-options', q, userId],
+    queryFn: () => unwrap(api.GET('/api/v1/console/people/instructors/course-options', { params: { query: { q, user_id: userId || undefined } } })), enabled })
 }
 
-export type InstructorCourseInput = { course_id: string; can_edit: boolean; is_visible: boolean; revenue_share_pct: number }
+export function useInstructorAllocation(userId: string, courseId: string, share: number) {
+  return useQuery({ queryKey: ['console', 'people', 'instructors', 'allocation', userId, courseId, share],
+    queryFn: () => unwrap(api.GET('/api/v1/console/people/instructors/{user_id}/course-preview', { params: { path: { user_id: userId }, query: { course_id: courseId, revenue_share_pct: share } } })),
+    enabled: !!courseId && Number.isFinite(share) && share >= 0 && share <= 100 })
+}
+
+export type InstructorCourseInput = components['schemas']['ConsoleInstructorCourseIn']
 
 export function useAssignInstructorCourse() {
   const done = usePeopleChanged()
   return useMutation({
-    mutationFn: (v: { userId: string; body: InstructorCourseInput }) =>
-      unwrap(api.POST('/api/v1/console/people/instructors/{user_id}/courses', {
-        params: { path: { user_id: v.userId } }, body: v.body,
+    mutationFn: (v: { userId: string; assignments: InstructorCourseInput[] }) =>
+      unwrap(api.POST('/api/v1/console/people/instructors/{user_id}/courses/bulk', {
+        params: { path: { user_id: v.userId } }, body: { assignments: v.assignments },
       })),
     onSuccess: done,
   })
@@ -188,8 +195,8 @@ export function useInviteInstructor() {
 }
 
 /** Invitations to teach not yet accepted or cancelled. */
-export function usePendingInvites() {
-  return useQuery({ queryKey: invitesKey, queryFn: () => unwrap(api.GET('/api/v1/console/people/instructors/invites')) })
+export function usePendingInvites(q = '', status: '' | 'pending' | 'expired' | 'accepted' | 'cancelled' = '') {
+  return useQuery({ queryKey: [...invitesKey, q, status], queryFn: () => unwrap(api.GET('/api/v1/console/people/instructors/invites', { params: { query: { q, status } } })) })
 }
 
 export function useResendInvite() {

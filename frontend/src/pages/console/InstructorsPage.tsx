@@ -27,11 +27,11 @@ import {
   useAssignInstructorCourse,
   useApplications,
   useDecideApplication,
-  useDeleteAccount,
   useEditInstructor,
   useEditInstructorCourse,
   useInstructor,
   useInstructorCourseOptions,
+  useInstructorAllocation,
   useInstructorKpis,
   useCancelInvite,
   useInstructors,
@@ -49,7 +49,7 @@ import { ConfirmDialog, DetailSheet, gbp, InfoRow, LoadMore, StatusPill, usePara
 import { useDebounced } from '@/features/org/ui'
 import { Link } from '@/lib/router'
 
-type Pending = { kind: 'suspend' | 'reactivate' | 'delete'; id: string; name: string; email: string } | null
+type Pending = { kind: 'suspend' | 'reactivate'; id: string; name: string; email: string } | null
 
 // ---------------------------------------------------------------- KPIs
 function Kpis() {
@@ -64,7 +64,7 @@ function Kpis() {
         <>
           <StatCard label="Total instructors" value={d.total} icon={<GraduationCap />} hint={d.pending_applications ? `${d.pending_applications} applications waiting` : 'approved or suspended'} />
           <StatCard label="Active instructors" value={d.active} icon={<Check />} tone="success" hint="can use the studio" />
-          <StatCard label="Suspended" value={d.suspended} icon={<Pause />} tone="danger" hint="courses stay live" />
+          <StatCard label="Suspended" value={d.suspended} icon={<Pause />} tone="danger" hint={`${d.account_suspended} accounts globally suspended; courses stay live`} />
           <StatCard label="Total earnings (all time)" value={<CountUp value={d.total_earnings_gbp_minor} format={gbp} />} icon={<Coins />} tone="info" hint="instructors' share of sales" />
         </>
       )}
@@ -120,7 +120,7 @@ function EditInstructorDialog({ d, open, onOpenChange }: { d: InstructorDetail |
   const set = (k: keyof typeof form) => (e: { target: { value: string } }) => setForm((f) => ({ ...f, [k]: e.target.value }))
   return (
     <Dialog open={open} onOpenChange={(o) => (onOpenChange(o), o || setKey(''))}>
-      <DialogContent title="Edit instructor" description="What learners see on the instructor's public profile.">
+      <DialogContent title="Edit instructor" description="Name and email belong to the shared account and affect every role. Headline, bio and website belong to teaching.">
         <form
           className="grid gap-4"
           onSubmit={(e) => {
@@ -157,9 +157,9 @@ const PERMS: { key: keyof Omit<InstructorPermissions, 'max_courses'>; label: str
 
 function PermissionsForm({ d }: { d: InstructorDetail }) {
   const save = useSetPermissions()
-  const [p, setP] = useState<InstructorPermissions>({ ...d.permissions })
-  const [limit, setLimit] = useState(d.permissions.max_courses?.toString() ?? '')
-  const dirty = PERMS.some((x) => p[x.key] !== d.permissions[x.key]) || limit !== (d.permissions.max_courses?.toString() ?? '')
+  const [p, setP] = useState<InstructorPermissions>({ ...d.configured_permissions })
+  const [limit, setLimit] = useState(d.configured_permissions.max_courses?.toString() ?? '')
+  const dirty = PERMS.some((x) => p[x.key] !== d.configured_permissions[x.key]) || limit !== (d.configured_permissions.max_courses?.toString() ?? '')
   return (
     <form
       className="grid gap-1"
@@ -170,6 +170,7 @@ function PermissionsForm({ d }: { d: InstructorDetail }) {
         save.mutate({ id: d.user_id, body: { ...p, max_courses: max } }, { onSuccess: () => toast.success('Permissions saved. The instructor was told.'), onError: (err) => toast.error((err as Error).message) })
       }}
     >
+      <p className="text-xs text-muted">Platform-wide policies also apply. Effective course limit: {d.permissions.max_courses ?? 'unlimited'}; coupons: {d.permissions.can_create_coupons ? 'allowed' : 'disabled'}. Blank course limit inherits the platform setting; zero blocks new courses.</p>
       {PERMS.map((x) => (
         <div key={x.key} className="flex items-center justify-between gap-4 border-b border-border py-3">
           <div className="min-w-0">
@@ -198,14 +199,16 @@ function PermissionsForm({ d }: { d: InstructorDetail }) {
 function CommissionEditor({ d }: { d: InstructorDetail }) {
   const save = useSetInstructorKeeps()
   const [value, setValue] = useState(String(d.keeps_pct))
+  const [pendingRate, setPendingRate] = useState<{ rate: number | null } | null>(null)
   return (
+    <>
     <form
       className="flex flex-wrap items-end gap-2"
       onSubmit={(e) => {
         e.preventDefault()
         const n = Number(value)
-        if (!(n >= 0 && n <= 100)) return toast.error('Enter a rate between 0% and 100%.')
-        save.mutate({ id: d.user_id, keeps_pct: n }, { onSuccess: () => toast.success('Commission saved. It applies to sales from now on.'), onError: (err) => toast.error((err as Error).message) })
+        if (!value.trim() || !Number.isFinite(n) || !(n >= 0 && n <= 100)) return toast.error('Enter a rate between 0% and 100%.')
+        setPendingRate({ rate: n })
       }}
     >
       <div className="grid gap-1.5">
@@ -220,71 +223,80 @@ function CommissionEditor({ d }: { d: InstructorDetail }) {
           type="button"
           size="sm"
           variant="ghost"
-          onClick={() => save.mutate({ id: d.user_id, keeps_pct: null }, { onSuccess: () => (setValue(String(d.default_keeps_pct)), toast.success('Back to the platform default')) })}
+          onClick={() => setPendingRate({ rate: null })}
         >
           Use default ({d.default_keeps_pct}%)
         </Button>
       ) : null}
     </form>
+      <ConfirmDialog open={!!pendingRate} onOpenChange={o => !o && setPendingRate(null)} title="Change base instructor commission?" body={`Future marketplace earnings use ${pendingRate?.rate ?? d.default_keeps_pct}% of allocated revenue unless a commission rule overrides it. Historical earnings and payout reservations remain unchanged.`} confirmLabel="Save commission" tone="primary" loading={save.isPending} onConfirm={() => save.mutate({ id: d.user_id, keeps_pct: pendingRate!.rate }, { onSuccess: () => (toast.success('Commission saved for future earnings'), setPendingRate(null)), onError: e => toast.error((e as Error).message) })} />
+    </>
   )
 }
 
 type InstructorCourse = InstructorDetail['course_list'][number]
 
+function AllocationPreview({ userId, courseId, share }: { userId: string; courseId: string; share: number }) {
+  const q = useInstructorAllocation(userId, courseId, share)
+  if (q.error) return <ErrorState message={(q.error as Error).message} onRetry={() => void q.refetch()} />
+  if (!q.data) return <p className="text-xs text-muted">Enter a valid weight to preview the calculation.</p>
+  const d = q.data
+  return <p className="rounded-lg bg-info-soft p-3 text-xs text-info">
+    At the current GBP list price of {gbp(d.price_gbp_minor)}: effective allocation {d.allocation_pct.toFixed(2)}% = {gbp(d.allocated_gbp_minor)}.
+    {' '}Instructor commission {d.commission_pct}% ({d.rule_name || d.source}) = {gbp(d.instructor_gbp_minor)}; platform share of this allocation = {gbp(d.platform_gbp_minor)}.
+    {' '}Preview is for an undiscounted marketplace sale. Coupons, discounts and other channels can differ. Existing earnings never change.
+  </p>
+}
+
 function CourseAssignmentDialog({ instructorId, item, open, onOpenChange }: { instructorId: string; item: InstructorCourse | null; open: boolean; onOpenChange: (open: boolean) => void }) {
-  const options = useInstructorCourseOptions(open && !item)
+  const [search, setSearch] = useState('')
+  const query = useDebounced(search.trim())
+  const options = useInstructorCourseOptions(open && !item, query, instructorId)
   const assign = useAssignInstructorCourse()
   const edit = useEditInstructorCourse()
-  const [form, setForm] = useState({ course_id: '', can_edit: true, is_visible: true, revenue_share_pct: '0' })
+  const [selected, setSelected] = useState<{ id: string; title: string }[]>([])
+  const [form, setForm] = useState({ can_edit: true, is_visible: true, revenue_share_pct: '0' })
   const [key, setKey] = useState('')
   const nextKey = item?.id ?? 'new'
   if (open && key !== nextKey) {
     setKey(nextKey)
-    setForm({ course_id: item?.id ?? '', can_edit: item?.can_edit ?? true, is_visible: item?.is_visible ?? true, revenue_share_pct: String(item?.revenue_share_pct ?? 0) })
+    setSelected(item ? [{ id: item.id, title: item.title }] : [])
+    setSearch('')
+    setForm({ can_edit: item?.can_edit ?? true, is_visible: item?.is_visible ?? true, revenue_share_pct: String(item?.revenue_share_pct ?? 0) })
   }
-  const close = () => {
-    onOpenChange(false)
-    setKey('')
-  }
+  const close = () => { onOpenChange(false); setKey('') }
   return (
-    <Dialog open={open} onOpenChange={(next) => (next ? onOpenChange(true) : close())}>
-      <DialogContent title={item ? 'Edit course assignment' : 'Assign course'} description="Control which course the instructor can manage and how they appear on it.">
-        <form
-          className="grid gap-4"
-          onSubmit={(e) => {
-            e.preventDefault()
-            if (!form.course_id) return toast.error('Choose a course.')
-            const share = Number(form.revenue_share_pct)
-            if (!Number.isFinite(share) || share < 0 || share > 100) return toast.error('Revenue share must be between 0 and 100%.')
-            const body = { course_id: form.course_id, can_edit: form.can_edit, is_visible: form.is_visible, revenue_share_pct: share }
-            const options = { onSuccess: () => (toast.success(item ? 'Course assignment updated' : 'Course assigned'), close()), onError: (error: Error) => toast.error(error.message) }
-            if (item) edit.mutate({ userId: instructorId, courseId: item.id, body }, options)
-            else assign.mutate({ userId: instructorId, body }, options)
-          }}
-        >
-          <Field label="Course">
-            {(p) => item ? <Input {...p} value={item.title} disabled /> : (
-              <NativeSelect {...p} value={form.course_id} onChange={(e) => setForm((current) => ({ ...current, course_id: e.target.value }))} required>
-                <option value="">Choose a course</option>
-                {(options.data ?? []).map((course) => <option key={course.id} value={course.id}>{course.title} ({course.status})</option>)}
-              </NativeSelect>
-            )}
+    <Dialog open={open} onOpenChange={(next) => next ? onOpenChange(true) : close()}>
+      <DialogContent title={item ? 'Edit course assignment' : 'Assign courses'} description="Marketplace courses only. All selected assignments save together, or none do.">
+        <form className="grid gap-4" onSubmit={(e) => {
+          e.preventDefault()
+          if (!selected.length) return toast.error('Choose at least one course.')
+          const share = Number(form.revenue_share_pct)
+          if (!form.revenue_share_pct.trim() || !Number.isFinite(share) || share < 0 || share > 100) return toast.error('Enter a weight between 0 and 100.')
+          const assignments = selected.map(c => ({ course_id: c.id, can_edit: form.can_edit, is_visible: form.is_visible, revenue_share_pct: share }))
+          const callbacks = { onSuccess: () => (toast.success('Assignments saved'), close()), onError: (error: Error) => toast.error(error.message) }
+          if (item) edit.mutate({ userId: instructorId, courseId: item.id, body: assignments[0] }, callbacks)
+          else assign.mutate({ userId: instructorId, assignments }, callbacks)
+        }}>
+          {!item && <div className="grid gap-2">
+            <SearchBox value={search} onChange={setSearch} label="Search courses" placeholder="Search marketplace courses" />
+            <p className="text-xs text-muted">Up to 50 matches. Refine your search; selected courses stay selected.</p>
+            {options.error ? <ErrorState message={(options.error as Error).message} onRetry={() => void options.refetch()} /> : options.isFetching ? <Skeleton className="h-20" /> : <div className="max-h-40 overflow-y-auto rounded-lg border border-border p-2">
+              {options.data?.length === 0 && <p className="p-2 text-sm text-muted">No unassigned courses match.</p>}
+              {options.data?.map(c => <label key={c.id} className="flex items-center gap-2 p-2 text-sm">
+                <input type="checkbox" checked={selected.some(x => x.id === c.id)} disabled={selected.length >= 50 && !selected.some(x => x.id === c.id)} onChange={e => setSelected(prev => e.target.checked ? [...prev, { id: c.id, title: c.title }] : prev.filter(x => x.id !== c.id))} />{c.title} ({c.status})
+              </label>)}
+            </div>}
+          </div>}
+          <Field label="Course revenue allocation weight (0?100)" hint="Relative to other instructors' weights, not your commission. All-zero weights split equally; a zero weight receives nothing when another weight is positive. Changes also affect co-instructors' future allocations.">
+            {p => <Input {...p} type="number" min={0} max={100} step="0.01" required value={form.revenue_share_pct} onChange={e => setForm(f => ({ ...f, revenue_share_pct: e.target.value }))} />}
           </Field>
-          <Field label="Revenue share (%)" hint="This assignment's share of course revenue.">
-            {(p) => <Input {...p} type="number" min={0} max={100} step="0.01" value={form.revenue_share_pct} onChange={(e) => setForm((current) => ({ ...current, revenue_share_pct: e.target.value }))} />}
-          </Field>
-          <div className="flex items-center justify-between gap-4 rounded-lg border border-border p-3">
-            <div><Label htmlFor="course-can-edit">Can edit course</Label><p className="text-xs text-muted">Allows studio access to course content.</p></div>
-            <Switch id="course-can-edit" checked={form.can_edit} onCheckedChange={(value) => setForm((current) => ({ ...current, can_edit: value }))} />
+          <div className="max-h-52 overflow-y-auto space-y-3">
+            {selected.map(c => <div key={c.id}><div className="flex items-center justify-between text-sm"><span>{c.title}</span>{!item && <Button type="button" size="sm" variant="ghost" onClick={() => setSelected(prev => prev.filter(x => x.id !== c.id))}>Remove</Button>}</div><AllocationPreview userId={instructorId} courseId={c.id} share={Number(form.revenue_share_pct)} /></div>)}
           </div>
-          <div className="flex items-center justify-between gap-4 rounded-lg border border-border p-3">
-            <div><Label htmlFor="course-visible">Visible as instructor</Label><p className="text-xs text-muted">Shows this instructor on the public course page.</p></div>
-            <Switch id="course-visible" checked={form.is_visible} onCheckedChange={(value) => setForm((current) => ({ ...current, is_visible: value }))} />
-          </div>
-          <div className="flex justify-end gap-2">
-            <Button type="button" variant="secondary" onClick={close}>Cancel</Button>
-            <Button type="submit" loading={assign.isPending || edit.isPending}>{item ? 'Save assignment' : 'Assign course'}</Button>
-          </div>
+          <div className="flex items-center justify-between gap-4"><Label htmlFor="course-can-edit">Can edit course in Studio</Label><Switch id="course-can-edit" checked={form.can_edit} onCheckedChange={value => setForm(f => ({ ...f, can_edit: value }))} /></div>
+          <div className="flex items-center justify-between gap-4"><Label htmlFor="course-visible">Visible on public course page</Label><Switch id="course-visible" checked={form.is_visible} onCheckedChange={value => setForm(f => ({ ...f, is_visible: value }))} /></div>
+          <div className="flex justify-end gap-2"><Button type="button" variant="secondary" onClick={close}>Cancel</Button><Button type="submit" disabled={!selected.length} loading={assign.isPending || edit.isPending}>{item ? 'Save assignment' : `Assign ${selected.length} courses`}</Button></div>
         </form>
       </DialogContent>
     </Dialog>
@@ -312,8 +324,8 @@ function InstructorCourses({ d }: { d: InstructorDetail }) {
                 <span>{course.students.toLocaleString('en-GB')} students</span>
                 {course.rating_count ? <Rating value={course.rating_avg} count={course.rating_count} /> : <span>No ratings</span>}
                 <span>Earned {gbp(course.earned_gbp_minor)}</span>
-                <span>{course.revenue_share_pct}% share</span>
-                <span>{course.can_edit ? 'Can edit' : 'View only'}</span>
+                <span>{course.revenue_share_pct} allocation weight</span>
+                <span>{course.can_edit ? 'Can edit' : 'No editing access'}</span>
                 <span>{course.is_visible ? 'Publicly visible' : 'Hidden'}</span>
               </div>
               <div className="mt-3 flex flex-wrap gap-2">
@@ -329,7 +341,7 @@ function InstructorCourses({ d }: { d: InstructorDetail }) {
         open={!!removing}
         onOpenChange={(open) => !open && setRemoving(null)}
         title={`Remove ${removing?.title ?? 'this course'}?`}
-        body="The course and its learners stay in place, but this instructor loses access and is removed from the course page."
+        body="Removes teaching access and public attribution. Future revenue is redistributed among remaining instructors. Historical earnings, payouts and learner access stay intact. The last instructor cannot be removed."
         confirmLabel="Remove assignment"
         loading={remove.isPending}
         onConfirm={() => remove.mutate({ userId: d.user_id, courseId: removing!.id }, { onSuccess: () => (toast.success('Course assignment removed'), setRemoving(null)), onError: (error) => toast.error((error as Error).message) })}
@@ -364,7 +376,8 @@ function InstructorPanel({ id, onAction }: { id: string; onAction: (p: Pending) 
         <TabsContent value="overview" className="grid gap-4">
           <div>
             <InfoRow label="Total courses">{d.courses}</InfoRow>
-            <InfoRow label="Total students">{d.students.toLocaleString('en-GB')}</InfoRow>
+            <InfoRow label="Account access">{d.account_active ? 'Active across roles' : 'Globally suspended ? separate from teaching status'}</InfoRow>
+            <InfoRow label="Unique students (all time)">{d.students.toLocaleString('en-GB')}</InfoRow>
             <InfoRow label="Total earnings (all time)">{gbp(d.earnings_gbp_minor)}</InfoRow>
             <InfoRow label="Commission rate">
               {d.keeps_pct}% {d.fee_is_custom ? <Badge tone="info">Own rate</Badge> : <Badge tone="neutral">Default</Badge>}
@@ -372,8 +385,11 @@ function InstructorPanel({ id, onAction }: { id: string; onAction: (p: Pending) 
             <InfoRow label="Applied">{day(d.applied_at)}</InfoRow>
             {d.approved_at ? <InfoRow label="Approved">{day(d.approved_at)}</InfoRow> : null}
             {d.headline ? <InfoRow label="Headline">{d.headline}</InfoRow> : null}
+            {d.bio ? <InfoRow label="Bio">{d.bio}</InfoRow> : null}
+            {d.website_url ? <InfoRow label="Website"><a href={d.website_url} target="_blank" rel="noreferrer noopener" className="text-primary underline">{d.website_url}</a></InfoRow> : null}
           </div>
-          <CommissionEditor d={d} />
+          <CommissionEditor key={`${d.user_id}:${d.keeps_pct}`} d={d} />
+          <p className="text-xs text-muted">This is the base commission on allocated course revenue. Rules can override it. Preview the effective calculation in Courses. Changes affect future earnings only.</p>
           {d.rules.length ? (
             <div className="rounded-lg bg-info-soft p-3 text-xs text-info">
               Commission rules take priority:{' '}
@@ -388,7 +404,7 @@ function InstructorPanel({ id, onAction }: { id: string; onAction: (p: Pending) 
           <InstructorCourses d={d} />
         </TabsContent>
         <TabsContent value="permissions">
-          <PermissionsForm key={JSON.stringify(d.permissions)} d={d} />
+          <PermissionsForm key={JSON.stringify([d.permissions, d.configured_permissions])} d={d} />
         </TabsContent>
         <TabsContent value="earnings" className="grid gap-4">
           <div className="grid grid-cols-2 gap-3">
@@ -414,6 +430,8 @@ function InstructorPanel({ id, onAction }: { id: string; onAction: (p: Pending) 
           )}
         </TabsContent>
         <TabsContent value="payouts" className="grid gap-3">
+          {d.balance.reconciliation_required && <p role="alert" className="rounded-lg bg-warning-soft p-3 text-sm">Financial reconciliation is required. Review this instructor in Payouts before any payment action.</p>}
+          <p className="text-xs text-muted">Latest 30 records. Open Payouts to review full history and its approval safeguards.</p>
           <p className="text-sm text-muted">
             Payout method: {d.payout_method ? METHOD_NAME[d.payout_method] : 'not set'}
             {d.payout_method ? (d.payout_verified ? ' · checked' : ' · waiting to be checked') : ''}
@@ -459,9 +477,7 @@ function InstructorPanel({ id, onAction }: { id: string; onAction: (p: Pending) 
             <Play /> Reactivate
           </Button>
         ) : null}
-        <Button variant="danger" size="sm" disabled={!d.can_delete} title={d.can_delete ? undefined : 'This protected account cannot be deleted'} onClick={() => onAction({ kind: 'delete', id: d.user_id, name: d.name, email: d.email })}>
-          <Trash2 /> Delete account
-        </Button>
+
       </div>
       <EditInstructorDialog d={d} open={editing} onOpenChange={setEditing} />
     </div>
@@ -470,16 +486,26 @@ function InstructorPanel({ id, onAction }: { id: string; onAction: (p: Pending) 
 
 // ---------------------------------------------------------------- applications
 function Applications() {
-  const q = useApplications()
+  const [search, setSearch] = useState('')
+  const [status, setStatus] = useState('pending')
+  const query = useDebounced(search.trim())
+  const q = useApplications(query, status)
+  const [approving, setApproving] = useState<{ id: string; name: string } | null>(null)
   const decide = useDecideApplication()
   const [rejecting, setRejecting] = useState<{ id: string; name: string } | null>(null)
-  if (q.error) return <ErrorState message={(q.error as Error).message} onRetry={() => void q.refetch()} />
-  if (!q.data) return <Skeleton className="h-40" />
-  if (q.data.length === 0) return <EmptyState icon={<Inbox />} title="No applications waiting" body="New applications to teach appear here." />
+
   return (
     <>
+      <Toolbar>
+        <SearchBox value={search} onChange={setSearch} label="Search applications" placeholder="Name or email" />
+        <NativeSelect aria-label="Application status" value={status} onChange={e => setStatus(e.target.value)}><option value="pending">Pending</option><option value="rejected">Rejected</option></NativeSelect>
+        <Button variant="secondary" disabled={q.isFetching || !q.data || search.trim() !== query} onClick={() => saveCsv('instructor-applications.csv', ['Name', 'Email', 'Status', 'Applied'], (q.data ?? []).map(a => [a.name, a.email, a.status, a.applied_at]))}><Download /> Export results</Button>
+      </Toolbar>
+      {q.error && <ErrorState message={(q.error as Error).message} onRetry={() => void q.refetch()} />}
+      {q.isLoading && <Skeleton className="m-4 h-32" />}
+      {q.data?.length === 0 && <EmptyState icon={<Inbox />} title="No matching applications" body="Try another search or application status." />}
       <ul className="stagger grid gap-3 p-3 sm:p-4">
-        {q.data.map((a) => (
+        {(q.data ?? []).map((a) => (
           <li key={a.user_id} className="rounded-lg border border-border p-4">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <PersonCell name={a.name} email={a.email} />
@@ -492,21 +518,22 @@ function Applications() {
                 {a.website_url}
               </a>
             ) : null}
-            <div className="mt-3 flex flex-wrap gap-2">
+            {a.status === 'pending' && <div className="mt-3 flex flex-wrap gap-2">
               <Button
                 size="sm"
                 loading={decide.isPending && decide.variables?.id === a.user_id && decide.variables.approve}
-                onClick={() => decide.mutate({ id: a.user_id, approve: true }, { onSuccess: () => toast.success(`${a.name || a.email} can now teach`), onError: (e) => toast.error((e as Error).message) })}
+                onClick={() => setApproving({ id: a.user_id, name: a.name || a.email })}
               >
                 <Check /> Approve
               </Button>
               <Button size="sm" variant="secondary" onClick={() => setRejecting({ id: a.user_id, name: a.name || a.email })}>
                 <X /> Reject
               </Button>
-            </div>
+            </div>}
           </li>
         ))}
       </ul>
+      <ConfirmDialog open={!!approving} onOpenChange={o => !o && setApproving(null)} title={`Approve ${approving?.name ?? ''}?`} body="Enables marketplace teaching on their existing account. Their existing commission rate is preserved; new instructors receive today's default." confirmLabel="Approve instructor" tone="primary" loading={decide.isPending} onConfirm={() => decide.mutate({ id: approving!.id, approve: true }, { onSuccess: () => (toast.success('Application approved'), setApproving(null)), onError: e => toast.error((e as Error).message) })} />
       <ConfirmDialog
         open={!!rejecting}
         onOpenChange={(o) => !o && setRejecting(null)}
@@ -546,40 +573,34 @@ function RowMenu({ r, onOpen, onAction }: { r: InstructorRow; onOpen: () => void
             <Play /> Reactivate
           </MenuItem>
         ) : null}
-        {r.can_delete ? (
-          <MenuItem onSelect={() => onAction({ kind: 'delete', id: r.user_id, name: r.name, email: r.email })}>
-            <Trash2 /> Delete account
-          </MenuItem>
-        ) : null}
+
       </MenuContent>
     </Menu>
   )
 }
 
 function Invitations({ onInvite }: { onInvite: () => void }) {
-  const q = usePendingInvites()
+  const [search, setSearch] = useState('')
+  const [status, setStatus] = useState<'' | 'pending' | 'expired' | 'accepted' | 'cancelled'>('')
+  const query = useDebounced(search.trim())
+  const q = usePendingInvites(query, status)
+  const [resending, setResending] = useState<{ id: string; email: string } | null>(null)
   const resend = useResendInvite()
   const cancel = useCancelInvite()
   const [cancelling, setCancelling] = useState<{ id: string; email: string } | null>(null)
-  if (q.error) return <ErrorState message={(q.error as Error).message} onRetry={() => void q.refetch()} />
-  if (!q.data) return <Skeleton className="m-4 h-40" />
-  if (q.data.length === 0)
-    return (
-      <EmptyState
-        icon={<MailPlus />}
-        title="No invitations waiting"
-        body="People you invite to teach appear here until they accept."
-        action={
-          <Button size="sm" onClick={onInvite}>
-            <MailPlus /> Add instructor
-          </Button>
-        }
-      />
-    )
   return (
     <>
+      <Toolbar>
+        <SearchBox value={search} onChange={setSearch} label="Search invitations" placeholder="Name or email" />
+        <NativeSelect aria-label="Invitation status" value={status} onChange={e => setStatus(e.target.value as typeof status)}><option value="">Outstanding</option><option value="pending">Pending</option><option value="expired">Expired</option><option value="accepted">Accepted</option><option value="cancelled">Cancelled</option></NativeSelect>
+        <Button onClick={onInvite}><MailPlus /> Invite instructor</Button>
+        <Button variant="secondary" disabled={q.isFetching || !q.data || search.trim() !== query} onClick={() => saveCsv('instructor-invitations.csv', ['Name', 'Email', 'Status', 'Sent', 'Expires', 'Send count'], (q.data ?? []).map(i => [i.name, i.email, i.status, i.sent_at, i.expires_at, i.send_count]))}><Download /> Export results</Button>
+      </Toolbar>
+      {q.error && <ErrorState message={(q.error as Error).message} onRetry={() => void q.refetch()} />}
+      {q.isLoading && <Skeleton className="m-4 h-32" />}
+      {q.data?.length === 0 && <EmptyState icon={<MailPlus />} title="No matching invitations" body="Try another search or status, or invite an instructor." />}
       <ul className="stagger grid gap-3 p-3 sm:p-4">
-        {q.data.map((i) => (
+        {(q.data ?? []).map((i) => (
           <li key={i.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border p-4">
             <div className="min-w-0">
               <PersonCell name={i.name} email={i.email} />
@@ -590,22 +611,24 @@ function Invitations({ onInvite }: { onInvite: () => void }) {
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              {i.expired ? <Badge tone="danger">Expired</Badge> : <Badge tone="info">Expires {day(i.expires_at)}</Badge>}
+              <Badge tone={i.expired && i.status === 'expired' ? 'danger' : 'info'}>{i.status === 'pending' ? `Expires ${day(i.expires_at)}` : i.status}</Badge>
+              {(i.status === 'pending' || i.status === 'expired') && <>
               <Button
                 size="sm"
                 variant="secondary"
                 loading={resend.isPending && resend.variables === i.id}
-                onClick={() => resend.mutate(i.id, { onSuccess: () => toast.success(`Invitation sent again to ${i.email}`), onError: (e) => toast.error((e as Error).message) })}
+                onClick={() => setResending({ id: i.id, email: i.email })}
               >
                 <Send /> Resend
               </Button>
               <Button size="sm" variant="ghost" onClick={() => setCancelling({ id: i.id, email: i.email })}>
                 <X /> Cancel
-              </Button>
+              </Button></>}
             </div>
           </li>
         ))}
       </ul>
+      <ConfirmDialog open={!!resending} onOpenChange={o => !o && setResending(null)} title={`Resend to ${resending?.email ?? ''}?`} body="Sends a fresh seven-day link and invalidates older links. No new account is created." confirmLabel="Resend invitation" tone="primary" loading={resend.isPending} onConfirm={() => resend.mutate(resending!.id, { onSuccess: () => (toast.success('Invitation resent'), setResending(null)), onError: e => toast.error((e as Error).message) })} />
       <ConfirmDialog
         open={!!cancelling}
         onOpenChange={(o) => !o && setCancelling(null)}
@@ -638,7 +661,6 @@ export function ConsoleInstructorsPage() {
   const [exporting, setExporting] = useState(false)
   const suspend = useSuspendInstructor()
   const reactivate = useReactivateInstructor()
-  const del = useDeleteAccount()
   const filtered = !!(q || status || permission)
 
   async function exportCsv() {
@@ -686,8 +708,7 @@ export function ConsoleInstructorsPage() {
                   <option value="">All statuses</option>
                   <option value="approved">Active</option>
                   <option value="suspended">Suspended</option>
-                  <option value="pending">Applied</option>
-                  <option value="rejected">Rejected</option>
+                  <option value="account_suspended">Account suspended</option>
                 </NativeSelect>
                 <NativeSelect aria-label="Filter by permission" value={permission} onChange={(e) => setPermission(e.target.value as InstructorFilters['permission'])} className="w-auto">
                   <option value="">All permissions</option>
@@ -701,7 +722,7 @@ export function ConsoleInstructorsPage() {
                   <Button onClick={() => setInviting(true)}>
                     <MailPlus /> Add instructor
                   </Button>
-                  <Button variant="secondary" loading={exporting} onClick={() => void exportCsv()}>
+                  <Button variant="secondary" disabled={qText.trim() !== q} loading={exporting} onClick={() => void exportCsv()}>
                     {exporting ? null : <Download />} Export
                   </Button>
                 </div>
@@ -754,9 +775,9 @@ export function ConsoleInstructorsPage() {
                         <tr>
                           <Th>Instructor</Th>
                           <Th className="text-right">Courses</Th>
-                          <Th className="text-right">Students</Th>
+                          <Th className="text-right">Unique students</Th>
                           <Th className="text-right">Earnings (all time)</Th>
-                          <Th className="text-right">Commission</Th>
+                          <Th className="text-right">Base commission</Th>
                           <Th>Status</Th>
                           <Th className="text-right">
                             <span className="sr-only">Actions</span>
@@ -814,14 +835,14 @@ export function ConsoleInstructorsPage() {
         </Card>
       </div>
       <DetailSheet open={!!userId} onOpenChange={(o) => !o && setUserId('')} title="Instructor details">
-        {userId ? <InstructorPanel id={userId} onAction={setPending} /> : null}
+        {userId ? <InstructorPanel key={userId} id={userId} onAction={setPending} /> : null}
       </DetailSheet>
       <InviteDialog open={inviting} onOpenChange={setInviting} />
       <ConfirmDialog
         open={pending?.kind === 'suspend'}
         onOpenChange={(o) => !o && setPending(null)}
         title={`Suspend ${pending?.name ?? 'this instructor'}?`}
-        body="Studio access stops at once. Their courses stay live and learners keep access. They get your reason."
+        body="Stops marketplace teaching access only. Learner access, company roles, certificates, courses, earnings and payout history are preserved. They receive your reason."
         confirmLabel="Suspend instructor"
         reason="required"
         loading={suspend.isPending}
@@ -831,22 +852,13 @@ export function ConsoleInstructorsPage() {
         open={pending?.kind === 'reactivate'}
         onOpenChange={(o) => !o && setPending(null)}
         title={`Reactivate ${pending?.name ?? 'this instructor'}?`}
-        body="They can use the studio again straight away."
+        body="Restores teaching approval. A globally suspended account still cannot sign in; manage that separately under Students."
         confirmLabel="Reactivate"
         tone="primary"
         loading={reactivate.isPending}
         onConfirm={() => reactivate.mutate(pending!.id, { onSuccess: () => (toast.success('Instructor reactivated'), setPending(null)), onError: (e) => toast.error((e as Error).message) })}
       />
-      <ConfirmDialog
-        open={pending?.kind === 'delete'}
-        onOpenChange={(o) => !o && setPending(null)}
-        title={`Delete ${pending?.name || 'this instructor'}?`}
-        body={<><strong className="text-danger">This can't be undone.</strong> Their sign-in identity is removed permanently. Courses, earnings, payouts and learning records remain as anonymous audit history.</>}
-        confirmLabel="Delete account"
-        phrase="DELETE"
-        loading={del.isPending}
-        onConfirm={() => del.mutate(pending!.id, { onSuccess: () => (toast.success('Instructor account deleted'), setPending(null), setUserId('')), onError: (e) => toast.error((e as Error).message) })}
-      />
+
     </>
   )
 }

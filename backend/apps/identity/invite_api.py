@@ -28,4 +28,8 @@ def preview_invite(request, token: str):
 
 @router.post("/accept", response=InstructorInviteAcceptedOut, auth=session_auth)
 def accept_invite(request, body: InstructorInviteIn):
-    return {"status": invites.accept(token=body.token, user=request.user).status}
+    from apps.platform.services import audit_request
+
+    profile = invites.accept(token=body.token, user=request.user)
+    audit_request(request, "instructor.invite_accept", "user", str(request.user.id), {"status": profile.status})
+    return {"status": profile.status}

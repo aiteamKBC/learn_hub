@@ -133,7 +133,10 @@ def _lecture(request, lecture_id) -> Lecture:
 def _my_course_ids(request) -> list:
     """Courses the caller can edit (for inboxes and grading queues)."""
     ids = set(
-        CourseInstructor.objects.filter(user=request.user, can_edit=True).values_list("course_id", flat=True)
+        CourseInstructor.objects.filter(
+            user=request.user, can_edit=True, course__ownership="instructor",
+            user__is_active=True, user__instructor_profile__status="approved",
+        ).values_list("course_id", flat=True)
     )
     org_id = getattr(request, "org_id", None)
     if org_id:
@@ -1145,6 +1148,8 @@ def update_certificate_template(request, template_id: UUID, body: StudioCertTemp
     from .models import CertificateTemplate
 
     _instructor(request)
+    if not instructor_perms.for_user(request.user.id)["can_issue_certificates"]:
+        raise ServiceError("forbidden", "Your account cannot edit certificate templates.", status=403)
     t = get_object_or_404(CertificateTemplate.objects.select_related("created_by"), pk=template_id,
                           created_by=request.user, owner_org__isnull=True)  # fmt: skip
     t = certificates.update_template(template=t, by=request.user, **body.dict(exclude_unset=True))
@@ -1156,5 +1161,7 @@ def set_course_certificate_template(request, course_id: str, body: StudioCourseT
     from . import certificates
 
     c = editable(request, course_id)
+    if c.ownership == Course.Ownership.INSTRUCTOR and not instructor_perms.for_user(request.user.id)["can_issue_certificates"]:
+        raise ServiceError("forbidden", "Your account cannot change certificate templates.", status=403)
     certificates.set_course_template(course=c, template_id=body.template_id, by=request.user)
     return {"ok": True}

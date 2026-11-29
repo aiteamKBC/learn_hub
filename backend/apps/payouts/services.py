@@ -84,9 +84,36 @@ def _weights(course_ids) -> dict:
         links.setdefault(cid, []).append((uid, bps))
     out = {}
     for cid, rows in links.items():
-        total = sum(b for _, b in rows)
-        out[cid] = [(u, Decimal(b) / total if total else Decimal(1) / len(rows)) for u, b in rows]
+        out[cid] = allocation_weights(rows)
     return out
+
+
+def allocation_weights(rows):
+    """Canonical relative allocation, including the historical all-zero equal split."""
+    total = sum(b for _, b in rows)
+    return [(u, Decimal(b) / total if total else Decimal(1) / len(rows)) for u, b in rows]
+
+
+def marketplace_amount(*, gross, list_gbp, weight, bps, discount_cuts_share):
+    base = gross if discount_cuts_share else int(list_gbp * weight)
+    return min(base * bps // 10000, gross)
+
+
+def preview_assignment(*, course_id, instructor_id, revenue_share_bps):
+    """Undiscounted marketplace sale at today's GBP tier; no ledger writes."""
+    rate = preview_rate(course_id=course_id, instructor_id=instructor_id)
+    rows = list(CourseInstructor.objects.filter(course_id=course_id).exclude(user_id=instructor_id)
+                .values_list("user_id", "revenue_share_bps"))
+    rows.append((instructor_id, revenue_share_bps))
+    weight = dict(allocation_weights(rows))[instructor_id]
+    price, bps = rate["price_gbp_minor"], rate["instructor_bps"]
+    gross = int(price * weight)
+    amount = marketplace_amount(gross=gross, list_gbp=price, weight=weight, bps=bps, discount_cuts_share=True)
+    rule = rate["rule"]
+    return {"price_gbp_minor": price, "allocation_pct": float(weight * 100),
+            "allocated_gbp_minor": gross, "commission_pct": bps / 100,
+            "instructor_gbp_minor": amount, "platform_gbp_minor": gross - amount,
+            "source": rate["source"], "rule_name": rule.name if rule else None}
 
 
 # ---------------------------------------------------------------- ledger
@@ -172,7 +199,7 @@ def preview_rate(*, course_id, instructor_id=None, at=None) -> dict:
     at = at or timezone.now()
     course = Course.objects.get(pk=course_id)
     cp = CoursePrice.objects.select_related("tier").filter(course=course).first()
-    price = cp.tier.gbp_minor if cp and cp.tier else 0
+    price = cp.tier.gbp_minor if cp and cp.tier and not cp.is_free and not course.is_free else 0
     weights = _weights([course.id]).get(course.id, [])
     user_id = instructor_id if instructor_id is not None else (weights[0][0] if weights else None)
     fees = instructor_fees([user_id]) if user_id else {}
@@ -250,8 +277,8 @@ def record_sale(order_id) -> int:
                     bps, _ = marketplace_rate(rule=rule, user_id=user_id, fees=fees, rates=rates)
                     if rule is not None:
                         note = f"Commission rule: {rule.name or rule.get_scope_display()}"[:300]
-                    base = gross if discount_cuts_share else int(list_gbp * w)
-                    amount = min(base * bps // 10000, gross)
+                    amount = marketplace_amount(gross=gross, list_gbp=list_gbp, weight=w, bps=bps,
+                                                discount_cuts_share=discount_cuts_share)
                 else:  # the instructor's own coupon: their discount, their share
                     bps = rates[channel]
                     amount = gross * bps // 10000
