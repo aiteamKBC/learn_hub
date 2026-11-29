@@ -88,7 +88,7 @@ export function MyLearningPage() {
             </Card>
           ) : null}
           <div className="mt-8">
-            <div role="tablist" aria-label="Filter my courses" className="hidden grid-cols-4 rounded-2xl border border-border bg-surface p-1.5 shadow-sm sm:grid">
+            <div role="tablist" aria-label="Filter my courses" className="hidden w-fit max-w-full gap-1 overflow-x-auto rounded-full border border-border bg-surface p-1 shadow-sm scrollbar-none sm:inline-flex">
               {filters.map((option) => (
                 <button
                   key={option.value}
@@ -97,14 +97,14 @@ export function MyLearningPage() {
                   aria-selected={filter === option.value}
                   onClick={() => setFilter(option.value)}
                   className={cn(
-                    'flex h-11 items-center justify-center gap-3 rounded-xl px-3 text-sm font-semibold transition-all',
+                    'flex h-9 items-center justify-center gap-2 rounded-full px-4 text-[13px] font-semibold whitespace-nowrap transition-all',
                     filter === option.value
-                      ? 'bg-gradient-to-r from-[#ff9418] to-[#f26a00] text-white shadow-[0_6px_16px_rgba(242,106,0,0.2)]'
+                      ? 'bg-gradient-to-r from-[#ff9418] to-[#f26a00] text-white shadow-[0_4px_12px_rgba(242,106,0,0.18)]'
                       : 'text-muted hover:bg-surface-2 hover:text-text',
                   )}
                 >
                   {option.label}
-                  <span className={cn('flex h-6 min-w-6 items-center justify-center rounded-full px-1.5 text-xs font-bold tabular', filter === option.value ? 'bg-white/90 text-primary' : 'bg-surface-2 text-muted')}>
+                  <span className={cn('flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[11px] font-bold tabular', filter === option.value ? 'bg-white/90 text-primary' : 'bg-surface-2 text-muted')}>
                     {counts[option.value]}
                   </span>
                 </button>

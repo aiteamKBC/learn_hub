@@ -60,7 +60,7 @@ export function Curriculum({ player, current, onPick, appearance = 'plain' }: { 
                 </span>
               </span>
               {appearance === 'card' && complete ? <CheckCircle2 className="size-5 shrink-0 fill-success text-white" /> : null}
-              <ChevronDown className={cn('mt-0.5 size-4 shrink-0 text-muted transition-transform duration-200', isOpen && 'rotate-180')} />
+              <ChevronDown className={cn('mt-0.5 size-4 shrink-0 text-primary transition-transform duration-200', isOpen && 'rotate-180')} />
             </button>
 
             <div className={cn('grid transition-[grid-template-rows] duration-250 ease-out', isOpen ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]')}>

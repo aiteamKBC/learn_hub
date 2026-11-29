@@ -97,7 +97,7 @@ function HeroIntroMedia({ viewerId }: { viewerId: string }) {
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="LearnHub introduction"
+      aria-label="Evidrise introduction"
       className={cn(
         'fixed inset-0 z-[100] flex items-center justify-center overflow-hidden bg-[#111a24] transition-opacity ease-out',
         closing ? 'pointer-events-none opacity-0' : 'opacity-100',

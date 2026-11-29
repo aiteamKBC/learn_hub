@@ -163,11 +163,11 @@ export function AuthTabs({ initialTab = 'login' }: { initialTab?: Tab }) {
 
       <div className="relative mx-auto max-w-[500px] [&_label]:text-sm [&_label]:font-bold">
         <div className="mb-5 text-center">
-          <h2 className="text-[28px] font-extrabold tracking-tight text-text sm:text-[30px]">Welcome to LearnHub</h2>
+          <h2 className="text-[28px] font-extrabold tracking-tight text-text sm:text-[30px]">Welcome to Evidrise</h2>
           <p className="mt-1.5 text-[15px] text-muted sm:text-base">Log in or create an account to get started.</p>
         </div>
 
-        <div role="tablist" aria-label="Log in or create an account" className="mb-6 grid grid-cols-2 rounded-full border border-primary/15 bg-[#fff8f1] p-1 shadow-inner">
+        <div role="tablist" aria-label="Log in or create an account" className="mb-6 grid grid-cols-2 rounded-full border border-primary/15 bg-[#fff8f1] p-1 shadow-inner dark:bg-surface-2">
           {(['login', 'signup'] as const).map((t) => (
             <button
               key={t}
@@ -178,8 +178,8 @@ export function AuthTabs({ initialTab = 'login' }: { initialTab?: Tab }) {
               className={cn(
                 'rounded-full px-4 py-2.5 text-base font-bold transition-all',
                 tab === t
-                  ? 'bg-gradient-to-r from-[#ff9418] to-[#f26a00] text-white shadow-[0_8px_24px_rgba(242,106,0,0.25)] ring-1 ring-white/70'
-                  : 'text-muted hover:bg-white/60 hover:text-text',
+                  ? 'bg-gradient-to-r from-[#ff9418] to-[#f26a00] text-white shadow-[0_8px_24px_rgba(242,106,0,0.25)] ring-1 ring-white/70 dark:ring-white/15'
+                  : 'text-muted hover:bg-white/60 hover:text-text dark:hover:bg-white/5',
               )}
             >
               {t === 'login' ? 'Log in' : 'Create account'}

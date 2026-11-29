@@ -9,7 +9,7 @@ import { cn } from '@/lib/cn'
 import { useNavigate } from '@/lib/router'
 
 const SCOPES: { k: SearchIn; label: string; Icon: typeof BookOpen; placeholder: string }[] = [
-  { k: 'courses', label: 'Courses', Icon: BookOpen, placeholder: 'Search course names' },
+  { k: 'courses', label: 'Programmes', Icon: BookOpen, placeholder: 'Search programmes or course codes' },
   { k: 'instructors', label: 'Instructors', Icon: UserRound, placeholder: 'Search by instructor name' },
   { k: 'topics', label: 'Topics', Icon: Tag, placeholder: 'Search by topic, e.g. Design' },
 ]
@@ -80,7 +80,7 @@ export function SearchBox({ className, autoFocus, overlay, placeholder }: { clas
               setActive((a) => (a <= 0 ? items.length - 1 : a - 1))
             }
           }}
-          placeholder={open ? current.placeholder : placeholder ?? 'Search for courses, topics or instructors'}
+          placeholder={open ? current.placeholder : placeholder ?? 'Search programmes or course codes'}
           aria-label={`Search ${current.label.toLowerCase()}`}
           role="combobox"
           aria-expanded={open}

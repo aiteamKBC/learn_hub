@@ -181,7 +181,7 @@ export function NativeSelect({
               </RSelect.Item>
             ))}
           </RSelect.Viewport>
-          <RSelect.ScrollDownButton className="flex h-6 cursor-default items-center justify-center text-muted">
+          <RSelect.ScrollDownButton className="flex h-6 cursor-default items-center justify-center text-primary">
             <ChevronDown className="size-4" />
           </RSelect.ScrollDownButton>
         </RSelect.Content>

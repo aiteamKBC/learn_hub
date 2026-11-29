@@ -162,7 +162,7 @@ export function PlayerPage() {
                               {activeSecondary ? <activeSecondary.Icon className="size-4 shrink-0" /> : <Info className="size-4 shrink-0" />}
                               <span className="truncate">{activeSecondary?.label ?? 'Overview & more'}</span>
                             </span>
-                            <ChevronDown className="size-4 shrink-0" />
+                            <ChevronDown className="size-4 shrink-0 text-primary" />
                           </button>
                         </MenuTrigger>
                         <MenuContent align="start" className="min-w-56">
@@ -222,7 +222,7 @@ export function PlayerPage() {
               <div className="flex items-center justify-between px-6 py-5">
                 <h2 className="text-xl font-bold tracking-tight">Course content</h2>
                 <Button variant="ghost" size="icon-sm" className="rounded-full" aria-label={sidebar ? 'Collapse course content' : 'Expand course content'} aria-expanded={sidebar} onClick={() => setSidebar((value) => !value)}>
-                  <ChevronDown className={cn('transition-transform', sidebar && 'rotate-180')} />
+                  <ChevronDown className={cn('text-primary transition-transform', sidebar && 'rotate-180')} />
                 </Button>
               </div>
               {sidebar ? (

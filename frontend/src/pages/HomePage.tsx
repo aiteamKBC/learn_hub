@@ -1,4 +1,4 @@
-import { ArrowRight, ArrowUpRight, Briefcase, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, Clock, Code2, HeartPulse, Megaphone, Palette, PlayCircle, Server, ShieldCheck, Sparkles, Star, type LucideIcon } from 'lucide-react'
+import { ArrowRight, ArrowUpRight, Briefcase, CheckCircle2, ChevronLeft, ChevronRight, Megaphone, PlayCircle, Sparkles, Star, type LucideIcon } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 
 import { useLocation } from 'react-router-dom'
@@ -8,20 +8,15 @@ import heroSectionMobile from '@/assets/brand/section-dashboard.png'
 import { BlurText } from '@/components/art/blur-text'
 import { HeroIntro } from '@/components/home/HeroIntro'
 import { Button } from '@/components/ui/button'
-import { CountUp } from '@/components/ui/count-up'
 import { Dialog, DialogContent } from '@/components/ui/dialog'
-import { Menu, MenuContent, MenuItem, MenuTrigger } from '@/components/ui/menu'
-import { ErrorState } from '@/components/ui/misc'
 import { Skeleton } from '@/components/ui/skeleton'
 import { StarBorder } from '@/components/ui/star-border'
-import { type CourseCardData, useCategories, useCourses, usePlans } from '@/features/catalog/api'
+import { useCourses } from '@/features/catalog/api'
+import { catalogueHref, countAll, inArea, PROGRAMMES, type Programme, programmeHref, type SubjectAreaKey } from '@/features/catalog/programmes'
 import { cn } from '@/lib/cn'
-import { duration, money } from '@/lib/format'
 import { reducedMotion } from '@/lib/motion'
 import { scrollToAnchor } from '@/lib/smooth-scroll'
 import { Link } from '@/lib/router'
-
-const categoryIcons: Record<string, LucideIcon> = { code: Code2, briefcase: Briefcase, palette: Palette, server: Server, 'shield-check': ShieldCheck, 'heart-pulse': HeartPulse, megaphone: Megaphone }
 
 /**
  * Shared section eyebrow: the bordered "pill" badge with a star, used for every
@@ -51,7 +46,7 @@ function Hero() {
     return () => window.clearTimeout(t)
   }, [])
   return (
-    <section id="hero" aria-label="LearnHub" className="relative -mt-[calc(4rem+1px)] w-full overflow-hidden bg-[#1f262e] lg:h-[calc(100svh+1px)] lg:min-h-[600px]">
+    <section id="hero" aria-label="Evidrise" className="relative -mt-[calc(4rem+1px)] w-full overflow-hidden bg-[#1f262e] lg:h-[calc(100svh+1px)] lg:min-h-[600px]">
       {/* Desktop (lg+): full-bleed artwork with the copy overlaid to the left. */}
       <picture>
         {/* A media source prevents phones from downloading the 2 MB desktop artwork. */}
@@ -80,12 +75,12 @@ function Hero() {
 
       <div className="absolute inset-0 z-10 hidden flex-col justify-center px-10 py-12 lg:flex lg:px-42 lg:py-16">
         <div className="stagger w-full max-w-[620px]">
-          <SectionEyebrow className="text-white">LearnHub</SectionEyebrow>
+          <SectionEyebrow className="text-white">Professional learning</SectionEyebrow>
           <h1 className="mt-4 text-[clamp(44px,5.4vw,60px)] leading-[1.1] font-bold tracking-tight text-white">
-            <BlurText text="Learn without limits," className="block" />
+            <BlurText text="Professional learning," className="block" />
             <BlurText text="built for real work." delay={0.35} className="block font-semibold text-primary" />
           </h1>
-          <p className="mt-5 max-w-[440px] text-[15px] leading-relaxed text-white/80">High-quality courses from industry experts, with certificates your whole team can keep up with. Buy what you need, or subscribe for everything.</p>
+          <p className="mt-5 max-w-[440px] text-[15px] leading-relaxed text-white/80">Explore Level 4 and Level 6 programmes in marketing, project management and project controls.</p>
           <div className="mt-8 flex flex-wrap items-center gap-2.5">
             <StarBorder>
               <Button size="lg" className="min-w-[9.5rem] rounded-full" asChild>
@@ -96,7 +91,7 @@ function Hero() {
               <PlayCircle className="size-4 text-primary" /> Watch video
             </Button>
           </div>
-          <p className="mt-5 font-mono text-[9.5px] tracking-[0.2em] text-white/55 uppercase">12,400 learners · CPD certificates · Compliance training for teams</p>
+          <p className="mt-5 font-mono text-[9.5px] tracking-[0.2em] text-white/55 uppercase">4 programmes · 2 subject areas · Levels 4 &amp; 6</p>
         </div>
       </div>
 
@@ -109,12 +104,12 @@ function Hero() {
       <div className="relative flex flex-col bg-[#1a222b] lg:hidden">
         <div className="flex flex-col items-center px-5 pt-8 text-center sm:px-6">
           <div className="stagger flex w-full max-w-md flex-col items-center">
-            <SectionEyebrow className="text-white">LearnHub</SectionEyebrow>
+            <SectionEyebrow className="text-white">Professional learning</SectionEyebrow>
             <h1 className="mt-4 text-[clamp(30px,7.5vw,44px)] leading-[1.12] font-bold tracking-tight text-white">
-              <BlurText text="Learn without limits," className="block" />
+              <BlurText text="Professional learning," className="block" />
               <BlurText text="built for real work." delay={0.35} className="block font-semibold text-primary" />
             </h1>
-            <p className="mt-4 max-w-sm text-[13.5px] leading-relaxed text-white/80">High-quality courses from industry experts, with certificates your whole team can keep up with. Buy what you need, or subscribe for everything.</p>
+            <p className="mt-4 max-w-sm text-[13.5px] leading-relaxed text-white/80">Explore Level 4 and Level 6 programmes in marketing, project management and project controls.</p>
             <div className="mt-7 flex w-full max-w-xs flex-col gap-3">
               <Button size="lg" className="w-full rounded-full" asChild>
                 <Link to="/courses">View courses</Link>
@@ -147,20 +142,22 @@ function Hero() {
         </div>
       </div>
 
-      {/* Shared intro clip, opened by either "Watch video" button. */}
+      {/* Short intro clip, opened by either "Watch video" button. */}
       <Dialog open={videoOpen} onOpenChange={setVideoOpen}>
-        <DialogContent title="Watch the LearnHub intro" description="A short look at how LearnHub works." className="max-w-3xl">
+        <DialogContent title="Watch the Evidrise intro" description="A short look at how Evidrise works." className="max-w-3xl">
           <div className="relative overflow-hidden rounded-lg bg-black">
-            <video src="https://ik.imagekit.io/bmjbddbgyi/evidrise-reveal-v6.mp4?tr=orig-true" controls autoPlay playsInline className="aspect-video w-full" preload="metadata">
-              Your browser cannot play this video.
-            </video>
-            {/* 40% charcoal shade over the clip. */}
+            {videoOpen ? (
+              <video src="https://ik.imagekit.io/bmjbddbgyi/evidrise-reveal-v6.mp4?tr=orig-true" controls autoPlay playsInline className="aspect-video w-full" preload="metadata">
+                Your browser cannot play this video.
+              </video>
+            ) : null}
+            {/* Gentle charcoal shade over the clip. */}
             <div aria-hidden className="pointer-events-none absolute inset-0 bg-[rgba(31,38,46,0.4)]" />
           </div>
         </DialogContent>
       </Dialog>
 
-      <a href="#categories" aria-label="Scroll to categories" className="absolute bottom-6 left-1/2 z-10 hidden -translate-x-1/2 flex-col items-center gap-2 text-white/70 transition-colors hover:text-white lg:flex">
+      <a href="#categories" aria-label="Scroll to programmes" className="absolute bottom-6 left-1/2 z-10 hidden -translate-x-1/2 flex-col items-center gap-2 text-white/70 transition-colors hover:text-white lg:flex">
         <span className="h-9 w-px bg-white/40" aria-hidden />
         <span className="font-mono text-[9px] tracking-[0.3em] uppercase">Scroll</span>
       </a>
@@ -168,164 +165,32 @@ function Hero() {
   )
 }
 
-const categoryNotes: Record<string, string> = {
-  development: 'Build and ship real software',
-  business: 'Skills that move the needle',
-  design: 'Craft that users notice',
-  'it-software': 'Systems that stay up',
-  'health-safety': 'Keep your workplace safe',
-  'care-compliance': 'Training that keeps you compliant',
-  marketing: 'Reach the right people',
-}
-
-type Category = NonNullable<ReturnType<typeof useCategories>['data']>[number]
-
-/** One category card: icon, name and a one-line note, linking to its filtered catalogue. */
-function CategoryCard({ c }: { c: Category }) {
-  const Icon = categoryIcons[c.icon] ?? Sparkles
+/** One browse entry: icon, title, a one-line note, a programme count and its destination. */
+function BrowseCard({ icon: Icon, title, note, count, href }: { icon: LucideIcon; title: string; note: string; count: number; href: string }) {
   return (
-    <Link to={`/courses?category=${c.slug}`} className="group relative flex h-full flex-col rounded-2xl border border-border bg-gradient-to-br from-surface to-primary-soft/40 p-6 shadow-sm transition-all duration-300 ease-out hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md motion-reduce:transition-none motion-reduce:hover:translate-y-0">
-      <span className="flex size-11 items-center justify-center rounded-xl bg-primary-soft text-primary-soft-text">
-        <Icon className="size-5" />
-      </span>
-      <h3 className="mt-6 text-lg font-semibold tracking-tight text-text">{c.name}</h3>
+    <Link to={href} className="group relative flex h-full flex-col rounded-2xl border border-border bg-gradient-to-br from-surface to-primary-soft/40 p-6 shadow-sm transition-all duration-300 ease-out hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md motion-reduce:transition-none motion-reduce:hover:translate-y-0">
+      <div className="flex items-start justify-between gap-2">
+        <span className="flex size-11 items-center justify-center rounded-xl bg-primary-soft text-primary-soft-text">
+          <Icon className="size-5" />
+        </span>
+        <span className="rounded-full bg-primary-soft px-2.5 py-1 font-mono text-[10px] tracking-[0.12em] text-primary-soft-text uppercase tabular">{count} {count === 1 ? 'programme' : 'programmes'}</span>
+      </div>
+      <h3 className="mt-6 text-lg font-semibold tracking-tight text-text">{title}</h3>
       <div className="mt-1.5 flex items-end justify-between gap-2">
-        <p className="text-sm text-muted">{categoryNotes[c.slug] ?? 'Explore this track'}</p>
+        <p className="text-sm text-muted">{note}</p>
         <ArrowUpRight className="size-4 shrink-0 text-subtle transition-all group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-primary" />
       </div>
     </Link>
   )
 }
 
-/**
- * Horizontal category carousel: a scroll-snap track (three cards on desktop, two on tablet,
- * one-plus-a-peek on phones) that you swipe, or step through with the side arrows and the
- * page dots. Motion is user-triggered only and drops to an instant jump under reduced motion.
- */
-function CategoryCarousel({ items }: { items: Category[] }) {
-  const track = useRef<HTMLDivElement>(null)
-  const touchStart = useRef<{ x: number; y: number; page: number } | null>(null)
-  const [page, setPage] = useState(0)
-  const [stops, setStops] = useState([0])
-  const pages = stops.length
-
-  useEffect(() => {
-    const el = track.current
-    if (!el) return
-    const measure = () => {
-      const max = el.scrollWidth - el.clientWidth
-      const left = el.getBoundingClientRect().left
-      const nextStops = max <= 1
-        ? [0]
-        : Array.from(el.children, (child) => {
-            const x = (child as HTMLElement).getBoundingClientRect().left - left + el.scrollLeft
-            return Math.round(Math.min(max, Math.max(0, x)))
-          }).filter((x, i, all) => i === 0 || Math.abs(x - all[i - 1]!) > 2)
-      setStops((current) => current.length === nextStops.length && current.every((x, i) => x === nextStops[i]) ? current : nextStops)
-      let nearest = 0
-      for (let i = 1; i < nextStops.length; i += 1) {
-        if (Math.abs(nextStops[i]! - el.scrollLeft) < Math.abs(nextStops[nearest]! - el.scrollLeft)) nearest = i
-      }
-      setPage(nearest)
-    }
-    measure()
-    el.addEventListener('scroll', measure, { passive: true })
-    const ro = new ResizeObserver(measure)
-    ro.observe(el)
-    return () => {
-      el.removeEventListener('scroll', measure)
-      ro.disconnect()
-    }
-  }, [items])
-
-  const goTo = (i: number) => {
-    const el = track.current
-    if (!el) return
-    const next = Math.min(pages - 1, Math.max(0, i))
-    el.scrollTo({ left: stops[next] ?? 0, behavior: reducedMotion() ? 'auto' : 'smooth' })
-  }
-
-  const onTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
-    const touch = e.touches[0]
-    if (touch) touchStart.current = { x: touch.clientX, y: touch.clientY, page }
-  }
-
-  const onTouchEnd = (e: React.TouchEvent<HTMLDivElement>) => {
-    const start = touchStart.current
-    const touch = e.changedTouches[0]
-    touchStart.current = null
-    if (!start || !touch) return
-    const dx = start.x - touch.clientX
-    const dy = start.y - touch.clientY
-    if (Math.abs(dx) >= 36 && Math.abs(dx) > Math.abs(dy)) goTo(start.page + (dx > 0 ? 1 : -1))
-  }
-
-  return (
-    <div className="mt-10">
-      {/* Arrows live in this row so top-1/2 centres them on the cards, not the dots below. */}
-      <div className="relative sm:px-16">
-        <button
-          type="button"
-          onClick={() => goTo(page - 1)}
-          disabled={page === 0}
-          aria-label="Previous categories"
-          className="absolute top-1/2 left-0 z-10 hidden size-10 -translate-y-1/2 items-center justify-center rounded-full border border-border bg-surface text-text shadow-md transition-all duration-200 hover:border-primary/40 hover:text-primary disabled:pointer-events-none disabled:opacity-40 sm:flex"
-        >
-          <ChevronLeft className="size-5" />
-        </button>
-        <button
-          type="button"
-          onClick={() => goTo(page + 1)}
-          disabled={page >= pages - 1}
-          aria-label="Next categories"
-          className="absolute top-1/2 right-0 z-10 hidden size-10 -translate-y-1/2 items-center justify-center rounded-full border border-border bg-surface text-text shadow-md transition-all duration-200 hover:border-primary/40 hover:text-primary disabled:pointer-events-none disabled:opacity-40 sm:flex"
-        >
-          <ChevronRight className="size-5" />
-        </button>
-
-        <div
-          ref={track}
-          role="group"
-          aria-roledescription="carousel"
-          aria-label="Course categories"
-          tabIndex={0}
-          data-lenis-prevent
-          data-lenis-prevent-touch
-          onTouchStart={onTouchStart}
-          onTouchEnd={onTouchEnd}
-          className="flex touch-pan-x snap-x snap-mandatory gap-4 overflow-x-auto overscroll-x-contain pb-1 [-ms-overflow-style:none] [scrollbar-width:none] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring [&::-webkit-scrollbar]:hidden"
-        >
-          {items.map((c) => (
-            <div key={c.id} className="shrink-0 basis-[82%] snap-start sm:basis-[calc((100%-1rem)/2)] lg:basis-[calc((100%-2rem)/3)]">
-              <CategoryCard c={c} />
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {pages > 1 ? (
-        <div className="mt-6 flex justify-center gap-1">
-          {Array.from({ length: pages }, (_, i) => (
-            <button
-              key={i}
-              type="button"
-              onClick={() => goTo(i)}
-              aria-label={`Go to page ${i + 1} of ${pages}`}
-              aria-current={i === page}
-              className="group grid place-items-center p-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-            >
-              <span className={cn('h-2 rounded-full transition-all duration-300 ease-out', i === page ? 'w-6 bg-primary' : 'w-2 bg-primary/25 group-hover:bg-primary/50')} />
-            </button>
-          ))}
-        </div>
-      ) : null}
-    </div>
-  )
-}
-
-/** Evidrise-style "Browse by category": editorial header + large cards + decorative rings. */
+/** Browse programmes: editorial header + three browse cards + decorative rings. */
 function CategorySection() {
-  const { data, error, isLoading, refetch } = useCategories()
+  const browse = [
+    { icon: Megaphone, title: 'Marketing', note: 'Explore ME Level 4 and MM Level 6.', count: inArea('marketing').length, href: catalogueHref('marketing') },
+    { icon: Briefcase, title: 'Projects & Controls', note: 'Explore APM Level 4 and PCP Level 6.', count: inArea('projects').length, href: catalogueHref('projects') },
+    { icon: Sparkles, title: 'All programmes', note: 'Compare all four programmes.', count: countAll, href: catalogueHref() },
+  ]
   return (
     <section id="categories" className="relative scroll-mt-20 overflow-hidden bg-surface-2">
       {/* decorative concentric rings, top-right */}
@@ -337,68 +202,66 @@ function CategorySection() {
       <div className="relative mx-auto max-w-7xl px-4 sm:px-6 py-12 sm:py-16 lg:py-20">
         <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
           <div className="max-w-none">
-            <SectionEyebrow>Browse by category</SectionEyebrow>
+            <SectionEyebrow>Browse programmes</SectionEyebrow>
             <h2 className="mt-4 text-[clamp(30px,5vw,44px)] leading-[1.05] font-bold tracking-tight text-text">
-              Every discipline, one way of <span className="text-primary">learning.</span>
+              Two subject areas, four <span className="text-primary">programmes.</span>
             </h2>
-            <p className="mt-4 text-muted">Find the right track for where you want to go: real skills, assessed and certified.</p>
+            <p className="mt-4 text-muted">Find your focus in marketing, project management or project controls.</p>
           </div>
           <Button variant="secondary" size="lg" asChild className="shrink-0 rounded-full border-primary/40">
             <Link to="/courses" state={{ returnTo: '/#categories' }}>
-              All courses <ArrowRight className="size-4" />
+              All programmes <ArrowRight className="size-4" />
             </Link>
           </Button>
         </div>
 
-        {error && !data ? (
-          <div className="mt-10 rounded-2xl border border-border bg-surface/80">
-            <ErrorState message={error.message} onRetry={() => void refetch()} />
-          </div>
-        ) : isLoading || !data ? (
-          <div className="mt-10 flex gap-4 overflow-hidden">
-            {Array.from({ length: 3 }, (_, i) => (
-              <Skeleton key={i} className="h-40 shrink-0 basis-[82%] rounded-2xl sm:basis-[calc((100%-1rem)/2)] lg:basis-[calc((100%-2rem)/3)]" />
-            ))}
-          </div>
-        ) : (
-          <CategoryCarousel items={data} />
-        )}
+        <div className="stagger mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {browse.map((b) => (
+            <BrowseCard key={b.title} {...b} />
+          ))}
+        </div>
       </div>
     </section>
   )
 }
 
-const MEMBERSHIP_FEATURES = {
-  explorer: ['Three starter courses', 'Weekly learning digest', 'Community reading room', 'Progress tracking'],
-  practitioner: ['Every course and programme', 'Graded capstone projects', 'Verified certificates', 'Live critique sessions', 'Downloadable evidence packs'],
-  teams: ['Everything in Practitioner', 'Seat management and SSO', 'Team progress analytics', 'Private cohort pathways', 'Dedicated success lead'],
-}
+/** "Get started" — three ways to begin an enquiry. No prices, plans or billing toggle:
+ * these cards route to the catalogue or the existing contact flow. */
+const ENQUIRIES = [
+  {
+    title: 'For individual learners',
+    emphasis: 'Explore',
+    desc: 'Find a programme that matches your professional interests.',
+    bullets: ['Browse all four programmes', 'Compare Levels 4 and 6', 'Explore the subject areas', 'Ask about programme details'],
+    cta: 'View programmes',
+    to: '/courses',
+    featured: false,
+    badge: '',
+  },
+  {
+    title: 'For organisations',
+    emphasis: 'Enquire',
+    desc: 'Discuss programme interests for your team.',
+    bullets: ["Discuss your team's learning goals.", 'Explore relevant programmes.', 'Share expected learner numbers.', 'Ask about the next steps.'],
+    cta: 'Enquire for your team',
+    to: '/contact',
+    featured: true,
+    badge: 'For teams',
+  },
+  {
+    title: 'Help choosing',
+    emphasis: 'Guidance',
+    desc: 'Ask about programme focus, available levels and your next step.',
+    bullets: ["Understand each programme's focus", 'Compare the available levels', 'Discuss your professional goals', 'Ask about the next steps'],
+    cta: 'Ask a question',
+    to: '/contact',
+    featured: false,
+    badge: '',
+  },
+]
 
-/** Evidrise-style membership section (dark). Real plan prices; annual figure is monthly × 12. */
+/** "Get started" section (dark). Three enquiry routes — no membership or billing. */
 function Membership() {
-  const { data, isLoading } = usePlans()
-  const personal = data?.find((p) => p.audience === 'personal')
-  const team = data?.find((p) => p.audience === 'team')
-  const [yearly, setYearly] = useState(true)
-
-  const practitioner = personal
-    ? yearly
-      ? { price: money(personal.amount_minor * 12, personal.currency, personal.exponent), unit: '/year', note: 'billed annually' }
-      : { price: money(personal.amount_minor, personal.currency, personal.exponent), unit: '/month', note: personal.trial_days ? `${personal.trial_days}-day free trial` : 'billed monthly' }
-    : null
-  // Real team price when the plan is in the data; a genuine "contact sales" state otherwise
-  // (never an empty box). While plans are still loading we leave price undefined so the card
-  // shows its skeleton rather than flashing "Custom" before the real figure arrives.
-  const teams = team
-    ? { price: money(team.amount_minor, team.currency, team.exponent), unit: '/seat · year', note: 'From 5 seats' }
-    : { price: isLoading ? undefined : 'Custom', unit: '', note: isLoading ? '' : 'Billed per seat · from 5 seats' }
-
-  const tiers = [
-    { name: 'Explorer', tagline: 'For getting your bearings.', price: 'Free', unit: '', note: '', features: MEMBERSHIP_FEATURES.explorer, cta: 'Start free', to: '/signup', featured: false, badge: '' },
-    { name: 'Practitioner', tagline: 'For the work you are doing now.', price: practitioner?.price, unit: practitioner?.unit, note: practitioner?.note, features: MEMBERSHIP_FEATURES.practitioner, cta: 'Choose Practitioner', to: '/plans', featured: true, badge: 'Most chosen' },
-    { name: 'Teams', tagline: 'For groups building together.', price: teams?.price, unit: teams?.unit, note: teams?.note, features: MEMBERSHIP_FEATURES.teams, cta: 'Talk to us', to: '/plans', featured: false, badge: '' },
-  ]
-
   return (
     <section id="membership" className="relative scroll-mt-20 overflow-hidden text-white">
       <img src={FEATURED_PHOTOS[5]} alt="" aria-hidden className="absolute inset-0 h-full w-full object-cover opacity-40" />
@@ -406,57 +269,23 @@ function Membership() {
       <div className="relative mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-16 lg:py-20">
         <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
           <div className="max-w-none">
-            <SectionEyebrow>Membership</SectionEyebrow>
+            <SectionEyebrow>Get started</SectionEyebrow>
             <h2 className="mt-4 text-[clamp(30px,5vw,44px)] text-text leading-[1.05] font-bold tracking-tight">
-              One membership, every <span className="text-primary">course.</span>
+              Choose your next <span className="text-primary">step.</span>
             </h2>
-            <p className="mt-4 text-primary-soft-text">Start free. Move up when you want the graded work, the critique sessions and the certificate.</p>
-          </div>
-          {/* Mobile: a compact dropdown with a chevron. Desktop keeps the sliding toggle. */}
-          <Menu>
-            <MenuTrigger asChild>
-              <Button variant="secondary" className="shrink-0 rounded-full capitalize md:hidden">
-                {yearly ? 'Yearly' : 'Monthly'} <ChevronDown className="size-4" />
-              </Button>
-            </MenuTrigger>
-            <MenuContent className="min-w-[8rem]">
-              <MenuItem onSelect={() => setYearly(false)}>Monthly</MenuItem>
-              <MenuItem onSelect={() => setYearly(true)}>Yearly</MenuItem>
-            </MenuContent>
-          </Menu>
-          <div role="group" aria-label="Billing period" className="relative hidden shrink-0 rounded-full border border-border bg-surface/85 p-1 text-sm shadow-sm backdrop-blur-sm md:inline-flex">
-            {/* Sliding highlight: moves between the two slots, honouring reduced motion via the global setting. */}
-            <span aria-hidden className={cn('pointer-events-none absolute top-1 bottom-1 left-1 w-24 rounded-full bg-primary shadow-[0_6px_16px_-6px_rgba(0,0,0,0.5)] transition-transform duration-300 ease-out motion-reduce:transition-none', yearly && 'translate-x-full')} />
-            {[
-              { k: false, label: 'monthly' },
-              { k: true, label: 'yearly' },
-            ].map((o) => (
-              <button
-                key={o.label}
-                type="button"
-                onClick={() => setYearly(o.k)}
-                aria-pressed={yearly === o.k}
-                className={cn('relative z-10 w-24 rounded-full px-4 py-1.5 text-center font-medium transition-colors duration-200', yearly === o.k ? 'text-on-primary' : 'text-muted hover:text-text')}
-              >
-                {o.label}
-              </button>
-            ))}
+            <p className="mt-4 text-primary-soft-text">Explore a programme for yourself, enquire for your organisation or ask for guidance.</p>
           </div>
         </div>
 
         <div className="mt-10 grid gap-5 lg:grid-cols-3">
-          {tiers.map((t) => (
-            <article key={t.name} className={cn('relative flex flex-col rounded-2xl p-6 shadow-lg transition-all duration-300 ease-out hover:-translate-y-0.5 hover:shadow-xl motion-reduce:transition-none motion-reduce:hover:translate-y-0', t.featured ? 'bg-[#2a333c] ring-1 ring-primary/50 hover:ring-primary/70' : 'border border-border bg-surface text-text')}>
+          {ENQUIRIES.map((t) => (
+            <article key={t.title} className={cn('relative flex flex-col rounded-2xl p-6 shadow-lg transition-all duration-300 ease-out hover:-translate-y-0.5 hover:shadow-xl motion-reduce:transition-none motion-reduce:hover:translate-y-0', t.featured ? 'bg-[#2a333c] ring-1 ring-primary/50 hover:ring-primary/70' : 'border border-border bg-surface text-text')}>
               {t.badge ? <span className="absolute top-5 right-5 rounded-full bg-primary px-2.5 py-1 font-mono text-[10px] tracking-[0.1em] text-on-primary uppercase">{t.badge}</span> : null}
-              <h3 className={cn('text-base font-semibold', t.featured ? 'text-white' : 'text-text')}>{t.name}</h3>
-              <p className={cn('mt-1 text-sm', t.featured ? 'text-white/60' : 'text-muted')}>{t.tagline}</p>
-              <p className={cn('mt-5 text-4xl font-bold tracking-tight tabular', t.featured ? 'text-white' : 'text-text')}>
-                {t.price ?? (isLoading ? <Skeleton className="h-9 w-24" /> : '—')}
-                {t.unit ? <span className={cn('ml-1.5 text-sm font-normal', t.featured ? 'text-white/55' : 'text-muted')}>{t.unit}</span> : null}
-              </p>
-              {t.note ? <p className={cn('mt-1 text-[12.5px]', t.featured ? 'text-white/55' : 'text-subtle')}>{t.note}</p> : null}
+              <h3 className={cn('text-base font-semibold', t.featured ? 'text-white' : 'text-text')}>{t.title}</h3>
+              <p className={cn('mt-1 text-sm', t.featured ? 'text-white/60' : 'text-muted')}>{t.desc}</p>
+              <p className={cn('mt-5 text-4xl font-bold tracking-tight', t.featured ? 'text-white' : 'text-text')}>{t.emphasis}</p>
               <ul className="mt-5 grid flex-1 gap-2.5 text-sm">
-                {t.features.map((f) => (
+                {t.bullets.map((f) => (
                   <li key={f} className={cn('flex items-center gap-2', t.featured ? 'text-white/85' : 'text-text')}>
                     <CheckCircle2 className="size-4 shrink-0 text-primary" /> {f}
                   </li>
@@ -475,17 +304,6 @@ function Membership() {
   )
 }
 
-/** Initials for an avatar, e.g. "Dr. Amira Haddad" -> "AH". */
-function initials(name: string) {
-  return name
-    .replace(/^(Dr|Prof|Mr|Mrs|Ms)\.?\s+/i, '')
-    .split(/\s+/)
-    .map((p) => p[0])
-    .slice(0, 2)
-    .join('')
-    .toUpperCase()
-}
-
 /** Instructor portrait photos — PLACEHOLDER imagery (see docs/NEEDS-USER.md). */
 const INSTRUCTOR_PHOTOS = [
   'https://readdy.ai/api/search-image?query=Portrait%20of%20a%20confident%20woman%20in%20her%20forties%20with%20short%20natural%20hair%20wearing%20a%20dark%20navy%20blazer%2C%20warm%20cream%20studio%20background%2C%20soft%20editorial%20lighting%2C%20professional%20headshot%2C%20calm%20expression%2C%20premium%20corporate%20photography&width=600&height=750&seq=evidrise-faculty-01&orientation=portrait',
@@ -500,13 +318,10 @@ function InstructorCard({ p }: { p: Faculty }) {
   return (
     <article data-card className="group">
       <div className="aspect-[4/5] w-full overflow-hidden rounded-2xl bg-surface-2 shadow-sm">
-        <img src={p.photo} alt={p.name} loading="lazy" decoding="async" className="h-full w-full object-cover object-top transition-transform duration-500 ease-out group-hover:scale-[1.03]" />
+        <img src={p.photo} alt="Instructor portrait" loading="lazy" decoding="async" className="h-full w-full object-cover object-top transition-transform duration-500 ease-out group-hover:scale-[1.03]" />
       </div>
-      <h3 className="mt-4 text-center text-[15px] font-semibold tracking-tight text-text">{p.name}</h3>
-      <p className="mt-1 text-center text-[12.5px] text-muted">{p.specialty}</p>
-      <p className="mt-2 text-center font-mono text-[10px] tracking-[0.14em] text-subtle uppercase">
-        {p.courses} {p.courses === 1 ? 'course' : 'courses'} · {p.learners.toLocaleString()} learners
-      </p>
+      <h3 className="mt-4 text-center text-[15px] font-semibold tracking-tight text-text">Instructor profile</h3>
+      <p className="mt-1 text-center text-[12.5px] text-muted">Profile details coming soon</p>
     </article>
   )
 }
@@ -753,106 +568,138 @@ function Instructors() {
   )
 }
 
-/** Offers / bundles. PLACEHOLDER prices & discounts (see docs/NEEDS-USER.md) until wired to real data. */
-const BUNDLES = [
-  { title: 'Compliance essentials', note: 'The two courses every new starter needs: safety first, safeguarding second.', save: 'Save 25%', price: '£179', was: '£238' },
-  { title: 'Core skills starter', note: 'Build the foundations your team keeps coming back to, at one lower price.', save: 'Save 27%', price: '£189', was: '£258' },
-  { title: 'Team-ready pack', note: "Everything a new hire needs in their first month, bundled together.", save: 'Save 26%', price: '£199', was: '£268' },
+/** "Find your direction" — three ways to choose a programme by the kind of work. No prices,
+ * discounts or purchase actions: each card just leads to the relevant programme(s). */
+type Direction = { title: string; note: string; refs: string[]; focus: string[]; cta: string; href: string }
+const DIRECTIONS: Direction[] = [
+  { title: 'Marketing roles', note: 'Compare marketing delivery and management.', refs: ['ME · Level 4', 'MM · Level 6'], focus: ['ME · Level 4: campaigns and audiences.', 'MM · Level 6: strategy and leadership.'], cta: 'Explore marketing', href: catalogueHref('marketing') },
+  { title: 'Project coordination', note: 'Explore the organisation and delivery of project work.', refs: ['APM · Level 4'], focus: ['APM · Level 4.', 'Activities, resources and stakeholders.'], cta: 'View APM', href: programmeHref('APM') },
+  { title: 'Project controls', note: 'Explore planning and performance control.', refs: ['PCP · Level 6'], focus: ['PCP · Level 6.', 'Costs, schedules and risk.'], cta: 'View PCP', href: programmeHref('PCP') },
 ]
 
-/** A single bundle card — same content in the grid and the cover-flow. */
-function BundleCard({ b, pair, index }: { b: (typeof BUNDLES)[number]; pair: CourseCardData[]; index: number }) {
+/** A single direction card — same shell in the grid and the cover-flow. */
+function DirectionCard({ d, index }: { d: Direction; index: number }) {
   return (
     <article className="flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-surface shadow-sm">
       <div className="relative aspect-[16/9] overflow-hidden bg-surface-2">
         <img src={FEATURED_PHOTOS[(index + 2) % FEATURED_PHOTOS.length]} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover object-center" />
-        <span className="absolute top-3 left-3 rounded-full bg-primary/90 px-2.5 py-1 font-mono text-[10px] tracking-[0.1em] text-on-primary uppercase shadow-sm">{b.save}</span>
+        <div className="absolute top-3 left-3 flex flex-wrap gap-1.5">
+          {d.refs.map((r) => (
+            <span key={r} className="rounded-full bg-primary/90 px-2.5 py-1 font-mono text-[10px] tracking-[0.1em] text-on-primary uppercase shadow-sm">{r}</span>
+          ))}
+        </div>
       </div>
       <div className="flex flex-1 flex-col p-5">
-        <h3 className="text-base font-semibold tracking-tight text-text">{b.title}</h3>
-        <p className="mt-1.5 text-sm leading-relaxed text-muted">{b.note}</p>
+        <h3 className="text-base font-semibold tracking-tight text-text">{d.title}</h3>
+        <p className="mt-1.5 text-sm leading-relaxed text-muted">{d.note}</p>
         <ul className="mt-4 grid gap-2 text-sm">
-          {(pair.length ? pair.map((c) => c.title) : ['Two complementary courses']).map((t) => (
-            <li key={t} className="flex items-center gap-2 text-text">
-              <CheckCircle2 className="size-4 shrink-0 text-primary" /> <span className="truncate">{t}</span>
+          {d.focus.map((f) => (
+            <li key={f} className="flex items-center gap-2 text-text">
+              <CheckCircle2 className="size-4 shrink-0 text-primary" /> <span className="truncate">{f}</span>
             </li>
           ))}
         </ul>
-        <div className="mt-auto flex items-baseline gap-2 pt-4">
-          <span className="text-2xl font-bold tracking-tight text-text tabular">{b.price}</span>
-          <span className="text-sm text-subtle line-through tabular">{b.was}</span>
+        <div className="mt-auto pt-5">
+          <Button className="h-10 w-full rounded-full" asChild>
+            <Link to={d.href}>
+              {d.cta} <ArrowRight className="size-4" />
+            </Link>
+          </Button>
         </div>
-        <Button className="mt-4 h-10 w-full rounded-full" asChild>
-          <Link to="/courses">
-            See the bundle <ArrowRight className="size-4" />
-          </Link>
-        </Button>
       </div>
     </article>
   )
 }
 
 function Offers() {
-  const { data } = useCourses({ sort: 'popular', limit: 6 })
-  const courses = data?.items ?? []
-  const bundles = BUNDLES.map((b, i) => ({ b, index: i, pair: [courses[i * 2], courses[i * 2 + 1]].filter(Boolean) }))
-
   // The 3D cover-flow is the default; reduced motion keeps the calmer grid.
   if (reducedMotion()) {
     return (
       <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-        {bundles.map(({ b, pair, index }) => (
-          <BundleCard key={b.title} b={b} pair={pair} index={index} />
+        {DIRECTIONS.map((d, i) => (
+          <DirectionCard key={d.title} d={d} index={i} />
         ))}
       </div>
     )
   }
   return (
     <Coverflow
-      label="Course bundles"
-      itemNoun="bundle"
+      label="Programme directions"
+      itemNoun="option"
       interactive
       fill
       maxWidth="max-w-5xl"
       cardWidth="w-[calc(100vw-32px)] max-w-[336px] sm:w-[396px] sm:max-w-none"
       stageHeight="h-[510px] sm:h-[520px]"
-      slides={bundles.map(({ b, pair, index }) => ({ key: b.title, label: b.title, content: <BundleCard b={b} pair={pair} index={index} /> }))}
+      slides={DIRECTIONS.map((d, i) => ({ key: d.title, label: d.title, content: <DirectionCard d={d} index={i} /> }))}
     />
   )
 }
 
-/** "Why LearnHub": value prop + PLACEHOLDER live-cohort stats (see docs/NEEDS-USER.md). */
-const COHORT_STATS = [
-  { n: 12400, format: (v: number) => Math.round(v).toLocaleString('en-GB'), label: 'Learners', note: 'Since the first cohort in 2019' },
-  { n: 38, format: (v: number) => Math.round(v).toLocaleString('en-GB'), label: 'Countries', note: 'Learners across four time zones' },
-  { n: 94, format: (v: number) => `${Math.round(v)}%`, label: 'Completion rate', note: 'Courses finished, not just started' },
-  { n: 4.8, format: (v: number) => `${v.toFixed(1)}/5`, label: 'Average rating', note: 'Across the last six months' },
+/** "Skills in practice" cards — illustrate the kinds of work the programme areas relate to.
+ * These are not products: each leads to the relevant programme(s). */
+type Practice = { title: string; desc: string; label: string; refs: string; cta: string; href: string }
+const PRACTICE: Practice[] = [
+  { title: 'Plan and evaluate campaigns', desc: 'Connect marketing activity with audience needs and clear objectives.', label: 'Marketing', refs: 'ME · MM', cta: 'Explore marketing', href: catalogueHref('marketing') },
+  { title: 'Coordinate project delivery', desc: 'Organise activities, communicate with stakeholders and follow progress.', label: 'Project management', refs: 'APM', cta: 'Explore APM', href: programmeHref('APM') },
+  { title: 'Monitor project performance', desc: 'Use schedules, cost information and risk analysis to support decisions.', label: 'Project controls', refs: 'PCP', cta: 'Explore PCP', href: programmeHref('PCP') },
 ]
-const TEAMS = ['Meridian Health', 'Northwind Labs', 'Banque Atlas', 'Kite Logistics']
+
+function PracticeCard({ c, index }: { c: Practice; index: number }) {
+  return (
+    <Link to={c.href} className="group flex flex-col overflow-hidden rounded-2xl border border-border bg-surface shadow-sm transition-all duration-300 ease-out hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-lg motion-reduce:transition-none motion-reduce:hover:translate-y-0">
+      <div className="aspect-[16/10] overflow-hidden bg-surface-2">
+        <img src={FEATURED_PHOTOS[index % FEATURED_PHOTOS.length]} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover object-center transition-transform duration-500 ease-out group-hover:scale-[1.03]" />
+      </div>
+      <div className="flex flex-1 flex-col gap-3 p-5">
+        <div className="flex flex-wrap items-center gap-2 font-mono text-[10px] tracking-[0.14em] uppercase">
+          <span className="rounded-full bg-primary-soft px-2.5 py-1 text-primary-soft-text">{c.label}</span>
+          <span className="text-subtle">{c.refs}</span>
+        </div>
+        <h3 className="text-[16px] leading-snug font-semibold tracking-tight text-text group-hover:text-primary">{c.title}</h3>
+        <p className="line-clamp-3 text-[13px] leading-relaxed text-muted">{c.desc}</p>
+        <div className="mt-auto flex items-center justify-between border-t border-border pt-3">
+          <span className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-primary group-hover:gap-2.5">
+            {c.cta} <ArrowRight className="size-4" />
+          </span>
+        </div>
+      </div>
+    </Link>
+  )
+}
+
+/** "About Evidrise": value prop + programme facts. */
+const FACTS = [
+  { value: '4', label: 'Programmes' },
+  { value: '2', label: 'Subject areas' },
+  { value: 'Level 4', label: 'ME and APM' },
+  { value: 'Level 6', label: 'MM and PCP' },
+]
+const FOCUS_AREAS = ['Marketing', 'Campaigns', 'Planning', 'Risk', 'Project controls']
 
 function WhyLearnHub() {
   return (
     <section className="scroll-mt-20 border-t border-border bg-[#f6f4f0] dark:bg-surface-2">
       <div className="mx-auto grid max-w-7xl items-center gap-10 px-4 sm:px-6 py-12 sm:py-16 lg:grid-cols-2 lg:gap-14 lg:py-20">
         <div>
-          <SectionEyebrow>Why LearnHub</SectionEyebrow>
+          <SectionEyebrow>About Evidrise</SectionEyebrow>
           <h2 className="mt-4 text-[clamp(30px,5vw,44px)] leading-[1.05] font-bold tracking-tight text-text">
-            Taught by people who <span className="text-primary">do the work.</span>
+            Focused learning for your professional <span className="text-primary">goals.</span>
           </h2>
-          <p className="mt-4 max-w-md text-muted">Every instructor still works in the field they teach. Courses are short, practical and assessed, built to change how your team works, not just what they know.</p>
+          <p className="mt-4 max-w-md text-muted">Evidrise offers programmes in marketing, project management and project controls, with options at Levels 4 and 6.</p>
           <div className="mt-6 flex flex-wrap items-center gap-2.5">
             <Button asChild size="lg" className="rounded-full">
               <Link to="/courses">
-                Browse the catalogue <ArrowRight className="size-4" />
+                Explore programmes <ArrowRight className="size-4" />
               </Link>
             </Button>
             <Button variant="secondary" asChild size="lg" className="rounded-full">
-              <a href="/#instructors">Meet the instructors</a>
+              <a href="/#instructors">Meet the team</a>
             </Button>
           </div>
           <div className="mt-8 flex flex-wrap items-center gap-2">
-            <span className="font-mono text-[10px] tracking-[0.14em] text-subtle uppercase">Teams we teach</span>
-            {TEAMS.map((t) => (
+            <span className="font-mono text-[10px] tracking-[0.14em] text-subtle uppercase">Focus areas</span>
+            {FOCUS_AREAS.map((t) => (
               <span key={t} className="rounded-full bg-primary-soft px-2.5 py-1 text-[12px] font-medium text-primary-soft-text">{t}</span>
             ))}
           </div>
@@ -861,16 +708,15 @@ function WhyLearnHub() {
         <div className="rounded-2xl border border-primary/25 bg-gradient-to-br from-surface to-primary-soft/40 p-6 shadow-sm sm:p-8">
           <div className="flex items-center justify-between font-mono text-[10px] tracking-[0.14em] text-subtle uppercase">
             <span className="flex items-center gap-2 text-primary">
-              <span className="size-1.5 rounded-full bg-primary" /> Live cohort data
+              <span className="size-1.5 rounded-full bg-primary" /> Programmes at a glance
             </span>
-            <span>Nov 2026</span>
+            <span>Levels 4 &amp; 6</span>
           </div>
           <div className="mt-6 grid grid-cols-2 gap-6">
-            {COHORT_STATS.map((s) => (
-              <div key={s.label} className="border-t border-border pt-4">
-                <CountUp value={s.n} format={s.format} className="block text-[clamp(26px,4vw,36px)] font-bold tracking-tight text-text tabular" />
-                <p className="mt-1 text-sm font-semibold text-text">{s.label}</p>
-                <p className="mt-0.5 text-[12.5px] leading-relaxed text-muted">{s.note}</p>
+            {FACTS.map((f) => (
+              <div key={f.label} className="border-t border-border pt-4">
+                <span className="block text-[clamp(26px,4vw,36px)] font-bold tracking-tight text-text tabular">{f.value}</span>
+                <p className="mt-1 text-sm font-semibold text-text">{f.label}</p>
               </div>
             ))}
           </div>
@@ -890,47 +736,30 @@ const FEATURED_PHOTOS = [
   'https://static.readdy.ai/image/d84279027d7bca7939cd7344401a26dd/58dd6d7a3c9f7b545b0e503080399fdc.png',
 ]
 
-/** Rich Evidrise-style course card: cover, category tag, instructor, rating, price + CTA. */
-function FeaturedCourseCard({ course, index }: { course: CourseCardData; index: number }) {
-  const price = course.price
-  const instructor = course.instructors[0]
-  const cover = course.thumbnail_url || FEATURED_PHOTOS[index % FEATURED_PHOTOS.length]
+/** Programme card — same visual language as the course card, with programme data.
+ * No fee/rating/lesson data is supplied, so the price slot shows "Enquire for details"
+ * as plain text (never a currency formatter) and the metadata is the code, level and area. */
+function ProgrammeCard({ p, index }: { p: Programme; index: number }) {
   return (
-    <Link to={`/courses/${course.slug}`} className="group flex flex-col overflow-hidden rounded-2xl border border-border bg-surface shadow-sm transition-all duration-300 ease-out hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-lg motion-reduce:transition-none motion-reduce:hover:translate-y-0">
+    <Link to={programmeHref(p.code)} className="group flex flex-col overflow-hidden rounded-2xl border border-border bg-surface shadow-sm transition-all duration-300 ease-out hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-lg motion-reduce:transition-none motion-reduce:hover:translate-y-0">
       <div className="aspect-[16/10] overflow-hidden bg-surface-2">
-        <img src={cover} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover object-center transition-transform duration-500 ease-out group-hover:scale-[1.03]" />
+        <img src={FEATURED_PHOTOS[index % FEATURED_PHOTOS.length]} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover object-center transition-transform duration-500 ease-out group-hover:scale-[1.03]" />
       </div>
       <div className="flex flex-1 flex-col gap-3 p-5">
         <div className="flex flex-wrap items-center gap-2 font-mono text-[10px] tracking-[0.14em] uppercase">
-          <span className="rounded-full bg-primary-soft px-2.5 py-1 text-primary-soft-text">{course.category}</span>
-          {course.level && course.level !== 'all' ? <span className="text-subtle">{course.level}</span> : null}
+          <span className="rounded-full bg-primary-soft px-2.5 py-1 text-primary-soft-text">{p.category}</span>
+          <span className="text-subtle">{p.code} · Level {p.level}</span>
         </div>
-        <h3 className="line-clamp-2 min-h-[2.6em] text-[16px] leading-snug font-semibold tracking-tight text-text group-hover:text-primary">{course.title}</h3>
-        {instructor ? (
-          <div className="flex items-center gap-2.5">
-            <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary-soft text-[10px] font-semibold text-primary-soft-text">{initials(instructor)}</span>
-            <span className="min-w-0 truncate text-[12.5px] text-muted">{course.instructors.join(', ')}</span>
-          </div>
-        ) : null}
-        <div className="mt-auto flex flex-wrap items-center gap-2.5 pt-2 text-[12px] text-muted">
-          <span className="flex items-center gap-1">
-            <Star className="size-3.5 fill-warning text-warning" />
-            <span className="font-semibold text-text">{(course.rating_avg ?? 0).toFixed(1)}</span>
-            {course.rating_count ? <span className="text-subtle">({course.rating_count.toLocaleString()})</span> : null}
-          </span>
-          <span className="h-3 w-px bg-border" aria-hidden />
-          <span className="flex items-center gap-1">
-            <PlayCircle className="size-3.5" /> {course.lecture_count} lessons
-          </span>
-          <span className="h-3 w-px bg-border" aria-hidden />
-          <span className="flex items-center gap-1">
-            <Clock className="size-3.5" /> {duration(course.total_duration_sec)}
-          </span>
+        <h3 className="line-clamp-2 min-h-[2.6em] text-[16px] leading-snug font-semibold tracking-tight text-text group-hover:text-primary">{p.title}</h3>
+        <div className="flex items-center gap-2.5">
+          <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary-soft text-[10px] font-semibold text-primary-soft-text">E</span>
+          <span className="min-w-0 truncate text-[12.5px] text-muted">Evidrise</span>
         </div>
-        <div className="mt-2 flex items-center justify-between border-t border-border pt-3">
-          <span className="text-[19px] font-semibold tracking-tight text-text tabular">{!price ? '' : price.free ? 'Free' : money(price.sale_minor ?? price.list_minor ?? 0, price.currency, price.exponent)}</span>
+        <p className="line-clamp-3 text-[13px] leading-relaxed text-muted">{p.summary}</p>
+        <div className="mt-auto flex items-center justify-between border-t border-border pt-3">
+          <span className="text-[13px] font-medium text-subtle">Enquire for details</span>
           <span className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-primary group-hover:gap-2.5">
-            View course <ArrowRight className="size-4" />
+            View programme <ArrowRight className="size-4" />
           </span>
         </div>
       </div>
@@ -938,12 +767,33 @@ function FeaturedCourseCard({ course, index }: { course: CourseCardData; index: 
   )
 }
 
-/** Featured courses with category tab filter — Evidrise-style, real data. */
+/** A clearly-labelled placeholder tile for the programme grid — signals more programmes are
+ * on the way without inventing a fake course. Stretches to match the real cards' row height. */
+function ComingSoonCard() {
+  return (
+    <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-border bg-surface/50 p-8 text-center shadow-sm">
+      <span className="flex size-12 items-center justify-center rounded-full bg-primary-soft text-primary-soft-text">
+        <Sparkles className="size-5" />
+      </span>
+      <span className="rounded-full bg-primary-soft px-2.5 py-1 font-mono text-[10px] tracking-[0.12em] text-primary-soft-text uppercase">Coming soon</span>
+      <h3 className="text-[16px] font-semibold tracking-tight text-text">More programmes</h3>
+      <p className="max-w-[16rem] text-[13px] leading-relaxed text-muted">We're adding more marketing and project programmes. Register your interest to hear first.</p>
+      <Link to="/contact" className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-primary transition-all hover:gap-2.5">
+        Register interest <ArrowRight className="size-4" />
+      </Link>
+    </div>
+  )
+}
+
+/** Featured programmes: the four Evidrise programmes with a subject-area filter. */
 function FeaturedCourses() {
-  const { data: cats } = useCategories()
-  const [active, setActive] = useState('')
-  const { data, error, isLoading, refetch } = useCourses({ category: active || undefined, sort: 'popular', limit: 6 })
-  const tabs = [{ slug: '', name: 'All' }, ...(cats ?? []).map((c) => ({ slug: c.slug, name: c.name }))]
+  const [active, setActive] = useState<'' | SubjectAreaKey>('')
+  const tabs: { key: '' | SubjectAreaKey; name: string }[] = [
+    { key: '', name: 'All' },
+    { key: 'marketing', name: 'Marketing' },
+    { key: 'projects', name: 'Projects & Controls' },
+  ]
+  const shown = active ? inArea(active) : PROGRAMMES
   return (
     <section id="courses" className="relative scroll-mt-20 overflow-hidden border-y border-border">
       <img
@@ -960,54 +810,40 @@ function FeaturedCourses() {
       <div className="relative mx-auto max-w-7xl px-4 sm:px-6 py-12 sm:py-16 lg:py-20">
         <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
           <div className="max-w-none">
-            <SectionEyebrow>Featured courses</SectionEyebrow>
+            <SectionEyebrow>Our programmes</SectionEyebrow>
             <h2 className="mt-4 text-[clamp(30px,5vw,44px)] leading-[1.05] font-bold tracking-tight text-text">
-              Courses built around skills, not <span className="text-primary">hype.</span>
+              Explore our four <span className="text-primary">programmes.</span>
             </h2>
-            <p className="mt-4 text-muted">Each course is short enough to finish alongside your work, and demanding enough to change how you do it.</p>
+            <p className="mt-4 text-muted">Explore focused learning in marketing, project management and project controls.</p>
           </div>
           <div className="flex w-full shrink-0 flex-nowrap items-center gap-1.5 sm:w-auto sm:gap-2.5">
             <Button asChild size="lg" className="h-10 gap-1.5 rounded-full px-3 text-[13px] sm:h-12 sm:gap-2 sm:px-6 sm:text-[15px]">
               <Link to="/courses">
-                All courses <ArrowRight className="size-3.5 sm:size-4" />
+                View all programmes <ArrowRight className="size-3.5 sm:size-4" />
               </Link>
             </Button>
             <Button variant="secondary" asChild size="lg" className="h-10 rounded-full px-3 text-[13px] sm:h-12 sm:px-6 sm:text-[15px]">
-              <a href="#membership">See membership</a>
+              <Link to="/contact">Help me choose</Link>
             </Button>
-            <Menu>
-              <MenuTrigger asChild>
-                <Button variant="secondary" className="h-10 w-[72px] justify-between gap-1 rounded-full px-2.5 text-[13px] md:hidden" title={tabs.find((t) => t.slug === active)?.name ?? 'All'}>
-                  <span className="truncate">{tabs.find((t) => t.slug === active)?.name ?? 'All'}</span> <ChevronDown className="size-3.5" />
-                </Button>
-              </MenuTrigger>
-              <MenuContent align="end" className="max-h-72 min-w-44 overflow-y-auto">
-                {tabs.map((t) => (
-                  <MenuItem key={t.slug} onSelect={() => setActive(t.slug)} className={cn(active === t.slug && 'font-medium text-primary')}>
-                    {t.name}
-                  </MenuItem>
-                ))}
-              </MenuContent>
-            </Menu>
           </div>
         </div>
 
-        {/* Desktop keeps the full pill tablist; phones use the dropdown in the action row. */}
+        {/* Compact subject-area filter chips. */}
         <div
-          className="mt-8 hidden max-w-full flex-nowrap items-center gap-1 overflow-x-auto rounded-full border border-border bg-white/85 p-1 shadow-sm backdrop-blur-sm [-ms-overflow-style:none] [scrollbar-width:none] md:inline-flex dark:bg-white/10 [&::-webkit-scrollbar]:hidden"
+          className="mt-8 inline-flex max-w-full flex-nowrap items-center gap-1 overflow-x-auto rounded-full border border-border bg-white/85 p-1 shadow-sm backdrop-blur-sm [-ms-overflow-style:none] [scrollbar-width:none] dark:bg-white/10 [&::-webkit-scrollbar]:hidden"
           role="tablist"
-          aria-label="Filter courses by category"
+          aria-label="Filter programmes by subject area"
         >
           {tabs.map((t) => (
             <button
-              key={t.slug}
+              key={t.key || 'all'}
               type="button"
               role="tab"
-              aria-selected={active === t.slug}
-              onClick={() => setActive(t.slug)}
+              aria-selected={active === t.key}
+              onClick={() => setActive(t.key)}
               className={cn(
                 'shrink-0 rounded-full px-4 py-1.5 text-[13px] font-medium whitespace-nowrap transition-colors duration-200',
-                active === t.slug ? 'bg-primary text-on-primary shadow-sm' : 'text-muted hover:text-text',
+                active === t.key ? 'bg-primary text-on-primary shadow-sm' : 'text-muted hover:text-text',
               )}
             >
               {t.name}
@@ -1015,18 +851,13 @@ function FeaturedCourses() {
           ))}
         </div>
 
-        <div className={cn('mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3', data && 'stagger')}>
-          {error && !data ? (
-            <div className="col-span-full rounded-2xl border border-border bg-surface/80">
-              <ErrorState message={error.message} onRetry={() => void refetch()} />
-            </div>
-          ) : isLoading || !data ? (
-            Array.from({ length: 6 }, (_, i) => <Skeleton key={i} className="h-[380px] rounded-2xl" />)
-          ) : data.items.length ? (
-            data.items.map((c, i) => <FeaturedCourseCard key={c.id} course={c} index={i} />)
-          ) : (
-            <p className="col-span-full py-12 text-center text-muted">No courses in this track yet.</p>
-          )}
+        <div className="stagger mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {shown.map((p, i) => (
+            <ProgrammeCard key={p.id} p={p} index={i} />
+          ))}
+          {/* On the unfiltered view, two clearly-labelled "coming soon" tiles fill the last row
+              rather than leaving a gap. They are not programmes — no fake title/summary. */}
+          {!active ? [0, 1].map((n) => <ComingSoonCard key={`soon-${n}`} />) : null}
         </div>
       </div>
     </section>
@@ -1034,14 +865,13 @@ function FeaturedCourses() {
 }
 
 export function HomePage() {
-  const fresh = useCourses({ sort: 'newest', limit: 3 })
   const { hash } = useLocation()
 
   // Arriving at /#section from another page: scroll once the (async) section has
   // rendered, and keep re-aiming as more content loads so we don't park on the wrong one.
   useEffect(() => {
     if (!hash) return
-    return scrollToAnchor(hash.slice(1))
+    return scrollToAnchor(hash.slice(1), true)
   }, [hash])
 
   return (
@@ -1054,15 +884,15 @@ export function HomePage() {
         <div className="mx-auto max-w-7xl px-4 sm:px-6 py-12 sm:py-16 lg:py-20">
           <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
             <div className="max-w-none">
-              <SectionEyebrow>Offers</SectionEyebrow>
+              <SectionEyebrow>Find your direction</SectionEyebrow>
               <h2 className="mt-4 text-[clamp(30px,5vw,44px)] leading-[1.05] font-bold tracking-tight text-text">
-                Course bundles, priced like a <span className="text-primary">decision.</span>
+                Which programme fits your <span className="text-primary">goals?</span>
               </h2>
-              <p className="mt-4 text-muted">Two courses that belong together, one lower price. The offer stays open while the current intake is enrolling.</p>
+              <p className="mt-4 text-muted">Explore the focus of each programme before choosing your next step.</p>
             </div>
             <Button variant="secondary" size="lg" asChild className="w-[calc(100vw-32px)] max-w-[336px] shrink-0 self-center rounded-full sm:w-[396px] sm:max-w-none lg:w-auto lg:self-auto">
-              <Link to="/plans">
-                Team &amp; volume pricing <ArrowRight className="size-4" />
+              <Link to="/courses">
+                All programmes <ArrowRight className="size-4" />
               </Link>
             </Button>
           </div>
@@ -1119,17 +949,17 @@ export function HomePage() {
             <div className="mb-5 flex items-center justify-center gap-4">
               <span aria-hidden className="h-px w-14 bg-gradient-to-r from-transparent to-white/30 sm:w-24" />
               <span className="inline-flex items-center gap-2 rounded-full border border-primary/40 bg-primary/10 px-4 py-1.5 font-mono text-[11px] font-medium tracking-[0.22em] text-white uppercase">
-                <Star className="size-3.5 fill-primary text-primary" aria-hidden /> Just added
+                <Star className="size-3.5 fill-primary text-primary" aria-hidden /> Skills in practice
               </span>
               <span aria-hidden className="h-px w-14 bg-gradient-to-l from-transparent to-white/30 sm:w-24" />
             </div>
-            <h2 className="text-[clamp(30px,5vw,44px)] font-semibold tracking-tight text-white">New and <span className="text-primary">noteworthy</span></h2>
-            <p className="mt-2 text-sm text-white/70">The latest courses, just published.</p>
+            <h2 className="text-[clamp(30px,5vw,44px)] font-semibold tracking-tight text-white">What these skills look like at <span className="text-primary">work.</span></h2>
+            <p className="mt-2 text-sm text-white/70">From marketing campaigns to project delivery and performance control.</p>
           </div>
-          <div className={cn('grid gap-5 sm:grid-cols-2 lg:grid-cols-3', fresh.data && 'stagger')}>
-            {fresh.isLoading || !fresh.data
-              ? Array.from({ length: 3 }, (_, i) => <Skeleton key={i} className="h-[380px] rounded-2xl" />)
-              : fresh.data.items.map((c, i) => <FeaturedCourseCard key={c.id} course={c} index={i} />)}
+          <div className="stagger grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {PRACTICE.map((c, i) => (
+              <PracticeCard key={c.title} c={c} index={i} />
+            ))}
           </div>
         </div>
       </section>
@@ -1137,11 +967,11 @@ export function HomePage() {
       <section id="instructors" className="scroll-mt-20 bg-[#faeee0] dark:bg-surface-2/40">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 py-12 sm:py-16 lg:py-20">
           <div className="mx-auto max-w-2xl text-center">
-            <SectionEyebrow>Instructors</SectionEyebrow>
+            <SectionEyebrow>Our instructors</SectionEyebrow>
             <h2 className="mt-4 text-[clamp(30px,5vw,44px)] leading-[1.05] font-bold tracking-tight text-text">
-              Taught by people who <span className="text-primary">ship it.</span>
+              The people behind your <span className="text-primary">learning.</span>
             </h2>
-            <p className="mx-auto mt-4 max-w-md text-muted">No career trainers. Every course is led by a practitioner still working in the field, reviewed by a second pair of eyes.</p>
+            <p className="mx-auto mt-4 max-w-md text-muted">Meet the teaching team for our professional programmes.</p>
           </div>
           <div className="mt-12">
             <Instructors />

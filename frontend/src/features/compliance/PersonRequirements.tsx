@@ -261,7 +261,7 @@ function RequirementItem({ memberId, status, records, exemptions, open, onToggle
         <Badge tone={s.tone} dot>
           {s.label}
         </Badge>
-        <ChevronDown aria-hidden className={cn('mt-0.5 size-4 shrink-0 text-muted transition-transform duration-200', open && 'rotate-180')} />
+        <ChevronDown aria-hidden className={cn('mt-0.5 size-4 shrink-0 text-primary transition-transform duration-200', open && 'rotate-180')} />
       </button>
       {open ? (
         <div id={bodyId} className="animate-reveal grid gap-4 border-t border-border p-4">
@@ -387,7 +387,7 @@ export function PersonRequirements({ memberId, focusRequirementId }: { memberId:
       </ul>
       {focused && !showAll && data.requirements.length > 1 ? (
         <Button variant="ghost" size="sm" className="justify-self-start" onClick={() => setShowAll(true)}>
-          <ChevronDown /> Show all {data.requirements.length} requirements
+          <ChevronDown className="text-primary" /> Show all {data.requirements.length} requirements
         </Button>
       ) : null}
     </div>

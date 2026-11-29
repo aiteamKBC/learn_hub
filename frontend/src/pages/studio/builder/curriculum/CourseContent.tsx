@@ -367,7 +367,7 @@ function ModuleHeader({ section: s, index, count, open, editable, courseId, onTo
       >
         <span className="min-w-0 flex-1 text-sm font-semibold break-words">Module {index + 1}: {s.title}</span>
         <span className="shrink-0 rounded-full bg-surface-2 px-2 py-0.5 text-[11px] font-medium text-muted tabular">{n} {n === 1 ? 'lesson' : 'lessons'}</span>
-        <ChevronDown className={cn('size-4 shrink-0 text-muted transition-transform duration-200 motion-reduce:transition-none', open ? 'rotate-180' : '-rotate-90')} aria-hidden />
+        <ChevronDown className={cn('size-4 shrink-0 text-primary transition-transform duration-200 motion-reduce:transition-none', open ? 'rotate-180' : '-rotate-90')} aria-hidden />
       </button>
       {editable ? (
         <Menu>

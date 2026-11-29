@@ -36,14 +36,24 @@ export function scrollToInstant(y: number) {
   window.scrollTo(0, y)
 }
 
-/** Smooth-scroll to an element (or the top), honouring the sticky header offset. */
-export function smoothScrollTo(target: Element | number, offset = -72) {
+/** Scroll to an element (or the top), honouring the sticky header offset. With
+ * `immediate`, jump there at once (no animation) — used by the top navigation so a
+ * click lands on its section straight away, with no drawn-out smooth scroll. */
+export function smoothScrollTo(target: Element | number, offset = -72, immediate = false) {
   if (lenis) {
-    lenis.scrollTo(target as HTMLElement, { offset })
+    lenis.scrollTo(target as HTMLElement, { offset, immediate })
     return
   }
-  if (typeof target === 'number') window.scrollTo({ top: target, behavior: 'smooth' })
-  else target.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  const behavior: ScrollBehavior = immediate ? 'auto' : 'smooth'
+  if (typeof target === 'number') {
+    window.scrollTo({ top: target, behavior })
+  } else if (immediate) {
+    // Native path can't honour the header offset via scrollIntoView, so compute it.
+    const top = target.getBoundingClientRect().top + window.scrollY + offset
+    window.scrollTo({ top, behavior: 'auto' })
+  } else {
+    target.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
 }
 
 /**
@@ -54,7 +64,7 @@ export function smoothScrollTo(target: Element | number, offset = -72) {
  * scroll (wheel / touch / arrow keys) cancels it immediately, so it never fights you.
  * Returns a cleanup function.
  */
-export function scrollToAnchor(id: string): () => void {
+export function scrollToAnchor(id: string, immediate = false): () => void {
   let cancelled = false
   let timer: ReturnType<typeof setTimeout>
 
@@ -83,7 +93,7 @@ export function scrollToAnchor(id: string): () => void {
       timer = setTimeout(step, 100)
       return
     }
-    smoothScrollTo(el)
+    smoothScrollTo(el, -72, immediate)
     i += 1
     if (i < marks.length) {
       timer = setTimeout(step, marks[i]! - marks[i - 1]!)

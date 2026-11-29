@@ -50,6 +50,31 @@ UI-3. **[UI] Two new admin-console screens are VISUAL ONLY (no backend).**
    payment-config API to make these real, or remove them. The user also asked which sidebar items were redundant;
    after review none were removed (all are distinct destinations), per the user's decision.
 
+UI-4. **[UI] Homepage rewritten to the four Evidrise programmes (content only) — backend still needed to make the links real.**
+   Built at the user's explicit request (2026-11-29): the marketing homepage (`pages/HomePage.tsx`) now describes Evidrise
+   and its four launch programmes (ME · Marketing Executive L4, MM · Marketing Management L6, PCP · Project Control
+   Professional L6, APM · Associate Project Management L4). The programme data is a new shared frontend source,
+   `frontend/src/features/catalog/programmes.ts`. All ten homepage sections, the public nav labels (Programmes / Get
+   started / For teams / Instructors), the footer and the page title/description were updated; the hero artwork, bird,
+   backgrounds, carousels, theme switching and all card styling were preserved. No fees, ratings, durations or
+   memberships were invented (price slots show "Enquire for details" as text; the billing toggle is removed).
+   **Still needs the planner/backend/owner:**
+   - **No backend records for the 4 programmes.** So "View programme / View ME / View PCP / Explore APM" and the
+     browse/featured catalogue filters currently resolve to the closest working page: the catalogue (`/courses`),
+     filtered by `category=marketing` where a matching backend category exists. There is **no** "Project Management &
+     Controls" category in the backend, so the Projects area opens the unfiltered catalogue. Real per-programme detail
+     pages and true code search (ME/MM/PCP/APM) need these programmes seeded as catalogue records.
+   - **Search by code** (ME/MM/PCP/APM) and by full title needs the programmes in the backend search index.
+   - **Instructors:** the instructor section still derives names/photos from demo course data. Per the brief, captions
+     are now neutral ("Instructor profile" / "Profile details coming soon") and no one is tied to a programme. Owner to
+     supply real instructor names, details and programme assignments.
+   - **Hero "Leadership Essentials" text** is baked into the hero image asset (`assets/brand/hero-eagle-leadership.png`),
+     not HTML — it could not be changed in code. It needs a separate visual/asset edit to read "Professional Learning".
+   - **Enquiry CTAs** ("Contact us", "Ask a question", "Help me choose", "For teams") point to the existing `/contact`
+     and `#membership` flows. Confirm the intended organisation/sales enquiry destination.
+   - Fees, durations, lesson counts, delivery modes, ratings and accreditation for the four programmes were not supplied
+     and are intentionally absent.
+
 0b. **[B2C-FE] Backend exposure needed to finish the in-player token unlock (deliverable 7).**
    The player outline (`PlayerOut.PlayerLecture`) exposes `key, title, kind, duration_sec, completed,
    position_sec, locked, prerequisite_key, prerequisite_title`. To offer per-lecture / per-material token
