@@ -749,27 +749,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/learning/my/live-sessions": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * My Live Sessions
-         * @description Live sessions scheduled in the courses the learner is enrolled in, soonest first.
-         *     The join link appears 15 minutes before a session starts (same rule as the player).
-         */
-        get: operations["apps_learning_api_my_live_sessions"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/learning/enrollments/{enrollment_id}": {
         parameters: {
             query?: never;
@@ -10828,25 +10807,6 @@ export interface components {
             /** Next Cursor */
             next_cursor: string | null;
         };
-        /** MyLiveSessionOut */
-        MyLiveSessionOut: {
-            /** Sequence */
-            sequence: number;
-            /** Title */
-            title: string;
-            /** Scheduled At */
-            scheduled_at: string;
-            /** Duration Min */
-            duration_min: number;
-            /** Delivery Mode */
-            delivery_mode: string;
-            /** Location */
-            location: string;
-            /** Status */
-            status: string;
-            /** Join Url */
-            join_url?: string | null;
-        };
         /** PlayerLecture */
         PlayerLecture: {
             /**
@@ -13829,6 +13789,25 @@ export interface components {
             sessions: components["schemas"]["MyLiveSessionOut"][];
             /** More Sessions Hidden */
             more_sessions_hidden: boolean;
+        };
+        /** MyLiveSessionOut */
+        MyLiveSessionOut: {
+            /** Sequence */
+            sequence: number;
+            /** Title */
+            title: string;
+            /** Scheduled At */
+            scheduled_at: string;
+            /** Duration Min */
+            duration_min: number;
+            /** Delivery Mode */
+            delivery_mode: string;
+            /** Location */
+            location: string;
+            /** Status */
+            status: string;
+            /** Join Url */
+            join_url?: string | null;
         };
         /** MyProgrammeOut */
         MyProgrammeOut: {
@@ -24969,26 +24948,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MyCoursePage"];
-                };
-            };
-        };
-    };
-    apps_learning_api_my_live_sessions: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MyLiveSessionOut"][];
                 };
             };
         };

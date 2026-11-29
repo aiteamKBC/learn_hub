@@ -16,7 +16,16 @@ import { AuthenticatedHeaderMenu } from './AuthenticatedHeaderMenu'
 export type NavItem = { to: string; label: string; Icon: LucideIcon; end?: boolean; badge?: ReactNode }
 export type NavSection = { title?: string; items: NavItem[] }
 
+// Each area sizes its own nav: a short list (instructor) breathes, a long one (the admin
+// console, ~29 links) tightens so it still fits without a long scroll.
+function navDensity(count: number) {
+  if (count >= 25) return { item: 'h-[30px]', list: 'gap-px', section: 'mt-2 first:mt-1', title: 'pb-0.5' }
+  if (count >= 17) return { item: 'h-9', list: 'gap-0.5', section: 'mt-3 first:mt-1.5', title: 'pb-1' }
+  return { item: 'h-10', list: 'gap-0.5', section: 'mt-4 first:mt-2', title: 'pb-1' }
+}
+
 function SideNav({ sections, area, sidebarTop, onNavigate }: { sections: NavSection[]; area: string; sidebarTop?: ReactNode; onNavigate?: () => void }) {
+  const d = navDensity(sections.reduce((n, s) => n + s.items.length, 0))
   return (
     <div className="flex h-full flex-col bg-nav text-nav-text">
       {sidebarTop ? (
@@ -26,9 +35,9 @@ function SideNav({ sections, area, sidebarTop, onNavigate }: { sections: NavSect
       )}
       <nav data-lenis-prevent className="sidebar-scroll flex-1 overflow-y-auto px-3 pb-1.5" aria-label={area}>
         {sections.map((s, i) => (
-          <div key={i} className="mt-1 first:mt-0.5">
-            {s.title ? <p className="px-3 pb-0.5 text-[10px] font-medium tracking-wider text-nav-text-muted uppercase">{s.title}</p> : null}
-            <ul className="grid">
+          <div key={i} className={cn(d.section)}>
+            {s.title ? <p className={cn('px-3 text-[10px] font-medium tracking-wider text-nav-text-muted uppercase', d.title)}>{s.title}</p> : null}
+            <ul className={cn('grid', d.list)}>
               {s.items.map(({ to, label, Icon, end, badge }) => (
                 <li key={to}>
                   <NavLink
@@ -37,7 +46,8 @@ function SideNav({ sections, area, sidebarTop, onNavigate }: { sections: NavSect
                     onClick={onNavigate}
                     className={({ isActive }) =>
                       cn(
-                        'relative flex h-7 items-center gap-2.5 rounded-md px-3 text-[13px] font-medium transition-colors',
+                        'relative flex items-center gap-2.5 rounded-md px-3 text-[13px] font-medium transition-colors',
+                        d.item,
                         isActive
                           ? "bg-nav-active text-nav-text-active before:absolute before:top-1/2 before:left-0 before:h-5 before:w-[3px] before:-translate-y-1/2 before:rounded-r-full before:bg-nav-active-bar before:content-['']"
                           : 'hover:bg-nav-hover hover:text-white',

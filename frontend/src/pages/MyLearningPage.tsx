@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { CourseThumb } from '@/components/ui/course-thumb'
 import { EmptyState, ErrorState } from '@/components/ui/misc'
+import { NativeSelect } from '@/components/ui/input'
 import { Progress } from '@/components/ui/progress'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useMyCourses } from '@/features/learning/api'
@@ -111,13 +112,13 @@ export function MyLearningPage() {
             </div>
             <label className="block sm:hidden">
               <span className="sr-only">Filter my courses</span>
-              <select
+              <NativeSelect
                 value={filter}
                 onChange={(event) => setFilter(event.target.value as CourseFilter)}
-                className="h-12 w-full rounded-xl border border-border bg-surface px-4 text-sm font-semibold text-text shadow-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+                className="h-12 w-full px-4 text-sm font-semibold"
               >
                 {filters.map((option) => <option key={option.value} value={option.value}>{option.label} ({counts[option.value]})</option>)}
-              </select>
+              </NativeSelect>
             </label>
           </div>
           <div className="mt-7 mb-4 flex items-center justify-between gap-4">

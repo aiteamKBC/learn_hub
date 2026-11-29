@@ -506,10 +506,10 @@ function Groups() {
           <Table>
             <thead>
               <tr>
-                <Th>Group</Th>
-                <Th className="hidden md:table-cell">Format</Th>
-                <Th className="text-right">Places</Th>
-                <Th>Status</Th>
+                <Th className="text-primary font-semibold tracking-wide uppercase">Group</Th>
+                <Th className="hidden text-primary font-semibold tracking-wide uppercase md:table-cell">Format</Th>
+                <Th className="text-right text-primary font-semibold tracking-wide uppercase">Places</Th>
+                <Th className="text-primary font-semibold tracking-wide uppercase">Status</Th>
               </tr>
             </thead>
             <tbody className="stagger">

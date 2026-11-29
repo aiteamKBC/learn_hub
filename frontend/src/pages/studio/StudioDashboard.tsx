@@ -20,6 +20,21 @@ import { CreateCourseDialog } from './CreateCourseDialog'
 
 const gbp = (minor: number) => money(Math.round(minor), 'GBP')
 
+/** Compact money for a chart axis: £20, £1.2k, £15k. */
+const gbpAxis = (minor: number) => {
+  const n = minor / 100
+  if (n >= 1000) return `£${(n / 1000).toFixed(n >= 10_000 ? 0 : 1)}k`
+  return `£${Math.round(n)}`
+}
+
+/** Smallest tidy number (1/2/2.5/5 ×10ⁿ) strictly above v, for a chart's top gridline
+ * — this leaves headroom so the tallest bar never touches the card edge. */
+const niceCeil = (v: number) => {
+  if (v <= 0) return 1
+  const pow = 10 ** Math.floor(Math.log10(v))
+  return (([1, 2, 2.5, 5].find((f) => f * pow > v) ?? 10) * pow)
+}
+
 function greeting() {
   const h = new Date().getHours()
   return h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'
@@ -35,20 +50,47 @@ function EarningsChart({ rows }: { rows: StudioRevenue['by_month'] }) {
   const [ref, seen] = useInView<HTMLDivElement>()
   const k = useFill(1, seen)
   const max = Math.max(1, ...months.map(([, v]) => v))
+  const top = niceCeil(max)
+  const total = months.reduce((s, [, v]) => s + v, 0)
   if (!months.length) return <EmptyState icon={<BarChart3 />} title="No earnings yet" body="When learners buy your courses, your monthly earnings show here." className="py-8" />
+  const last = months.length - 1
   return (
-    <div ref={ref} className="flex h-40 items-end gap-2 sm:gap-3" role="img" aria-label="Earnings for the last months">
-      {months.map(([month, v]) => {
-        const label = new Date(month).toLocaleDateString('en-GB', { month: 'short' })
-        return (
-          <Tooltip key={month} content={`${new Date(month).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}: ${gbp(v)}`}>
-            <div className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1.5">
-              <div className="w-full max-w-10 rounded-t-md bg-primary/80 transition-[height] duration-700 ease-out" style={{ height: `${(v / max) * 100 * k}%`, minHeight: v ? 4 : 0 }} />
-              <span className="text-[11px] text-muted">{label}</span>
-            </div>
-          </Tooltip>
-        )
-      })}
+    <div ref={ref} role="img" aria-label={`Earnings over the last ${months.length} months, ${gbp(total)} in total`}>
+      {/* plot: faint reference lines with a value axis on the left, bars on top */}
+      <div className="relative h-44">
+        {[1, 0.5, 0].map((t) => (
+          <div key={t} className="pointer-events-none absolute inset-x-0 flex -translate-y-1/2 items-center gap-1.5" style={{ bottom: `${t * 100}%` }}>
+            <span className="w-8 shrink-0 text-right text-[10px] leading-none tabular text-subtle">{gbpAxis(top * t)}</span>
+            <span className={cn('h-px flex-1', t === 0 ? 'bg-border' : 'bg-border/50')} />
+          </div>
+        ))}
+        <div className="absolute inset-0 flex items-end gap-2 pl-[38px] sm:gap-3">
+          {months.map(([month, v], i) => {
+            const isLast = i === last
+            return (
+              <Tooltip key={month} content={`${new Date(month).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}: ${gbp(v)}`}>
+                <div className="group flex h-full min-w-0 flex-1 flex-col items-center justify-end">
+                  <div
+                    className={cn(
+                      'w-full max-w-10 rounded-t-md bg-gradient-to-t transition-[height] duration-700 ease-out',
+                      isLast ? 'from-primary to-primary/65 shadow-sm shadow-primary/25' : 'from-primary/50 to-primary/30 group-hover:from-primary/70 group-hover:to-primary/45',
+                    )}
+                    style={{ height: `${(v / top) * 100 * k}%`, minHeight: v ? 4 : 0 }}
+                  />
+                </div>
+              </Tooltip>
+            )
+          })}
+        </div>
+      </div>
+      {/* month labels, aligned under the bars (same left offset + gaps) */}
+      <div className="mt-2 flex gap-2 pl-[38px] sm:gap-3">
+        {months.map(([month], i) => (
+          <span key={month} className={cn('min-w-0 flex-1 text-center text-[11px]', i === last ? 'font-semibold text-text' : 'text-muted')}>
+            {new Date(month).toLocaleDateString('en-GB', { month: 'short' })}
+          </span>
+        ))}
+      </div>
     </div>
   )
 }

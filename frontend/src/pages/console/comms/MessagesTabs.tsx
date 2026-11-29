@@ -41,7 +41,7 @@ function Composer({ kind }: { kind: 'broadcast' | 'announcement' }) {
         >
           <Field label="Title">{(p) => <Input {...p} required maxLength={200} value={v.title} onChange={(e) => setV({ ...v, title: e.target.value })} />}</Field>
           <Field label="Message">{(p) => <Textarea {...p} required maxLength={5000} value={v.body} onChange={(e) => setV({ ...v, body: e.target.value })} className="min-h-28" />}</Field>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid items-start gap-4 sm:grid-cols-2">
             <Field label="Who receives it">
               {(p) => (
                 <NativeSelect {...p} value={v.audience} onChange={(e) => setV({ ...v, audience: e.target.value, org_id: null })}>
@@ -80,7 +80,7 @@ function Composer({ kind }: { kind: 'broadcast' | 'announcement' }) {
                   <Switch checked={!!v.show_as_banner} onCheckedChange={(c) => setV({ ...v, show_as_banner: c })} aria-label="Show as a site banner" />
                 </label>
                 {v.show_as_banner ? (
-                  <div className="grid gap-3 sm:grid-cols-2">
+                  <div className="grid items-start gap-3 sm:grid-cols-2">
                     <Field label="Banner from" hint="Empty: now">{(p) => <Input {...p} type="datetime-local" onChange={(e) => setV({ ...v, banner_starts_at: toIso(e.target.value) })} />}</Field>
                     <Field label="Banner until" hint="Empty: until you end it">{(p) => <Input {...p} type="datetime-local" onChange={(e) => setV({ ...v, banner_ends_at: toIso(e.target.value) })} />}</Field>
                   </div>

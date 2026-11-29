@@ -25,6 +25,8 @@ import { PageSpinner, RequireAuth, RequireCompanyMember, RequireGuest, RequireMa
 const named = <K extends string>(load: () => Promise<Record<K, React.ComponentType>>, name: K) =>
   lazy(() => load().then((m) => ({ default: m[name] })))
 const CoursesPage = named(() => import('@/pages/CoursesPage'), 'CoursesPage')
+// Same course browser, embedded in the learner workspace (keeps the sidebar, no Back button).
+const BrowseCoursesPage = lazy(() => import('@/pages/CoursesPage').then((m) => ({ default: () => <m.CoursesPage embedded /> })))
 const CoursePage = named(() => import('@/pages/CoursePage'), 'CoursePage')
 const MyLearningPage = named(() => import('@/pages/MyLearningPage'), 'MyLearningPage')
 const DesignPage = named(() => import('@/pages/DesignPage'), 'DesignPage')
@@ -43,7 +45,6 @@ const OrdersPage = named(() => import('@/pages/shop/OrdersPage'), 'OrdersPage')
 const CourseInstalmentsPage = named(() => import('@/pages/shop/CourseInstalmentsPage'), 'CourseInstalmentsPage')
 const PlayerPage = named(() => import('@/pages/learn/PlayerPage'), 'PlayerPage')
 const CertificatesPage = named(() => import('@/pages/learner/CertificatesPage'), 'CertificatesPage')
-const LearnerLiveSessionsPage = named(() => import('@/pages/learner/LiveSessionsPage'), 'LiveSessionsPage')
 const AchievementsPage = named(() => import('@/pages/learner/AchievementsPage'), 'AchievementsPage')
 const RequiredTrainingPage = named(() => import('@/pages/learner/RequiredTrainingPage'), 'RequiredTrainingPage')
 const NotificationsPage = named(() => import('@/pages/learner/NotificationsPage'), 'NotificationsPage')
@@ -253,7 +254,7 @@ export const router = createBrowserRouter([{ element: <SiteRoot />, children: [
         ),
         children: [
           { path: '/learn', element: page(<MyLearningPage />) },
-          { path: '/learn/live', element: page(<LearnerLiveSessionsPage />), handle: { art: 'storyboard' } },
+          { path: '/learn/browse', element: page(<BrowseCoursesPage />) },
           { path: '/learn/certificates', element: page(<CertificatesPage />), handle: { art: 'guilloche' } },
           { path: '/learn/achievements', element: page(<AchievementsPage />), handle: { art: 'honeycomb' } },
           { path: '/learn/required', element: page(<RequiredTrainingPage />), handle: { art: 'checklist' } },

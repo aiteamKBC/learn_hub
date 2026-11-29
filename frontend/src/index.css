@@ -262,6 +262,19 @@
     box-shadow: 0 0 0 1000px var(--surface) inset;
   }
 
+  /* Number fields render our own always-visible orange stepper (see components/ui/input.tsx),
+     so hide the browser's native grey spin buttons that only appear on hover. */
+  input[type='number']::-webkit-outer-spin-button,
+  input[type='number']::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    appearance: none;
+    margin: 0;
+  }
+  input[type='number'] {
+    -moz-appearance: textfield;
+    appearance: textfield;
+  }
+
   /* Scrollable sheets, menus and form popups should not flash a white scrollbar. */
   * {
     scrollbar-color: var(--border-strong) var(--surface-2);

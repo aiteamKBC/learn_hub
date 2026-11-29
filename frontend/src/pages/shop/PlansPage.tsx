@@ -170,6 +170,8 @@ export function PlansPage() {
   return (
     <div className="relative isolate">
       <DashboardBackdrop className="animate-fade-in fixed inset-0 -z-10" />
+      {/* Plans page: warm cream wash in light mode (dark mode keeps the artwork). Remove this line to revert. */}
+      <div aria-hidden className="pointer-events-none fixed inset-0 -z-10 bg-[#F6F3EF] dark:bg-transparent" />
       <PricingPlans />
     </div>
   )
