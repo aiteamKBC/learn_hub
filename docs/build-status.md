@@ -1043,3 +1043,52 @@ Offline Django system/model migration checks, both API contract tests, frontend 
 A read-only check found all nine incoming migrations already recorded on the shared development database: corporate 0021-0027 and engagement 0010-0011. No shared development migration or seed was run during this integration. This check does not establish the production migration state. Database regressions run against a temporary local PostgreSQL 18 database with RLS enforced for lms_app and external integrations disabled.
 
 The final selected database regression suite passed all 148 commerce, studio, HCM, live-access, corporate and query-budget tests. The focused query-budget rerun also passed after its cache measurement and studio lookup fixes. The temporary local test container and data volume are removed after verification; the existing Redis service remains available.
+
+
+## Reusable deployment command (2026-11-29)
+
+Added `tools/deploy/learnhub.py`, isolated deployment tests and its operating guide.
+The fixed server entry point is `/root/deploy-learnhub.sh`; it fetches the latest
+main commit and requires successful backend/frontend/secrets checks for that exact
+commit. It prepares builds before stopping services, installs changed dependencies
+separately, preserves existing scheduler/environment/assets/dependencies and rolls
+back failed publication checks. Pending migrations stop deployment for review;
+there is no automatic migration, seed or database-test execution.
+
+The updater and its independent Python environment were installed on the existing
+LearnHub server. All nine isolated deployment tests passed on Linux, including
+publication/rollback and concurrent environment-change protection. The latest main
+readiness run passed CI verification, the read-only database check, dependency
+validation, production configuration, frontend lint and the production build. This
+work prepared the entry point without publishing a new application release. The
+verified server layout and repeatable command are recorded in `docs/DEPLOY.md`.
+
+Current scenario policy retains the existing shared development database and Stripe
+test mode, uses production Django settings and disables outbound mail with console
+mode as explicitly requested. No other site or global web-server configuration was
+changed.
+
+
+## Deployment executed (2026-11-29)
+
+Executed the fixed deployment command at Khaled's request. The server now runs main
+commit `18831979f141de3d3ea331f89f6d18d38ad1a981`. The private rollback release is
+`/var/backups/learnhub/20261129T094344Z-be505d84`. All three LearnHub services started
+with production settings and console mail; the initial weak session key was rotated.
+No migration or seed was run. Stripe remains in test mode.
+
+Independent external HTTP verification passed for the home, login, learner and
+business routes, health and readiness, and all referenced JavaScript/CSS assets.
+HTTP redirects to HTTPS. Development actor switching and API docs return 404.
+Learner purchase/playback and company purchase/seat-allocation scenarios remain the
+next interactive checks; these have not yet been exercised on the deployed site.
+
+
+## Shared deployment source and team guide (2026-11-29)
+
+Published the reusable updater source, its shell entry point, isolated tests and
+team guide under `tools/deploy/`. The deployment runbook now names the verified
+server paths and the same SSH command for every main deployment. Repository access
+and server SSH access remain separate; no credentials or environment backups are
+included. The backend CI job now checks updater lint/format, runs all nine isolated
+tests on Linux, and checks the shell entry point syntax.
