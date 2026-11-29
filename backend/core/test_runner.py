@@ -67,7 +67,11 @@ class NeonTestRunner(DiscoverRunner):
                 settings_dict = connections[alias].settings_dict
                 settings_dict["HOST"] = _direct_host(settings_dict.get("HOST"))
         _close_other_sessions(connections[MIGRATION_ALIAS].creation._get_test_db_name())
-        return super().setup_databases(**kwargs)
+        old_config = super().setup_databases(**kwargs)
+        # Imports may open the app connection before Django redirects its test
+        # mirror. Never let the first test keep that pre-test database session.
+        connections.close_all()
+        return old_config
 
     def teardown_databases(self, old_config, **kwargs):
         test_name = connections[MIGRATION_ALIAS].settings_dict["NAME"]
