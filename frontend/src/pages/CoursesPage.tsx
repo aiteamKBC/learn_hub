@@ -141,7 +141,9 @@ function CourseSearch({ initial, onSearch }: { initial: string; onSearch: (q: st
   )
 }
 
-export function CoursesPage() {
+/** `embedded`: rendered inside the learner workspace (keeps the sidebar, no page-level
+ * backdrop and no Back button). Standalone (the public /courses) keeps both. */
+export function CoursesPage({ embedded = false }: { embedded?: boolean } = {}) {
   const [params, setParams] = useSearchParams()
   const navigate = useNavigate()
   const location = useLocation()
@@ -197,10 +199,11 @@ export function CoursesPage() {
   }, [feed])
 
   return (
-    <div className="relative isolate">
-      {/* Fixed to the viewport so the artwork also sits behind the frosted header. */}
-      <DashboardBackdrop className="animate-fade-in fixed inset-0 -z-10" />
-      <div className="relative mx-auto max-w-7xl px-4 py-8 sm:px-6">
+    <div className={cn('relative', !embedded && 'isolate')}>
+      {/* Standalone only: fixed artwork behind the frosted header. Embedded in the learner
+          workspace, the layout already provides the backdrop. */}
+      {embedded ? null : <DashboardBackdrop className="animate-fade-in fixed inset-0 -z-10" />}
+      <div className={embedded ? 'relative' : 'relative mx-auto max-w-7xl px-4 py-8 sm:px-6'}>
         <DeliveryTabs className="mb-5" value={filters.delivery ?? ''} onChange={(v) => set('delivery', v || undefined)} />
         <div className="flex flex-col items-stretch gap-4 animate-reveal sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
           <div>
@@ -232,9 +235,11 @@ export function CoursesPage() {
                 </Button>
               ))}
             </div>
-            <Button variant="secondary" size="sm" className="order-1 h-9 gap-1 px-2 text-xs min-[390px]:px-2.5 sm:order-3" onClick={goBack}>
-              <ArrowLeft /> Back
-            </Button>
+            {embedded ? null : (
+              <Button variant="secondary" size="sm" className="order-1 h-9 gap-1 px-2 text-xs min-[390px]:px-2.5 sm:order-3" onClick={goBack}>
+                <ArrowLeft /> Back
+              </Button>
+            )}
             <Button variant="secondary" size="sm" className="order-2 h-9 gap-1 px-2 text-xs min-[390px]:px-2.5 sm:order-4 lg:hidden" onClick={() => setDrawer(true)}>
               <SlidersHorizontal /> Filters {active ? <Badge tone="primary">{active}</Badge> : null}
             </Button>

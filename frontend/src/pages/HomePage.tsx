@@ -86,8 +86,10 @@ function Hero() {
           className={cn('absolute inset-0 hidden h-full w-full object-cover object-center transition-opacity duration-[650ms] ease-out lg:block', ready ? 'opacity-100' : 'opacity-0')}
         />
       </picture>
-      {/* Charcoal veil that deepens behind the copy and clears to the right so the artwork stays visible. */}
-      <div aria-hidden className="pointer-events-none absolute inset-0 hidden bg-[linear-gradient(90deg,rgba(31,38,46,0.86)_0%,rgba(31,38,46,0.6)_26%,rgba(31,38,46,0.12)_54%,transparent_76%)] lg:block" />
+      {/* Light charcoal veil only for text contrast: the artwork's own left is already a smooth
+          dark gradient matching the reference, so the veil stays gentle and clears early — just
+          enough for the white copy to read, without turning the left into a separate dark panel. */}
+      <div aria-hidden className="pointer-events-none absolute inset-0 hidden bg-[linear-gradient(90deg,rgba(31,38,46,0.52)_0%,rgba(31,38,46,0.32)_28%,rgba(31,38,46,0.08)_56%,transparent_72%)] lg:block" />
       <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 hidden h-1/3 bg-[linear-gradient(to_top,rgba(31,38,46,0.72),transparent)] lg:block" />
 
       <div className="absolute inset-0 z-10 hidden flex-col justify-center px-10 py-12 lg:flex lg:px-42 lg:py-16">

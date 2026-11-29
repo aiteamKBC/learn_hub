@@ -22,8 +22,14 @@ from reportlab.lib.utils import ImageReader
 from reportlab.pdfgen import canvas
 
 log = logging.getLogger(__name__)
-INK = colors.HexColor("#111827")
-MUTED = colors.HexColor("#6B7280")
+# Warm "paper" palette, kept in step with features/console/certificate-preview.tsx so the
+# downloaded PDF matches the on-screen preview. The template's accent colour tints the
+# highlights (frame line, medal, seal); the base warm look is the same for every template.
+PAPER = colors.HexColor("#FDF7EE")
+FRAME = colors.HexColor("#E7C08D")
+HEADING = colors.HexColor("#8A5A34")
+MUTED = colors.HexColor("#6B5B52")
+INK = colors.HexColor("#2A2320")
 
 
 def _fit(c: canvas.Canvas, text: str, font: str, size: float, max_width: float) -> float:
@@ -68,47 +74,55 @@ def _artwork_image(url: str) -> ImageReader | None:
     return _storage_image(url, cache_prefix="cert-artwork", max_bytes=8_000_000)
 
 
-def _border(c: canvas.Canvas, style: str, width: float, height: float, primary, accent) -> None:
-    if style == "minimal":
-        c.setStrokeColor(primary)
-        c.setLineWidth(1)
-        c.line(30 * mm, height - 22 * mm, width - 30 * mm, height - 22 * mm)
-        c.line(30 * mm, 22 * mm, width - 30 * mm, 22 * mm)
-        return
-    if style == "modern":  # bold corner bands
-        c.setFillColor(primary)
-        p = c.beginPath()
-        p.moveTo(0, height)
-        p.lineTo(70 * mm, height)
-        p.lineTo(0, height - 45 * mm)
-        p.close()
-        c.drawPath(p, fill=1, stroke=0)
-        p = c.beginPath()
-        p.moveTo(width, 0)
-        p.lineTo(width - 70 * mm, 0)
-        p.lineTo(width, 45 * mm)
-        p.close()
-        c.drawPath(p, fill=1, stroke=0)
-        c.setStrokeColor(accent)
-        c.setLineWidth(1.2)
-        c.rect(12 * mm, 12 * mm, width - 24 * mm, height - 24 * mm)
-        return
-    c.setStrokeColor(primary)  # classic: double frame
+def _frame(c: canvas.Canvas, width: float, height: float, accent) -> None:
+    """Warm double frame with soft tan rings bleeding off two corners."""
+    c.saveState()
+    c.setStrokeColor(FRAME)
+    c.setStrokeAlpha(0.25)
+    c.setLineWidth(9 * mm)
+    c.circle(10 * mm, height - 8 * mm, 34 * mm, stroke=1, fill=0)
+    c.circle(width - 12 * mm, 8 * mm, 40 * mm, stroke=1, fill=0)
+    c.restoreState()
+    c.setStrokeColor(FRAME)
     c.setLineWidth(3)
-    c.rect(12 * mm, 12 * mm, width - 24 * mm, height - 24 * mm)
+    c.roundRect(10 * mm, 10 * mm, width - 20 * mm, height - 20 * mm, 8 * mm, stroke=1, fill=0)
     c.setStrokeColor(accent)
-    c.setLineWidth(0.6)
-    c.rect(16 * mm, 16 * mm, width - 32 * mm, height - 32 * mm)
+    c.setLineWidth(0.8)
+    c.roundRect(14 * mm, 14 * mm, width - 28 * mm, height - 28 * mm, 6 * mm, stroke=1, fill=0)
 
 
-def _seal(c: canvas.Canvas, x: float, y: float, accent, primary) -> None:
+def _medal(c: canvas.Canvas, x: float, y: float, accent) -> None:
+    """The small award medallion under the platform name: a ring with a ribbon."""
     c.setFillColor(accent)
-    c.circle(x, y, 13 * mm, stroke=0, fill=1)
-    c.setStrokeColor(colors.white)
-    c.setLineWidth(1)
-    c.circle(x, y, 10.5 * mm, stroke=1, fill=0)
-    c.setFillColor(primary)
-    c.circle(x, y, 7 * mm, stroke=0, fill=1)
+    for dx in (-2.3 * mm, 2.3 * mm):  # two ribbon tails first, behind the ring
+        p = c.beginPath()
+        p.moveTo(x + dx - 1.7 * mm, y - 3.5 * mm)
+        p.lineTo(x + dx + 1.7 * mm, y - 3.5 * mm)
+        p.lineTo(x + dx, y - 8.5 * mm)
+        p.close()
+        c.drawPath(p, fill=1, stroke=0)
+    c.setStrokeColor(accent)
+    c.setLineWidth(1.6)
+    c.circle(x, y, 5 * mm, stroke=1, fill=0)
+    c.setFillColor(accent)
+    c.circle(x, y, 1.7 * mm, stroke=0, fill=1)
+
+
+def _seal(c: canvas.Canvas, x: float, y: float, accent) -> None:
+    """Verified-credential seal: an accent ring with a soft tint and a tick."""
+    c.saveState()
+    c.setFillColor(accent)
+    c.setFillAlpha(0.10)
+    c.circle(x, y, 9 * mm, stroke=0, fill=1)
+    c.restoreState()
+    c.setStrokeColor(accent)
+    c.setLineWidth(1.2)
+    c.circle(x, y, 9 * mm, stroke=1, fill=0)
+    c.setLineWidth(1.8)
+    c.setLineCap(1)
+    c.line(x - 3 * mm, y + 0.2 * mm, x - 0.8 * mm, y - 2.3 * mm)
+    c.line(x - 0.8 * mm, y - 2.3 * mm, x + 3.4 * mm, y + 3 * mm)
+    c.setLineCap(0)
 
 
 def render(cert, template=None) -> bytes:
@@ -118,7 +132,7 @@ def render(cert, template=None) -> bytes:
     from apps.platform.services import get_setting
 
     layout = clean_layout(getattr(template, "layout", None) or {})
-    primary, accent = colors.HexColor(layout["primary"]), colors.HexColor(layout["accent"])
+    accent = colors.HexColor(layout["accent"])
     platform = str(get_setting("general.platform_name") or "LearnHub")
 
     buf = io.BytesIO()
@@ -126,39 +140,41 @@ def render(cert, template=None) -> bytes:
     c = canvas.Canvas(buf, pagesize=(width, height))
     c.setTitle(f"Certificate {cert.verification_code}")
     c.setAuthor(platform)
+    c.setFillColor(PAPER)
+    c.rect(0, 0, width, height, stroke=0, fill=1)
     artwork = _artwork_image(layout.get("artwork_image_url", ""))
     if artwork is not None:
         c.drawImage(artwork, 0, 0, width=width, height=height, preserveAspectRatio=False, mask="auto")
     else:
-        _border(c, layout["style"], width, height, primary, accent)
+        _frame(c, width, height, accent)
 
     cx = width / 2
     if layout["show_platform"]:
-        c.setFillColor(primary)
-        c.setFont("Helvetica-Bold", 14)
-        c.drawCentredString(cx, height - 40 * mm, platform.upper()[:60])
-    if layout["show_seal"]:
-        _seal(c, width - 45 * mm, height - 45 * mm, accent, primary)
-    heading = layout["heading"]
-    c.setFillColor(INK if layout["style"] != "modern" else primary)
-    c.setFont("Helvetica-Bold", _fit(c, heading, "Helvetica-Bold", 34, width - 110 * mm))
-    c.drawCentredString(cx, height - 62 * mm, heading)
+        c.setFillColor(accent)
+        c.setFont("Helvetica-Bold", 13)
+        c.drawCentredString(cx, height - 30 * mm, platform.upper()[:60])
+    if artwork is None:
+        _medal(c, cx, height - 44 * mm, accent)
+
+    c.setFillColor(HEADING)
+    c.setFont("Helvetica-Bold", _fit(c, layout["heading"].upper(), "Helvetica-Bold", 15, width - 110 * mm))
+    c.drawCentredString(cx, height - 60 * mm, layout["heading"].upper())
     c.setFillColor(MUTED)
-    c.setFont("Helvetica", 14)
-    c.drawCentredString(cx, height - 78 * mm, layout["intro"])
+    c.setFont("Helvetica", 12)
+    c.drawCentredString(cx, height - 71 * mm, layout["intro"])
 
     name = cert.recipient_name or "Learner"
     c.setFillColor(INK)
-    c.setFont("Helvetica-Bold", _fit(c, name, "Helvetica-Bold", 30, width - 80 * mm))
-    c.drawCentredString(cx, height - 96 * mm, name)
+    c.setFont("Times-Bold", _fit(c, name, "Times-Bold", 30, width - 90 * mm))
+    c.drawCentredString(cx, height - 87 * mm, name)
 
     c.setFillColor(MUTED)
-    c.setFont("Helvetica", 14)
-    c.drawCentredString(cx, height - 110 * mm, layout["completion"])
+    c.setFont("Helvetica", 12)
+    c.drawCentredString(cx, height - 99 * mm, layout["completion"])
     title = cert.course_title
     c.setFillColor(INK)
-    c.setFont("Helvetica-Bold", _fit(c, title, "Helvetica-Bold", 22, width - 80 * mm))
-    c.drawCentredString(cx, height - 124 * mm, title)
+    c.setFont("Helvetica-Bold", _fit(c, title, "Helvetica-Bold", 20, width - 90 * mm))
+    c.drawCentredString(cx, height - 111 * mm, title)
 
     details = [f"Issued {cert.issued_at:%d %B %Y} (UTC)"]
     if layout["show_cpd"] and cert.cpd_hours:
@@ -168,39 +184,43 @@ def render(cert, template=None) -> bytes:
     if getattr(cert, "expires_at", None):
         details.append(f"Valid until {cert.expires_at:%d %B %Y}")
     c.setFillColor(MUTED)
-    c.setFont("Helvetica", 11)
-    c.drawCentredString(cx, height - 138 * mm, "   ·   ".join(details))
+    c.setFont("Helvetica", 10)
+    c.drawCentredString(cx, height - 122 * mm, "   ·   ".join(details))
 
     if template is not None and template.signatory_name:
         image = _signature_image(template.signature_image_url)
         if image is not None:
             c.drawImage(
-                image, 40 * mm, 44 * mm, width=60 * mm, height=18 * mm, preserveAspectRatio=True, mask="auto"
+                image, 28 * mm, 42 * mm, width=56 * mm, height=16 * mm, preserveAspectRatio=True, mask="auto"
             )
         else:  # the name in a script-like face stands in for the signature
-            c.setFillColor(primary)
-            c.setFont("Times-Italic", 20)
-            c.drawString(42 * mm, 46 * mm, template.signatory_name[:40])
-        c.setStrokeColor(MUTED)
-        c.line(40 * mm, 42 * mm, 110 * mm, 42 * mm)
+            c.setFillColor(accent)
+            c.setFont("Times-Italic", 18)
+            c.drawString(30 * mm, 44 * mm, template.signatory_name[:40])
+        c.setStrokeColor(colors.HexColor("#B8A38E"))
+        c.setLineWidth(0.8)
+        c.line(28 * mm, 40 * mm, 92 * mm, 40 * mm)
         c.setFillColor(INK)
         c.setFont("Helvetica-Bold", 11)
-        c.drawString(40 * mm, 36 * mm, template.signatory_name[:60])
+        c.drawString(28 * mm, 34 * mm, template.signatory_name[:60])
         c.setFillColor(MUTED)
         c.setFont("Helvetica", 10)
-        c.drawString(40 * mm, 31 * mm, template.signatory_title[:60])
+        c.drawString(28 * mm, 29 * mm, template.signatory_title[:60])
+
+    if layout["show_seal"]:
+        _seal(c, cx, 34 * mm, accent)
 
     if template is None or template.show_qr_code:
         url = f"{settings.FRONTEND_URL}/verify/{cert.verification_code}"
         widget = qr.QrCodeWidget(url)
         x0, y0, x1, y1 = widget.getBounds()
-        box = 30 * mm
+        box = 26 * mm
         d = Drawing(box, box, transform=[box / (x1 - x0), 0, 0, box / (y1 - y0), 0, 0])
         d.add(widget)
-        renderPDF.draw(d, c, width - 58 * mm, 26 * mm)
+        renderPDF.draw(d, c, width - 54 * mm, 26 * mm)
     c.setFillColor(MUTED)
     c.setFont("Helvetica", 8)
-    c.drawRightString(width - 22 * mm, 22 * mm, f"Verify: {cert.verification_code}")
+    c.drawRightString(width - 22 * mm, 20 * mm, f"Verify: {cert.verification_code}")
 
     c.showPage()
     c.save()
