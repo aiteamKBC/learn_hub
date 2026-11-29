@@ -436,11 +436,13 @@ class ConsoleSubscriberPageOut(Schema):
 @router.get("/subscribers", response=ConsoleSubscriberPageOut)
 def subscribers(
     request, q: str | None = None, plan: UUID | None = None, status: str | None = None,
-    cursor: str | None = None, limit: int = 25,
+    cursor: str | None = None, limit: int = 25, user: UUID | None = None,
 ):  # fmt: skip
     staff(request)
     limit = clamp(limit, 100)
     qs = Subscription.objects.exclude(status="incomplete").select_related("user", "plan", "org")
+    if user:
+        qs = qs.filter(user_id=user, org__isnull=True)
     if q:
         term = q.strip()[:100]
         qs = qs.filter(

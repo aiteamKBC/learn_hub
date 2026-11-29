@@ -1,4 +1,4 @@
-import { Activity, Award, BookOpen, BookPlus, CalendarDays, Download, MoreHorizontal, Pause, Pencil, Play, Search, Trash2, TrendingUp, UserPlus, Users } from 'lucide-react'
+import { Activity, Award, BookOpen, BookPlus, CalendarDays, Download, MoreHorizontal, Pause, Pencil, Play, Search, Trash2, UserPlus, Users } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from '@/lib/toast'
 
@@ -8,7 +8,6 @@ import { Dialog, DialogContent } from '@/components/ui/dialog'
 import { Field, Input, NativeSelect } from '@/components/ui/input'
 import { Menu, MenuContent, MenuItem, MenuTrigger } from '@/components/ui/menu'
 import { EmptyState, ErrorState, PageHeader, StatCard } from '@/components/ui/misc'
-import { Progress } from '@/components/ui/progress'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Table, Td, Th, Tr } from '@/components/ui/table'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
@@ -32,6 +31,9 @@ import { PersonCell, ProgressCell, personStatus } from '@/features/console/peopl
 import { ConfirmDialog, DetailSheet, InfoRow, KpiCard, LoadMore, StatusPill, useParam } from '@/features/console/ui'
 import { useDebounced } from '@/features/org/ui'
 import { Link } from '@/lib/router'
+import { CreateEnrolment, EnrolmentEditor } from './EnrolmentsPage'
+import { useEnrolmentDetail } from '@/features/console/enrolments'
+import { StudentOrders, StudentSubscription, StudentWallet, StudentCertificates } from '@/features/console/student-details'
 
 // ---------------------------------------------------------------- account actions (shared by the row menu and the panel)
 type Pending = { kind: 'suspend' | 'reactivate' | 'delete' | 'edit'; id: string; name: string; email: string } | null
@@ -47,7 +49,7 @@ function AccountDialogs({ pending, onClose }: { pending: Pending; onClose: () =>
         open={pending?.kind === 'suspend'}
         onOpenChange={(o) => !o && onClose()}
         title={`Suspend ${pending?.name || 'this account'}?`}
-        body="They are signed out everywhere and can't sign in until you reactivate the account. Their courses, orders and certificates stay. They are told by email."
+        body="Account access is blocked until reactivation, including existing sessions. Their learning history, purchases, certificates and company memberships stay. Independent access rights and billing are unchanged; access clocks continue running. A notification is sent."
         confirmLabel="Suspend account"
         reason="required"
         loading={suspend.isPending}
@@ -57,7 +59,7 @@ function AccountDialogs({ pending, onClose }: { pending: Pending; onClose: () =>
         open={pending?.kind === 'reactivate'}
         onOpenChange={(o) => !o && onClose()}
         title={`Reactivate ${pending?.name || 'this account'}?`}
-        body="They can sign in again straight away."
+        body="Sign-in is enabled again, subject to email verification. This does not renew expired access, restore revoked enrolments, change company membership or restart subscriptions."
         confirmLabel="Reactivate"
         tone="primary"
         loading={reactivate.isPending}
@@ -69,7 +71,7 @@ function AccountDialogs({ pending, onClose }: { pending: Pending; onClose: () =>
         title="Delete this account?"
         body={
           <>
-            <strong className="text-danger">This can't be undone.</strong> Their name and email are removed for good and they can never sign in again. Learning, purchase and compliance records stay as anonymous history; issued certificates keep the printed name.
+            <strong className="text-danger">This can't be undone.</strong> Their name and email are removed for good and they can never sign in again. Learning, purchase and compliance records stay as anonymous history; issued certificates keep the printed name. Company membership records and independent access records remain. This does not cancel subscriptions or issue refunds; review billing separately first.
           </>
         }
         confirmLabel="Delete account"
@@ -94,7 +96,7 @@ function EditAccountDialog({ pending, onClose }: { pending: Pending; onClose: ()
   }
   return (
     <Dialog open={!!pending} onOpenChange={(o) => !o && (onClose(), setKey(''))}>
-      <DialogContent title="Edit account" description="A new email is used to sign in from now on.">
+      <DialogContent title="Edit account" description="A changed email must be verified by its owner before sign-in.">
         <form
           className="grid gap-4"
           onSubmit={(e) => {
@@ -123,6 +125,7 @@ function EditAccountDialog({ pending, onClose }: { pending: Pending; onClose: ()
 
 function AddStudentDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   const create = useCreateStudent()
+  const [setup, setSetup] = useState<'invitation' | 'temporary_password'>('invitation')
   const [form, setForm] = useState({ full_name: '', email: '', temporary_password: '' })
   const set = (key: keyof typeof form) => (e: { target: { value: string } }) => setForm((current) => ({ ...current, [key]: e.target.value }))
   const close = () => {
@@ -131,22 +134,23 @@ function AddStudentDialog({ open, onOpenChange }: { open: boolean; onOpenChange:
   }
   return (
     <Dialog open={open} onOpenChange={(next) => (next ? onOpenChange(true) : close())}>
-      <DialogContent title="Add student" description="Create a learner account and give them a temporary password.">
+      <DialogContent title="Add student" description="Send a secure password setup link, or provide a temporary password through a secure channel. Email ownership must still be verified.">
         <form
           className="grid gap-4"
           onSubmit={(e) => {
             e.preventDefault()
             create.mutate(
-              { full_name: form.full_name.trim(), email: form.email.trim(), temporary_password: form.temporary_password },
+              { full_name: form.full_name.trim(), email: form.email.trim(), setup, temporary_password: setup === 'temporary_password' ? form.temporary_password : '' },
               { onSuccess: () => (toast.success('Student added'), close()), onError: (error) => toast.error((error as Error).message) },
             )
           }}
         >
           <Field label="Full name">{(p) => <Input {...p} value={form.full_name} onChange={set('full_name')} required maxLength={200} autoComplete="off" />}</Field>
           <Field label="Email">{(p) => <Input {...p} type="email" value={form.email} onChange={set('email')} required maxLength={320} autoComplete="off" />}</Field>
-          <Field label="Temporary password" hint="At least 8 characters. The student can change it later.">
+          <Field label="Account setup">{(p) => <NativeSelect {...p} value={setup} onChange={(e) => setSetup(e.target.value as typeof setup)}><option value="invitation">Email secure setup link</option><option value="temporary_password">Temporary password</option></NativeSelect>}</Field>
+          {setup === 'temporary_password' && <Field label="Temporary password" hint="Use a unique strong password. Share securely and ask the learner to change it. Email verification is still required.">
             {(p) => <Input {...p} type="password" value={form.temporary_password} onChange={set('temporary_password')} required minLength={8} maxLength={128} autoComplete="new-password" />}
-          </Field>
+          </Field>}
           <div className="flex justify-end gap-2">
             <Button type="button" variant="secondary" onClick={close}>Cancel</Button>
             <Button type="submit" loading={create.isPending}><UserPlus /> Add student</Button>
@@ -159,12 +163,13 @@ function AddStudentDialog({ open, onOpenChange }: { open: boolean; onOpenChange:
 
 type StudentEnrolment = StudentDetail['enrolment_list'][number]
 
-function EnrolmentDialog({ enrolment, open, onOpenChange }: { studentId: string; enrolment: StudentEnrolment | null; open: boolean; onOpenChange: (open: boolean) => void }) {
-  return <Dialog open={open} onOpenChange={onOpenChange}><DialogContent title="Manage enrolment" description="Access changes require an audit reason. Learning progress and completion are recorded by learning activity."><Link className="font-medium text-primary hover:underline" to={enrolment ? `/console/enrolments?enrolment=${enrolment.id}` : '/console/enrolments'}>Open enrolment management</Link></DialogContent></Dialog>
+function EnrolmentDialog({ enrolment, open, onOpenChange }: { enrolment: StudentEnrolment | null; open: boolean; onOpenChange: (open: boolean) => void }) {
+  const query = useEnrolmentDetail(open ? enrolment?.id ?? '' : '')
+  return <Dialog open={open} onOpenChange={onOpenChange}><DialogContent title="Manage course access">{query.error ? <ErrorState message={query.error.message} onRetry={() => void query.refetch()} /> : query.data ? <EnrolmentEditor key={query.data.id} item={query.data} onClose={() => onOpenChange(false)} /> : <Skeleton className="h-40" />}</DialogContent></Dialog>
 }
 
-function Kpis() {
-  const q = useStudentKpis()
+function Kpis({ filters }: { filters: StudentFilters }) {
+  const q = useStudentKpis(filters)
   const d = q.data
   if (q.error) return <ErrorState message={(q.error as Error).message} onRetry={() => void q.refetch()} />
   return (
@@ -173,8 +178,8 @@ function Kpis() {
         Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="h-[118px]" />)
       ) : (
         <>
-          <StatCard label="Total students" value={d.total} icon={<Users />} hint="accounts, not counting staff" />
-          <StatCard label="Active students" value={d.active} icon={<BookOpen />} tone="success" hint="can sign in" />
+          <StatCard label="Total students" value={d.total} icon={<Users />} hint="learners matching the filters" />
+          <StatCard label="Active students" value={d.active} icon={<BookOpen />} tone="success" hint="account enabled; verification may apply" />
           <StatCard label="Suspended" value={d.suspended} icon={<Pause />} tone="danger" hint="can't sign in" />
           <KpiCard label="New (last 30 days)" kpi={d.new_30d} icon={<UserPlus />} tone="info" />
         </>
@@ -187,6 +192,7 @@ function Kpis() {
 function StudentPanel({ id, onAction }: { id: string; onAction: (p: Pending) => void }) {
   const q = useStudent(id)
   const s = q.data
+  const [granting, setGranting] = useState(false)
   const [enrolmentDialog, setEnrolmentDialog] = useState<{ open: boolean; item: StudentEnrolment | null }>({ open: false, item: null })
   if (q.error) return <ErrorState message={(q.error as Error).message} onRetry={() => void q.refetch()} />
   if (!s) return <Skeleton className="h-72" />
@@ -202,8 +208,11 @@ function StudentPanel({ id, onAction }: { id: string; onAction: (p: Pending) => 
       <Tabs defaultValue="overview">
         <TabsList aria-label="Student details">
           <TabsTrigger value="overview">Overview</TabsTrigger>
-          <TabsTrigger value="enrolments">Enrolments</TabsTrigger>
-          <TabsTrigger value="progress">Progress</TabsTrigger>
+          <TabsTrigger value="enrolments">Courses</TabsTrigger>
+          <TabsTrigger value="orders">Orders</TabsTrigger>
+          <TabsTrigger value="subscription">Subscription</TabsTrigger>
+          <TabsTrigger value="wallet">Token Wallet</TabsTrigger>
+          <TabsTrigger value="certificates">Certificates</TabsTrigger>
           <TabsTrigger value="activity">Activity</TabsTrigger>
         </TabsList>
         <TabsContent value="overview">
@@ -234,29 +243,16 @@ function StudentPanel({ id, onAction }: { id: string; onAction: (p: Pending) => 
         <TabsContent value="enrolments">
           <EnrolmentList
             s={s}
-            onAdd={() => setEnrolmentDialog({ open: true, item: null })}
+            onAdd={() => setGranting(true)}
             onEdit={(item) => setEnrolmentDialog({ open: true, item })}
-            onRemove={(item) => setEnrolmentDialog({ open: true, item })}
           />
         </TabsContent>
-        <TabsContent value="progress">
-          {s.enrolment_list.length === 0 ? (
-            <EmptyState icon={<TrendingUp />} title="Nothing to show yet" body="Progress appears once they enrol in a course." className="py-6" />
-          ) : (
-            <ul className="stagger grid gap-4">
-              {s.enrolment_list.map((e) => (
-                <li key={e.id}>
-                  <div className="mb-1.5 flex items-center justify-between gap-3 text-sm">
-                    <span className="truncate font-medium">{e.course}</span>
-                    <span className="text-xs text-muted tabular">{Math.round(e.progress_pct)}%</span>
-                  </div>
-                  <Progress value={e.progress_pct} tone={e.status === 'completed' ? 'success' : 'primary'} label={`${e.course}: ${Math.round(e.progress_pct)}%`} />
-                </li>
-              ))}
-            </ul>
-          )}
-        </TabsContent>
+        <TabsContent value="orders"><StudentOrders id={id} /></TabsContent>
+        <TabsContent value="subscription"><StudentSubscription id={id} /></TabsContent>
+        <TabsContent value="wallet"><StudentWallet id={id} /></TabsContent>
+        <TabsContent value="certificates"><StudentCertificates id={id} /></TabsContent>
         <TabsContent value="activity">
+          <p className="mb-3 text-sm text-muted">Latest 30 recorded learning, order and sign-in events.</p>
           {s.activity.length === 0 ? (
             <EmptyState icon={<Activity />} title="No activity yet" className="py-6" />
           ) : (
@@ -299,17 +295,19 @@ function StudentPanel({ id, onAction }: { id: string; onAction: (p: Pending) => 
           </Button>
         </div>
       ) : null}
-      <EnrolmentDialog studentId={s.id} enrolment={enrolmentDialog.item} open={enrolmentDialog.open} onOpenChange={(open) => setEnrolmentDialog((current) => ({ ...current, open }))} />
+      <CreateEnrolment student={{ id: s.id, label: s.name, detail: s.email }} open={granting} onOpenChange={setGranting} />
+      <EnrolmentDialog enrolment={enrolmentDialog.item} open={enrolmentDialog.open} onOpenChange={(open) => setEnrolmentDialog((current) => ({ ...current, open }))} />
 
     </div>
   )
 }
 
-function EnrolmentList({ s, onAdd, onEdit, onRemove }: { s: StudentDetail; onAdd: () => void; onEdit: (item: StudentEnrolment) => void; onRemove: (item: StudentEnrolment) => void }) {
-  if (s.enrolment_list.length === 0) return <EmptyState icon={<BookOpen />} title="No enrolments yet" className="py-6" action={<Button size="sm" onClick={onAdd}><BookPlus /> Add course</Button>} />
+function EnrolmentList({ s, onAdd, onEdit }: { s: StudentDetail; onAdd: () => void; onEdit: (item: StudentEnrolment) => void }) {
+  if (s.enrolment_list.length === 0) return <EmptyState icon={<BookOpen />} title="No enrolments yet" className="py-6" action={<Button size="sm" disabled={s.status !== 'active'} onClick={onAdd}><BookPlus /> Add course</Button>} />
   return (
     <div className="grid gap-3">
-      <div className="flex justify-end"><Button size="sm" onClick={onAdd}><BookPlus /> Add course</Button></div>
+      <p className="text-xs text-muted">Latest {s.enrolment_list.length} course records (up to 200). Progress is recorded by learning activity.</p>
+      <div className="flex justify-end"><Button size="sm" disabled={s.status !== 'active'} onClick={onAdd}><BookPlus /> Add course</Button></div>
       <ul className="stagger grid gap-2">
         {s.enrolment_list.map((e) => (
           <li key={e.id} className="rounded-lg border border-border p-3 text-sm">
@@ -320,7 +318,7 @@ function EnrolmentList({ s, onAdd, onEdit, onRemove }: { s: StudentDetail; onAdd
             <StatusPill status={e.status} />
           </div>
           <p className="mt-1 text-xs text-muted">
-            {e.source}
+            Progress: {Math.round(e.progress_pct)}% / {e.source}
             {e.company ? ` · ${e.company}` : ''} · enrolled {day(e.enrolled_at)}
             {e.certificate_code ? (
               <>
@@ -330,8 +328,7 @@ function EnrolmentList({ s, onAdd, onEdit, onRemove }: { s: StudentDetail; onAdd
             ) : null}
           </p>
             <div className="mt-3 flex flex-wrap gap-2">
-              <Button size="sm" variant="secondary" onClick={() => onEdit(e)}><Pencil /> Edit</Button>
-              {e.status !== 'revoked' ? <Button size="sm" variant="ghost" onClick={() => onRemove(e)}><Trash2 /> Remove access</Button> : null}
+              <Button size="sm" variant="secondary" onClick={() => onEdit(e)}><Pencil /> Manage access</Button>
             </div>
           </li>
         ))}
@@ -343,7 +340,7 @@ function EnrolmentList({ s, onAdd, onEdit, onRemove }: { s: StudentDetail; onAdd
 // ---------------------------------------------------------------- page
 function RowMenu({ r, onAction }: { r: StudentRow; onAction: (p: Pending) => void }) {
   const p = { id: r.id, name: r.name, email: r.email }
-  if (r.status === 'deleted') return null
+  if (r.status === 'deleted' || r.is_staff) return null
   return (
     <Menu>
       <MenuTrigger asChild>
@@ -378,22 +375,24 @@ export function ConsoleStudentsPage() {
   const q = useDebounced(qText.trim())
   const [status, setStatus] = useState<StudentFilters['status']>('')
   const [enrolment, setEnrolment] = useState<StudentFilters['enrolment']>('')
-  const filters: StudentFilters = { q, status, enrolment }
+  const [scope, setScope] = useState<StudentFilters['scope']>('')
+  const filters: StudentFilters = { q, status, enrolment, scope }
   const list = useStudents(filters)
   const rows = list.data?.pages.flatMap((p) => p.items) ?? []
   const [pending, setPending] = useState<Pending>(null)
   const [adding, setAdding] = useState(false)
   const [exporting, setExporting] = useState(false)
-  const filtered = !!(q || status || enrolment)
+  const filtered = !!(q || status || enrolment || scope)
 
   async function exportCsv() {
     setExporting(true)
     try {
       const all = await fetchStudentsExport(filters)
+      if (all.length === 5000) toast.info('Export limited to 5,000 learners. Narrow the filters for a complete export.')
       saveCsv(
         'students.csv',
-        ['Name', 'Email', 'Status', 'Enrolments', 'Average progress %', 'Joined', 'Last signed in', 'Also an instructor'],
-        all.map((r) => [r.name, r.email, personStatus(r.status), r.enrolments, r.avg_progress, r.joined.slice(0, 10), r.last_login?.slice(0, 10) ?? '', r.is_instructor ? 'Yes' : 'No']),
+        ['Name', 'Email', 'Learner scopes', 'Status', 'Enrolments', 'Average progress %', 'Joined', 'Last signed in', 'Also an instructor'],
+        all.map((r) => [r.name, r.email, r.scopes.join(' + '), personStatus(r.status), r.enrolments, r.avg_progress, r.joined.slice(0, 10), r.last_login?.slice(0, 10) ?? '', r.is_instructor ? 'Yes' : 'No']),
       )
     } catch (e) {
       toast.error((e as Error).message)
@@ -406,10 +405,11 @@ export function ConsoleStudentsPage() {
     <>
       <PageHeader title="Student management" description="Manage student accounts, see enrolments and progress, and control account status." />
       <div className="grid gap-6">
-        <Kpis />
+        <Kpis filters={filters} />
         <Card>
           <Toolbar>
             <SearchBox value={qText} onChange={setQText} label="Search students" placeholder="Search students by name or email" className="sm:max-w-xs" />
+            <NativeSelect aria-label="Learner scope" value={scope} onChange={(e) => setScope(e.target.value as StudentFilters['scope'])} className="w-auto"><option value="">Personal + Company</option><option value="personal">Personal</option><option value="company">Company</option></NativeSelect>
             <NativeSelect aria-label="Filter by status" value={status} onChange={(e) => setStatus(e.target.value as StudentFilters['status'])} className="w-auto">
               <option value="">All statuses</option>
               <option value="active">Active</option>
@@ -440,10 +440,10 @@ export function ConsoleStudentsPage() {
             <EmptyState
               icon={filtered ? <Search /> : <Users />}
               title={filtered ? 'Nobody matches' : 'No students yet'}
-              body={filtered ? 'Try another name or clear the filters.' : 'People who sign up appear here.'}
+              body={filtered ? 'Try another name or clear the filters.' : 'Eligible personal and company learners appear here.'}
               action={
                 filtered ? (
-                  <Button variant="secondary" onClick={() => (setQText(''), setStatus(''), setEnrolment(''))}>
+                  <Button variant="secondary" onClick={() => (setQText(''), setStatus(''), setEnrolment(''), setScope(''))}>
                     Clear filters
                   </Button>
                 ) : <Button onClick={() => setAdding(true)}><UserPlus /> Add student</Button>
@@ -456,7 +456,7 @@ export function ConsoleStudentsPage() {
                   <li key={r.id}>
                     <button type="button" onClick={() => setUserId(r.id)} className="w-full rounded-lg border border-border bg-surface p-3.5 text-left shadow-sm transition-colors hover:border-border-strong">
                       <div className="flex items-start justify-between gap-3">
-                        <PersonCell name={r.name} email={r.email} />
+                        <PersonCell name={r.name} email={r.email} /><span className="block text-xs text-muted">{r.scopes.join(" + ")}{r.is_instructor ? " / Instructor" : ""}{r.is_staff ? " / Staff" : ""}</span>
                         <StatusPill status={r.status} label={personStatus(r.status)} />
                       </div>
                       <div className="mt-3 flex items-center justify-between gap-3 text-xs text-muted">
@@ -488,7 +488,7 @@ export function ConsoleStudentsPage() {
                       <Tr key={r.id} className="cursor-pointer" onClick={() => setUserId(r.id)}>
                         <Td>
                           <button type="button" className="text-left" onClick={(e) => (e.stopPropagation(), setUserId(r.id))}>
-                            <PersonCell name={r.name} email={r.email} />
+                            <PersonCell name={r.name} email={r.email} /><span className="block text-xs text-muted">{r.scopes.join(" + ")}{r.is_instructor ? " / Instructor" : ""}{r.is_staff ? " / Staff" : ""}</span>
                           </button>
                         </Td>
                         <Td className="text-right tabular">{r.enrolments}</Td>
@@ -518,7 +518,7 @@ export function ConsoleStudentsPage() {
         </Card>
       </div>
       <DetailSheet open={!!userId} onOpenChange={(o) => !o && setUserId('')} title="Student details">
-        {userId ? <StudentPanel id={userId} onAction={setPending} /> : null}
+        {userId ? <StudentPanel key={userId} id={userId} onAction={setPending} /> : null}
       </DetailSheet>
       <AccountDialogs pending={pending} onClose={() => setPending(null)} />
       <AddStudentDialog open={adding} onOpenChange={setAdding} />

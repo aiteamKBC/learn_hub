@@ -48,13 +48,13 @@ class ConsolePeopleTest(SchemaTransactionTestCase):
     def test_students_list_detail_edit_suspend_delete(self):
         self.as_(self.staff)
         kpis = self.get("/console/people/students/kpis").json()
-        self.assertEqual((kpis["total"], kpis["active"], kpis["suspended"]), (3, 3, 0))  # staff not counted
-        self.assertEqual(kpis["new_30d"]["value"], 3)
+        self.assertEqual((kpis["total"], kpis["active"], kpis["suspended"]), (2, 2, 0))  # teaching-only and staff accounts are not learners
+        self.assertEqual(kpis["new_30d"]["value"], 2)
         rows = self.get("/console/people/students?q=sara").json()["items"]
         self.assertEqual([r["email"] for r in rows], ["sara@learnhub.example.com"])
         self.assertEqual(self.get("/console/people/students?enrolment=active").json()["items"], [])
         self.assertEqual(self.get("/console/people/students?status=bogus").status_code, 422)
-        self.assertEqual(len(self.get("/console/people/students/export").json()), 3)
+        self.assertEqual(len(self.get("/console/people/students/export").json()), 2)
         detail = self.get(f"/console/people/students/{self.sara.id}").json()
         self.assertEqual((detail["status"], detail["enrolments"], detail["can_delete"]), ("active", 0, True))
 
@@ -111,71 +111,40 @@ class ConsolePeopleTest(SchemaTransactionTestCase):
         user = User.objects.get(pk=user_id)
         self.assertTrue(user.check_password("TempPass123!"))
 
-        granted = self.post(
-            f"/console/people/students/{user_id}/enrolments", {"course_id": str(self.course.id)}
-        )
-        self.assertEqual(granted.status_code, 200, granted.content)
-        enrolment_id = granted.json()["id"]
-        detail = self.get(f"/console/people/students/{user_id}").json()
-        self.assertEqual(
-            (detail["enrolments"], detail["enrolment_list"][0]["source"]), (1, "Granted by staff")
-        )
+        from allauth.account.models import EmailAddress
 
-        updated = self.send(
-            "patch",
-            f"/console/people/students/{user_id}/enrolments/{enrolment_id}",
-            {"status": "completed", "progress_pct": 40},
-        )
-        self.assertEqual(updated.status_code, 200, updated.content)
-        enrolment = self.get(f"/console/people/students/{user_id}").json()["enrolment_list"][0]
-        self.assertEqual((enrolment["status"], enrolment["progress_pct"]), ("completed", 100.0))
-
-        self.send(
-            "patch",
-            f"/console/people/students/{user_id}/enrolments/{enrolment_id}",
-            {"status": "revoked", "progress_pct": 100},
-        )
-        self.assertEqual(self.get(f"/console/people/students/{user_id}").json()["enrolment_list"][0]["status"],
-                         "revoked")  # fmt: skip
+        self.assertFalse(EmailAddress.objects.get(user=user).verified)
+        legacy = self.post(f"/console/people/students/{user_id}/enrolments", {"course_id": str(self.course.id)})
+        self.assertEqual(legacy.status_code, 404)
 
     def test_global_enrolments_manage_personal_and_company_access(self):
         self.as_(self.staff)
-        self.assertEqual(self.get("/console/enrolments/kpis").json()["total"], 0)
-        created = self.post(
-            "/console/enrolments", {"user_id": str(self.sara.id), "course_id": str(self.course.id)}
-        )
+        payload = {"user_ids": [str(self.sara.id)], "course_ids": [str(self.course.id)], "reason": "Support access"}
+        created = self.post("/console/enrolments", payload)
         self.assertEqual(created.status_code, 200, created.content)
-        enrolment_id = created.json()["id"]
-        self.assertEqual(
-            self.get("/console/enrolments?scope=personal").json()["items"][0]["source"], "admin_grant"
-        )
-        self.assertEqual(
-            self.post(
-                "/console/enrolments", {"user_id": str(self.sara.id), "course_id": str(self.course.id)}
-            ).json()["error"]["code"],
-            "already_enrolled",
-        )
-
+        self.assertEqual(created.json(), {"created": 1, "skipped": 0})
+        row = self.get("/console/enrolments?scope=personal").json()["items"][0]
+        enrolment_id = row["id"]
+        self.assertEqual(row["source"], "admin_grant")
+        self.assertEqual(self.post("/console/enrolments", payload).json(), {"created": 0, "skipped": 1})
         with tenant_context(user_id=self.omar.id, staff=True):
             org = org_services.create_organization(name="Acme", slug="acme-enrolments", owner=self.omar)
             OrgMember.objects.create(org=org, user=self.sara, joined_at=timezone.now())
-        company = self.post(
-            "/console/enrolments",
-            {"user_id": str(self.sara.id), "course_id": str(self.course.id), "company_id": str(org.id)},
-        )
+        company = self.post("/console/enrolments", payload | {"company_id": str(org.id)})
         self.assertEqual(company.status_code, 200, company.content)
         row = self.get("/console/enrolments?scope=company").json()["items"][0]
         self.assertEqual((row["company"], row["source"]), ("Acme", "organization"))
-        updated = self.send(
-            "patch", f"/console/enrolments/{enrolment_id}", {"status": "completed", "progress_pct": 20}
-        )
-        self.assertEqual(updated.status_code, 200, updated.content)
-        with tenant_context(staff=True):
-            self.assertEqual(Enrollment.objects.get(pk=enrolment_id).progress_pct, 100)
-        self.send("patch", f"/console/enrolments/{enrolment_id}", {"status": "revoked", "progress_pct": 100})
-        self.assertEqual(self.get("/console/enrolments/kpis").json()["cancelled"], 1)
-        options = self.get("/console/enrolments/options").json()
-        self.assertTrue(options["students"] and options["courses"] and options["companies"])
+        for action, expected in (("revoke", "revoked"), ("restore", "active")):
+            updated = self.send("patch", f"/console/enrolments/{enrolment_id}",
+                                {"action": action, "reason": "Support correction"})
+            self.assertEqual(updated.status_code, 200, updated.content)
+            with tenant_context(staff=True):
+                record = Enrollment.objects.get(pk=enrolment_id)
+                self.assertEqual(record.status, expected)
+                self.assertEqual(record.progress_pct, 0)
+        rejected = self.send("patch", f"/console/enrolments/{enrolment_id}",
+                             {"status": "completed", "progress_pct": 100})
+        self.assertEqual(rejected.status_code, 422)
 
     def test_instructors_permissions_enforced_and_suspension(self):
         self.as_(self.staff)

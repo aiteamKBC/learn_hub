@@ -7,7 +7,7 @@ import type { components } from '@/api/schema'
 
 const clean = <T extends Record<string, unknown>>(o: T) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== '' && v !== undefined)) as Partial<T>
 
-export type StudentFilters = { q?: string; status?: '' | 'active' | 'suspended' | 'deleted'; enrolment?: '' | 'none' | 'any' | 'active' | 'completed' }
+export type StudentFilters = { scope?: '' | 'personal' | 'company'; q?: string; status?: '' | 'active' | 'suspended' | 'deleted'; enrolment?: '' | 'none' | 'any' | 'active' | 'completed' }
 export type InstructorFilters = { q?: string; status?: string; permission?: '' | 'publish_without_review' | 'no_coupons' | 'drm' | 'course_limit' | 'custom' }
 
 const fetchStudents = (f: StudentFilters, cursor?: string) => unwrap(api.GET('/api/v1/console/people/students', { params: { query: { ...clean(f), cursor, limit: 25 } } }))
@@ -27,12 +27,12 @@ export const fetchInstructorsExport = (f: InstructorFilters) => unwrap(api.GET('
 
 const page = { initialPageParam: undefined as string | undefined, getNextPageParam: (last: { next_cursor: string | null }) => last.next_cursor ?? undefined, placeholderData: keepPreviousData }
 
-export function useStudentKpis() {
-  return useQuery({ queryKey: ['console', 'people', 'students', 'kpis'], queryFn: () => unwrap(api.GET('/api/v1/console/people/students/kpis')) })
+export function useStudentKpis(filters: StudentFilters) {
+  return useQuery({ queryKey: ['console', 'people', 'students', 'kpis', filters], queryFn: () => unwrap(api.GET('/api/v1/console/people/students/kpis', { params: { query: clean(filters) } })) })
 }
 
 export function useStudents(f: StudentFilters) {
-  return useInfiniteQuery({ queryKey: ['console', 'people', 'students', 'list', f], queryFn: ({ pageParam }) => fetchStudents(f, pageParam), ...page })
+  return useInfiniteQuery({ queryKey: ['console', 'people', 'students', 'list', f], queryFn: ({ pageParam }) => fetchStudents(f, pageParam), ...page, placeholderData: undefined })
 }
 
 export function useStudent(id: string) {
@@ -83,31 +83,8 @@ export function useEditAccount() {
 export function useCreateStudent() {
   const done = usePeopleChanged()
   return useMutation({
-    mutationFn: (body: { full_name: string; email: string; temporary_password: string }) =>
+    mutationFn: (body: { full_name: string; email: string; setup: 'invitation' | 'temporary_password'; temporary_password: string }) =>
       unwrap(api.POST('/api/v1/console/people/students', { body })),
-    onSuccess: done,
-  })
-}
-
-export function useGrantStudentEnrolment() {
-  const done = usePeopleChanged()
-  return useMutation({
-    mutationFn: (v: { userId: string; courseId: string }) =>
-      unwrap(api.POST('/api/v1/console/people/students/{user_id}/enrolments', {
-        params: { path: { user_id: v.userId } }, body: { course_id: v.courseId },
-      })),
-    onSuccess: done,
-  })
-}
-
-export function useUpdateStudentEnrolment() {
-  const done = usePeopleChanged()
-  return useMutation({
-    mutationFn: (v: { userId: string; enrolmentId: string; status: 'active' | 'completed' | 'expired' | 'revoked'; progress_pct: number }) =>
-      unwrap(api.PATCH('/api/v1/console/people/students/{user_id}/enrolments/{enrolment_id}', {
-        params: { path: { user_id: v.userId, enrolment_id: v.enrolmentId } },
-        body: { status: v.status, progress_pct: v.progress_pct },
-      })),
     onSuccess: done,
   })
 }

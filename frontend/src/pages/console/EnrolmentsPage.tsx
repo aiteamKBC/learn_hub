@@ -49,10 +49,10 @@ function Picker({ kind, selected, onChange }: { kind: 'students' | 'courses'; se
   </fieldset>
 }
 
-function CreateEnrolment({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
+export function CreateEnrolment({ open, onOpenChange, student }: { open: boolean; onOpenChange: (open: boolean) => void; student?: PickerOption }) {
   const options = useEnrolmentOptions(open)
   const create = useCreateEnrolment()
-  const [students, setStudents] = useState<PickerOption[]>([])
+  const [students, setStudents] = useState<PickerOption[]>(student ? [student] : [])
   const [courses, setCourses] = useState<PickerOption[]>([])
   const [scope, setScope] = useState<'personal' | 'company'>('personal')
   const [company, setCompany] = useState('')
@@ -61,7 +61,7 @@ function CreateEnrolment({ open, onOpenChange }: { open: boolean; onOpenChange: 
   const [reason, setReason] = useState('')
   const [confirming, setConfirming] = useState(false)
   const combinations = students.length * courses.length
-  const close = () => { onOpenChange(false); setStudents([]); setCourses([]); setScope('personal'); setCompany(''); setDuration('default'); setReason(''); setConfirming(false) }
+  const close = () => { onOpenChange(false); setStudents(student ? [student] : []); setCourses([]); setScope('personal'); setCompany(''); setDuration('default'); setReason(''); setConfirming(false) }
   const submit = (event: FormEvent) => { event.preventDefault(); setConfirming(true) }
   return (
     <Dialog open={open} onOpenChange={(value) => { if (!create.isPending) { if (!value) close(); else onOpenChange(true) } }}>
@@ -84,7 +84,7 @@ function CreateEnrolment({ open, onOpenChange }: { open: boolean; onOpenChange: 
   )
 }
 
-function EnrolmentEditor({ item, onClose }: { item: ConsoleEnrolment; onClose: () => void }) {
+export function EnrolmentEditor({ item, onClose }: { item: ConsoleEnrolment; onClose: () => void }) {
   const update = useUpdateEnrolment()
   const [reason, setReason] = useState('')
   const [confirming, setConfirming] = useState(false)

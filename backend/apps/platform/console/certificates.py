@@ -308,9 +308,11 @@ def set_course_template(request, course_id: UUID, body: ConsoleCourseTemplateIn)
 
 
 # ---------------------------------------------------------------- issued certificates
-def _issued(q: str, status: str, course: UUID | None):
+def _issued(q: str, status: str, course: UUID | None, user: UUID | None = None):
     now = timezone.now()
     qs = Certificate.objects.all()
+    if user:
+        qs = qs.filter(user_id=user)
     needle = html.plain(q, 100).strip()
     if needle:
         qs = qs.filter(Q(verification_code__iexact=needle) | Q(recipient_name__icontains=needle)
@@ -338,10 +340,10 @@ def _issued_row(c: Certificate, now) -> dict:
 
 @router.get("/certificates/issued", response=ConsoleIssuedPageOut)
 def issued(request, q: str = "", status: str = "", course: UUID | None = None, cursor: str | None = None,
-           limit: int = 25):  # fmt: skip
+           limit: int = 25, user: UUID | None = None):  # fmt: skip
     staff(request)
     limit = clamp(limit, 100)
-    qs = _issued(q, status, course)
+    qs = _issued(q, status, course, user)
     after = keyset.decode(cursor, 1)
     if after:
         qs = qs.filter(id__lt=after[0])
@@ -362,10 +364,10 @@ def _cell(v) -> str:
 
 
 @router.get("/certificates/issued.csv")
-def issued_csv(request, q: str = "", status: str = "", course: UUID | None = None):
+def issued_csv(request, q: str = "", status: str = "", course: UUID | None = None, user: UUID | None = None):
     staff(request)
     now = timezone.now()
-    qs = _issued(q, status, course).select_related("user").order_by("-id")
+    qs = _issued(q, status, course, user).select_related("user").order_by("-id")
 
     # read inside the request (RLS context), stream the writing; capped like other exports
     certs = list(qs[:50000])

@@ -10,7 +10,7 @@ from django.shortcuts import get_object_or_404
 from ninja import Field, Schema
 
 from apps.catalog.models import Course
-from apps.identity.models import User
+from apps.identity.selectors import learner_accounts
 from apps.learning import manual_access
 from apps.learning.models import Enrollment
 from apps.org.models import Organization, OrgMember
@@ -99,7 +99,7 @@ def enrolment_picker(request, kind: Literal["students", "courses"], q: str = "",
     limit = clamp(limit, 50)
     term = q.strip()
     if kind == "students":
-        rows = User.objects.filter(is_staff=False, is_active=True, anonymized_at__isnull=True)
+        rows = learner_accounts().filter(is_active=True, anonymized_at__isnull=True)
         if term:
             rows = rows.filter(Q(full_name__icontains=term) | Q(email__icontains=term))
     else:
@@ -247,7 +247,7 @@ def create_enrolment(request, body: ConsoleEnrolmentCreateIn):
         raise ServiceError("company_cancelled", "This company is cancelled.")
     created = skipped = 0
     for user_id in user_ids:
-        user = get_object_or_404(User, pk=user_id, is_staff=False, is_active=True, anonymized_at__isnull=True)
+        user = get_object_or_404(learner_accounts(), pk=user_id, is_active=True, anonymized_at__isnull=True)
         if org and not OrgMember.objects.filter(org=org, user=user, removed_at__isnull=True).exists():
             raise ServiceError("not_company_member", "Every selected student must be an active company member.")
         for course_id in course_ids:

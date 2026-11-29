@@ -164,7 +164,7 @@ class ManualAccessTests(SimpleTestCase):
         query = manager.filter.return_value
         query.filter.return_value = query
         query.order_by.return_value = [first, second]
-        with patch.object(enrolments, "staff"), patch.object(enrolments.User, "objects", manager):
+        with patch.object(enrolments, "staff"), patch.object(enrolments, "learner_accounts", return_value=manager):
             result = enrolments.enrolment_picker(Mock(), kind="students", q=" ada ", limit=1)
         self.assertEqual(len(result["items"]), 1)
         self.assertEqual(result["items"][0]["detail"], first.email)

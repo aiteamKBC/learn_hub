@@ -8280,7 +8280,7 @@ export interface paths {
         head?: never;
         /**
          * Edit Account
-         * @description Edit name and sign-in email. A new email is marked verified (staff checked it).
+         * @description Edit name and sign-in email. A changed email must be verified by its owner.
          */
         patch: operations["apps_platform_console_people_edit_account"];
         trace?: never;
@@ -8351,7 +8351,7 @@ export interface paths {
         put?: never;
         /**
          * Create Student
-         * @description Create a learner account with a temporary password supplied by staff.
+         * @description Create an unverified learner using existing password setup or a validated password.
          */
         post: operations["apps_platform_console_people_create_student"];
         delete?: never;
@@ -8395,40 +8395,6 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
-        trace?: never;
-    };
-    "/api/v1/console/people/students/{user_id}/enrolments": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Grant Student Enrolment */
-        post: operations["apps_platform_console_people_grant_student_enrolment"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/console/people/students/{user_id}/enrolments/{enrolment_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /** Update Student Enrolment */
-        patch: operations["apps_platform_console_people_update_student_enrolment"];
         trace?: never;
     };
     "/api/v1/console/people/students/{user_id}": {
@@ -21795,7 +21761,16 @@ export interface components {
             full_name: string;
             /** Email */
             email: string;
-            /** Temporary Password */
+            /**
+             * Setup
+             * @default temporary_password
+             * @enum {string}
+             */
+            setup: "invitation" | "temporary_password";
+            /**
+             * Temporary Password
+             * @default
+             */
             temporary_password: string;
         };
         /** ConsoleStudentPageOut */
@@ -21831,6 +21806,10 @@ export interface components {
             last_login: string | null;
             /** Is Instructor */
             is_instructor: boolean;
+            /** Is Staff */
+            is_staff: boolean;
+            /** Scopes */
+            scopes: string[];
         };
         /** ConsoleCourseOptionOut */
         ConsoleCourseOptionOut: {
@@ -21843,24 +21822,6 @@ export interface components {
             title: string;
             /** Status */
             status: string;
-        };
-        /** ConsoleStudentEnrolmentIn */
-        ConsoleStudentEnrolmentIn: {
-            /**
-             * Course Id
-             * Format: uuid
-             */
-            course_id: string;
-        };
-        /** ConsoleStudentEnrolmentPatch */
-        ConsoleStudentEnrolmentPatch: {
-            /**
-             * Status
-             * @enum {string}
-             */
-            status: "active" | "completed" | "expired" | "revoked";
-            /** Progress Pct */
-            progress_pct: number;
         };
         /** ConsoleActivityOut */
         ConsoleActivityOut: {
@@ -33005,6 +32966,7 @@ export interface operations {
                 course?: string | null;
                 cursor?: string | null;
                 limit?: number;
+                user?: string | null;
             };
             header?: never;
             path?: never;
@@ -33029,6 +32991,7 @@ export interface operations {
                 q?: string;
                 status?: string;
                 course?: string | null;
+                user?: string | null;
             };
             header?: never;
             path?: never;
@@ -37112,7 +37075,12 @@ export interface operations {
     };
     apps_platform_console_people_student_kpis: {
         parameters: {
-            query?: never;
+            query?: {
+                q?: string;
+                status?: "" | "active" | "suspended" | "deleted";
+                enrolment?: "" | "none" | "any" | "active" | "completed";
+                scope?: "" | "personal" | "company";
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -37138,6 +37106,7 @@ export interface operations {
                 enrolment?: "" | "none" | "any" | "active" | "completed";
                 cursor?: string | null;
                 limit?: number;
+                scope?: "" | "personal" | "company";
             };
             header?: never;
             path?: never;
@@ -37186,6 +37155,7 @@ export interface operations {
                 q?: string;
                 status?: "" | "active" | "suspended" | "deleted";
                 enrolment?: "" | "none" | "any" | "active" | "completed";
+                scope?: "" | "personal" | "company";
             };
             header?: never;
             path?: never;
@@ -37220,59 +37190,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ConsoleCourseOptionOut"][];
-                };
-            };
-        };
-    };
-    apps_platform_console_people_grant_student_enrolment: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                user_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ConsoleStudentEnrolmentIn"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ConsoleCreatedOut"];
-                };
-            };
-        };
-    };
-    apps_platform_console_people_update_student_enrolment: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                user_id: string;
-                enrolment_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ConsoleStudentEnrolmentPatch"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ConsoleOkOut"];
                 };
             };
         };
@@ -39091,6 +39008,7 @@ export interface operations {
                 status?: string | null;
                 cursor?: string | null;
                 limit?: number;
+                user?: string | null;
             };
             header?: never;
             path?: never;

@@ -5,13 +5,13 @@ import { putToAzure } from '@/features/studio/api'
 
 // Console > Certificates (mockup 30). Keys start with ['console', 'certificates', …].
 
-export type IssuedFilters = { q?: string; status?: string; course?: string }
+export type IssuedFilters = { q?: string; status?: string; course?: string; user?: string }
 
 const fetchTemplates = () => unwrap(api.GET('/api/v1/console/certificates/templates'))
 export type CertTemplate = Awaited<ReturnType<typeof fetchTemplates>>[number]
 export type CertLayout = CertTemplate['layout']
 const fetchIssued = (f: IssuedFilters, cursor?: string) =>
-  unwrap(api.GET('/api/v1/console/certificates/issued', { params: { query: { q: f.q || undefined, status: f.status || undefined, course: f.course || undefined, cursor, limit: 25 } } }))
+  unwrap(api.GET('/api/v1/console/certificates/issued', { params: { query: { user: f.user, q: f.q || undefined, status: f.status || undefined, course: f.course || undefined, cursor, limit: 25 } } }))
 export type IssuedCert = Awaited<ReturnType<typeof fetchIssued>>['items'][number]
 
 export const DEFAULT_LAYOUT: CertLayout = {
@@ -48,6 +48,7 @@ export function useIssuedCerts(f: IssuedFilters) {
 
 export function issuedCsvPath(f: IssuedFilters) {
   const q = new URLSearchParams()
+  if (f.user) q.set('user', f.user)
   if (f.q) q.set('q', f.q)
   if (f.status) q.set('status', f.status)
   if (f.course) q.set('course', f.course)

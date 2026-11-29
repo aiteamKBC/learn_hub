@@ -11,8 +11,8 @@ export type SubsOverview = Awaited<ReturnType<typeof fetchOverview>>
 export type PlanFilters = { q?: string; status?: string; currency?: string }
 const fetchPlans = (f: PlanFilters) => unwrap(api.GET('/api/v1/console/plans', { params: { query: { q: f.q || undefined, status: f.status || undefined, currency: f.currency || undefined } } }))
 export type ConsolePlan = Awaited<ReturnType<typeof fetchPlans>>[number]
-const fetchSubscribers = (f: { q?: string; plan?: string; status?: string }, cursor?: string) =>
-  unwrap(api.GET('/api/v1/console/subscribers', { params: { query: { q: f.q || undefined, plan: f.plan || undefined, status: f.status || undefined, cursor, limit: 25 } } }))
+const fetchSubscribers = (f: { q?: string; plan?: string; status?: string; user?: string }, cursor?: string) =>
+  unwrap(api.GET('/api/v1/console/subscribers', { params: { query: { user: f.user, q: f.q || undefined, plan: f.plan || undefined, status: f.status || undefined, cursor, limit: 25 } } }))
 export type ConsoleSubscriber = Awaited<ReturnType<typeof fetchSubscribers>>['items'][number]
 const fetchEvents = (kind: string, cursor?: string) => unwrap(api.GET('/api/v1/console/subscription-events', { params: { query: { kind: kind || undefined, cursor, limit: 25 } } }))
 export type ConsoleSubEvent = Awaited<ReturnType<typeof fetchEvents>>['items'][number]
@@ -35,7 +35,7 @@ export function usePlanCourses(id: string) {
   return useQuery({ queryKey: ['console', 'subs', 'plan-courses', id], queryFn: () => unwrap(api.GET('/api/v1/console/plans/{plan_id}/courses', { params: { path: { plan_id: id } } })), enabled: !!id })
 }
 
-export function useSubscribers(f: { q?: string; plan?: string; status?: string }) {
+export function useSubscribers(f: { q?: string; plan?: string; status?: string; user?: string }) {
   return useInfiniteQuery({
     queryKey: ['console', 'subs', 'subscribers', f],
     queryFn: ({ pageParam }) => fetchSubscribers(f, pageParam),

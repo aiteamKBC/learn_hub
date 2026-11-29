@@ -17,6 +17,7 @@ from apps.engagement.notify import notify
 from apps.identity import invites
 from apps.identity import services as identity
 from apps.identity.models import InstructorInvite, InstructorProfile, User
+from apps.identity.selectors import learner_accounts
 from apps.payouts import selectors as ledger
 from apps.payouts import services as payouts
 from apps.payouts.models import Payout, PayoutRequest
@@ -226,6 +227,8 @@ class ConsoleAccountPatch(Schema):
 def _clean_account_fields(*, user: User, full_name: str | None = None, email: str | None = None) -> dict:
     """Validate account identity fields once for both student and instructor editors."""
     from allauth.account.models import EmailAddress
+    from django.core.exceptions import ValidationError
+    from django.core.validators import validate_email
 
     changes = {}
     if full_name is not None:
@@ -235,21 +238,23 @@ def _clean_account_fields(*, user: User, full_name: str | None = None, email: st
         changes["full_name"] = name
     if email is not None:
         clean_email = email.strip().lower()
-        if "@" not in clean_email or " " in clean_email:
-            raise ServiceError("bad_email", "Enter a valid email address.")
+        try:
+            validate_email(clean_email)
+        except ValidationError as exc:
+            raise ServiceError("bad_email", "Enter a valid email address.") from exc
         if clean_email != user.email and User.objects.filter(email__iexact=clean_email).exists():
             raise ServiceError("email_taken", "Another account uses that email.")
         if clean_email != user.email:
             changes["email"] = clean_email
             EmailAddress.objects.filter(user=user).delete()
-            EmailAddress.objects.create(user=user, email=clean_email, verified=True, primary=True)
+            EmailAddress.objects.create(user=user, email=clean_email, verified=False, primary=True)
     return changes
 
 
 @router.patch("/people/accounts/{user_id}", response=ConsoleOkOut)
 @transaction.atomic
 def edit_account(request, user_id: UUID, body: ConsoleAccountPatch):
-    """Edit name and sign-in email. A new email is marked verified (staff checked it)."""
+    """Edit name and sign-in email. A changed email must be verified by its owner."""
     staff(request)
     user = get_object_or_404(User, pk=user_id)
     if user.anonymized_at:
@@ -288,6 +293,7 @@ def reactivate_account(request, user_id: UUID):
 
 
 # ---------------------------------------------------------------- students
+LearnerScope = Literal["", "personal", "company"]
 StudentStatus = Literal["", "active", "suspended", "deleted"]
 EnrolmentFilter = Literal["", "none", "any", "active", "completed"]
 
@@ -309,6 +315,8 @@ class ConsoleStudentRowOut(Schema):
     joined: datetime
     last_login: datetime | None
     is_instructor: bool
+    is_staff: bool
+    scopes: list[str]
 
 
 class ConsoleStudentPageOut(Schema):
@@ -319,7 +327,8 @@ class ConsoleStudentPageOut(Schema):
 class ConsoleStudentCreateIn(Schema):
     full_name: str = Field(..., min_length=1, max_length=200)
     email: str = Field(..., min_length=3, max_length=320)
-    temporary_password: str = Field(..., min_length=8, max_length=128)
+    setup: Literal["invitation", "temporary_password"] = "temporary_password"
+    temporary_password: str = Field("", max_length=128)
 
 
 class ConsoleCreatedOut(Schema):
@@ -330,10 +339,14 @@ def _status(u) -> str:
     return "deleted" if u.anonymized_at else "active" if u.is_active else "suspended"
 
 
-def _students(q: str, status: str, enrolment: str):
+def _students(q: str, status: str, enrolment: str, scope: str = ""):
     from apps.learning.models import Enrollment
 
-    qs = User.objects.filter(is_staff=False)
+    qs = learner_accounts()
+    if scope == "personal":
+        qs = qs.filter(personal_learner=True)
+    elif scope == "company":
+        qs = qs.filter(company_learning=True)
     q = q.strip()[:100]
     if q:
         qs = qs.filter(Q(email__icontains=q) | Q(full_name__icontains=q))
@@ -343,7 +356,11 @@ def _students(q: str, status: str, enrolment: str):
         qs = qs.filter(is_active=False, anonymized_at__isnull=True)
     elif status == "deleted":
         qs = qs.filter(anonymized_at__isnull=False)
-    mine = Enrollment.objects.filter(user=OuterRef("pk"))
+    mine = Enrollment.objects.filter(user=OuterRef("pk")).exclude(status__in=["revoked", "superseded"])
+    if scope == "personal":
+        mine = mine.filter(org__isnull=True)
+    elif scope == "company":
+        mine = mine.filter(org__isnull=False)
     if enrolment == "none":
         qs = qs.exclude(Exists(mine))
     elif enrolment == "any":
@@ -353,12 +370,15 @@ def _students(q: str, status: str, enrolment: str):
     return qs
 
 
-def _student_rows(users: list[User]) -> list[dict]:
+def _student_rows(users: list[User], scope: str = "") -> list[dict]:
     from apps.learning.models import Enrollment
 
+    enrols = Enrollment.objects.filter(user_id__in=[u.id for u in users])
+    if scope:
+        enrols = enrols.filter(org__isnull=scope == "personal")
     stats = {
         r["user_id"]: r
-        for r in Enrollment.objects.filter(user_id__in=[u.id for u in users])
+        for r in enrols
         .exclude(status__in=["revoked", "superseded"])
         .values("user_id").annotate(n=Count("id"), avg=Avg("progress_pct"))
     }  # fmt: skip
@@ -367,19 +387,20 @@ def _student_rows(users: list[User]) -> list[dict]:
     return [{"id": u.id, "name": u.full_name, "email": u.email, "status": _status(u),
              "enrolments": stats.get(u.id, {}).get("n", 0),
              "avg_progress": round(float(stats.get(u.id, {}).get("avg") or 0), 1),
-             "joined": u.created_at, "last_login": u.last_login, "is_instructor": u.id in teaching}
+             "joined": u.created_at, "last_login": u.last_login, "is_instructor": u.id in teaching, "is_staff": u.is_staff,
+             "scopes": (["personal"] if u.personal_learner else []) + (["company"] if u.company_learning else [])}
             for u in users]  # fmt: skip
 
 
 @router.get("/people/students/kpis", response=ConsoleStudentKpisOut)
-def student_kpis(request):
+def student_kpis(request, q: str = "", status: StudentStatus = "", enrolment: EnrolmentFilter = "", scope: LearnerScope = ""):
     staff(request)
     now = timezone.now()
     d30, d60 = now - timezone.timedelta(days=30), now - timezone.timedelta(days=60)
-    agg = User.objects.filter(is_staff=False, anonymized_at__isnull=True).aggregate(
+    agg = _students(q, status, enrolment, scope).aggregate(
         total=Count("id"),
-        active=Count("id", filter=Q(is_active=True)),
-        suspended=Count("id", filter=Q(is_active=False)),
+        active=Count("id", filter=Q(is_active=True, anonymized_at__isnull=True)),
+        suspended=Count("id", filter=Q(is_active=False, anonymized_at__isnull=True)),
         new=Count("id", filter=Q(created_at__gte=d30)),
         before=Count("id", filter=Q(created_at__gte=d60, created_at__lt=d30)),
     )
@@ -390,7 +411,7 @@ def student_kpis(request):
 @router.post("/people/students", response=ConsoleCreatedOut)
 @transaction.atomic
 def create_student(request, body: ConsoleStudentCreateIn):
-    """Create a learner account with a temporary password supplied by staff."""
+    """Create an unverified learner using existing password setup or a validated password."""
     from allauth.account.models import EmailAddress
 
     staff(request)
@@ -402,8 +423,27 @@ def create_student(request, body: ConsoleStudentCreateIn):
         raise ServiceError("bad_email", "Enter a valid email address.")
     if User.objects.filter(email__iexact=email).exists():
         raise ServiceError("email_taken", "Another account uses that email.")
-    user = User.objects.create_user(email=email, password=body.temporary_password, full_name=name)
-    EmailAddress.objects.create(user=user, email=email, verified=True, primary=True)
+    from django.contrib.auth.password_validation import validate_password
+    from django.core.exceptions import ValidationError
+    from django.core.validators import validate_email
+
+    try:
+        validate_email(email)
+        if body.setup == "temporary_password":
+            if len(body.temporary_password) < 8:
+                raise ValidationError("Use at least 8 characters.")
+            validate_password(body.temporary_password, User(email=email, full_name=name))
+    except ValidationError as exc:
+        raise ServiceError("invalid_account", " ".join(exc.messages)) from exc
+    user = User.objects.create_user(email=email, password=body.temporary_password if body.setup == "temporary_password" else None, full_name=name)
+    EmailAddress.objects.create(user=user, email=email, verified=False, primary=True)
+    if body.setup == "invitation":
+        from allauth.account.forms import ResetPasswordForm
+
+        form = ResetPasswordForm({"email": email})
+        if not form.is_valid():
+            raise ServiceError("invalid_account", "Unable to start password setup.")
+        form.save(request)
     audit_request(request, "student.create", "user", str(user.id), {"email": email})
     return {"id": user.id}
 
@@ -411,30 +451,30 @@ def create_student(request, body: ConsoleStudentCreateIn):
 @router.get("/people/students", response=ConsoleStudentPageOut)
 def students(
     request, q: str = "", status: StudentStatus = "", enrolment: EnrolmentFilter = "",
-    cursor: str | None = None, limit: int = 25,
+    cursor: str | None = None, limit: int = 25, scope: LearnerScope = "",
 ):  # fmt: skip
     staff(request)
     limit = clamp(limit)
-    qs = _students(q, status, enrolment)
+    qs = _students(q, status, enrolment, scope)
     after = keyset.decode(cursor, 1)
     if after:
         qs = qs.filter(id__lt=after[0])
     rows = list(qs.order_by("-id")[: limit + 1])
     page = rows[:limit]
     return {
-        "items": _student_rows(page),
+        "items": _student_rows(page, scope),
         "next_cursor": keyset.encode(page[-1].id) if len(rows) > limit else None,
     }
 
 
 @router.get("/people/students/export", response=list[ConsoleStudentRowOut])
-def export_students(request, q: str = "", status: StudentStatus = "", enrolment: EnrolmentFilter = ""):
+def export_students(request, q: str = "", status: StudentStatus = "", enrolment: EnrolmentFilter = "", scope: LearnerScope = ""):
     """Up to 5,000 rows with the current filters (the browser builds the CSV)."""
     staff(request)
     audit_request(
-        request, "people.export", "user", "students", {"q": q, "status": status, "enrolment": enrolment}
+        request, "people.export", "user", "students", {"q": q, "status": status, "enrolment": enrolment, "scope": scope}
     )
-    return _student_rows(list(_students(q, status, enrolment).order_by("-id")[:5000]))
+    return _student_rows(list(_students(q, status, enrolment, scope).order_by("-id")[:5000]), scope)
 
 
 class ConsoleStudentEnrolmentOut(Schema):
@@ -485,15 +525,6 @@ class ConsoleCourseOptionOut(Schema):
     status: str
 
 
-class ConsoleStudentEnrolmentIn(Schema):
-    course_id: UUID
-
-
-class ConsoleStudentEnrolmentPatch(Schema):
-    status: Literal["active", "completed", "expired", "revoked"]
-    progress_pct: float = Field(..., ge=0, le=100)
-
-
 @router.get("/people/students/course-options", response=list[ConsoleCourseOptionOut])
 def student_course_options(request):
     staff(request)
@@ -504,20 +535,6 @@ def student_course_options(request):
     )
 
 
-@router.post("/people/students/{user_id}/enrolments", response=ConsoleCreatedOut)
-@transaction.atomic
-def grant_student_enrolment(request, user_id: UUID, body: ConsoleStudentEnrolmentIn):
-    staff(request)
-    raise ServiceError("use_enrolment_management", "Use Enrolment management to grant access with a reason and duration.")
-
-
-@router.patch("/people/students/{user_id}/enrolments/{enrolment_id}", response=ConsoleOkOut)
-@transaction.atomic
-def update_student_enrolment(request, user_id: UUID, enrolment_id: UUID, body: ConsoleStudentEnrolmentPatch):
-    staff(request)
-    raise ServiceError("use_enrolment_management", "Use Enrolment management for audited access changes. Progress is derived from learning activity.")
-
-
 @router.get("/people/students/{user_id}", response=ConsoleStudentDetailOut)
 def student_detail(request, user_id: UUID):
     from apps.commerce.models import Order
@@ -525,18 +542,20 @@ def student_detail(request, user_id: UUID):
     from apps.org.models import OrgMember
 
     staff(request)
-    u = get_object_or_404(User, pk=user_id)
+    u = get_object_or_404(learner_accounts(), pk=user_id)
     enrols = list(
         Enrollment.objects.filter(user=u)
         .select_related("course", "org", "certificate")
         .order_by("-enrolled_at")[:200]
     )
-    live = [e for e in enrols if e.status not in ("revoked", "superseded")]
     certs = list(
         Certificate.objects.filter(user=u).order_by("-issued_at").values("course_title", "issued_at")[:20]
     )
     orders = list(Order.objects.filter(user=u).order_by("-created_at")[:20])
-    spent = sum(o.gbp_total_minor for o in orders if o.status in ("paid", "partially_refunded"))
+    spent = Order.objects.filter(user=u, status__in=["paid", "partially_refunded"]).aggregate(
+        total=Sum("gbp_total_minor", default=0))["total"]
+    totals = Enrollment.objects.filter(user=u).exclude(status__in=["revoked", "superseded"]).aggregate(
+        total=Count("id"), completed=Count("id", filter=Q(status="completed")), avg=Avg("progress_pct"))
     activity = (
         [{"kind": "enrolled", "title": f"Enrolled in {e.course.title}", "at": e.enrolled_at,
           "url": f"/console/courses?course={e.course_id}"} for e in enrols[:20]]
@@ -553,9 +572,9 @@ def student_detail(request, user_id: UUID):
     return {
         "id": u.id, "name": u.full_name, "email": u.email, "status": _status(u), "is_staff": u.is_staff,
         "is_instructor": InstructorProfile.objects.filter(user=u, status="approved").exists(),
-        "joined": u.created_at, "last_login": u.last_login, "enrolments": len(live),
-        "completed": sum(1 for e in live if e.status == "completed"),
-        "avg_progress": round(sum(float(e.progress_pct) for e in live) / len(live), 1) if live else 0.0,
+        "joined": u.created_at, "last_login": u.last_login, "enrolments": totals["total"],
+        "completed": totals["completed"],
+        "avg_progress": round(float(totals["avg"] or 0), 1),
         "certificates": Certificate.objects.filter(user=u, revoked_at__isnull=True).count(),
         "orders": Order.objects.filter(user=u).count(), "spent_gbp_minor": spent,
         "can_delete": not (u.is_staff or u.anonymized_at or u.pk == request.user.pk or _is_seeded_demo(u)),
