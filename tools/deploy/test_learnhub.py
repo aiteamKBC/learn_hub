@@ -10,9 +10,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
-spec = importlib.util.spec_from_file_location(
-    "deploy_engine", Path(__file__).with_name("learnhub.py")
-)
+spec = importlib.util.spec_from_file_location("deploy_engine", Path(__file__).with_name("learnhub.py"))
 engine = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(engine)
 
@@ -64,9 +62,7 @@ class DeploymentGuards(unittest.TestCase):
 
     def test_unrelated_server_edits_are_preserved(self):
         with (
-            patch.object(
-                engine, "git", return_value="backend/apps/catalog/services.py"
-            ),
+            patch.object(engine, "git", return_value="backend/apps/catalog/services.py"),
             self.assertRaisesRegex(RuntimeError, "Unrelated tracked changes"),
         ):
             engine.clean_source()
@@ -97,12 +93,7 @@ class DeploymentGuards(unittest.TestCase):
             engine.database_preflight(values)
         sql = [call.args[0] for call in conn.execute.call_args_list]
         self.assertEqual(sql[0], "SET TRANSACTION READ ONLY")
-        self.assertTrue(
-            all(
-                query.startswith(("SELECT ", "SET TRANSACTION READ ONLY"))
-                for query in sql
-            )
-        )
+        self.assertTrue(all(query.startswith(("SELECT ", "SET TRANSACTION READ ONLY")) for query in sql))
 
 
 class PublicationRollback(unittest.TestCase):
@@ -128,9 +119,7 @@ class PublicationRollback(unittest.TestCase):
             path.mkdir(parents=True)
             (path / "old-marker").write_text("original")
         (self.root / "backend/.env").write_bytes(self.env)
-        (self.root / "backend/celerybeat-schedule").write_bytes(
-            b"original scheduler state"
-        )
+        (self.root / "backend/celerybeat-schedule").write_bytes(b"original scheduler state")
         (self.root / "frontend/dist/index.html").write_bytes(b"old frontend")
         (self.root / "frontend/dist/.htaccess").write_bytes(b"original rewrite rules")
         for folder in ["backend/staticfiles", "frontend/dist", "frontend/node_modules"]:
@@ -141,9 +130,7 @@ class PublicationRollback(unittest.TestCase):
         (self.release / "runtime-venv").mkdir()
         (self.release / "runtime-venv/new-marker").write_text("new runtime")
         candidate = self.release / "candidate.env"
-        candidate.write_text(
-            "MAIL_MODE=console\nDJANGO_SETTINGS_MODULE=config.settings.prod\n"
-        )
+        candidate.write_text("MAIL_MODE=console\nDJANGO_SETTINGS_MODULE=config.settings.prod\n")
         metadata = {
             "target": self.new,
             "original": self.old,
@@ -241,9 +228,7 @@ class PublicationRollback(unittest.TestCase):
             engine.apply(self.release)
         self.assertEqual(self.head, self.old)
         self.assertEqual((self.root / "backend/.env").read_bytes(), self.env)
-        self.assertEqual(
-            (self.root / "frontend/dist/index.html").read_bytes(), b"old frontend"
-        )
+        self.assertEqual((self.root / "frontend/dist/index.html").read_bytes(), b"old frontend")
         for folder in ["backend/venv", "backend/staticfiles", "frontend/node_modules"]:
             self.assertTrue((self.root / folder / "old-marker").is_file(), folder)
         self.assertFalse((self.root / "backend/venv").is_symlink())
@@ -258,9 +243,7 @@ class PublicationRollback(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "environment changed"):
             engine.apply(self.release)
         self.assertFalse(any("systemctl" in command for command in self.commands))
-        self.assertEqual(
-            (self.root / "backend/.env").read_bytes(), b"concurrent change"
-        )
+        self.assertEqual((self.root / "backend/.env").read_bytes(), b"concurrent change")
 
     def test_concurrent_env_change_before_publication_is_not_overwritten_on_abort(self):
         count = 0
@@ -274,9 +257,7 @@ class PublicationRollback(unittest.TestCase):
         engine.clean_source.side_effect = change_after_stop
         with self.assertRaisesRegex(RuntimeError, "environment changed"):
             engine.apply(self.release)
-        self.assertEqual(
-            (self.root / "backend/.env").read_bytes(), b"concurrent change"
-        )
+        self.assertEqual((self.root / "backend/.env").read_bytes(), b"concurrent change")
         self.assertEqual(self.head, self.old)
 
 

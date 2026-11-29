@@ -1,5 +1,10 @@
 """Build and publish the latest green main, preserving this site's rollback state."""
 
+# Commands use argument lists with fixed executables, validated Git revisions and
+# controlled release paths; no shell text is built. Executables use the server's
+# administrator PATH.
+# ruff: noqa: S603, S607
+
 import hashlib
 import json
 import os
@@ -57,15 +62,16 @@ def clean_source():
         not git("diff", "--cached", "--name-only"),
         "Staged changes exist; stop without overwriting them",
     )
-    require(
-        git("branch", "--show-current") == "main", "Server checkout must remain on main"
-    )
+    require(git("branch", "--show-current") == "main", "Server checkout must remain on main")
 
 
 def database_preflight(values):
     app = urlsplit(values["DATABASE_URL"])
     owner = urlsplit(values["DATABASE_URL_OWNER"])
-    normal = lambda u: (u.hostname or "").replace("-pooler", "") + u.path
+
+    def normal(url):
+        return (url.hostname or "").replace("-pooler", "") + url.path
+
     require(
         hashlib.sha256(normal(app).encode()).hexdigest() == DB_FINGERPRINT,
         "Database target changed; deployment stopped",
@@ -82,9 +88,7 @@ def database_preflight(values):
         values.get("STRIPE_SECRET_KEY", "").startswith("sk_test_"),
         "Expected Stripe test mode",
     )
-    files = git(
-        "ls-tree", "-r", "--name-only", TARGET, "--", "backend/apps"
-    ).splitlines()
+    files = git("ls-tree", "-r", "--name-only", TARGET, "--", "backend/apps").splitlines()
     expected = {
         (Path(f).parts[2], Path(f).stem)
         for f in files
@@ -100,29 +104,22 @@ def database_preflight(values):
             "Application role bypasses expected isolation",
         )
         applied = set(conn.execute("SELECT app,name FROM django_migrations").fetchall())
-    require(
-        not expected - applied, "Pending migrations exist; review them before deploying"
-    )
+    require(not expected - applied, "Pending migrations exist; review them before deploying")
 
 
 def check_ci(target):
     request = urllib.request.Request(
-        "https://api.github.com/repos/aiteamKBC/learn_hub/commits/"
-        + target
-        + "/check-runs?per_page=100",
+        "https://api.github.com/repos/aiteamKBC/learn_hub/commits/" + target + "/check-runs?per_page=100",
         headers={
             "Accept": "application/vnd.github+json",
             "User-Agent": "LearnHub-Deploy",
         },
     )
-    with urllib.request.urlopen(request, timeout=20) as response:
+    with urllib.request.urlopen(request, timeout=20) as response:  # noqa: S310 - fixed GitHub HTTPS URL
         runs = json.load(response)["check_runs"]
     latest = {}
     for run in sorted(runs, key=lambda item: item["id"], reverse=True):
-        if (
-            run.get("app", {}).get("slug") == "github-actions"
-            and run["head_sha"] == target
-        ):
+        if run.get("app", {}).get("slug") == "github-actions" and run["head_sha"] == target:
             latest.setdefault(run["name"], run)
     required = ["backend", "frontend", "secrets"]
     require(
@@ -189,9 +186,7 @@ def prepare():
         shutil.disk_usage(ROOT).free > 2 * 1024**3,
         "Less than 2 GiB disk space available",
     )
-    release = BACKUPS / (
-        datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ") + "-" + secrets.token_hex(4)
-    )
+    release = BACKUPS / (datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ") + "-" + secrets.token_hex(4))
     release.mkdir(parents=True, exist_ok=False)
     logged(
         ["git", "-C", ROOT, "fetch", "origin", "main"],
@@ -209,9 +204,7 @@ def prepare():
         ["git", "-C", str(ROOT), "merge-base", "--is-ancestor", TARGET, "origin/main"],
         check=True,
     )
-    backend_changed = bool(
-        git("diff", "--name-only", original, TARGET, "--", "backend/requirements*.txt")
-    )
+    backend_changed = bool(git("diff", "--name-only", original, TARGET, "--", "backend/requirements*.txt"))
     frontend_changed = bool(
         git(
             "diff",
@@ -280,11 +273,7 @@ def prepare():
         set_key(str(candidate), key, value, quote_mode="always")
     env = {
         **os.environ,
-        **{
-            k: v
-            for k, v in dotenv_values(candidate, interpolate=False).items()
-            if v is not None
-        },
+        **{k: v for k, v in dotenv_values(candidate, interpolate=False).items() if v is not None},
     }
     env["PYTHONPATH"] = str(source / "backend")
     logged(
@@ -359,8 +348,8 @@ def prepare():
         env={**os.environ, "NODE_OPTIONS": "--max-old-space-size=1536"},
     )
     for path in [source / "frontend/dist", source / "backend/staticfiles"]:
-        for directory, dirs, files in os.walk(path):
-            os.chmod(directory, 0o755)
+        for directory, _dirs, files in os.walk(path):
+            os.chmod(directory, 0o755)  # noqa: S103 - public assets must be readable by LiteSpeed
             for file in files:
                 os.chmod(Path(directory) / file, 0o644)
     metadata = {
@@ -404,9 +393,9 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
 
 def status(path, https=True):
     url = ("https://" if https else "http://") + DOMAIN + path
-    request = urllib.request.Request(url, headers={"Cache-Control": "no-cache"})
+    request = urllib.request.Request(url, headers={"Cache-Control": "no-cache"})  # noqa: S310 - fixed site HTTP(S) URL
     try:
-        with urllib.request.build_opener(NoRedirect()).open(
+        with urllib.request.build_opener(NoRedirect()).open(  # noqa: S310 - fixed site HTTP(S) checks
             request, timeout=12
         ) as response:
             return response.status, response.read(1024 * 1024)
@@ -417,10 +406,7 @@ def status(path, https=True):
 def verify_services():
     for unit in UNITS:
         require(
-            subprocess.run(
-                ["systemctl", "is-active", "--quiet", unit], check=False
-            ).returncode
-            == 0,
+            subprocess.run(["systemctl", "is-active", "--quiet", unit], check=False).returncode == 0,
             unit + " inactive",
         )
         pid = subprocess.check_output(
@@ -519,9 +505,7 @@ def apply(release):
             ("frontend/dist", source / "frontend/dist"),
         ]
         if metadata.get("replacement_node_modules"):
-            replacements.insert(
-                0, ("frontend/node_modules", source / "frontend/node_modules")
-            )
+            replacements.insert(0, ("frontend/node_modules", source / "frontend/node_modules"))
         if metadata.get("replacement_venv"):
             link = release / "runtime-link"
             link.symlink_to(release / "runtime-venv", target_is_directory=True)
@@ -543,10 +527,7 @@ def apply(release):
         healthy = False
         for _ in range(10):
             try:
-                healthy = (
-                    status("/api/v1/health")[0] == 200
-                    and status("/api/v1/ready")[0] == 200
-                )
+                healthy = status("/api/v1/health")[0] == 200 and status("/api/v1/ready")[0] == 200
             except (OSError, urllib.error.URLError):
                 healthy = False
             if healthy:
@@ -561,9 +542,7 @@ def apply(release):
             status("/api/v1/dev/actors")[0] == 404,
             "Development actor switcher must be unavailable",
         )
-        require(
-            status("/api/docs")[0] == 404, "Development API docs must be unavailable"
-        )
+        require(status("/api/docs")[0] == 404, "Development API docs must be unavailable")
         require(status("/login")[0] == 200, "Login route failed")
         code, index = status("/")
         require(
@@ -573,10 +552,7 @@ def apply(release):
         logged(["systemctl", "start", "lmsdemo-celerybeat"], "start-scheduler", release)
         verify_services()
         (release / "applied.json").write_text(
-            json.dumps(
-                {"commit": TARGET, "healthy": True, "mail_mode": "console"}, indent=2
-            )
-            + "\n"
+            json.dumps({"commit": TARGET, "healthy": True, "mail_mode": "console"}, indent=2) + "\n"
         )
         (BACKUPS / "last-success.json").write_text(
             json.dumps({"commit": TARGET, "release": str(release)}) + "\n"
@@ -602,10 +578,7 @@ def apply(release):
             )
         for destination, saved in reversed(swapped):
             if destination.exists() or destination.is_symlink():
-                destination.rename(
-                    release
-                    / (destination.parent.name + "-" + destination.name + "-failed")
-                )
+                destination.rename(release / (destination.parent.name + "-" + destination.name + "-failed"))
             if saved.exists() or saved.is_symlink():
                 saved.rename(destination)
         if env_replaced:
@@ -616,9 +589,7 @@ def apply(release):
         subprocess.run(["systemctl", "start", *reversed(UNITS)], check=True)
         if (release / "applied.json").exists():
             (release / "applied.json").rename(release / "applied-before-rollback.json")
-        (release / "rollback.json").write_text(
-            json.dumps({"restored_commit": metadata["original"]}) + "\n"
-        )
+        (release / "rollback.json").write_text(json.dumps({"restored_commit": metadata["original"]}) + "\n")
         print(
             "Deployment rolled back to previous code, configuration and frontend.",
             flush=True,
