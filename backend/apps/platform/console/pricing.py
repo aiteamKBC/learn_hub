@@ -338,6 +338,16 @@ def course_prices(
             "next_cursor": keyset.encode(page[-1].id) if len(rows) > limit else None}  # fmt: skip
 
 
+@router.get("/pricing/courses/{uuid:course_id}", response=ConsoleCoursePriceRowOut)
+def course_price_detail(request, course_id: UUID):
+    staff(request)
+    course = get_object_or_404(Course.objects.select_related("category"), pk=course_id,
+                               owner_org_id__isnull=True, deleted_at__isnull=True)
+    if course.ownership == "organization":
+        raise ServiceError("private_course", "Company-private courses have no marketplace price.")
+    return _grid_rows([course])[0][0]
+
+
 @router.get("/pricing/courses/export.csv", include_in_schema=False)
 def course_prices_csv(request, q: str | None = None, category: UUID | None = None, status: str | None = None,
                       kind: str | None = None):  # fmt: skip

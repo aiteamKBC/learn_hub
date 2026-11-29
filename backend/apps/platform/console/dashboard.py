@@ -157,6 +157,50 @@ def attention() -> list[dict]:
     ]
 
 
+class ConsoleManagementOut(Schema):
+    students: int
+    instructors: int
+    courses: int
+    enrolments: int
+    personal_subscriptions: int
+    certificates: int
+    attention: list[ConsoleAttentionOut]
+
+
+@router.get("/management", response=ConsoleManagementOut)
+def management(request):
+    """Current operational totals, independent of financial date filters."""
+    staff(request)
+    from apps.commerce.models import Refund, Subscription
+    from apps.identity.selectors import learner_accounts
+    from apps.learning.models import Certificate
+
+    queues = [
+        ("approvals", CourseVersion.objects.filter(status="in_review", course__deleted_at__isnull=True).count(),
+         "Course approvals", "/console/approvals"),
+        ("instructors", InstructorProfile.objects.filter(status="pending").count(),
+         "Instructor applications", "/console/instructors?tab=applications"),
+        ("reviews", ContentReport.objects.filter(status="open").count(),
+         "Reported content and reviews", "/console/reviews?tab=reported"),
+        ("refunds", Refund.objects.filter(status="pending").count(),
+         "Pending refunds", "/console/sales?tab=refunds"),
+        ("payouts", PayoutRequest.objects.filter(status="pending").count(),
+         "Payout requests", "/console/payouts?tab=requests&status=pending"),
+    ]
+    return {
+        "students": learner_accounts().filter(anonymized_at__isnull=True).count(),
+        "instructors": InstructorProfile.objects.filter(status="approved").count(),
+        "courses": Course.objects.filter(deleted_at__isnull=True).count(),
+        "enrolments": Enrollment.objects.exclude(status__in=("revoked", "superseded")).count(),
+        "personal_subscriptions": Subscription.objects.filter(
+            org__isnull=True, plan__audience="personal", status="active"
+        ).filter(Q(current_period_end__isnull=True) | Q(current_period_end__gt=timezone.now())).count(),
+        "certificates": Certificate.objects.filter(revoked_at__isnull=True).count(),
+        "attention": [{"key": key, "count": count, "title": title, "detail": "Current queue",
+                       "url": url, "tone": "warning"} for key, count, title, url in queues],
+    }
+
+
 @router.get("/overview", response=ConsoleOverviewOut)
 def overview(request, range: str = "30d", start: date | None = None, end: date | None = None):
     staff(request)

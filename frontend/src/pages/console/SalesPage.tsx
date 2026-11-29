@@ -71,6 +71,7 @@ function Overview({ range, onRangeChange }: { range: ReturnType<typeof useRangeP
         </div>
         <div className="flex rounded-lg border border-border bg-surface-2 p-1 text-xs"><span className="rounded-md bg-surface px-3 py-1.5 font-medium shadow-sm">Personal purchases</span><span className="px-3 py-1.5 text-muted">Company purchases</span></div>
       </div>
+      {d?.notices.length ? <Card><CardBody><ul className="list-disc space-y-1 pl-4 text-xs text-muted">{d.notices.map((note) => <li key={note}>{note}</li>)}</ul></CardBody></Card> : null}
       <section aria-label="Sales figures" className={cn('grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6', d && 'stagger')}>
         {!d ? (
           Array.from({ length: 6 }, (_, i) => <Skeleton key={i} className="h-[118px]" />)
@@ -78,8 +79,8 @@ function Overview({ range, onRangeChange }: { range: ReturnType<typeof useRangeP
           <>
             <KpiCard label="Total sales" kpi={d.kpis.total_sales} icon={<ShoppingCart />} />
             <KpiCard label="Net collected" kpi={d.kpis.net_collected} icon={<Coins />} format={gbp} tone="success" />
-            <KpiCard label="Gross list value" kpi={d.kpis.gross_list_value} icon={<Receipt />} format={gbp} tone="info" />
-            <KpiCard label="Discounts" kpi={d.kpis.discounts} icon={<TicketPercent />} format={gbp} />
+            <KpiCard label="Gross order list value" kpi={d.kpis.gross_list_value} icon={<Receipt />} format={gbp} tone="info" />
+            <KpiCard label="Actual order discounts" kpi={d.kpis.discounts} icon={<TicketPercent />} format={gbp} />
             <KpiCard label="Refunds" kpi={d.kpis.refunds} icon={<RotateCcw />} format={gbp} tone="danger" lowerIsBetter />
             <KpiCard label="Average order value" kpi={d.kpis.average_order} icon={<Wallet />} format={gbp} tone="warning" />
           </>
@@ -87,7 +88,7 @@ function Overview({ range, onRangeChange }: { range: ReturnType<typeof useRangeP
       </section>
       <div className="grid gap-4 lg:grid-cols-12">
         <Card className="lg:col-span-8">
-          <CardHeader title="Sales trend" description="Courses and subscriptions, in pounds per day." />
+          <CardHeader title="Sales trend" description="Collected receipts before refunds, including supported orders, subscriptions and instalments." />
           <CardBody>{!d ? <Skeleton className="h-[220px]" /> : <AreaChart points={d.series} format={gbpShort} label="Revenue per day" />}</CardBody>
         </Card>
         <Card className="lg:col-span-4">

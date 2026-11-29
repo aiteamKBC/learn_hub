@@ -5,11 +5,9 @@ own amounts are in its own currency."""
 
 import csv
 from datetime import date, datetime
-from decimal import Decimal
 from uuid import UUID
 
 from django.db.models import Count, Q, Sum
-from django.db.models.functions import TruncDate
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404
 from ninja import Schema
@@ -20,7 +18,6 @@ from core import cursor as keyset
 from core.errors import ServiceError
 
 from ..services import audit_request
-from . import metrics
 from .common import (
     ConsoleKpiOut,
     ConsolePointOut,
@@ -104,53 +101,7 @@ class ConsoleSalesOverviewOut(Schema):
     series: list[ConsolePointOut]  # daily revenue (courses + subscriptions), GBP pence
     by_type: list[ConsoleSalesSliceOut]
     top_courses: list[ConsoleTopCourseOut]
-
-
-def _sales_orders(start, end, category: UUID | None, product: UUID | None, customer_type: str):
-    qs = metrics.paid_orders(start, end)
-    if category:
-        qs = qs.filter(
-            Q(items__course__category_id=category) | Q(items__course__category__parent_id=category)
-        )
-    if product:
-        qs = qs.filter(items__course_id=product)
-    if customer_type == "personal":
-        qs = qs.filter(org__isnull=True)
-    elif customer_type == "business":
-        qs = qs.filter(org__isnull=False)
-    return qs.distinct()
-
-
-def _order_values(qs) -> dict:
-    """Convert each checkout's list value and discount to GBP using its stored checkout rate."""
-    gross = discounts = 0
-    for o in qs.select_related("currency").only(
-        "subtotal_minor", "discount_minor", "gbp_total_minor", "fx_rate", "currency__exponent"
-    ):
-        scale = Decimal(10) ** o.currency.exponent
-        rate = o.fx_rate or Decimal(1)
-        gross += round(Decimal(o.subtotal_minor) / scale / rate * 100)
-        discounts += round(Decimal(o.discount_minor) / scale / rate * 100)
-    return {
-        "gross": gross,
-        "discounts": discounts,
-        "revenue": qs.aggregate(v=Sum("gbp_total_minor"))["v"] or 0,
-        "orders": qs.count(),
-        "purchasers": qs.values("user_id").distinct().count(),
-    }
-
-
-def _filtered_refunds(start, end, category: UUID | None, product: UUID | None, customer_type: str) -> int:
-    qs = OrderItem.objects.filter(refunded_at__gte=start, refunded_at__lt=end)
-    if category:
-        qs = qs.filter(Q(course__category_id=category) | Q(course__category__parent_id=category))
-    if product:
-        qs = qs.filter(course_id=product)
-    if customer_type == "personal":
-        qs = qs.filter(order__org__isnull=True)
-    elif customer_type == "business":
-        qs = qs.filter(order__org__isnull=False)
-    return qs.aggregate(v=Sum("gbp_gross_minor"))["v"] or 0
+    notices: list[str]
 
 
 @router.get("/sales/overview", response=ConsoleSalesOverviewOut)
@@ -166,67 +117,39 @@ def sales_overview(
     staff(request)
     if customer_type not in ("", "personal", "business"):
         raise ServiceError("bad_filter", "Unknown customer type.")
-    r = parse_range(range, start, end)
-    orders_now = _sales_orders(r.start, r.end, category, product, customer_type)
-    orders_before = _sales_orders(r.previous_start, r.previous_end, category, product, customer_type)
-    now, before = _order_values(orders_now), _order_values(orders_before)
-    include_subscriptions = category is None and product is None and customer_type != "business"
-    subs = metrics.subscription_revenue_gbp(r.start, r.end) if include_subscriptions else 0
-    subs_before = (
-        metrics.subscription_revenue_gbp(r.previous_start, r.previous_end) if include_subscriptions else 0
-    )
-    refunds = _filtered_refunds(r.start, r.end, category, product, customer_type)
-    refunds_before = _filtered_refunds(r.previous_start, r.previous_end, category, product, customer_type)
-    avg = now["revenue"] // now["orders"] if now["orders"] else 0
-    avg_before = before["revenue"] // before["orders"] if before["orders"] else 0
-    course_series = (
-        orders_now.annotate(day=TruncDate("paid_at")).values("day").annotate(value=Sum("gbp_total_minor"))
-    )
-    course_values = {p["day"]: p["value"] or 0 for p in course_series}
-    plans = (
-        {p["day"]: p["value"] for p in metrics.subscription_series(r.start, r.end)}
-        if include_subscriptions
-        else {}
-    )
-    top = (
-        OrderItem.objects.filter(order__in=orders_now)
-        .values("course_id", "course__title")
-        .annotate(orders=Count("order_id", distinct=True), revenue=Sum("gbp_gross_minor"))
-        .order_by("-revenue", "course__title")[:8]
-    )
+    from .report_data import financials, series
+    from .reports import Filters, _items
+
+    f = Filters(range, start, end, category, None,
+                "company" if customer_type == "business" else customer_type or "all", course=product)
+    r = f.r
+    now = financials(f, r.start, r.end, detail_limit=0)
+    before = financials(f, r.previous_start, r.previous_end, detail_limit=0, exponents=now["exponents"])
+    top = (_items(f, r.start, r.end).values("course_id", "course__title")
+           .annotate(orders=Count("order_id", distinct=True), revenue=Sum("gbp_gross_minor"))
+           .order_by("-revenue", "course__title")[:8])
+    def value(key):
+        return kpi(now[key], before[key])
     return {
         "range": r.out(),
+        "notices": list(dict.fromkeys(now["notices"] + before["notices"])),
         "kpis": {
-            "total_sales": kpi(now["orders"], before["orders"]),
-            "revenue": kpi(now["revenue"] + subs, before["revenue"] + subs_before),
-            "course_sales": kpi(now["revenue"], before["revenue"]),
-            "subscriptions": kpi(subs, subs_before),
-            "refunds": kpi(refunds, refunds_before),
-            "average_order": kpi(avg, avg_before),
-            "net_collected": kpi(
-                now["revenue"] + subs - refunds, before["revenue"] + subs_before - refunds_before
-            ),
-            "gross_list_value": kpi(now["gross"] + subs, before["gross"] + subs_before),
-            "discounts": kpi(now["discounts"], before["discounts"]),
-            "purchasers": kpi(now["purchasers"], before["purchasers"]),
+            "total_sales": value("orders"), "revenue": value("gbp"),
+            "course_sales": value("order_gbp"), "subscriptions": value("subscription_gbp"),
+            "refunds": value("refunds"),
+            "average_order": kpi(now["order_gbp"] // now["orders"] if now["orders"] else 0,
+                                 before["order_gbp"] // before["orders"] if before["orders"] else 0),
+            "net_collected": kpi(now["gbp"] - now["refunds"], before["gbp"] - before["refunds"]),
+            "gross_list_value": value("gross"), "discounts": value("discounts"),
+            "purchasers": value("purchasers"),
         },
-        "series": [
-            {"day": day, "value": course_values.get(day, 0) + plans.get(day, 0)}
-            for day in metrics.days(r.start, r.end)
-        ],
-        "by_type": [
-            {"key": "courses", "label": "Courses", "value": now["revenue"]},
-            {"key": "subscriptions", "label": "Subscriptions", "value": subs},
-        ],
-        "top_courses": [
-            {
-                "id": row["course_id"],
-                "title": row["course__title"],
-                "orders": row["orders"],
-                "revenue_gbp_minor": row["revenue"] or 0,
-            }
-            for row in top
-        ],
+        "series": series(r.start, r.end, now["daily"]),
+        "by_type": [{"key": key, "label": label, "value": now["by_product"].get(key, 0)}
+                    for key, label in (("order", "Orders (courses and packages)"),
+                                       ("subscription", "Subscriptions"), ("instalment", "Instalments"))],
+        "top_courses": [{"id": row["course_id"], "title": row["course__title"],
+                         "orders": row["orders"], "revenue_gbp_minor": row["revenue"] or 0}
+                        for row in top],
     }
 
 

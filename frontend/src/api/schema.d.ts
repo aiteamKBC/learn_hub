@@ -4,6 +4,26 @@
  */
 
 export interface paths {
+    "/api/v1/console/management": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Management
+         * @description Current operational totals, independent of financial date filters.
+         */
+        get: operations["apps_platform_console_dashboard_management"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/console/people/instructors/{user_id}/courses/bulk": {
         parameters: {
             query?: never;
@@ -9133,7 +9153,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** Course Price Detail */
+        get: operations["apps_platform_console_pricing_course_price_detail"];
         /** Set Course Price */
         put: operations["apps_platform_console_pricing_set_course_price"];
         post?: never;
@@ -10014,6 +10035,22 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        ConsoleManagementOut: {
+            /** Students */
+            students: number;
+            /** Instructors */
+            instructors: number;
+            /** Courses */
+            courses: number;
+            /** Enrolments */
+            enrolments: number;
+            /** Personal Subscriptions */
+            personal_subscriptions: number;
+            /** Certificates */
+            certificates: number;
+            /** Attention */
+            attention: components["schemas"]["ConsoleAttentionOut"][];
+        };
         ConsoleInstructorBulkCoursesIn: {
             /** Assignments */
             assignments: components["schemas"]["ConsoleInstructorCourseIn"][];
@@ -20292,6 +20329,10 @@ export interface components {
             drafts: number;
             /** Archived */
             archived: number;
+            /** Unpublished */
+            unpublished: number;
+            /** Deleted */
+            deleted: number;
         };
         /** ConsoleCoursePageOut */
         ConsoleCoursePageOut: {
@@ -20344,6 +20385,12 @@ export interface components {
             has_live_version: boolean;
             /** Deleted */
             deleted: boolean;
+            /** Public Visible */
+            public_visible: boolean;
+            /** Commercial Available */
+            commercial_available: boolean;
+            /** Subscription Eligible */
+            subscription_eligible: boolean;
         };
         /** ConsoleOptionOut */
         ConsoleOptionOut: {
@@ -20393,6 +20440,12 @@ export interface components {
             has_live_version: boolean;
             /** Deleted */
             deleted: boolean;
+            /** Public Visible */
+            public_visible: boolean;
+            /** Commercial Available */
+            commercial_available: boolean;
+            /** Subscription Eligible */
+            subscription_eligible: boolean;
             /** Subtitle */
             subtitle: string;
             /** Description */
@@ -20458,6 +20511,8 @@ export interface components {
             revenue_gbp_minor: number;
             /** Refunds */
             refunds: number;
+            /** Notices */
+            notices: string[];
         };
         /** ConsoleCoursePlanOut */
         ConsoleCoursePlanOut: {
@@ -22428,6 +22483,8 @@ export interface components {
             by_type: components["schemas"]["ConsoleSalesSliceOut"][];
             /** Top Courses */
             top_courses: components["schemas"]["ConsoleTopCourseOut"][];
+            /** Notices */
+            notices: string[];
         };
         /** ConsoleSalesSliceOut */
         ConsoleSalesSliceOut: {
@@ -23275,6 +23332,7 @@ export interface components {
             course_revenue_gbp_minor: components["schemas"]["ConsoleKpiOut"];
             subscription_revenue_gbp_minor: components["schemas"]["ConsoleKpiOut"];
             refunds_gbp_minor: components["schemas"]["ConsoleKpiOut"];
+            purchasers: components["schemas"]["ConsoleKpiOut"];
             orders: components["schemas"]["ConsoleKpiOut"];
             average_order_gbp_minor: components["schemas"]["ConsoleKpiOut"];
             students: components["schemas"]["ConsoleKpiOut"];
@@ -24330,6 +24388,48 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    apps_platform_console_pricing_course_price_detail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                course_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleCoursePriceRowOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_dashboard_management: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleManagementOut"];
+                };
+            };
+        };
+    };
     apps_platform_console_people_assign_instructor_courses: {
         parameters: {
             query?: never;
@@ -38794,6 +38894,7 @@ export interface operations {
                 instructor?: string | null;
                 scope?: string;
                 as_of?: string | null;
+                course?: string | null;
             };
             header?: never;
             path?: never;
@@ -38842,6 +38943,7 @@ export interface operations {
                 instructor?: string | null;
                 scope?: string;
                 as_of?: string | null;
+                course?: string | null;
                 types?: string;
             };
             header?: never;

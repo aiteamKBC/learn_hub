@@ -95,7 +95,7 @@ function TierSelect({ value, onChange, id, allowFree = true, ...aria }: { value:
   )
 }
 
-function PriceForm({ count, initial, loading, onSave }: { count?: number; initial?: CoursePriceRow; loading: boolean; onSave: (body: CoursePriceInput) => void }) {
+export function PriceForm({ count, initial, loading, onSave }: { count?: number; initial?: CoursePriceRow; loading: boolean; onSave: (body: CoursePriceInput) => void }) {
   const currencies = useCurrencies()
   const templates = useTiers('GBP')
   const [free, setFree] = useState(initial?.is_free ?? false)

@@ -22,9 +22,9 @@ from core.errors import ServiceError
 from ..services import audit_request
 from .common import ConsoleIdOut, ConsoleOkOut, clamp, router, staff
 
-TABS = ("all", "company", "instructor", "archived")
-STATUSES = ("draft", "published", "unlisted", "archived", "pending")
-OWNERSHIP_LABEL = {"platform": "Company course", "instructor": "Instructor course",
+TABS = ("all", "company", "platform", "organization", "instructor", "archived")
+STATUSES = ("draft", "published", "unlisted", "archived", "pending", "deleted")
+OWNERSHIP_LABEL = {"platform": "Platform course", "instructor": "Instructor course",
                    "organization": "Company private"}  # fmt: skip
 
 
@@ -35,6 +35,8 @@ class ConsoleCourseKpisOut(Schema):
     pending: int
     drafts: int
     archived: int
+    unpublished: int
+    deleted: int
 
 
 class ConsoleCourseRowOut(Schema):
@@ -56,6 +58,9 @@ class ConsoleCourseRowOut(Schema):
     in_review: bool
     has_live_version: bool
     deleted: bool
+    public_visible: bool
+    commercial_available: bool
+    subscription_eligible: bool
 
 
 class ConsoleOptionOut(Schema):
@@ -110,6 +115,7 @@ class ConsoleCoursePerformanceOut(Schema):
     sales: int
     revenue_gbp_minor: int
     refunds: int
+    notices: list[str]
 
 
 class ConsoleCourseDetailOut(ConsoleCourseRowOut):
@@ -216,36 +222,41 @@ class ConsoleCategoryOrderIn(Schema):
 # ---------------------------------------------------------------- reads
 def _filtered(tab: str, status: str, category: UUID | None, q: str):
     qs = Course.objects.all()
-    if tab == "archived":
+    if status == "deleted":
+        qs = qs.filter(deleted_at__isnull=False)
+    elif tab == "archived":
         qs = qs.filter(Q(status="archived") | Q(deleted_at__isnull=False))
     else:
         qs = qs.filter(deleted_at__isnull=True)
-    if tab == "company":
-        qs = qs.filter(ownership__in=["platform", "organization"])
+    if tab in ("company", "platform"):
+        qs = qs.filter(ownership="platform")
+    elif tab == "organization":
+        qs = qs.filter(ownership="organization")
     elif tab == "instructor":
         qs = qs.filter(ownership="instructor")
     if status == "pending":
         qs = qs.filter(versions__status="in_review")
-    elif status:
-        qs = qs.filter(status=status)
+    elif status and status != "deleted":
+        qs = qs.filter(status=status, deleted_at__isnull=True)
     if category:
         qs = qs.filter(Q(category_id=category) | Q(category__parent_id=category))
     needle = html.plain(q, 100).strip()
     if needle:
         qs = qs.filter(Q(title__icontains=needle) | Q(created_by__full_name__icontains=needle)
-                       | Q(category__name__icontains=needle))  # fmt: skip
+                       | Q(instructor_links__user__full_name__icontains=needle) | Q(category__name__icontains=needle))  # fmt: skip
     return qs
 
 
 def _rows(courses: list[Course]) -> list[dict]:
     """Table rows for one page: prices, enrolments and review state in 3 grouped queries."""
-    from apps.commerce.models import CoursePrice
+    from apps.commerce.models import CoursePrice, Plan
+    from apps.commerce.services import plan_covers
     from apps.learning.models import Enrollment
 
     ids = [c.id for c in courses]
     prices = {p.course_id: p for p in CoursePrice.objects.filter(course_id__in=ids).select_related("tier")}
     enrolled = dict(
-        Enrollment.objects.filter(course_id__in=ids).exclude(status__in=["revoked", "superseded"])
+        Enrollment.objects.filter(course_id__in=ids).exclude(status="superseded")
         .values("course_id").annotate(n=Count("id")).values_list("course_id", "n")
     )  # fmt: skip
     in_review = set(
@@ -259,9 +270,13 @@ def _rows(courses: list[Course]) -> list[dict]:
         owner = (
             "Platform"
             if c.ownership == "platform"
-            else (c.created_by.full_name or c.created_by.email.split("@")[0])
+            else (c.owner_org.name if c.owner_org_id else (c.created_by.full_name or c.created_by.email.split("@")[0]))
         )
-        out.append({"id": c.id, "title": c.title, "slug": c.slug, "thumbnail_url": c.thumbnail_url,
+        public = c.owner_org_id is None and c.deleted_at is None and c.status == "published" and c.live_version_id is not None
+        out.append({"public_visible": public,
+                    "commercial_available": public and c.ownership != "organization" and bool(p and (p.is_free or p.tier_id)),
+                    "subscription_eligible": plan_covers(Plan(audience="personal", kind="unlimited_b2c"), c),
+                    "id": c.id, "title": c.title, "slug": c.slug, "thumbnail_url": c.thumbnail_url,
                     "ownership": c.ownership, "owner_name": owner, "category_id": c.category_id,
                     "category": c.category.name if c.category else None,
                     "price_gbp_minor": p.tier.gbp_minor if p and p.tier else None, "is_free": bool(p and p.is_free),
@@ -279,19 +294,25 @@ def courses(request, tab: str = "all", status: str = "", category: UUID | None =
     if tab not in TABS or (status and status not in STATUSES):
         raise ServiceError("bad_filter", "Unknown filter.")
     limit = clamp(limit, 100)
-    k = Course.objects.aggregate(
-        total=Count("id", filter=Q(deleted_at__isnull=True)),
+    scope = Course.objects.all()
+    if tab in ("platform", "company", "instructor", "organization"):
+        scope = scope.filter(ownership="platform" if tab == "company" else tab)
+    if tab == "archived":
+        scope = scope.filter(Q(status="archived") | Q(deleted_at__isnull=False))
+    k = scope.aggregate(
+        total=Count("id"),
         published=Count("id", filter=Q(deleted_at__isnull=True, status="published")),
         drafts=Count("id", filter=Q(deleted_at__isnull=True, status="draft")),
-        archived=Count("id", filter=Q(status="archived", deleted_at__isnull=True)
-                       | Q(deleted_at__isnull=False)),
+        unpublished=Count("id", filter=Q(deleted_at__isnull=True, status="unlisted")),
+        archived=Count("id", filter=Q(status="archived", deleted_at__isnull=True)),
+        deleted=Count("id", filter=Q(deleted_at__isnull=False)),
     )
-    k["pending"] = CourseVersion.objects.filter(status="in_review", course__deleted_at__isnull=True).count()
+    k["pending"] = scope.filter(deleted_at__isnull=True, versions__status="in_review").distinct().count()
     qs = _filtered(tab, status, category, q).distinct()
     after = keyset.decode(cursor, 1)
     if after:
         qs = qs.filter(id__lt=after[0])
-    page = list(qs.select_related("category", "created_by").order_by("-id")[: limit + 1])
+    page = list(qs.select_related("category", "created_by", "owner_org").order_by("-id")[: limit + 1])
     more = len(page) > limit
     page = page[:limit]
     return {"kpis": k, "items": _rows(page), "next_cursor": keyset.encode(page[-1].id) if more else None,
@@ -300,15 +321,19 @@ def courses(request, tab: str = "all", status: str = "", category: UUID | None =
 
 def _course(course_id) -> Course:
     return get_object_or_404(
-        Course.objects.select_related("category", "created_by", "live_version"), pk=course_id
+        Course.objects.select_related("category", "created_by", "live_version", "owner_org"), pk=course_id
     )
 
 
 @router.get("/courses/{uuid:course_id}", response=ConsoleCourseDetailOut)
 def course_detail(request, course_id: UUID):
     staff(request)
-    from apps.commerce.models import CoursePrice, OrderItem, Plan, PriceTier
-    from apps.learning.models import Enrollment
+    from apps.commerce.models import CoursePrice, Plan, PriceTier
+    from apps.commerce.services import plan_covers
+
+    from .enrolments import _filtered as enrolments
+    from .report_data import financials
+    from .reports import Filters
 
     c = _course(course_id)
     row = _rows([c])[0]
@@ -319,20 +344,14 @@ def course_detail(request, course_id: UUID):
         sections = [{"title": s.title, "lessons": s.n, "duration_sec": s.d or 0}
                     for s in version.sections.annotate(n=Count("lectures"), d=Sum("lectures__duration_sec"))
                     .order_by("position")]  # fmt: skip
-    enrol = Enrollment.objects.filter(course=c).exclude(status__in=["revoked", "superseded"]).aggregate(
+    enrol = enrolments("", "", "", "", c.id, None).aggregate(
         total=Count("id"), active=Count("id", filter=Q(status="active")),
         completed=Count("id", filter=Q(status="completed")),
         recent=Count("id", filter=Q(enrolled_at__gte=timezone.now() - timedelta(days=30))),
     )  # fmt: skip
-    sold = OrderItem.objects.filter(course=c, order__status__in=["paid", "partially_refunded", "refunded"]).aggregate(
-        sales=Count("id"), revenue=Sum("gbp_gross_minor", filter=Q(refunded_at__isnull=True)),
-        refunds=Count("id", filter=Q(refunded_at__isnull=False)),
-    )  # fmt: skip
-    plans = (
-        list(Plan.objects.filter(audience="personal", kind="unlimited_b2c", is_active=True))
-        if c.in_subscription
-        else []
-    )
+    sold = financials(Filters("30d", None, None, None, None, course=c.id), c.created_at, timezone.now(), detail_limit=0)
+    plans = [p for p in Plan.objects.filter(audience="personal", kind="unlimited_b2c", is_active=True)
+             if plan_covers(p, c)]
     template = certificates.template_for(c)
     versions = list(c.versions.order_by("-number").values(
         "id", "number", "status", "is_major_change", "change_summary", "submitted_at", "reviewed_at",
@@ -352,8 +371,9 @@ def course_detail(request, course_id: UUID):
         "performance": {"enrolments": total, "active": enrol["active"] or 0, "completed": enrol["completed"] or 0,
                         "completion_pct": round((enrol["completed"] or 0) * 100 / total, 1) if total else 0.0,
                         "enrolments_30d": enrol["recent"] or 0, "rating_avg": float(c.rating_avg),
-                        "rating_count": c.rating_count, "sales": sold["sales"] or 0,
-                        "revenue_gbp_minor": sold["revenue"] or 0, "refunds": sold["refunds"] or 0},
+                        "rating_count": c.rating_count, "sales": sold["orders"],
+                        "revenue_gbp_minor": sold["gbp"] - sold["refunds"], "refunds": sold["refund_count"],
+                        "notices": list(dict.fromkeys(sold["notices"]))},
         "versions": versions,
         "tiers": list(PriceTier.objects.filter(is_active=True, is_template=True).order_by("sort_order", "gbp_minor")
                       .values("id", "name", "gbp_minor")),
@@ -366,6 +386,8 @@ def update_course(request, course_id: UUID, body: ConsoleCoursePatch):
     """Pricing & access and listing details (category, language, access, inclusion)."""
     staff(request)
     c = _course(course_id)
+    if c.deleted_at is not None:
+        raise ServiceError("deleted_course", "Deleted courses are retained for history and cannot be changed.")
     changes = body.dict(exclude_unset=True)
     if changes.pop("lifetime_access", None):
         changes["access_days"] = None
@@ -394,8 +416,11 @@ def set_price(request, course_id: UUID, body: ConsoleCoursePriceIn):
     return {"ok": True}
 
 
+@transaction.atomic
 def _apply(request, c: Course, action: str, reason: str = "", category_id=None) -> UUID | None:
     """One course, one action (shared by the panel and bulk). Returns a new id for duplicates."""
+    if c.deleted_at is not None:
+        raise ServiceError("deleted_course", "Deleted courses are retained for history and cannot be changed.")
     reason = html.plain(reason, 300).strip()
     if action in ("publish", "relist"):
         catalog.staff_publish(course=c)
@@ -467,12 +492,16 @@ def bulk(request, body: ConsoleBulkIn):
             raise ServiceError("category_required", "Choose a category.")
         get_object_or_404(Category, pk=body.category_id)
     done, failed = 0, []
+    found = set()
     for c in Course.objects.filter(pk__in=body.ids).select_related("live_version").order_by("title"):
+        found.add(c.id)
         try:
             _apply(request, c, body.action, body.reason, body.category_id)
             done += 1
         except ServiceError as e:
             failed.append({"id": c.id, "title": c.title, "message": e.message})
+    failed.extend({"id": id, "title": "Unavailable course", "message": "Course not found or inaccessible."}
+                  for id in dict.fromkeys(body.ids) if id not in found)
     return {"done": done, "failed": failed}
 
 

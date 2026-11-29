@@ -9,15 +9,10 @@ import { cn } from '@/lib/cn'
 import { CommercialDashboard } from './CommercialDashboard'
 import { PeoplePerformanceDashboard, PeoplePerformanceFilters } from './PeoplePerformanceDashboard'
 
-/**
- * The Admin home has two focused workspaces. People & performance contains the
- * workforce view; Business & commercial mirrors the approved commercial-home
- * composition. Operational cards live on their dedicated console pages instead
- * of being repeated here.
- */
+/** Platform management is the default; the existing people view remains independently selectable. */
 export function ConsoleDashboardPage() {
   const [params, setParams] = useSearchParams()
-  const view = params.get('view') === 'commercial' ? 'commercial' : 'people'
+  const view = params.get('view') === 'people' ? 'people' : 'commercial'
   const [department, setDepartment] = useState('all')
   const [quarter, setQuarter] = useState('Q4 2026')
   const [range, setRange] = useRangeParam()
@@ -25,7 +20,7 @@ export function ConsoleDashboardPage() {
   const setView = (nextView: 'people' | 'commercial') => {
     setParams((previous) => {
       const next = new URLSearchParams(previous)
-      if (nextView === 'people') next.delete('view')
+      if (nextView === 'commercial') next.delete('view')
       else next.set('view', nextView)
       return next
     }, { replace: true, preventScrollReset: true })
@@ -34,8 +29,8 @@ export function ConsoleDashboardPage() {
   return (
     <>
       <PageHeader
-        title={view === 'people' ? <><span className="mb-1 block font-mono text-[10px] font-semibold tracking-[.16em] text-primary uppercase">Good evening, Sam</span>Your people. Their potential.</> : 'Commercial home'}
-        description={view === 'people' ? 'Cross-tenant workforce, learning and performance signals in one connected view.' : 'External course sales, platform revenue and the full customer funnel.'}
+        title={view === 'people' ? <><span className="mb-1 block font-mono text-[10px] font-semibold tracking-[.16em] text-primary uppercase">Good evening, Sam</span>Your people. Their potential.</> : 'Platform overview'}
+        description={view === 'people' ? 'Cross-tenant workforce, learning and performance signals in one connected view.' : 'Platform operations and canonical financial reporting.'}
         actions={view === 'people'
           ? <PeoplePerformanceFilters department={department} quarter={quarter} onDepartmentChange={setDepartment} onQuarterChange={setQuarter} />
           : undefined}

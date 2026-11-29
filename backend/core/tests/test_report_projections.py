@@ -112,6 +112,7 @@ class ReportProjectionsTest(TestCase):
         currency = MagicMock()
         currency.values_list.return_value = [("GBP", 2), ("USD", 2)]
         paid = queryset([order])
+        paid.values.return_value.distinct.return_value.count.return_value = 1
         invoice_q = queryset(invoices)
         with (
             patch.object(report_data.Currency, "objects", currency),
@@ -139,6 +140,7 @@ class ReportProjectionsTest(TestCase):
         self.assertTrue(any("authoritative cash receipt" in note for note in data["notices"]))
         self.assertTrue(invoice_q.filter.call_args.kwargs["order__isnull"])
         self.assertEqual(refunds.filter.call_args.kwargs["status"], "succeeded")
+        self.assertEqual(data["purchasers"], 1)
 
     def test_csv_has_complete_sales_and_exponent_aware_amounts(self):
         data = {
@@ -156,6 +158,7 @@ class ReportProjectionsTest(TestCase):
             "subscription_revenue_gbp_minor",
             "refunds_gbp_minor",
             "orders",
+            "purchasers",
             "average_order_gbp_minor",
             "students",
             "new_students",

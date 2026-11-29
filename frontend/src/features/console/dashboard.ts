@@ -33,3 +33,7 @@ export function useConsoleActivity(limit = 8) {
 export function useConsoleHealth() {
   return useQuery({ queryKey: ['console', 'dashboard', 'health'], queryFn: fetchHealth, refetchInterval: 60_000 })
 }
+
+export function useManagementOverview() {
+  return useQuery({ queryKey: ['console', 'dashboard', 'management'], queryFn: () => unwrap(api.GET('/api/v1/console/management')), staleTime: 30_000 })
+}

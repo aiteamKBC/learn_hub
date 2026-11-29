@@ -44,6 +44,7 @@ function useAppliedFilters(): [ReportFilters, (f: ReportFilters) => void] {
     range: (params.get('range') as RangeQuery['range']) || '30d',
     start: params.get('start') ?? undefined,
     end: params.get('end') ?? undefined,
+    course: params.get('course') ?? undefined,
     category: params.get('category') ?? undefined,
     instructor: params.get('instructor') ?? undefined,
     scope: params.get('scope') ?? 'all',
@@ -52,7 +53,7 @@ function useAppliedFilters(): [ReportFilters, (f: ReportFilters) => void] {
     setParams(
       (prev) => {
         const next = new URLSearchParams(prev)
-        for (const k of ['range', 'start', 'end', 'category', 'instructor', 'scope'] as const) {
+        for (const k of ['range', 'start', 'end', 'category', 'instructor', 'scope', 'course'] as const) {
           const v = f[k]
           const datePart = k === 'start' || k === 'end'
           if (v && (!datePart || f.range === 'custom')) next.set(k, v)
@@ -76,6 +77,7 @@ function FiltersPanel({ applied, onApply, types, setTypes, onExport, exporting, 
     <Card className="h-fit lg:sticky lg:top-20">
       <CardHeader title={<span className="inline-flex items-center gap-2"><Filter className="size-4 text-primary" aria-hidden /> Report filters</span>} />
       <CardBody className="grid gap-5">
+        {draft.course ? <p className="text-xs text-muted">Filtered to the linked course. <button type="button" className="text-primary" onClick={() => setDraft({ ...draft, course: undefined })}>Clear course filter</button></p> : null}
         <div className="grid gap-1.5">
           <Label>Date range</Label>
           <DateRangeSelect value={draft} onChange={(r) => setDraft({ ...draft, ...r, start: r.start, end: r.end })} />

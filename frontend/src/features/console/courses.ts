@@ -1,4 +1,4 @@
-import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { api, unwrap } from '@/api/client'
 import type { components } from '@/api/schema'
@@ -6,7 +6,7 @@ import type { components } from '@/api/schema'
 // Console > Courses (mockup 45). Keys start with ['console', 'courses', …]; categories
 // under ['console', 'categories'].
 
-export type CourseTab = 'all' | 'company' | 'instructor' | 'archived'
+export type CourseTab = 'all' | 'company' | 'platform' | 'organization' | 'instructor' | 'archived'
 export type CourseFilters = { tab: CourseTab; status?: string; category?: string; q?: string }
 
 const fetchCourses = (f: CourseFilters, cursor?: string) =>
@@ -27,7 +27,6 @@ export function useConsoleCourses(f: CourseFilters) {
     queryFn: ({ pageParam }) => fetchCourses(f, pageParam),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (last) => last.next_cursor ?? undefined,
-    placeholderData: keepPreviousData,
   })
 }
 

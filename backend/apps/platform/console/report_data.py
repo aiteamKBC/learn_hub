@@ -64,7 +64,9 @@ def financials(f, start, end, *, detail_limit=None, exponents=None):
         "gross": 0,
         "discounts": 0,
         "refunds": 0,
+        "refund_count": 0,
         "orders": 0,
+        "purchasers": 0,
         "currencies": defaultdict(int),
         "exponents": exponents,
         "receipts": [],
@@ -103,6 +105,7 @@ def financials(f, start, end, *, detail_limit=None, exponents=None):
     orders = orders.select_related("user", "currency").prefetch_related(
         Prefetch("items", queryset=items, to_attr="report_items")
     )
+    out["purchasers"] = orders.values("user_id").distinct().count()
     for order in orders.iterator(chunk_size=500):
         lines = order.report_items
         amount = sum(i.gross_minor for i in lines) if f.filtered else order.total_minor
@@ -201,6 +204,7 @@ def financials(f, start, end, *, detail_limit=None, exponents=None):
         item__refunded_at__lt=end,
     ).select_related("item__order__currency")
     for refund in refunds.iterator(chunk_size=500):
+        out["refund_count"] += 1
         item, order = refund.item, refund.item.order
         if refund.amount_minor == item.gross_minor:
             out["refunds"] += item.gbp_gross_minor

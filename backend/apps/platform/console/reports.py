@@ -82,6 +82,7 @@ class ConsoleAnalyticsOut(Schema):
     course_revenue_gbp_minor: ConsoleKpiOut
     subscription_revenue_gbp_minor: ConsoleKpiOut
     refunds_gbp_minor: ConsoleKpiOut
+    purchasers: ConsoleKpiOut
     orders: ConsoleKpiOut
     average_order_gbp_minor: ConsoleKpiOut
     students: ConsoleKpiOut  # totals at the end of each period
@@ -114,6 +115,7 @@ class Filters:
         instructor: UUID | None,
         scope: str = "all",
         as_of: datetime | None = None,
+        course: UUID | None = None,
     ):
         if scope not in ("all", "personal", "company"):
             raise ServiceError("bad_filter", "Unknown reporting scope.")
@@ -128,7 +130,7 @@ class Filters:
                 self.r = Range(as_of - (self.r.end - self.r.start), as_of)
         if self.r.start >= self.r.end:
             raise ServiceError("bad_range", "Choose a reporting period that has already started.")
-        self.category, self.instructor = category, instructor
+        self.category, self.instructor, self.course = category, instructor, course
 
     def scope_q(self, prefix: str = ""):
         if self.scope == "all":
@@ -137,11 +139,13 @@ class Filters:
 
     @property
     def filtered(self) -> bool:
-        return bool(self.category or self.instructor)
+        return bool(self.category or self.instructor or self.course)
 
     def courses(self, prefix: str = ""):
         """Q for rows whose course matches the filters (prefix = path to the course)."""
         q = Q()
+        if self.course:
+            q &= Q(**{f"{prefix}id": self.course})
         if self.category:
             q &= Q(**{f"{prefix}category_id": self.category}) | Q(
                 **{f"{prefix}category__parent_id": self.category}
@@ -281,7 +285,7 @@ def build(f: Filters, *, complete: bool = False) -> dict:
     )
     if f.filtered:
         notices.append(
-            "Category and instructor filters apply to course allocations and learning. Subscription metrics are unavailable with these filters."
+            "Course, category and instructor filters apply to course allocations and learning. Subscription metrics are unavailable with these filters."
         )
     if f.filtered or f.scope != "all":
         notices.append(
@@ -318,6 +322,7 @@ def build(f: Filters, *, complete: bool = False) -> dict:
         "subscription_revenue_gbp_minor": financial_kpi("subscription_gbp"),
         "refunds_gbp_minor": financial_kpi("refunds"),
         "orders": financial_kpi("orders"),
+        "purchasers": financial_kpi("purchasers"),
         "average_order_gbp_minor": kpi(
             cur["order_gbp"] // cur["orders"] if cur["orders"] else 0,
             prev["order_gbp"] // prev["orders"] if prev["orders"] else 0,
@@ -377,9 +382,9 @@ def build(f: Filters, *, complete: bool = False) -> dict:
 
 @router.get("/reports", response=ConsoleAnalyticsOut)
 def report(request, range: str = "30d", start: date | None = None, end: date | None = None,
-           category: UUID | None = None, instructor: UUID | None = None, scope: str = "all", as_of: datetime | None = None):  # fmt: skip
+           category: UUID | None = None, instructor: UUID | None = None, scope: str = "all", as_of: datetime | None = None, course: UUID | None = None):  # fmt: skip
     staff(request)
-    return build(Filters(range, start, end, category, instructor, scope, as_of))
+    return build(Filters(range, start, end, category, instructor, scope, as_of, course))
 
 
 class ConsoleReportOptionOut(Schema):
@@ -447,6 +452,7 @@ def csv_rows(data: dict, types: list[str]):
             ("Enrolments", "enrolments", False), ("Completions", "completions", False),
             ("Current billing subscriptions", "active_subscriptions", False)]  # fmt: skip
     kpis += [
+        ("Unique paid-order purchasers", "purchasers", False),
         ("Gross order list value (GBP)", "gross_list_gbp_minor", True),
         ("Order discounts (GBP)", "discounts_gbp_minor", True),
         ("Net collected (GBP; known historical values)", "net_collected_gbp_minor", True),
@@ -461,6 +467,7 @@ def csv_rows(data: dict, types: list[str]):
             "subscription_revenue_gbp_minor",
             "refunds_gbp_minor",
             "orders",
+            "purchasers",
             "average_order_gbp_minor",
             "gross_list_gbp_minor",
             "discounts_gbp_minor",
@@ -541,16 +548,16 @@ def csv_rows(data: dict, types: list[str]):
 
 @router.get("/reports/export.csv")
 def export(request, range: str = "30d", start: date | None = None, end: date | None = None,
-           category: UUID | None = None, instructor: UUID | None = None, scope: str = "all", as_of: datetime | None = None, types: str = ",".join(SECTIONS)):  # fmt: skip
+           category: UUID | None = None, instructor: UUID | None = None, scope: str = "all", as_of: datetime | None = None, course: UUID | None = None, types: str = ",".join(SECTIONS)):  # fmt: skip
     staff(request)
     chosen = list(dict.fromkeys(types.split(",")))
     if not chosen or any(t not in SECTIONS for t in chosen):
         raise ServiceError("bad_filter", "Choose valid report sections.")
-    f = Filters(range, start, end, category, instructor, scope, as_of)
+    f = Filters(range, start, end, category, instructor, scope, as_of, course)
     data = build(f, complete=True)
     writer = csv.writer(_Echo())
     audit_request(request, "report.export", "report", "console", {"range": range, "types": chosen,
-                  "category": str(category or ""), "instructor": str(instructor or ""), "scope": scope,
+                  "category": str(category or ""), "instructor": str(instructor or ""), "course": str(course or ""), "scope": scope,
                   "start": data["range"]["start"].isoformat(), "end": data["range"]["end"].isoformat()})  # fmt: skip
     response = StreamingHttpResponse(
         (writer.writerow([_cell(v) for v in row]) for row in csv_rows(data, chosen)),

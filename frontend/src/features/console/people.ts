@@ -2,7 +2,6 @@ import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClie
 
 import { api, unwrap } from '@/api/client'
 import type { components } from '@/api/schema'
-import { cachedInstructorCourses, INSTRUCTOR_PICKER_FRESH_MS } from './instructor-picker-cache'
 
 // Console > Students and Instructors (mockup 05). Keys start with ['console', 'people', …].
 
@@ -127,16 +126,10 @@ export function useEditInstructor() {
 }
 
 export function useInstructorCourseOptions(enabled = true, q = '', userId = '') {
-  const qc = useQueryClient()
   const term = q.trim().slice(0, 100)
-  const baseKey = ['console', 'people', 'instructors', 'course-options', '', userId]
   return useQuery({ queryKey: ['console', 'people', 'instructors', 'course-options', term, userId],
-    queryFn: ({ signal }) => {
-      const base = qc.getQueryState<components['schemas']['ConsoleCourseOptionOut'][]>(baseKey)
-      const cached = !base?.isInvalidated && term ? cachedInstructorCourses(base?.data, base?.dataUpdatedAt ?? 0, term) : undefined
-      if (cached) return cached
-      return unwrap(api.GET('/api/v1/console/people/instructors/course-options', { signal, params: { query: { q: term, user_id: userId || undefined } } }))
-    }, enabled, staleTime: INSTRUCTOR_PICKER_FRESH_MS })
+    queryFn: ({ signal }) => unwrap(api.GET('/api/v1/console/people/instructors/course-options', { signal, params: { query: { q: term, user_id: userId || undefined } } })),
+    enabled, staleTime: 0 })
 }
 
 export function useInstructorAllocation(userId: string, courseId: string, share: number) {

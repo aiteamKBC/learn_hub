@@ -6,7 +6,7 @@ import type { RangeQuery } from './ui'
 
 // Console > Reports (mockup 02). Read-only.
 
-export type ReportFilters = RangeQuery & { category?: string; instructor?: string; scope?: string }
+export type ReportFilters = RangeQuery & { course?: string; category?: string; instructor?: string; scope?: string }
 
 const fetchReport = (f: ReportFilters) => unwrap(api.GET('/api/v1/console/reports', { params: { query: f } }))
 export type ConsoleReport = Awaited<ReturnType<typeof fetchReport>>
@@ -32,6 +32,7 @@ export function reportCsvPath(f: ReportFilters, types: string[], asOf?: string) 
   const q = new URLSearchParams({ range: f.range })
   if (f.start) q.set('start', f.start)
   if (f.end) q.set('end', f.end)
+  if (f.course) q.set('course', f.course)
   if (f.category) q.set('category', f.category)
   if (f.instructor) q.set('instructor', f.instructor)
   if (f.scope) q.set('scope', f.scope)

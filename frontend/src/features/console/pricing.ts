@@ -126,3 +126,7 @@ export function pricingCsvPath(f: GridFilters) {
   const q = new URLSearchParams(Object.entries(f).filter(([, v]) => v) as [string, string][])
   return `/api/v1/console/pricing/courses/export.csv${q.size ? `?${q}` : ''}`
 }
+
+export function useCoursePrice(id: string) {
+  return useQuery({ queryKey: ['console', 'pricing', 'detail', id], queryFn: () => unwrap(api.GET('/api/v1/console/pricing/courses/{course_id}', { params: { path: { course_id: id } } })), enabled: !!id })
+}
