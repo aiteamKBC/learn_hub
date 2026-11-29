@@ -519,7 +519,7 @@ def course(request, course_id: str):
         "ownership": c.ownership, "cpd_hours": float(c.cpd_hours) if c.cpd_hours else None,
         "in_subscription": c.in_subscription, "in_business": c.in_business,
         "certificate_template_id": c.certificate_template_id,
-        "price": {"free": price.is_free, "tier_id": price.tier_id, "tier": price.tier.name if price.tier else None,
+        "price": {"free": price.is_free, "tier_id": price.tier_id, "tier": (price.tier.name if price.tier.is_template else "Custom price") if price.tier else None,
                   "gbp_minor": price.tier.gbp_minor if price.tier else 0} if price else None,
         "versions": versions,
         "working_version": {"id": version.id, "number": version.number, "status": version.status,
@@ -539,7 +539,7 @@ def update_course(request, course_id: str, body: CoursePatch):
 @router.get("/price-tiers", response=list[StudioPriceTierOut])
 def price_tiers(request):
     return list(
-        PriceTier.objects.filter(is_active=True).order_by("sort_order").values("id", "name", "gbp_minor")
+        PriceTier.objects.filter(is_active=True, is_template=True).order_by("sort_order").values("id", "name", "gbp_minor")
     )
 
 

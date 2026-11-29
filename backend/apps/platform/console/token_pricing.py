@@ -610,7 +610,7 @@ def bulk_patch_courses(request, payload: ConsoleBulkCourseIn):
 def _token_pack_price_tier(gbp_minor: int) -> PriceTier:
     """Resolve an admin-entered GBP price to a reusable tier and its FX amounts."""
     tier = (
-        PriceTier.objects.filter(gbp_minor=gbp_minor, is_active=True).order_by("sort_order", "name").first()
+        PriceTier.objects.filter(gbp_minor=gbp_minor, is_active=True, is_template=True).order_by("sort_order", "name").first()
     )
     if tier:
         return tier

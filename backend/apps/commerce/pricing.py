@@ -5,7 +5,8 @@
    get a manual rate from an admin.
 3. A tier's price in a currency = GBP x rate, rounded to a natural-looking price
    (12.99, 1,299, ¥2,400, 4.990 KWD). It is re-priced only when FX drifts > 5%,
-   so prices do not jitter every day. An admin can lock a price by hand.
+   for templates; private course prices follow each FX refresh. An admin can lock
+   a price by hand. Course edits preserve locks and copy a template base only.
 4. Checkout always re-prices on the server: the browser never sends an amount.
 5. Regional prices (M5): a course (or a whole tier) can have its own price for buyers in
    one country, in that country's currency. The buyer's country comes from the edge
@@ -19,7 +20,8 @@ import math
 import re
 import xml.etree.ElementTree as ET  # noqa: S405 - only parses the ECB feed over HTTPS, size-capped
 from datetime import date
-from decimal import ROUND_HALF_UP, Decimal
+from decimal import ROUND_CEILING, ROUND_HALF_UP, Decimal
+from uuid import uuid4
 
 import httpx
 from django.conf import settings
@@ -153,6 +155,53 @@ def gbp_equivalent(minor: int, exponent: int, rate: Decimal) -> int:
     return int((to_major(minor, exponent) / rate * 100).quantize(Decimal(1), rounding=ROUND_HALF_UP))
 
 
+def converted_minor(gbp_minor: int, code: str, exponent: int, rate: Decimal, rounding="natural") -> int:
+    if code == BASE:
+        return gbp_minor
+    major = to_major(gbp_minor, 2) * rate
+    if rounding == "whole":
+        result = int(major.quantize(Decimal(1), rounding=ROUND_CEILING)) * 10**exponent
+    elif rounding == "nearest":
+        result = int((major * 10**exponent).quantize(Decimal(1), rounding=ROUND_HALF_UP))
+    else:
+        result = natural_minor(major, exponent)
+    if result > 2**31 - 1:
+        raise ServiceError("price_too_large", f"The converted {code} price is too large. Lower the base price or set a custom price.")
+    return max(1, result)
+
+
+@transaction.atomic
+def copy_course_tier(tier):
+    """Private snapshot: existing currency locks and regional prices stay intact."""
+    copied = PriceTier.objects.create(name=f"Course-{uuid4().hex}", gbp_minor=tier.gbp_minor, is_template=False)
+    PriceTierAmount.objects.bulk_create([
+        PriceTierAmount(tier=copied, currency_id=a.currency_id, amount_minor=a.amount_minor,
+                        is_locked=a.is_locked, fx_rate=a.fx_rate)
+        for a in tier.amounts.all()
+    ])
+    RegionalPrice.objects.bulk_create([
+        RegionalPrice(tier=copied, country=r.country, currency_id=r.currency_id,
+                      amount_minor=r.amount_minor, is_active=r.is_active)
+        for r in RegionalPrice.objects.filter(tier=tier)
+    ])
+    return copied
+
+
+@transaction.atomic
+def detach_template_courses(tier):
+    """Editing a reusable template must not change previously assigned course prices."""
+    from apps.catalog.models import Course
+
+    from .models import CoursePrice
+
+    for price in CoursePrice.objects.select_for_update().filter(tier=tier):
+        copied = copy_course_tier(tier)
+        price.tier = copied
+        price.save(update_fields=["tier", "updated_at"])
+        Course.objects.filter(pk=price.course_id, cash_price_tier=tier).update(cash_price_tier=copied)
+
+
+
 # ---------------------------------------------------------------- rates
 def latest_rate(code: str, on: date | None = None) -> Decimal:
     if code == BASE:
@@ -229,11 +278,11 @@ def refresh_tier_amounts(*, drift: float | None = None) -> int:
     """For every active currency with a rate: create missing tier prices, and re-price
     unlocked ones whose FX value drifted beyond the threshold. Returns rows written."""
     drift = settings.FX_DRIFT_REPRICE if drift is None else drift
-    latest = FxRate.objects.filter(currency=OuterRef("code")).order_by("-rate_date")
+    latest = FxRate.objects.filter(currency=OuterRef("code"), rate_date__lte=timezone.now().date()).order_by("-rate_date")
     currencies = list(
         Currency.objects.filter(is_active=True)
         .annotate(rate=Subquery(latest.values("rate")[:1]))
-        .values("code", "exponent", "rate")
+        .values("code", "exponent", "rate", "rounding")
     )
     tiers = list(PriceTier.objects.filter(is_active=True))
     existing = {(a.tier_id, a.currency_id): a for a in PriceTierAmount.objects.filter(tier__in=tiers)}
@@ -246,18 +295,14 @@ def refresh_tier_amounts(*, drift: float | None = None) -> int:
             target = (
                 t.gbp_minor
                 if c["code"] == BASE
-                else natural_minor(to_major(t.gbp_minor, 2) * rate, c["exponent"])
+                else converted_minor(t.gbp_minor, c["code"], c["exponent"], rate, c["rounding"])
             )
             row = existing.get((t.id, c["code"]))
             if row is None:
                 writes.append(
                     PriceTierAmount(tier=t, currency_id=c["code"], amount_minor=target, fx_rate=rate)
                 )
-            elif (
-                not row.is_locked
-                and row.amount_minor
-                and abs(target - row.amount_minor) / row.amount_minor > drift
-            ):
+            elif not row.is_locked and (not row.amount_minor or not t.is_template or abs(target - row.amount_minor) / row.amount_minor > drift):
                 row.amount_minor, row.fx_rate = target, rate
                 writes.append(row)
     PriceTierAmount.objects.bulk_create(
@@ -272,14 +317,14 @@ def refresh_tier_amounts(*, drift: float | None = None) -> int:
 def reprice_tier(tier: PriceTier) -> int:
     """After a tier's GBP base changes: its unlocked prices in every active currency are
     recalculated from the latest rate (locked ones stay as the admin set them)."""
-    latest = FxRate.objects.filter(currency=OuterRef("code")).order_by("-rate_date")
+    latest = FxRate.objects.filter(currency=OuterRef("code"), rate_date__lte=timezone.now().date()).order_by("-rate_date")
     currencies = (
         Currency.objects.filter(is_active=True)
         .annotate(rate=Subquery(latest.values("rate")[:1]))
-        .values("code", "exponent", "rate")
+        .values("code", "exponent", "rate", "rounding")
     )
     locked = set(
-        PriceTierAmount.objects.filter(tier=tier, is_locked=True).values_list("currency_id", flat=True)
+        PriceTierAmount.objects.filter(tier=tier, is_locked=True).exclude(currency_id=BASE).values_list("currency_id", flat=True)
     )
     rows = []
     for c in currencies:
@@ -289,7 +334,7 @@ def reprice_tier(tier: PriceTier) -> int:
         amount = (
             tier.gbp_minor
             if c["code"] == BASE
-            else natural_minor(to_major(tier.gbp_minor, 2) * rate, c["exponent"])
+            else converted_minor(tier.gbp_minor, c["code"], c["exponent"], rate, c["rounding"])
         )
         rows.append(PriceTierAmount(tier=tier, currency_id=c["code"], amount_minor=amount, fx_rate=rate))
     PriceTierAmount.objects.bulk_create(
@@ -352,7 +397,7 @@ def quote(course_ids, code: str, now=None, country=_UNSET, *, resolved_currency=
     # Catalogue callers already validated the currency in this request.
     currency = resolved_currency
     if currency is None:
-        currency = Currency.objects.filter(code=code, is_active=True).values("code", "exponent").first()
+        currency = Currency.objects.filter(code=code, is_active=True).values("code", "exponent", "rounding").first()
     if currency is None:
         raise ServiceError("bad_currency", f"{code} is not offered.")
     prices = {
@@ -374,7 +419,7 @@ def quote(course_ids, code: str, now=None, country=_UNSET, *, resolved_currency=
             amounts[t.id] = (
                 t.gbp_minor
                 if code == BASE
-                else natural_minor(to_major(t.gbp_minor, 2) * rate, currency["exponent"])
+                else converted_minor(t.gbp_minor, code, currency["exponent"], rate, currency.get("rounding", "natural"))
             )
     regional = regional_amounts(prices, code, country)
     campaigns = [lv for lv in promotions.live([Promotion.Kind.CAMPAIGN], now) if lv.public]

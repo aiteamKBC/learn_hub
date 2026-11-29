@@ -4,7 +4,7 @@ pricing settings. Money is always minor units; GBP is the base."""
 
 from datetime import date, datetime
 from decimal import Decimal
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from django.db import connection, transaction
 from django.db.models import Avg, Count, Q
@@ -39,6 +39,7 @@ PRICING_SETTINGS = (
 
 # ---------------------------------------------------------------- currencies (existing)
 class ConsoleCurrencyPatch(Schema):
+    rounding: str | None = Field(None, pattern="^(natural|nearest|whole)$")
     is_active: bool | None = None
     stripe_supported: bool | None = None
 
@@ -66,6 +67,7 @@ class ConsoleCurrencyOut(Schema):
     is_active: bool
     stripe_supported: bool
     rate_source: str
+    rounding: str
     latest: ConsoleLatestRateOut | None
 
 
@@ -99,7 +101,7 @@ def currencies(request, active: bool | None = None):
                     "ORDER BY currency, rate_date DESC")  # fmt: skip
         latest = {c: {"rate": str(r), "date": d, "source": s} for c, r, d, s in cur.fetchall()}
     return [{"code": c.code, "name": c.name, "exponent": c.exponent, "is_active": c.is_active,
-             "stripe_supported": c.stripe_supported, "rate_source": c.rate_source, "latest": latest.get(c.code)}
+             "stripe_supported": c.stripe_supported, "rate_source": c.rate_source, "rounding": c.rounding, "latest": latest.get(c.code)}
             for c in qs]  # fmt: skip
 
 
@@ -108,15 +110,15 @@ def update_currency(request, code: str, body: ConsoleCurrencyPatch):
     staff(request)
     code = code.upper()[:3]
     get_object_or_404(Currency, code=code)
-    changes = body.dict(exclude_unset=True)
+    changes = body.dict(exclude_unset=True, exclude_none=True)
     if code == "GBP" and changes.get("is_active") is False:
         raise ServiceError("base_currency", "GBP is the base currency and stays on.")
     if changes.get("is_active") and code != "GBP":
         if not pricing.FxRate.objects.filter(currency_id=code).exists():
             raise ServiceError("no_rate", "Add an exchange rate before turning this currency on.")
     Currency.objects.filter(code=code).update(**changes, updated_at=timezone.now())
-    if changes.get("is_active"):
-        pricing.refresh_tier_amounts()
+    if changes.get("is_active") or "rounding" in changes:
+        pricing.refresh_tier_amounts(drift=0)
     audit_request(request, "currency.update", "currency", code, changes)
     return {"ok": True}
 
@@ -125,6 +127,7 @@ def update_currency(request, code: str, body: ConsoleCurrencyPatch):
 def manual_rate(request, body: ConsoleRateIn):
     staff(request)
     fx = pricing.set_manual_rate(code=body.code.upper(), rate=body.rate)
+    pricing.refresh_tier_amounts()
     audit_request(request, "fx.manual", "currency", body.code.upper(), {"rate": str(body.rate)})
     return {"rate_date": fx.rate_date}
 
@@ -151,14 +154,16 @@ def price_tiers(request, currency: str = "USD"):
     return [{"id": t.id, "name": t.name, "gbp_minor": t.gbp_minor, "is_active": t.is_active,
              "amount_minor": t.gbp_minor if code == "GBP" else (rows[t.id].amount_minor if t.id in rows else None),
              "locked": bool(t.id in rows and rows[t.id].is_locked), "courses": used.get(t.id, 0)}
-            for t in PriceTier.objects.order_by("sort_order", "gbp_minor")]  # fmt: skip
+            for t in PriceTier.objects.filter(is_template=True).order_by("sort_order", "gbp_minor")]  # fmt: skip
 
 
 @router.put("/price-tiers/{tier_id}/amounts/{code}", response=ConsoleOkOut)
+@transaction.atomic
 def set_tier_amount(request, tier_id: UUID, code: str, body: ConsoleTierAmountIn):
     staff(request)
-    tier = get_object_or_404(PriceTier, pk=tier_id)
+    tier = get_object_or_404(PriceTier, pk=tier_id, is_template=True)
     get_object_or_404(Currency, code=code.upper())
+    pricing.detach_template_courses(tier)
     pricing.set_tier_amount(tier=tier, code=code.upper(), amount_minor=body.amount_minor, lock=body.lock)
     audit_request(request, "tier.amount", "price_tier", tier_id, {"currency": code.upper(), **body.dict()})
     return {"ok": True}
@@ -171,10 +176,12 @@ class ConsoleTierPatch(Schema):
 @router.patch("/price-tiers/{tier_id}", response=ConsoleOkOut)
 @transaction.atomic
 def update_tier(request, tier_id: UUID, body: ConsoleTierPatch):
-    """New GBP base price: every course on the tier changes, and the tier's unlocked
-    prices in other currencies are recalculated from the latest rates at once."""
+    """Update a template after preserving attached course prices as private copies.
+    Other products using the template continue to follow its unlocked currency prices.
+    """
     staff(request)
-    tier = get_object_or_404(PriceTier, pk=tier_id)
+    tier = get_object_or_404(PriceTier, pk=tier_id, is_template=True)
+    pricing.detach_template_courses(tier)
     before = tier.gbp_minor
     tier.gbp_minor = body.gbp_minor
     tier.save(update_fields=["gbp_minor", "updated_at"])
@@ -214,6 +221,7 @@ class ConsoleCourseAmountOut(Schema):
     currency: str
     exponent: int
     amount_minor: int
+    locked: bool = False
     regional: bool  # a country price in this currency exists
 
 
@@ -257,11 +265,11 @@ def _grid_qs(q, category, status, kind):
         qs = qs.filter(price__isnull=True)
     elif kind == "custom":
         qs = qs.filter(
-            id__in=RegionalPrice.objects.filter(course__isnull=False, is_active=True).values("course_id")
+            Q(id__in=RegionalPrice.objects.filter(course__isnull=False, is_active=True).values("course_id")) | Q(price__tier_id__in=PriceTierAmount.objects.filter(is_locked=True).values("tier_id"))
         )
     elif kind == "standard":
         qs = qs.filter(price__is_free=False).exclude(
-            id__in=RegionalPrice.objects.filter(course__isnull=False, is_active=True).values("course_id")
+            Q(id__in=RegionalPrice.objects.filter(course__isnull=False, is_active=True).values("course_id")) | Q(price__tier_id__in=PriceTierAmount.objects.filter(is_locked=True).values("tier_id"))
         )
     return qs
 
@@ -275,6 +283,7 @@ def _grid_rows(courses: list[Course]) -> tuple[list[dict], list[str]]:
     tier_ids = {p.tier_id for p in prices.values() if p.tier_id}
     amounts = {(a.tier_id, a.currency_id): a.amount_minor
                for a in PriceTierAmount.objects.filter(tier_id__in=tier_ids, currency_id__in=codes)}  # fmt: skip
+    locked = set(PriceTierAmount.objects.filter(tier_id__in=tier_ids, is_locked=True).values_list("tier_id", "currency_id"))
     regional = list(RegionalPrice.objects.filter(is_active=True).filter(Q(course_id__in=ids) | Q(tier_id__in=tier_ids))
                     .values("course_id", "tier_id", "currency_id"))  # fmt: skip
     names: dict = {}
@@ -293,18 +302,18 @@ def _grid_rows(courses: list[Course]) -> tuple[list[dict], list[str]]:
         elif p.is_free:
             kind = "free"
         else:
-            kind = "custom" if own else "standard"
+            kind = "custom" if own or any(t == p.tier_id for t, _ in locked) else "standard"
         row_amounts = []
         if p and p.tier_id:
             for code in codes:
                 v = p.tier.gbp_minor if code == "GBP" else amounts.get((p.tier_id, code))
                 if v is not None:
                     row_amounts.append({"currency": code, "exponent": exp.get(code, 2), "amount_minor": v,
-                                        "regional": code in reg_currencies})  # fmt: skip
+                                        "regional": code in reg_currencies, "locked": (p.tier_id, code) in locked})  # fmt: skip
         out.append({"id": c.id, "title": c.title, "slug": c.slug, "status": c.status,
                     "category": c.category.name if c.category_id else None, "instructors": names.get(c.id, []),
                     "is_free": bool(p and p.is_free), "tier_id": p.tier_id if p else None,
-                    "tier_name": p.tier.name if p and p.tier_id else None,
+                    "tier_name": p.tier.name if p and p.tier_id and p.tier.is_template else None,
                     "gbp_minor": p.tier.gbp_minor if p and p.tier_id else (0 if p and p.is_free else None),
                     "amounts": row_amounts, "pricing_type": kind, "regional_count": len(own) + len(by_tier),
                     "in_subscription": c.in_subscription})  # fmt: skip
@@ -361,6 +370,58 @@ def course_prices_csv(request, q: str | None = None, category: UUID | None = Non
 class ConsolePricingCoursePriceIn(Schema):
     tier_id: UUID | None = None
     is_free: bool = False
+    gbp_minor: int | None = Field(None, ge=1, le=10**7)
+    overrides: dict[str, int | None] = Field(default_factory=dict)
+
+
+class ConsolePricePreviewOut(Schema):
+    currency: str
+    exponent: int
+    amount_minor: int | None
+    locked: bool
+    stripe_supported: bool
+    rate_date: date | None
+
+
+def _validate_price(body):
+    if body.is_free:
+        if body.gbp_minor is not None or body.tier_id is not None or body.overrides:
+            raise ServiceError("bad_price", "Free courses cannot have paid prices.")
+        return None
+    if body.gbp_minor is not None and body.tier_id is not None:
+        raise ServiceError("bad_price", "Enter a base price or choose a template, not both.")
+    tier = get_object_or_404(PriceTier, pk=body.tier_id, is_active=True, is_template=True) if body.tier_id else None
+    base = body.gbp_minor if body.gbp_minor is not None else (tier.gbp_minor if tier else None)
+    if base is None:
+        raise ServiceError("price_required", "Enter a base price in GBP.")
+    currencies = {c.code: c for c in Currency.objects.filter(is_active=True)}
+    for code, amount in body.overrides.items():
+        if code == "GBP" or code not in currencies:
+            raise ServiceError("bad_currency", "Custom prices require an active non-GBP currency.")
+        if amount is not None:
+            if isinstance(amount, bool) or amount < 1 or amount > 10**9:
+                raise ServiceError("bad_amount", "Custom prices must be positive and within the allowed limit.")
+            if currencies[code].stripe_supported:
+                pricing.checkout_amount(amount, code, currency=currencies[code])
+    return base
+
+
+@router.post("/pricing/preview", response=list[ConsolePricePreviewOut])
+def preview_course_price(request, body: ConsolePricingCoursePriceIn):
+    staff(request)
+    base = _validate_price(body)
+    rows = []
+    rates = {fx.currency_id: fx for fx in pricing.FxRate.objects.filter(rate_date__lte=timezone.now().date()).order_by("currency_id", "-rate_date").distinct("currency_id")}
+    for c in Currency.objects.filter(is_active=True):
+        fx = rates.get(c.code)
+        custom = body.overrides.get(c.code)
+        amount = 0 if body.is_free else custom
+        if amount is None and (c.code == "GBP" or fx):
+            amount = pricing.converted_minor(base, c.code, c.exponent, Decimal(1) if c.code == "GBP" else fx.rate, c.rounding)
+        rows.append({"currency": c.code, "exponent": c.exponent, "amount_minor": amount,
+                     "locked": custom is not None, "stripe_supported": c.stripe_supported,
+                     "rate_date": fx.rate_date if fx else None})
+    return rows
 
 
 class ConsoleBulkPriceIn(ConsolePricingCoursePriceIn):
@@ -372,30 +433,44 @@ class ConsoleBulkPriceOut(Schema):
 
 
 @transaction.atomic
-def _set_course_price(course_ids, tier_id, is_free) -> int:
-    if not is_free:
-        if tier_id is None:
-            raise ServiceError("tier_required", "Choose a price tier, or make the course free.")
-        get_object_or_404(PriceTier, pk=tier_id, is_active=True)
-    ids = list(
-        Course.objects.filter(
-            pk__in=course_ids, owner_org_id__isnull=True, deleted_at__isnull=True
-        ).values_list("id", flat=True)
-    )
-    for cid in ids:
-        CoursePrice.objects.update_or_create(
-            course_id=cid, defaults={"tier_id": None if is_free else tier_id, "is_free": is_free}
-        )
-    # ``CoursePrice`` is canonical. Keep the older catalogue flag in step for
-    # consumers that still display/filter it, without deriving prices from it.
-    Course.objects.filter(pk__in=ids).update(is_free=is_free, updated_at=timezone.now())
+def _set_course_price(course_ids, tier_id, is_free, gbp_minor=None, overrides=None) -> int:
+    body = ConsolePricingCoursePriceIn(tier_id=tier_id, is_free=is_free, gbp_minor=gbp_minor, overrides=overrides or {})
+    base = _validate_price(body)
+    courses = Course.objects.select_for_update().filter(pk__in=course_ids, owner_org_id__isnull=True, deleted_at__isnull=True)
+    ids = []
+    for course in courses:
+        old = CoursePrice.objects.filter(course=course).select_related("tier").first()
+        tier = None
+        if not is_free:
+            source = old.tier if old and old.tier_id else None
+            if source and not source.is_template and CoursePrice.objects.filter(tier=source).count() == 1:
+                tier = source
+            else:
+                tier = pricing.copy_course_tier(source) if source else PriceTier.objects.create(
+                    name=f"Course-{uuid4().hex}", gbp_minor=base, is_template=False)
+            tier.gbp_minor = base
+            tier.save(update_fields=["gbp_minor", "updated_at"])
+            for code, amount in body.overrides.items():
+                if amount is None:
+                    PriceTierAmount.objects.filter(tier=tier, currency_id=code).delete()
+                else:
+                    pricing.set_tier_amount(tier=tier, code=code, amount_minor=amount, lock=True)
+            pricing.reprice_tier(tier)
+        CoursePrice.objects.update_or_create(course=course, defaults={"tier": tier, "is_free": is_free})
+        course.is_free = is_free
+        course.cash_price_tier = tier
+        if is_free:
+            course.full_course_token_price = None
+        course.save(update_fields=["is_free", "cash_price_tier", "full_course_token_price", "updated_at"])
+        ids.append(course.id)
     return len(ids)
 
 
 @router.put("/pricing/courses/{course_id}", response=ConsoleOkOut)
+@transaction.atomic
 def set_course_price(request, course_id: UUID, body: ConsolePricingCoursePriceIn):
     staff(request)
-    if not _set_course_price([course_id], body.tier_id, body.is_free):
+    if not _set_course_price([course_id], body.tier_id, body.is_free, body.gbp_minor, body.overrides):
         raise ServiceError("not_found", "Course not found.", status=404)
     audit_request(request, "course.price", "course", course_id, body.dict())
     return {"ok": True}
@@ -405,9 +480,9 @@ def set_course_price(request, course_id: UUID, body: ConsolePricingCoursePriceIn
 @transaction.atomic
 def bulk_price(request, body: ConsoleBulkPriceIn):
     staff(request)
-    n = _set_course_price(body.course_ids, body.tier_id, body.is_free)
+    n = _set_course_price(body.course_ids, body.tier_id, body.is_free, body.gbp_minor, body.overrides)
     audit_request(request, "course.price_bulk", "course", "*",
-                  {"courses": [str(c) for c in body.course_ids], "tier_id": str(body.tier_id), "free": body.is_free})  # fmt: skip
+                  {"courses": [str(c) for c in body.course_ids], "tier_id": str(body.tier_id), "free": body.is_free, "gbp_minor": body.gbp_minor, "overrides": body.overrides})  # fmt: skip
     return {"updated": n}
 
 
@@ -454,7 +529,7 @@ def regional_prices(request, country: str | None = None, course: UUID | None = N
     std = {(a.tier_id, a.currency_id): a.amount_minor for a in PriceTierAmount.objects.filter(
         tier_id__in={r.tier_id for r in rows if r.tier_id} | set(course_tiers.values()))}  # fmt: skip
     return [{"id": r.id, "course_id": r.course_id, "course_title": r.course.title if r.course_id else None,
-             "tier_id": r.tier_id, "tier_name": r.tier.name if r.tier_id else None, "country": r.country,
+             "tier_id": r.tier_id, "tier_name": (r.tier.name if r.tier.is_template else "Custom course price") if r.tier_id else None, "country": r.country,
              "currency": r.currency_id, "exponent": r.currency.exponent, "amount_minor": r.amount_minor,
              "standard_minor": std.get((r.tier_id or course_tiers.get(r.course_id), r.currency_id)),
              "is_active": r.is_active, "updated_at": r.updated_at} for r in rows]  # fmt: skip
@@ -577,7 +652,7 @@ def rule_changes(rule: PricingRule) -> tuple[list[dict], int]:
         qs = qs.filter(course__category_id=rule.target_id)
     elif rule.scope == "instructor":
         qs = qs.filter(course__instructor_links__user_id=rule.target_id).distinct()
-    tiers = list(PriceTier.objects.filter(is_active=True))
+    tiers = list(PriceTier.objects.filter(is_active=True, is_template=True))
     if not tiers:
         raise ServiceError("no_tiers", "There are no active price tiers.")
     changes, unchanged = [], 0
@@ -587,10 +662,10 @@ def rule_changes(rule: PricingRule) -> tuple[list[dict], int]:
         else:
             target = p.tier.gbp_minor * (100 + (rule.percent or 0)) // 100
             new = pick_tier(target, tiers, rule.rounding)
-        if new.id == p.tier_id:
+        if new.id == p.tier_id or new.gbp_minor == p.tier.gbp_minor:
             unchanged += 1
             continue
-        changes.append({"course_id": p.course_id, "title": p.course.title, "from_tier": p.tier.name,
+        changes.append({"course_id": p.course_id, "title": p.course.title, "from_tier": p.tier.name if p.tier.is_template else "Custom price",
                         "from_gbp_minor": p.tier.gbp_minor, "to_tier": new.name, "to_gbp_minor": new.gbp_minor})  # fmt: skip
     return changes, unchanged
 
@@ -642,9 +717,7 @@ def apply_rule(request, rule_id: UUID):
     changes, _ = rule_changes(rule)
     tiers = {t.name: t.id for t in PriceTier.objects.all()}
     for c in changes:
-        CoursePrice.objects.filter(course_id=c["course_id"]).update(
-            tier_id=tiers[c["to_tier"]], updated_at=timezone.now()
-        )
+        _set_course_price([c["course_id"]], tiers[c["to_tier"]], False)
     rule.applied_at, rule.applied_count = timezone.now(), len(changes)
     rule.save(update_fields=["applied_at", "applied_count", "updated_at"])
     audit_request(request, "pricing_rule.apply", "pricing_rule", rule_id,

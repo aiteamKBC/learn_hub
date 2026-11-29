@@ -73,6 +73,10 @@ function usePriceInvalidate() {
   const qc = useQueryClient()
   return () => {
     void qc.invalidateQueries({ queryKey: ['console', 'pricing'] })
+    void qc.invalidateQueries({ queryKey: ['console', 'courses'] })
+    void qc.invalidateQueries({ queryKey: ['studio', 'course'] })
+    void qc.invalidateQueries({ queryKey: ['studio', 'courses'] })
+    void qc.invalidateQueries({ queryKey: ['studio', 'price-tiers'] })
     void qc.invalidateQueries({ queryKey: ['console', 'subs'] })
     void qc.invalidateQueries({ queryKey: ['console', 'settings'] })
     void qc.invalidateQueries({
@@ -89,11 +93,15 @@ function useWrite<T>(fn: (v: T) => Promise<unknown>) {
   return useMutation({ mutationFn: fn, onSuccess: done })
 }
 
+export type CoursePriceInput = { is_free: boolean; gbp_minor?: number; overrides?: Record<string, number | null> }
+export function usePricePreview(body: CoursePriceInput, enabled: boolean) {
+  return useQuery({ queryKey: ['console', 'pricing', 'preview', body], queryFn: () => unwrap(api.POST('/api/v1/console/pricing/preview', { body })), enabled, placeholderData: keepPreviousData, staleTime: 0 })
+}
 export const useSetCoursePrice = () =>
-  useWrite(({ id, tier_id, is_free }: { id: string; tier_id: string | null; is_free: boolean }) =>
-    unwrap(api.PUT('/api/v1/console/pricing/courses/{course_id}', { params: { path: { course_id: id } }, body: { tier_id, is_free } })))
+  useWrite(({ id, ...body }: CoursePriceInput & { id: string }) =>
+    unwrap(api.PUT('/api/v1/console/pricing/courses/{course_id}', { params: { path: { course_id: id } }, body })))
 export const useBulkPrice = () =>
-  useWrite((body: { course_ids: string[]; tier_id: string | null; is_free: boolean }) => unwrap(api.POST('/api/v1/console/pricing/bulk', { body })))
+  useWrite((body: CoursePriceInput & { course_ids: string[] }) => unwrap(api.POST('/api/v1/console/pricing/bulk', { body })))
 export const useCreateRegional = () =>
   useWrite((body: { course_id: string | null; tier_id: string | null; country: string; currency: string; amount_minor: number }) => unwrap(api.POST('/api/v1/console/pricing/regional', { body })))
 export const useUpdateRegional = () =>
@@ -108,7 +116,7 @@ export const useSetTierAmount = () =>
   useWrite(({ id, code, amount_minor, lock }: { id: string; code: string; amount_minor: number; lock: boolean }) =>
     unwrap(api.PUT('/api/v1/console/price-tiers/{tier_id}/amounts/{code}', { params: { path: { tier_id: id, code } }, body: { amount_minor, lock } })))
 export const useUpdateCurrency = () =>
-  useWrite(({ code, ...body }: { code: string; is_active?: boolean; stripe_supported?: boolean }) => unwrap(api.PATCH('/api/v1/console/currencies/{code}', { params: { path: { code } }, body })))
+  useWrite(({ code, ...body }: { code: string; is_active?: boolean; stripe_supported?: boolean; rounding?: string }) => unwrap(api.PATCH('/api/v1/console/currencies/{code}', { params: { path: { code } }, body })))
 export const useManualRate = () => useWrite((body: { code: string; rate: string }) => unwrap(api.POST('/api/v1/console/fx-rates', { body: { code: body.code, rate: body.rate } })))
 export const useRefreshRates = () => useWrite(() => unwrap(api.POST('/api/v1/console/fx-rates/refresh')))
 export const useSaveSetting = () =>

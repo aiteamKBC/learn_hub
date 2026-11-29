@@ -120,3 +120,97 @@ def pricing_pick(gbp, rounding):
     from apps.platform.console.pricing import pick_tier
 
     return pick_tier(gbp, list(PriceTier.objects.filter(is_active=True)), rounding).gbp_minor
+
+
+class DirectCoursePriceTest(CommerceBase):
+    def tearDown(self):
+        from apps.commerce.models import Currency
+        with tenant_context(**self.STAFF):
+            PriceTier.objects.filter(pk=self.tier5.id).update(gbp_minor=3499)
+            Currency.objects.filter(code="USD").update(rounding="natural")
+        super().tearDown()
+
+    def set_price(self, payload, course=None):
+        self.client.force_login(self.staff)
+        return self.client.put(f"{API}/pricing/courses/{(course or self.python).id}", payload,
+                               content_type="application/json")
+
+    def test_direct_price_custom_currency_and_reset(self):
+        response = self.set_price({"gbp_minor": 3575, "overrides": {"USD": 3900}})
+        self.assertEqual(response.status_code, 200, response.content)
+        with tenant_context(**self.STAFF):
+            first = CoursePrice.objects.get(course=self.python)
+            self.assertFalse(first.tier.is_template)
+            self.assertEqual(pricing.quote([self.python.id], "GBP")[self.python.id]["list_minor"], 3575)
+            self.assertEqual(pricing.quote([self.python.id], "USD")[self.python.id]["list_minor"], 3900)
+            self.python.refresh_from_db()
+            self.assertEqual(self.python.cash_price_tier_id, first.tier_id)
+        self.assertEqual(self.set_price({"gbp_minor": 5000}).status_code, 200)
+        with tenant_context(**self.STAFF):
+            self.assertEqual(pricing.quote([self.python.id], "USD")[self.python.id]["list_minor"], 3900)
+        self.assertEqual(self.set_price({"gbp_minor": 5000, "overrides": {"USD": None}}).status_code, 200)
+        with tenant_context(**self.STAFF):
+            p = CoursePrice.objects.get(course=self.python)
+            self.assertFalse(p.tier.amounts.get(currency_id="USD").is_locked)
+            self.assertNotEqual(pricing.quote([self.python.id], "USD")[self.python.id]["list_minor"], 3900)
+        templates = self.client.get(f"{API}/price-tiers").json()
+        self.assertNotIn(str(p.tier_id), [t["id"] for t in templates])
+
+    def test_preview_matches_saved_prices_and_rounding(self):
+        from apps.commerce.models import Currency
+        with tenant_context(**self.STAFF):
+            Currency.objects.filter(code="USD").update(rounding="whole")
+        self.client.force_login(self.staff)
+        body = {"gbp_minor": 3575, "overrides": {"JPY": 7000}}
+        response = self.client.post(f"{API}/pricing/preview", body, content_type="application/json")
+        self.assertEqual(response.status_code, 200, response.content)
+        expected = {r["currency"]: r["amount_minor"] for r in response.json()}
+        self.assertEqual(expected["USD"] % 100, 0)
+        self.assertEqual(self.set_price(body).status_code, 200)
+        with tenant_context(**self.STAFF):
+            for code in ("GBP", "USD", "JPY"):
+                self.assertEqual(pricing.quote([self.python.id], code)[self.python.id]["list_minor"], expected[code])
+
+    def test_template_edit_preserves_existing_courses(self):
+        self.client.force_login(self.staff)
+        old_price = self.tier5.gbp_minor
+        response = self.client.patch(f"{API}/price-tiers/{self.tier5.id}", {"gbp_minor": 9900}, content_type="application/json")
+        self.assertEqual(response.status_code, 200, response.content)
+        with tenant_context(**self.STAFF):
+            self.assertEqual(pricing.quote([self.python.id], "GBP")[self.python.id]["list_minor"], old_price)
+            self.assertFalse(CoursePrice.objects.get(course=self.python).tier.is_template)
+
+    @mock.patch("apps.commerce.gateway.create_checkout_session", side_effect=fake_session)
+    def test_existing_order_keeps_original_amount(self, _session):
+        with tenant_context(user_id=self.sara.id):
+            order = services.create_order(user=self.sara, course_ids=[self.python.id], currency="USD")["order"]
+            original = order.total_minor
+        self.assertEqual(self.set_price({"gbp_minor": 6500, "overrides": {"USD": 7900}}).status_code, 200)
+        with tenant_context(user_id=self.sara.id):
+            order.refresh_from_db()
+            self.assertEqual(order.total_minor, original)
+            self.assertEqual(pricing.quote([self.python.id], "USD")[self.python.id]["list_minor"], 7900)
+
+    def test_validation_and_free(self):
+        for body in ({"gbp_minor": 0}, {"gbp_minor": 3500, "overrides": {"USD": -1}},
+                     {"gbp_minor": 3500, "overrides": {"GBP": 100}},
+                     {"is_free": True, "gbp_minor": 3500}):
+            self.assertGreaterEqual(self.set_price(body).status_code, 400)
+        self.assertEqual(self.set_price({"is_free": True}).status_code, 200)
+        with tenant_context(**self.STAFF):
+            self.assertTrue(pricing.quote([self.python.id], "USD")[self.python.id]["free"])
+            self.python.refresh_from_db()
+            self.assertIsNone(self.python.cash_price_tier_id)
+        self.client.force_login(self.sara)
+        response = self.client.put(f"{API}/pricing/courses/{self.python.id}", {"gbp_minor": 3500}, content_type="application/json")
+        self.assertEqual(response.status_code, 403)
+
+    def test_bulk_keeps_each_courses_custom_prices(self):
+        self.assertEqual(self.set_price({"gbp_minor": 3500, "overrides": {"USD": 3900}}).status_code, 200)
+        self.assertEqual(self.set_price({"gbp_minor": 2500, "overrides": {"USD": 2900}}, self.sql).status_code, 200)
+        response = self.client.post(f"{API}/pricing/bulk", {"course_ids": [str(self.python.id), str(self.sql.id)], "gbp_minor": 4000}, content_type="application/json")
+        self.assertEqual(response.status_code, 200, response.content)
+        with tenant_context(**self.STAFF):
+            q = pricing.quote([self.python.id, self.sql.id], "USD")
+            self.assertEqual(q[self.python.id]["list_minor"], 3900)
+            self.assertEqual(q[self.sql.id]["list_minor"], 2900)

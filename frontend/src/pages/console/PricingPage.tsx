@@ -14,6 +14,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { dateTime, SearchBox, toMajor, toMinor, Toolbar } from '@/features/console/money-ui'
 import {
   type CoursePriceRow,
+  type CoursePriceInput,
+  usePricePreview,
   type CurrencyRow,
   type GridFilters,
   PRICING_TYPE,
@@ -52,7 +54,7 @@ import { cn } from '@/lib/cn'
 import { money } from '@/lib/format'
 import { Link } from '@/lib/router'
 
-const TABS = ['courses', 'subscriptions', 'currencies', 'regional', 'settings'] as const
+const TABS = ['courses', 'subscriptions', 'currencies', 'templates', 'regional', 'settings'] as const
 type Tab = (typeof TABS)[number]
 const fail = (e: unknown) => toast.error((e as Error).message)
 const TYPE_TONE: Record<string, 'primary' | 'warning' | 'success' | 'neutral'> = { standard: 'primary', custom: 'warning', free: 'success', unpriced: 'neutral' }
@@ -93,15 +95,62 @@ function TierSelect({ value, onChange, id, allowFree = true, ...aria }: { value:
   )
 }
 
-function PriceForm({ title, count, initial, loading, onSave }: { title: string; count?: number; initial: string; loading: boolean; onSave: (tier: string) => void }) {
-  const [tier, setTier] = useState(initial)
+function PriceForm({ count, initial, loading, onSave }: { count?: number; initial?: CoursePriceRow; loading: boolean; onSave: (body: CoursePriceInput) => void }) {
+  const currencies = useCurrencies()
+  const templates = useTiers('GBP')
+  const [free, setFree] = useState(initial?.is_free ?? false)
+  const [base, setBase] = useState(initial?.gbp_minor ? toMajor(initial.gbp_minor) : '')
+  const [custom, setCustom] = useState<Record<string, string>>(() => Object.fromEntries((initial?.amounts ?? []).filter((a) => a.locked && a.currency !== 'GBP').map((a) => [a.currency, toMajor(a.amount_minor, a.exponent)])))
+  const [reset, setReset] = useState<string[]>([])
+  const [search, setSearch] = useState('')
+  const baseMinor = toMinor(base)
+  const active = (currencies.data ?? []).filter((c) => c.is_active)
+  const overrides: Record<string, number | null> = Object.fromEntries(reset.map((code) => [code, null]))
+  const precise = (value: string, exponent: number) => /^\d+(?:\.\d+)?$/.test(value) && (value.split('.')[1]?.length ?? 0) <= exponent
+  let valid = free || (baseMinor !== null && baseMinor > 0 && baseMinor <= 10**7 && precise(base, 2))
+  for (const [code, value] of Object.entries(custom)) {
+    const exponent = active.find((c) => c.code === code)?.exponent ?? 2
+    const amount = toMinor(value, exponent)
+    if (!free && (amount === null || amount <= 0 || amount > 10**9 || !precise(value, exponent))) valid = false
+    overrides[code] = amount
+  }
+  const body: CoursePriceInput = free ? { is_free: true } : { is_free: false, gbp_minor: baseMinor ?? undefined, overrides }
+  const deferredJson = useDebounced(JSON.stringify(body), 300)
+  const deferred = useMemo(() => JSON.parse(deferredJson) as CoursePriceInput, [deferredJson])
+  const preview = usePricePreview(deferred, valid && !!currencies.data)
+  const ready = JSON.stringify(body) === JSON.stringify(deferred)
+  const previewRows = (preview.data ?? []).filter((r) => `${r.currency} ${active.find((c) => c.code === r.currency)?.name ?? ''}`.toLowerCase().includes(search.toLowerCase()))
+  const resetCurrency = (code: string) => {
+    setCustom((prev) => { const next = { ...prev }; delete next[code]; return next })
+    setReset((prev) => [...new Set([...prev, code])])
+  }
   return (
-    <form className="grid gap-4" onSubmit={(e) => (e.preventDefault(), tier && onSave(tier))}>
-      <p className="text-sm text-muted">{count ? `The new price applies to ${count} course${count === 1 ? '' : 's'} straight away, in every currency.` : 'The new price applies straight away, in every currency.'}</p>
-      <Field label={title}>{(p) => <TierSelect {...p} value={tier} onChange={setTier} />}</Field>
-      <div className="flex justify-end">
-        <Button type="submit" loading={loading} disabled={!tier}>Save price</Button>
-      </div>
+    <form className="grid gap-5" onSubmit={(e) => { e.preventDefault(); if (valid && ready && preview.data && !preview.error && !preview.isFetching && !preview.isPlaceholderData) onSave(body) }}>
+      <p className="text-sm text-muted">{count ? `Update ${count} selected courses. ` : ''}New purchases use the saved prices. Existing orders keep their original amounts.</p>
+      <Field label="Pricing type">{(p) => <NativeSelect {...p} value={free ? 'free' : 'paid'} onChange={(e) => setFree(e.target.value === 'free')}><option value="paid">Paid</option><option value="free">Free</option></NativeSelect>}</Field>
+      {!free ? <>
+        <Field label="Base price (GBP)" hint="Enter your own price. Automatic currency prices follow this amount; custom prices stay fixed.">{(p) => <Input {...p} value={base} onChange={(e) => setBase(e.target.value)} placeholder="35.00" inputMode="decimal" required />}</Field>
+        <Field label="Fill from a price template (optional)" hint="Copies the base amount. You can edit it before saving.">{(p) => <NativeSelect {...p} value="" onChange={(e) => { const t = templates.data?.find((t) => t.id === e.target.value); if (t) setBase(toMajor(t.gbp_minor)) }}><option value="">Choose a template</option>{(templates.data ?? []).filter((t) => t.is_active).map((t) => <option key={t.id} value={t.id}>{t.name} - {gbp(t.gbp_minor)}</option>)}</NativeSelect>}</Field>
+        {count ? <p className="text-sm text-muted">Existing custom prices on each course stay fixed. Set a currency here to replace it on all selected courses. The preview shows automatic prices and your changes.</p> : null}
+        <div className="border-t border-border pt-4 grid gap-3">
+          <div><h3 className="font-semibold">Prices by currency</h3><p className="text-xs text-muted">Currency prices apply to anyone using that currency. Country prices are managed separately in Regional prices and take priority.</p></div>
+          <SearchBox value={search} onChange={setSearch} label="Search currencies" placeholder="Search currencies" />
+          {currencies.error ? <ErrorState message={(currencies.error as Error).message} onRetry={() => void currencies.refetch()} /> : null}
+          {preview.error ? <ErrorState message={(preview.error as Error).message} onRetry={() => void preview.refetch()} /> : null}
+          {!valid ? <p className="text-sm text-muted">Enter a valid positive price using the currency's decimal places.</p> : null}
+          {!preview.data ? <p className="text-sm text-muted">Enter a base price to preview all currencies.</p> : <div className="max-h-[420px] overflow-y-auto divide-y divide-border" aria-busy={preview.isFetching || !ready}>
+            {previewRows.map((r) => <div key={r.currency} className="py-3 grid gap-2">
+              <div className="flex items-center justify-between gap-3"><span className="font-medium">{r.currency} <span className="font-normal text-xs text-muted">{active.find((c) => c.code === r.currency)?.name}</span></span><Badge tone={custom[r.currency] !== undefined ? 'warning' : 'neutral'}>{r.currency === 'GBP' ? 'Base price' : custom[r.currency] !== undefined ? 'Custom' : 'Automatic'}</Badge></div>
+              <div className="flex items-center justify-between gap-3">
+                {custom[r.currency] !== undefined ? <Input aria-label={`${r.currency} custom price`} className="max-w-44" inputMode="decimal" value={custom[r.currency]} onChange={(e) => setCustom((prev) => ({ ...prev, [r.currency]: e.target.value }))} /> : <span className="font-semibold tabular">{r.amount_minor === null ? 'Rate unavailable' : money(r.amount_minor, r.currency, r.exponent)}</span>}
+                {r.currency !== 'GBP' ? <Button type="button" size="sm" variant="ghost" onClick={() => custom[r.currency] !== undefined ? resetCurrency(r.currency) : setCustom((prev) => ({ ...prev, [r.currency]: r.amount_minor === null ? '' : toMajor(r.amount_minor, r.exponent) }))}>{custom[r.currency] !== undefined ? 'Use automatic price' : 'Customize'}</Button> : null}
+              </div>
+              <p className="text-xs text-muted">{r.stripe_supported ? 'Available for card payments' : 'Display only - card payments unavailable'}{r.rate_date ? ` - Rate updated ${r.rate_date}` : ''}</p>
+            </div>)}
+          </div>}
+        </div>
+      </> : <p className="text-sm text-muted">This course will be free in every currency.</p>}
+      <div className="flex justify-end"><Button type="submit" loading={loading} disabled={!valid || !ready || !preview.data || !!preview.error || preview.isFetching || preview.isPlaceholderData}>Save price</Button></div>
     </form>
   )
 }
@@ -128,7 +177,7 @@ function CoursesCard({ filters, setFilters }: { filters: GridFilters; setFilters
   }
   return (
     <Card className="w-full min-w-0">
-      <CardHeader title="Course prices" description="Prices come from tiers, so every currency stays in step." />
+      <CardHeader title="Course prices" description="Set a base price for each course, with automatic conversion or custom currency prices." />
       <Toolbar>
         <SearchBox value={text} onChange={setText} label="Search courses" placeholder="Search courses by title or instructor" className="sm:max-w-xs" />
         <NativeSelect aria-label="Category" value={filters.category ?? ''} onChange={(e) => setFilters({ ...filters, category: e.target.value })} className="w-full sm:w-44">
@@ -199,23 +248,20 @@ function CoursesCard({ filters, setFilters }: { filters: GridFilters; setFilters
         {edit ? (
           <PriceForm
             key={edit.id}
-            title="New price"
-            initial={edit.is_free ? 'free' : (edit.tier_id ?? '')}
+            initial={edit}
             loading={setPrice.isPending}
-            onSave={(t) => setPrice.mutate({ id: edit.id, tier_id: t === 'free' ? null : t, is_free: t === 'free' }, { onSuccess: () => (toast.success('Price saved.'), setEdit(null)), onError: fail })}
+            onSave={(body) => setPrice.mutate({ id: edit.id, ...body }, { onSuccess: () => (toast.success('Price saved.'), setEdit(null)), onError: fail })}
           />
         ) : null}
       </DetailSheet>
       <DetailSheet open={bulk} onOpenChange={setBulk} title="Bulk price update">
         {bulk ? (
           <PriceForm
-            title="New price for the selected courses"
             count={selected.length}
-            initial=""
             loading={bulkPrice.isPending}
-            onSave={(t) =>
+            onSave={(body) =>
               bulkPrice.mutate(
-                { course_ids: selected, tier_id: t === 'free' ? null : t, is_free: t === 'free' },
+                { course_ids: selected, ...body },
                 { onSuccess: (r) => (toast.success(`${(r as { updated: number }).updated} prices updated.`), setBulk(false), setSelected([])), onError: fail },
               )
             }
@@ -464,7 +510,7 @@ function CurrenciesCard() {
         <div className="grid gap-2 px-5 pb-5"><Skeleton className="h-12" /><Skeleton className="h-12" /></div>
       ) : (
         <Table className="animate-reveal">
-          <thead><tr><Th>Currency</Th><Th className="text-right">Rate (1 GBP)</Th><Th>Updated</Th><Th>Card payments</Th><Th>On sale</Th><Th><span className="sr-only">Actions</span></Th></tr></thead>
+          <thead><tr><Th>Currency</Th><Th className="text-right">Rate (1 GBP)</Th><Th>Updated</Th><Th>Card payments</Th><Th>Rounding</Th><Th>On sale</Th><Th><span className="sr-only">Actions</span></Th></tr></thead>
           <tbody className="stagger">
             {rows.map((c) => (
               <Tr key={c.code}>
@@ -472,6 +518,7 @@ function CurrenciesCard() {
                 <Td className="text-right tabular">{c.code === 'GBP' ? '1' : (c.latest?.rate ?? '—')}</Td>
                 <Td className="text-xs text-muted">{c.latest ? `${c.latest.date} · ${c.latest.source}` : '—'}</Td>
                 <Td>{c.stripe_supported ? <Badge tone="success">Supported</Badge> : <Badge>Not supported</Badge>}</Td>
+                <Td><NativeSelect aria-label={`${c.code} rounding`} value={c.rounding} disabled={c.code === 'GBP' || update.isPending} onChange={(e) => update.mutate({ code: c.code, rounding: e.target.value }, { onSuccess: () => toast.success('Rounding saved.'), onError: fail })}><option value="natural">Natural price</option><option value="nearest">Nearest minor unit</option><option value="whole">Round up to whole unit</option></NativeSelect></Td>
                 <Td>
                   <Switch
                     aria-label={`${c.code} on sale`}
@@ -522,7 +569,7 @@ function TierEdit({ tier, currency, exponent, onClose }: { tier: TierRow | null;
             onOpenChange={setConfirm}
             tone="primary"
             title={`Change ${tier.name} to ${gMinor ? gbp(gMinor) : ''}?`}
-            body={`${tier.courses} course${tier.courses === 1 ? '' : 's'} change price straight away, in every currency that is not locked.`}
+            body="Update this template for future use. Existing course prices stay unchanged. Other products using this template continue to follow its price."
             confirmLabel="Change price"
             loading={patch.isPending}
             onConfirm={() => patch.mutate({ id: tier.id, gbp_minor: gMinor! }, { onSuccess: () => (toast.success('Tier price saved.'), setConfirm(false), setG(''), onClose()), onError: fail })}
@@ -542,7 +589,7 @@ function TiersCard() {
   const [edit, setEdit] = useState<TierRow | null>(null)
   return (
     <Card>
-      <CardHeader title="Price tiers" description="Instructors choose one of these prices for each course." />
+      <CardHeader title="Price templates" description="Optional starting prices. Editing a template preserves existing course prices." />
       <Toolbar>
         <NativeSelect aria-label="Currency shown" value={currency?.code ?? ''} onChange={(e) => setCode(e.target.value)} className="w-full sm:w-40">
           {active.map((c) => <option key={c.code} value={c.code}>{c.code}</option>)}
@@ -762,6 +809,7 @@ export function ConsolePricingPage() {
           <TabsTrigger value="courses"><Tag aria-hidden /> Course pricing</TabsTrigger>
           <TabsTrigger value="subscriptions"><Crown aria-hidden /> Subscription pricing</TabsTrigger>
           <TabsTrigger value="currencies"><Coins aria-hidden /> Currencies and rates</TabsTrigger>
+          <TabsTrigger value="templates"><Layers aria-hidden /> Price templates</TabsTrigger>
           <TabsTrigger value="regional"><Globe aria-hidden /> Regional pricing</TabsTrigger>
           <TabsTrigger value="settings"><Settings2 aria-hidden /> Pricing settings</TabsTrigger>
         </TabsList>
@@ -781,7 +829,8 @@ export function ConsolePricingPage() {
             </div>
           </TabsContent>
           <TabsContent value="subscriptions" className="mt-0"><SubscriptionPricing /></TabsContent>
-          <TabsContent value="currencies" className="mt-0 grid gap-5"><CurrenciesCard /><TiersCard /></TabsContent>
+          <TabsContent value="currencies" className="mt-0"><CurrenciesCard /></TabsContent>
+          <TabsContent value="templates" className="mt-0"><TiersCard /></TabsContent>
           <TabsContent value="regional" className="mt-0"><RegionalCard /></TabsContent>
           <TabsContent value="settings" className="mt-0">
             <Card>

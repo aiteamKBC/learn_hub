@@ -37,7 +37,7 @@ class Command(BaseCommand):
         # --- token packs ---
         for name, tokens, gbp_minor, order in PACKS:
             tier = (
-                PriceTier.objects.filter(gbp_minor=gbp_minor, is_active=True).order_by("sort_order").first()
+                PriceTier.objects.filter(gbp_minor=gbp_minor, is_active=True, is_template=True).order_by("sort_order").first()
             )
             if not tier:
                 self.stdout.write(self.style.WARNING(f"skip {name}: no price tier at {gbp_minor}"))

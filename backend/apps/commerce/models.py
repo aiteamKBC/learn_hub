@@ -5,9 +5,9 @@ Postgres schema: commerce. Money is always an integer in the currency's MINOR un
 
     GLOBAL (no RLS, written only by staff endpoints and jobs)
         currencies, fx_rates            every ISO currency; ECB rates daily, manual for the rest
-        price_tiers, price_tier_amounts Udemy-style tiers: a GBP base and a per-currency
+        price_tiers, price_tier_amounts Templates and private course prices: a GBP base and per-currency
                                         amount (auto from FX with natural rounding, or locked by admin)
-        course_prices                   a course is free or uses a tier
+        course_prices                   a course is free or has an independent price
         promotions, coupons             site-wide sales; instructor or staff coupon codes
         plans, plan_prices              personal and team subscriptions
         addons, addon_prices            e.g. content protection (DRM library)
@@ -49,6 +49,8 @@ class Currency(BaseModel):
         ECB = "ecb", "European Central Bank (daily)"
         MANUAL = "manual", "Entered by an admin"
 
+    rounding = models.CharField(max_length=12, default="natural", choices=[("natural", "Natural price"), ("nearest", "Nearest minor unit"), ("whole", "Round up to whole unit")])
+
     code = models.CharField(max_length=3, unique=True)  # ISO 4217
     name = models.CharField(max_length=80)
     exponent = models.PositiveSmallIntegerField(default=2)  # minor units: GBP 2, JPY 0, KWD 3
@@ -79,6 +81,9 @@ class FxRate(BaseModel):
 
 
 class PriceTier(BaseModel):
+    """Reusable price template, or a private course price using the same quote pipeline."""
+
+    is_template = models.BooleanField(default=True)
     name = models.CharField(max_length=40, unique=True)  # "Tier 5"
     gbp_minor = models.PositiveIntegerField()  # base price in pence
     sort_order = models.PositiveSmallIntegerField(default=0)

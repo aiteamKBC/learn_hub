@@ -4,6 +4,23 @@
  */
 
 export interface paths {
+    "/api/v1/console/pricing/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Preview Course Price */
+        post: operations["apps_platform_console_pricing_preview_course_price"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/health": {
         parameters: {
             query?: never;
@@ -22494,6 +22511,8 @@ export interface components {
             stripe_supported: boolean;
             /** Rate Source */
             rate_source: string;
+            /** Rounding */
+            rounding: string;
             latest: components["schemas"]["ConsoleLatestRateOut"] | null;
         };
         /** ConsoleLatestRateOut */
@@ -22510,6 +22529,8 @@ export interface components {
         };
         /** ConsoleCurrencyPatch */
         ConsoleCurrencyPatch: {
+            /** Rounding */
+            rounding?: string | null;
             /** Is Active */
             is_active?: boolean | null;
             /** Stripe Supported */
@@ -22595,6 +22616,11 @@ export interface components {
             exponent: number;
             /** Amount Minor */
             amount_minor: number;
+            /**
+             * Locked
+             * @default false
+             */
+            locked: boolean;
             /** Regional */
             regional: boolean;
         };
@@ -22641,6 +22667,21 @@ export interface components {
             /** In Subscription */
             in_subscription: boolean;
         };
+        /** ConsolePricePreviewOut */
+        ConsolePricePreviewOut: {
+            /** Currency */
+            currency: string;
+            /** Exponent */
+            exponent: number;
+            /** Amount Minor */
+            amount_minor: number | null;
+            /** Locked */
+            locked: boolean;
+            /** Stripe Supported */
+            stripe_supported: boolean;
+            /** Rate Date */
+            rate_date: string | null;
+        };
         /** ConsolePricingCoursePriceIn */
         ConsolePricingCoursePriceIn: {
             /** Tier Id */
@@ -22650,6 +22691,12 @@ export interface components {
              * @default false
              */
             is_free: boolean;
+            /** Gbp Minor */
+            gbp_minor?: number | null;
+            /** Overrides */
+            overrides?: {
+                [key: string]: number | null;
+            };
         };
         /** ConsoleBulkPriceOut */
         ConsoleBulkPriceOut: {
@@ -22665,6 +22712,12 @@ export interface components {
              * @default false
              */
             is_free: boolean;
+            /** Gbp Minor */
+            gbp_minor?: number | null;
+            /** Overrides */
+            overrides?: {
+                [key: string]: number | null;
+            };
             /** Course Ids */
             course_ids: string[];
         };
@@ -24101,6 +24154,30 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    apps_platform_console_pricing_preview_course_price: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsolePricingCoursePriceIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsolePricePreviewOut"][];
+                };
+            };
+        };
+    };
     core_api_health: {
         parameters: {
             query?: never;

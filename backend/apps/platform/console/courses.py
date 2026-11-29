@@ -355,7 +355,7 @@ def course_detail(request, course_id: UUID):
                         "rating_count": c.rating_count, "sales": sold["sales"] or 0,
                         "revenue_gbp_minor": sold["revenue"] or 0, "refunds": sold["refunds"] or 0},
         "versions": versions,
-        "tiers": list(PriceTier.objects.filter(is_active=True).order_by("sort_order", "gbp_minor")
+        "tiers": list(PriceTier.objects.filter(is_active=True, is_template=True).order_by("sort_order", "gbp_minor")
                       .values("id", "name", "gbp_minor")),
     }  # fmt: skip
 
