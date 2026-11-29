@@ -29,3 +29,10 @@ Branch: `enhance_diaa`.
 - Existing post-commit email delivery remains in use. This change does not add a durable email outbox/delivery-state schema; delivery failures require an explicit resend after checking the provider. Historical duplicate invitation rows are not cleaned up automatically.
 - Application/invitation lists and exports return all matching rows rather than silently truncating. Cursor-paginated application/invitation UI and streamed exports may be needed for very large installations.
 - Financial previews reflect current rules and assignments, not a locked future sale quote. Existing sale snapshots, ledger history, payout holds/reservations and execution services remain authoritative.
+
+
+## Local picker follow-up
+
+The reported non-filtering picker was traced to a stale local Django `runserver --noreload` process: live OpenAPI on ports 8000 and 5173 exposed no picker query parameters and no bulk assignment endpoint, despite the updated frontend. Restarted that verified development process using its existing options. The proxied live OpenAPI now exposes `q`, `user_id` and the bulk endpoint. No authenticated mutation was used to verify this.
+
+The picker now hides old matches during the debounce interval, and damaged range/status punctuation was corrected. Added focused picker search/exclusion and whitespace-query regressions. Verification: 59 offline tests, TypeScript, scoped Ruff and Oxlint pass. Restart the backend after subsequent Python changes while running with `--noreload`; refresh/reopen the dialog to discard previously cached responses.

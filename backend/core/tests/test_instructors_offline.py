@@ -290,3 +290,32 @@ class ConfiguredPermissionTests(unittest.TestCase):
         self.assertTrue(configured['can_create_coupons'])
         self.assertEqual(effective['max_courses'], 10)
         self.assertFalse(effective['can_create_coupons'])
+
+
+class InstructorCoursePickerTests(unittest.TestCase):
+    def test_search_is_server_side_and_excludes_existing_assignments(self):
+        from unittest.mock import MagicMock
+        user_id = uuid4()
+        rows = MagicMock()
+        rows.exclude.return_value = rows
+        rows.filter.return_value = rows
+        rows.order_by.return_value.values.return_value.__getitem__.return_value = [
+            {"id": uuid4(), "title": "Test compliance", "status": "published"},
+        ]
+        with patch.object(people, "staff"), patch.object(people.Course, "objects") as courses:
+            courses.filter.return_value = rows
+            result = people.instructor_course_options(Mock(), q="  test comp  ", user_id=user_id)
+        courses.filter.assert_called_once_with(deleted_at__isnull=True, ownership="instructor")
+        rows.exclude.assert_called_once_with(instructor_links__user_id=user_id)
+        rows.filter.assert_called_once_with(title__icontains="test comp")
+        rows.order_by.assert_called_once_with("title", "id")
+        self.assertEqual(result[0]["title"], "Test compliance")
+
+    def test_whitespace_search_returns_available_courses_without_title_filter(self):
+        from unittest.mock import MagicMock
+        rows = MagicMock()
+        with patch.object(people, "staff"), patch.object(people.Course, "objects") as courses:
+            courses.filter.return_value = rows
+            people.instructor_course_options(Mock(), q="   ")
+        rows.filter.assert_not_called()
+        rows.exclude.assert_not_called()

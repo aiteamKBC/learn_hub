@@ -281,14 +281,14 @@ function CourseAssignmentDialog({ instructorId, item, open, onOpenChange }: { in
           {!item && <div className="grid gap-2">
             <SearchBox value={search} onChange={setSearch} label="Search courses" placeholder="Search marketplace courses" />
             <p className="text-xs text-muted">Up to 50 matches. Refine your search; selected courses stay selected.</p>
-            {options.error ? <ErrorState message={(options.error as Error).message} onRetry={() => void options.refetch()} /> : options.isFetching ? <Skeleton className="h-20" /> : <div className="max-h-40 overflow-y-auto rounded-lg border border-border p-2">
+            {options.error ? <ErrorState message={(options.error as Error).message} onRetry={() => void options.refetch()} /> : search.trim() !== query || options.isFetching ? <Skeleton className="h-20" /> : <div className="max-h-40 overflow-y-auto rounded-lg border border-border p-2">
               {options.data?.length === 0 && <p className="p-2 text-sm text-muted">No unassigned courses match.</p>}
               {options.data?.map(c => <label key={c.id} className="flex items-center gap-2 p-2 text-sm">
                 <input type="checkbox" checked={selected.some(x => x.id === c.id)} disabled={selected.length >= 50 && !selected.some(x => x.id === c.id)} onChange={e => setSelected(prev => e.target.checked ? [...prev, { id: c.id, title: c.title }] : prev.filter(x => x.id !== c.id))} />{c.title} ({c.status})
               </label>)}
             </div>}
           </div>}
-          <Field label="Course revenue allocation weight (0?100)" hint="Relative to other instructors' weights, not your commission. All-zero weights split equally; a zero weight receives nothing when another weight is positive. Changes also affect co-instructors' future allocations.">
+          <Field label="Course revenue allocation weight (0-100)" hint="Relative to other instructors' weights, not your commission. All-zero weights split equally; a zero weight receives nothing when another weight is positive. Changes also affect co-instructors' future allocations.">
             {p => <Input {...p} type="number" min={0} max={100} step="0.01" required value={form.revenue_share_pct} onChange={e => setForm(f => ({ ...f, revenue_share_pct: e.target.value }))} />}
           </Field>
           <div className="max-h-52 overflow-y-auto space-y-3">
@@ -376,7 +376,7 @@ function InstructorPanel({ id, onAction }: { id: string; onAction: (p: Pending) 
         <TabsContent value="overview" className="grid gap-4">
           <div>
             <InfoRow label="Total courses">{d.courses}</InfoRow>
-            <InfoRow label="Account access">{d.account_active ? 'Active across roles' : 'Globally suspended ? separate from teaching status'}</InfoRow>
+            <InfoRow label="Account access">{d.account_active ? 'Active across roles' : 'Globally suspended - separate from teaching status'}</InfoRow>
             <InfoRow label="Unique students (all time)">{d.students.toLocaleString('en-GB')}</InfoRow>
             <InfoRow label="Total earnings (all time)">{gbp(d.earnings_gbp_minor)}</InfoRow>
             <InfoRow label="Commission rate">
