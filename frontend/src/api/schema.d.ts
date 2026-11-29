@@ -23032,6 +23032,7 @@ export interface components {
             percent: number | null;
             /** Rounding */
             rounding: string;
+            amount_minor?: number | null;
             /** Is Active */
             is_active: boolean;
             /** Applied At */
@@ -23044,29 +23045,17 @@ export interface components {
              */
             created_at: string;
         };
-        /** ConsoleRuleIn */
         ConsoleRuleIn: {
-            /** Name */
             name: string;
-            /**
-             * Scope
-             * @default all
-             */
             scope: string;
-            /** Target Id */
             target_id?: string | null;
-            /** Action */
             action: string;
-            /** Tier Id */
             tier_id?: string | null;
-            /** Percent */
             percent?: number | null;
-            /**
-             * Rounding
-             * @default nearest
-             */
-            rounding: string;
+            amount_minor?: number | null;
+            course_ids?: string[];
         };
+        ConsoleRuleApplyIn: { preview_token: string; confirmed?: boolean };
         /** ConsoleRuleChangeOut */
         ConsoleRuleChangeOut: {
             /**
@@ -23084,6 +23073,8 @@ export interface components {
             to_tier: string;
             /** To Gbp Minor */
             to_gbp_minor: number;
+            currencies?: Record<string, unknown>[];
+            regional?: Record<string, unknown>[];
         };
         /** ConsoleRulePreviewOut */
         ConsoleRulePreviewOut: {
@@ -23091,6 +23082,7 @@ export interface components {
             changes: components["schemas"]["ConsoleRuleChangeOut"][];
             /** Unchanged */
             unchanged: number;
+            preview_token: string;
         };
         /** ConsolePricingSettingOut */
         ConsolePricingSettingOut: {
@@ -38620,7 +38612,7 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: { content: { "application/json": components["schemas"]["ConsoleRuleApplyIn"] } };
         responses: {
             /** @description OK */
             200: {

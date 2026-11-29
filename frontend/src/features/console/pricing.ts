@@ -107,8 +107,8 @@ export const useCreateRegional = () =>
 export const useUpdateRegional = () =>
   useWrite(({ id, ...body }: { id: string; amount_minor?: number; is_active?: boolean }) => unwrap(api.PATCH('/api/v1/console/pricing/regional/{regional_id}', { params: { path: { regional_id: id } }, body })))
 export const useCreateRule = () =>
-  useWrite((body: { name: string; scope: string; target_id: string | null; action: string; tier_id: string | null; percent: number | null; rounding: string }) => unwrap(api.POST('/api/v1/console/pricing/rules', { body })))
-export const useApplyRule = () => useWrite((id: string) => unwrap(api.POST('/api/v1/console/pricing/rules/{rule_id}/apply', { params: { path: { rule_id: id } } })))
+  useWrite((body: { name: string; scope: string; target_id: string | null; action: string; amount_minor: number | null; percent: number | null; course_ids: string[] }) => unwrap(api.POST('/api/v1/console/pricing/rules', { body })))
+export const useApplyRule = () => useWrite(({ id, ...body }: { id: string; preview_token: string; confirmed: boolean }) => unwrap(api.POST('/api/v1/console/pricing/rules/{rule_id}/apply', { params: { path: { rule_id: id } }, body })))
 export const useRuleOff = () => useWrite((id: string) => unwrap(api.POST('/api/v1/console/pricing/rules/{rule_id}/off', { params: { path: { rule_id: id } } })))
 export const useUpdateTier = () =>
   useWrite(({ id, gbp_minor }: { id: string; gbp_minor: number }) => unwrap(api.PATCH('/api/v1/console/price-tiers/{tier_id}', { params: { path: { tier_id: id } }, body: { gbp_minor } })))

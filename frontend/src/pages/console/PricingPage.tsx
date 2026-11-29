@@ -11,7 +11,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Checkbox, Switch } from '@/components/ui/switch'
 import { Table, Td, Th, Tr } from '@/components/ui/table'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { dateTime, SearchBox, toMajor, toMinor, Toolbar } from '@/features/console/money-ui'
+import { SearchBox, toMajor, toMinor, Toolbar } from '@/features/console/money-ui'
 import {
   type CoursePriceRow,
   type CoursePriceInput,
@@ -46,6 +46,7 @@ import {
   useUpdateRegional,
   useUpdateTier,
 } from '@/features/console/pricing'
+import { useInstructors } from '@/features/console/people'
 import { usePromoOptions } from '@/features/console/promotions'
 import { usePlans } from '@/features/console/subscriptions'
 import { ConfirmDialog, DetailSheet, ExportButton, gbp, LoadMore, StatusPill, useTabParam } from '@/features/console/ui'
@@ -74,7 +75,7 @@ function Figures() {
           <StatCard label="Average course price" value={gbp(d.average_price_gbp_minor)} icon={<Coins />} tone="success" />
           <StatCard label="Active currencies" value={d.active_currencies.length} icon={<Globe />} tone="info" hint={d.active_currencies.join(', ')} />
           <StatCard label="Regional prices" value={d.regional_overrides} icon={<MapPin />} tone="warning" />
-          <StatCard label="Price rules" value={d.active_rules} icon={<Tag />} />
+          <StatCard label="Bulk price changes" value={d.active_rules} icon={<Tag />} />
         </>
       )}
     </section>
@@ -272,12 +273,16 @@ function CoursesCard({ filters, setFilters }: { filters: GridFilters; setFilters
   )
 }
 
-// ---------------------------------------------------------------- price rules
+// ---------------------------------------------------------------- bulk price changes
 function RuleForm({ onDone }: { onDone: (id: string) => void }) {
   const create = useCreateRule()
   const cats = useCategories()
-  const [v, setV] = useState({ name: '', scope: 'all', target_id: '', action: 'percent', percent: '10', tier: '', rounding: 'nearest' })
-  const set = (k: keyof typeof v) => (e: { target: { value: string } }) => setV({ ...v, [k]: e.target.value })
+  const [search, setSearch] = useState('')
+  const query = useDebounced(search, 250)
+  const courses = useCoursePrices({ q: query, kind: 'paid' })
+  const instructors = useInstructors({ q: query })
+  const [v, setV] = useState({ name: '', scope: 'all', target_id: '', action: 'percent', percent: '10', amount: '', courses: '' })
+  const set = (k: keyof typeof v) => (e: { target: { value: string } }) => setV({ ...v, ...(k === 'scope' ? { target_id: '' } : {}), [k]: e.target.value })
   const submit = (e: FormEvent) => {
     e.preventDefault()
     create.mutate(
@@ -286,23 +291,23 @@ function RuleForm({ onDone }: { onDone: (id: string) => void }) {
         scope: v.scope,
         target_id: v.scope === 'all' ? null : v.target_id || null,
         action: v.action,
-        tier_id: v.action === 'set_tier' ? v.tier || null : null,
+        amount_minor: v.action === 'percent' ? null : Math.round(Number(v.amount) * 100),
+        course_ids: v.scope === 'selected' ? v.courses.split(',').map(x => x.trim()).filter(Boolean) : [],
         percent: v.action === 'percent' ? Number(v.percent) : null,
-        rounding: v.rounding,
       },
       { onSuccess: (r) => onDone((r as { id: string }).id), onError: fail },
     )
   }
-  const ok = v.name.trim() && (v.scope === 'all' || v.target_id) && (v.action === 'percent' ? Number(v.percent) !== 0 && v.percent.trim() !== '' : v.tier)
+  const ok = v.name.trim() && (v.scope === 'all' || (v.scope === 'selected' ? v.courses.trim() : v.target_id)) && (v.action === 'percent' ? Number(v.percent) !== 0 && v.percent.trim() !== '' : v.amount.trim() !== '' && Number.isFinite(Number(v.amount)))
   return (
     <form className="grid gap-4" onSubmit={submit}>
-      <p className="text-sm text-muted">A rule changes many prices in one go. You see every change before anything is saved.</p>
-      <Field label="Rule name">{(p) => <Input {...p} value={v.name} onChange={set('name')} maxLength={120} placeholder="Spring price review" />}</Field>
+      <p className="text-sm text-muted">Permanent base price changes. Use Promotions for temporary discounts. Free and company-private courses are excluded. Currency and regional overrides are preserved.</p>
+      <Field label="Change name">{(p) => <Input {...p} value={v.name} onChange={set('name')} maxLength={120} placeholder="Spring price review" />}</Field>
       <Field label="Which courses">
         {(p) => (
           <NativeSelect {...p} value={v.scope} onChange={set('scope')}>
             <option value="all">Every priced course</option>
-            <option value="category">One category</option>
+            <option value="category">One category</option><option value="instructor">One instructor</option><option value="selected">Selected courses</option>
           </NativeSelect>
         )}
       </Field>
@@ -316,29 +321,32 @@ function RuleForm({ onDone }: { onDone: (id: string) => void }) {
           )}
         </Field>
       ) : null}
+      {v.scope === 'instructor' || v.scope === 'selected' ? <SearchBox value={search} onChange={setSearch} label="Search targets" placeholder="Search by name" /> : null}
+      {v.scope === 'instructor' ? <>
+        <Field label="Instructor">{(p) => <NativeSelect {...p} value={v.target_id} onChange={set('target_id')}><option value="">Choose an instructor</option>{instructors.data?.pages.flatMap(page => page.items).map(i => <option key={i.user_id} value={i.user_id}>{i.name || i.email}</option>)}</NativeSelect>}</Field>
+        {instructors.error ? <p role="alert">{(instructors.error as Error).message}</p> : null}
+        <LoadMore shown={instructors.data?.pages.flatMap(p => p.items).length ?? 0} noun="instructors" hasMore={!!instructors.hasNextPage} loading={instructors.isFetchingNextPage} onMore={() => void instructors.fetchNextPage()} />
+      </> : null}
+      {v.scope === 'selected' ? <div className="grid gap-2">
+        <p>{v.courses.split(',').filter(Boolean).length} selected (maximum 500)</p>
+        {courses.data?.pages.flatMap(page => page.items).filter(c => !c.is_free && c.gbp_minor !== null).map(c => <label key={c.id} className="flex items-center gap-2"><Checkbox checked={v.courses.split(',').includes(c.id)} onCheckedChange={checked => setV({ ...v, courses: (checked ? [...v.courses.split(',').filter(Boolean), c.id] : v.courses.split(',').filter(id => id !== c.id)).join(',') })} />{c.title}</label>)}
+        {courses.error ? <p role="alert">{(courses.error as Error).message}</p> : null}
+        <LoadMore shown={courses.data?.pages.flatMap(p => p.items).length ?? 0} noun="courses" hasMore={!!courses.hasNextPage} loading={courses.isFetchingNextPage} onMore={() => void courses.fetchNextPage()} />
+      </div> : null}
       <Field label="Change">
         {(p) => (
           <NativeSelect {...p} value={v.action} onChange={set('action')}>
             <option value="percent">Raise or lower by a percentage</option>
-            <option value="set_tier">Set one price for all of them</option>
+            <option value="fixed">Set a new fixed GBP price</option><option value="adjust">Add or subtract a fixed GBP amount</option>
           </NativeSelect>
         )}
       </Field>
       {v.action === 'percent' ? (
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Percentage" hint="Use a minus sign to lower prices.">{(p) => <Input {...p} type="number" min={-90} max={300} value={v.percent} onChange={set('percent')} inputMode="numeric" />}</Field>
-          <Field label="Round to the">
-            {(p) => (
-              <NativeSelect {...p} value={v.rounding} onChange={set('rounding')}>
-                <option value="nearest">Nearest price tier</option>
-                <option value="up">Tier above</option>
-                <option value="down">Tier below</option>
-              </NativeSelect>
-            )}
-          </Field>
+          <Field label="Percentage" hint="Use a minus sign to lower prices.">{(p) => <Input {...p} type="number" min={-100} max={500} value={v.percent} onChange={set('percent')} inputMode="numeric" />}</Field>
         </div>
       ) : (
-        <Field label="New price">{(p) => <TierSelect {...p} allowFree={false} value={v.tier} onChange={(t) => setV({ ...v, tier: t })} />}</Field>
+        <Field label={v.action === "fixed" ? "New GBP price" : "GBP adjustment"} hint="Use a negative adjustment to decrease prices.">{(p) => <Input {...p} type="number" step="0.01" value={v.amount} onChange={set("amount")} required />}</Field>
       )}
       <div className="flex justify-end">
         <Button type="submit" loading={create.isPending} disabled={!ok}><Wand2 /> Preview changes</Button>
@@ -348,42 +356,45 @@ function RuleForm({ onDone }: { onDone: (id: string) => void }) {
 }
 
 function RulePreview({ rule, onDone }: { rule: RuleRow; onDone: () => void }) {
-  const preview = useRulePreview(rule.applied_at ? '' : rule.id)
+  const preview = useRulePreview(rule.id)
   const apply = useApplyRule()
   const [confirm, setConfirm] = useState(false)
-  if (rule.applied_at) return <p className="text-sm text-muted">Applied on {dateTime(rule.applied_at)} to {rule.applied_count} course{rule.applied_count === 1 ? '' : 's'}.</p>
+  const [confirmedToken, setConfirmedToken] = useState('')
   if (preview.error) return <ErrorState message={(preview.error as Error).message} onRetry={() => void preview.refetch()} />
   if (!preview.data) return <Skeleton className="h-48" />
   const n = preview.data.changes.length
   return (
     <div className="grid gap-4 animate-reveal">
-      <p className="text-sm text-muted">{n ? `${n} course price${n === 1 ? '' : 's'} will change. ${preview.data.unchanged} stay the same.` : 'No price would change.'}</p>
+      <p className="text-sm text-muted">{rule.applied_at ? `Applied to ${rule.applied_count} courses on ${new Date(rule.applied_at).toLocaleString()}. ` : ""}{n ? `${n} course price${n === 1 ? '' : 's'} will change. ${preview.data.unchanged} stay the same.` : 'No price would change.'}</p>
       {n ? (
         <Table>
           <thead><tr><Th>Course</Th><Th className="text-right">Now</Th><Th className="text-right">New</Th></tr></thead>
           <tbody className="stagger">
-            {preview.data.changes.slice(0, 100).map((c) => (
+            {preview.data.changes.map((c) => (
               <Tr key={c.course_id}>
                 <Td className="max-w-52 truncate">{c.title}</Td>
                 <Td className="text-right tabular text-muted">{c.from_gbp_minor !== null ? gbp(c.from_gbp_minor) : '—'}</Td>
-                <Td className="text-right font-medium tabular">{gbp(c.to_gbp_minor)}</Td>
+                <Td className="text-right font-medium tabular">{gbp(c.to_gbp_minor)}
+                  {(c.currencies ?? []).map((a) => <div key={String(a.currency)} className="text-xs text-muted">{String(a.currency)}: {a.before == null ? "Unavailable" : money(Number(a.before), String(a.currency), Number(a.exponent))} to {money(Number(a.after), String(a.currency), Number(a.exponent))} {a.locked ? '(override preserved)' : ''}</div>)}
+                  <div className="text-xs text-muted">{(c.regional ?? []).length} regional overrides preserved</div>
+                </Td>
               </Tr>
             ))}
           </tbody>
         </Table>
       ) : null}
       <div className="flex justify-end">
-        <Button disabled={!n} onClick={() => setConfirm(true)}>Apply to {n} course{n === 1 ? '' : 's'}</Button>
+        <Button disabled={!n || !!rule.applied_at || !rule.is_active || preview.isFetching} onClick={() => { setConfirmedToken(preview.data.preview_token); setConfirm(true) }}>Apply to {n} course{n === 1 ? '' : 's'}</Button>
       </div>
       <ConfirmDialog
         open={confirm}
         onOpenChange={setConfirm}
         tone="primary"
-        title="Apply this price rule?"
-        body={`${n} course price${n === 1 ? '' : 's'} change straight away for every buyer. A rule can only be applied once.`}
-        confirmLabel="Apply rule"
+        title="Apply this bulk price change?"
+        body={`${n} course price${n === 1 ? '' : 's'} change straight away for every buyer. This permanent change can only be applied once. Existing purchases and commission snapshots are preserved.`}
+        confirmLabel="Confirm permanent change"
         loading={apply.isPending}
-        onConfirm={() => apply.mutate(rule.id, { onSuccess: () => (toast.success('New prices are live.'), setConfirm(false), onDone()), onError: fail })}
+        onConfirm={() => apply.mutate({ id: rule.id, preview_token: confirmedToken, confirmed: true }, { onSuccess: () => (toast.success('New prices are live.'), setConfirm(false), onDone()), onError: (error) => { fail(error); setConfirm(false); void preview.refetch() } })}
       />
     </div>
   )
@@ -393,16 +404,16 @@ function RulesCard({ open, setOpen }: { open: string; setOpen: (id: string) => v
   const rules = useRules()
   const off = useRuleOff()
   const rule = rules.data?.find((r) => r.id === open)
-  const what = (r: RuleRow) => `${r.action === 'percent' ? `${r.percent! > 0 ? '+' : ''}${r.percent}%` : `Set to ${r.tier_name}`} · ${r.target_name ?? 'Every priced course'}`
+  const what = (r: RuleRow) => `${r.action === 'percent' ? `${r.percent! > 0 ? '+' : ''}${r.percent}%` : ` ${r.action === "adjust" ? "Adjust by" : "Set to"} ${r.amount_minor == null ? r.tier_name : gbp(r.amount_minor)}`} · ${r.target_name ?? (r.scope === 'selected' ? 'Selected paid courses' : 'All eligible paid courses')}`
   return (
     <Card id="price-rules">
-      <CardHeader title="Price rules" description="Change many prices at once, with a preview first." />
+      <CardHeader title="Bulk price changes" description="Permanent price changes with audited history. Use Promotions for temporary discounts." />
       {rules.error ? (
         <ErrorState message={(rules.error as Error).message} onRetry={() => void rules.refetch()} />
       ) : !rules.data ? (
         <div className="grid gap-2 px-5 pb-5"><Skeleton className="h-12" /><Skeleton className="h-12" /></div>
       ) : rules.data.length === 0 ? (
-        <EmptyState icon={<Wand2 />} title="No price rules yet" body="Use “Add price rule” to raise or lower many prices together." />
+        <EmptyState icon={<Wand2 />} title="No bulk price changes yet" body="Use “Add bulk price change” to raise or lower many prices together." />
       ) : (
         <ul className="stagger divide-y divide-border">
           {rules.data.map((r) => (
@@ -420,7 +431,7 @@ function RulesCard({ open, setOpen }: { open: string; setOpen: (id: string) => v
           ))}
         </ul>
       )}
-      <DetailSheet open={!!rule} onOpenChange={(o) => !o && setOpen('')} title={rule?.name ?? 'Price rule'} description={rule ? what(rule) : undefined}>
+      <DetailSheet open={!!rule} onOpenChange={(o) => !o && setOpen('')} title={rule?.name ?? 'Bulk price change'} description={rule ? what(rule) : undefined}>
         {rule ? <RulePreview rule={rule} onDone={() => setOpen('')} /> : null}
       </DetailSheet>
     </Card>
@@ -799,7 +810,7 @@ export function ConsolePricingPage() {
         description="Manage course and subscription prices, currencies and regional prices."
         actions={
           <>
-            <Button onClick={() => setRule(true)}><Plus /> Add price rule</Button>
+            <Button onClick={() => setRule(true)}><Plus /> Add bulk price change</Button>
             <ExportButton path={pricingCsvPath(filters)} filename="course-prices.csv" />
           </>
         }
@@ -840,7 +851,7 @@ export function ConsolePricingPage() {
           </TabsContent>
         </div>
       </Tabs>
-      <DetailSheet open={rule} onOpenChange={setRule} title="Add price rule">
+      <DetailSheet open={rule} onOpenChange={setRule} title="Add bulk price change">
         {rule ? <RuleForm onDone={(id) => (setRule(false), setTab('courses'), setOpenRule(id))} /> : null}
       </DetailSheet>
     </>

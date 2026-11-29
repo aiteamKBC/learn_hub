@@ -1,0 +1,11 @@
+# Bulk price changes
+
+Bulk price changes permanently update eligible public paid course base prices. Promotions remain the mechanism for temporary discounts. Percentage changes round once to the nearest GBP penny (half up), with no template-tier snapping. Fixed adjustments and fixed prices use GBP minor units. Currency and regional overrides remain intact; edit individual course overrides through the existing pricing editor when needed.
+
+No database migration is required. Existing PricingRule rows hold lifecycle state; the immutable pricing_rule.create audit event stores version-2 configuration, including selected course IDs and fixed amounts. Creation and its audit are atomic. Legacy tier rules remain readable but must be recreated before application. Do not purge creation audit events: they are part of the durable configuration.
+
+Previews include all changed courses, active currency before/after prices and regional overrides. A signed token binds the actor, rule, configuration, eligible membership, pricing state, rates and computed results, and expires after 15 minutes. Applying requires explicit confirmation and the original token. The transaction serializes relevant catalog and pricing writers using PostgreSQL table locks before recomputing the fingerprint. This prioritizes consistency across existing editors; large batches may briefly block catalog or pricing writes. No background job or partial application is used.
+
+Application copies each source tier through the existing pricing service and writes the new direct base price through the existing course-price writer. Existing package tiers, purchases, commission snapshots and source tiers are not edited. Full before-state and computed currency/region changes are retained in the application audit, without truncation. Applied records display their stored audit preview, never a recomputation from current prices.
+
+Focused verification: `backend/venv/Scripts/python.exe tools/check_bulk_pricing_offline.py`. The runner disables database and network access. Package regression checks use `tools/check_package_pricing_offline.py`. Live concurrency, database permissions and browser integration are not exercised by these offline tests.

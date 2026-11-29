@@ -2,10 +2,14 @@
 bulk updates, pricing rules (preview, then apply), currencies and rates, price tiers and
 pricing settings. Money is always minor units; GBP is the base."""
 
+import hashlib
+import json
 from datetime import date, datetime
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 from uuid import UUID, uuid4
 
+from django.core import signing
+from django.core.serializers.json import DjangoJSONEncoder
 from django.db import connection, transaction
 from django.db.models import Avg, Count, Q
 from django.shortcuts import get_object_or_404
@@ -23,6 +27,7 @@ from apps.commerce.models import (
     RegionalPrice,
 )
 from apps.platform import services as platform
+from apps.platform.models import AuditLog
 from core import cursor as keyset
 from core import html
 from core.errors import ServiceError
@@ -249,7 +254,7 @@ class ConsoleCoursePricePageOut(Schema):
 
 
 def _grid_qs(q, category, status, kind):
-    qs = Course.objects.filter(owner_org_id__isnull=True, deleted_at__isnull=True)
+    qs = Course.objects.filter(owner_org_id__isnull=True, deleted_at__isnull=True).exclude(ownership="organization")
     if q:
         term = q.strip()[:100]
         qs = qs.filter(
@@ -259,7 +264,9 @@ def _grid_qs(q, category, status, kind):
         qs = qs.filter(category_id=category)
     if status:
         qs = qs.filter(status=status)
-    if kind == "free":
+    if kind == "paid":
+        qs = qs.filter(is_free=False, price__is_free=False, price__tier__isnull=False)
+    elif kind == "free":
         qs = qs.filter(price__is_free=True)
     elif kind == "unpriced":
         qs = qs.filter(price__isnull=True)
@@ -443,17 +450,17 @@ class ConsoleBulkPriceOut(Schema):
 
 
 @transaction.atomic
-def _set_course_price(course_ids, tier_id, is_free, gbp_minor=None, overrides=None) -> int:
+def _set_course_price(course_ids, tier_id, is_free, gbp_minor=None, overrides=None, snapshot=False) -> int:
     body = ConsolePricingCoursePriceIn(tier_id=tier_id, is_free=is_free, gbp_minor=gbp_minor, overrides=overrides or {})
     base = _validate_price(body)
-    courses = Course.objects.select_for_update().filter(pk__in=course_ids, owner_org_id__isnull=True, deleted_at__isnull=True)
+    courses = Course.objects.select_for_update().filter(pk__in=course_ids, owner_org_id__isnull=True, deleted_at__isnull=True).exclude(ownership="organization")
     ids = []
     for course in courses:
         old = CoursePrice.objects.filter(course=course).select_related("tier").first()
         tier = None
         if not is_free:
             source = old.tier if old and old.tier_id else None
-            if source and not source.is_template and CoursePrice.objects.filter(tier=source).count() == 1:
+            if not snapshot and source and not source.is_template and CoursePrice.objects.filter(tier=source).count() == 1:
                 tier = source
             else:
                 tier = pricing.copy_course_tier(source) if source else PriceTier.objects.create(
@@ -585,12 +592,13 @@ def update_regional(request, regional_id: UUID, body: ConsoleRegionalPatch):
 # ---------------------------------------------------------------- pricing rules
 class ConsoleRuleIn(Schema):
     name: str = Field(..., min_length=2, max_length=120)
-    scope: str = Field("all", pattern="^(all|category|instructor)$")
+    scope: str = Field("all", pattern="^(all|selected|category|instructor)$")
     target_id: UUID | None = None
-    action: str = Field(..., pattern="^(set_tier|percent)$")
+    action: str = Field(..., pattern="^(fixed|adjust|percent)$")
     tier_id: UUID | None = None
-    percent: int | None = Field(None, ge=-90, le=500)
-    rounding: str = Field("nearest", pattern="^(nearest|up|down)$")
+    percent: int | None = Field(None, ge=-100, le=500, strict=True)
+    amount_minor: int | None = Field(None, ge=-10**7, le=10**7, strict=True)
+    course_ids: list[UUID] = Field(default_factory=list, max_length=500)
 
 
 class ConsoleRuleOut(Schema):
@@ -604,6 +612,7 @@ class ConsoleRuleOut(Schema):
     tier_name: str | None
     percent: int | None
     rounding: str
+    amount_minor: int | None = None
     is_active: bool
     applied_at: datetime | None
     applied_count: int
@@ -617,11 +626,14 @@ class ConsoleRuleChangeOut(Schema):
     from_gbp_minor: int | None
     to_tier: str
     to_gbp_minor: int
+    currencies: list[dict] = Field(default_factory=list)
+    regional: list[dict] = Field(default_factory=list)
 
 
 class ConsoleRulePreviewOut(Schema):
     changes: list[ConsoleRuleChangeOut]
     unchanged: int
+    preview_token: str
 
 
 def _target_name(rule) -> str | None:
@@ -640,7 +652,7 @@ def _target_name(rule) -> str | None:
 def _rule_out(r: PricingRule) -> dict:
     return {"id": r.id, "name": r.name, "scope": r.scope, "target_id": r.target_id, "target_name": _target_name(r),
             "action": r.action, "tier_id": r.tier_id, "tier_name": r.tier.name if r.tier_id else None,
-            "percent": r.percent, "rounding": r.rounding, "is_active": r.is_active, "applied_at": r.applied_at,
+            "percent": r.percent, "rounding": r.rounding, "amount_minor": _rule_config_optional(r).get("amount_minor"), "is_active": r.is_active, "applied_at": r.applied_at,
             "applied_count": r.applied_count, "created_at": r.created_at}  # fmt: skip
 
 
@@ -654,30 +666,70 @@ def pick_tier(target_gbp: int, tiers: list[PriceTier], rounding: str) -> PriceTi
     return min(tiers, key=lambda t: (abs(t.gbp_minor - target_gbp), -t.gbp_minor))
 
 
-def rule_changes(rule: PricingRule) -> tuple[list[dict], int]:
+def _rule_config_optional(rule):
+    record = AuditLog.objects.filter(action="pricing_rule.create", target_id=str(rule.id)).order_by("-created_at").first()
+    return record.data if record else {}
+
+
+def _rule_config(rule):
+    record = AuditLog.objects.filter(action="pricing_rule.create", target_id=str(rule.id)).order_by("-created_at").first()
+    if not record or record.data.get("version") != 2:
+        raise ServiceError("legacy_rule", "Create a new bulk price change to replace this legacy rule.")
+    return record.data
+
+
+def direct_amount(base, action, percent=None, amount_minor=None):
+    if action == "percent" and percent is not None:
+        result = int((Decimal(base) * (100 + percent) / 100).quantize(Decimal(1), rounding=ROUND_HALF_UP))
+    elif action == "adjust" and amount_minor is not None:
+        result = base + amount_minor
+    elif action == "fixed" and amount_minor is not None:
+        result = amount_minor
+    else:
+        raise ServiceError("bad_action", "Choose a supported direct price change.")
+    if not 1 <= result <= 10**7:
+        raise ServiceError("bad_price", "Every resulting GBP price must be positive and within the allowed limit.")
+    pricing.checkout_amount(result, "GBP")
+    return result
+
+
+def rule_changes(rule):
+    config = _rule_config(rule)
     qs = CoursePrice.objects.filter(
-        is_free=False, course__deleted_at__isnull=True, course__owner_org_id__isnull=True
-    ).select_related("course", "tier")
-    if rule.scope == "category":
+        is_free=False, tier__isnull=False, course__is_free=False,
+        course__deleted_at__isnull=True, course__owner_org_id__isnull=True,
+    ).exclude(course__ownership="organization").select_related("course", "tier")
+    if rule.scope == "selected":
+        qs = qs.filter(course_id__in=config["course_ids"])
+    elif rule.scope == "category":
         qs = qs.filter(course__category_id=rule.target_id)
     elif rule.scope == "instructor":
         qs = qs.filter(course__instructor_links__user_id=rule.target_id).distinct()
-    tiers = list(PriceTier.objects.filter(is_active=True, is_template=True))
-    if not tiers:
-        raise ServiceError("no_tiers", "There are no active price tiers.")
-    changes, unchanged = [], 0
-    for p in qs.order_by("course__title")[:2000]:
-        if rule.action == "set_tier":
-            new = rule.tier
-        else:
-            target = p.tier.gbp_minor * (100 + (rule.percent or 0)) // 100
-            new = pick_tier(target, tiers, rule.rounding)
-        if new.id == p.tier_id or new.gbp_minor == p.tier.gbp_minor:
+    currencies = list(Currency.objects.filter(is_active=True).order_by("code"))
+    changes, unchanged, state = [], 0, []
+    for p in qs.order_by("course_id"):
+        base = direct_amount(p.tier.gbp_minor, rule.action, rule.percent, config.get("amount_minor"))
+        amounts = {a.currency_id: a for a in p.tier.amounts.all()}
+        regional = list(RegionalPrice.objects.filter(Q(course_id=p.course_id) | Q(tier_id=p.tier_id)).order_by("id").values())
+        rows = []
+        for currency in currencies:
+            code = currency.code
+            old = amounts.get(code)
+            locked = bool(old and old.is_locked and code != "GBP")
+            rate = pricing.latest_rate(code)
+            new = old.amount_minor if locked else (base if code == "GBP" else pricing.converted_minor(base, code, currency.exponent, rate, currency.rounding))
+            if not 1 <= new <= 10**9:
+                raise ServiceError("bad_price", "Every resulting currency price must be positive and within the allowed limit.")
+            if currency.stripe_supported:
+                pricing.checkout_amount(new, code, currency=currency)
+            rows.append({"currency": code, "exponent": currency.exponent, "before": p.tier.gbp_minor if code == "GBP" else (old.amount_minor if old else None), "after": new, "locked": locked, "rate": str(rate), "rounding": currency.rounding})
+        state.append({"course": str(p.course_id), "updated": p.course.updated_at, "price_updated": p.updated_at, "tier": str(p.tier_id), "amounts": list(p.tier.amounts.order_by("currency_id").values()), "currencies": rows, "regional": regional})
+        if base == p.tier.gbp_minor:
             unchanged += 1
             continue
-        changes.append({"course_id": p.course_id, "title": p.course.title, "from_tier": p.tier.name if p.tier.is_template else "Custom price",
-                        "from_gbp_minor": p.tier.gbp_minor, "to_tier": new.name, "to_gbp_minor": new.gbp_minor})  # fmt: skip
-    return changes, unchanged
+        changes.append({"course_id": p.course_id, "title": p.course.title, "from_tier": str(p.tier_id), "from_gbp_minor": p.tier.gbp_minor, "to_tier": "Direct price", "to_gbp_minor": base, "currencies": rows, "regional": regional, "source_snapshot": state[-1]})
+    digest = hashlib.sha256(json.dumps({"config": config, "state": state, "changes": changes}, cls=DjangoJSONEncoder, sort_keys=True).encode()).hexdigest()
+    return changes, unchanged, digest
 
 
 @router.get("/pricing/rules", response=list[ConsoleRuleOut])
@@ -687,52 +739,72 @@ def rules(request):
 
 
 @router.post("/pricing/rules", response=ConsoleIdOut)
+@transaction.atomic
 def create_rule(request, body: ConsoleRuleIn):
     staff(request)
-    if body.scope != "all" and body.target_id is None:
+    if body.scope in ("category", "instructor") and body.target_id is None:
         raise ServiceError("target_required", "Choose the category or instructor.")
-    if body.action == "set_tier" and body.tier_id is None:
-        raise ServiceError("tier_required", "Choose the price tier.")
+    if body.scope == "selected" and not body.course_ids:
+        raise ServiceError("target_required", "Select at least one course.")
     if body.action == "percent" and not body.percent:
-        raise ServiceError("percent_required", "Enter the percentage change.")
-    if body.tier_id:
-        get_object_or_404(PriceTier, pk=body.tier_id, is_active=True)
-    r = PricingRule.objects.create(
-        name=html.plain(body.name, 120), scope=body.scope, target_id=body.target_id if body.scope != "all" else None,
-        action=body.action, tier_id=body.tier_id if body.action == "set_tier" else None,
-        percent=body.percent if body.action == "percent" else None, rounding=body.rounding, created_by=request.user,
-    )  # fmt: skip
-    audit_request(request, "pricing_rule.create", "pricing_rule", r.id, body.dict())
+        raise ServiceError("percent_required", "Enter a nonzero percentage change.")
+    if body.action != "percent" and body.amount_minor is None:
+        raise ServiceError("amount_required", "Enter a GBP amount.")
+    if body.action == "fixed" and body.amount_minor <= 0:
+        raise ServiceError("bad_price", "The new price must be positive.")
+    r = PricingRule.objects.create(name=html.plain(body.name, 120), scope=body.scope,
+        target_id=body.target_id if body.scope in ("category", "instructor") else None,
+        action=body.action, percent=body.percent if body.action == "percent" else None, created_by=request.user)
+    audit_request(request, "pricing_rule.create", "pricing_rule", r.id, {**body.dict(), "version": 2})
     return {"id": r.id}
 
 
 @router.get("/pricing/rules/{rule_id}/preview", response=ConsoleRulePreviewOut)
 def preview_rule(request, rule_id: UUID):
     staff(request)
-    rule = get_object_or_404(PricingRule.objects.select_related("tier"), pk=rule_id)
-    changes, unchanged = rule_changes(rule)
-    return {"changes": changes, "unchanged": unchanged}
+    rule = get_object_or_404(PricingRule, pk=rule_id)
+    if rule.applied_at:
+        record = AuditLog.objects.filter(action="pricing_rule.apply", target_id=str(rule_id)).order_by("-created_at").first()
+        return {"changes": record.data.get("changes", []) if record and record.data.get("version") == 2 else [], "unchanged": 0, "preview_token": ""}
+    changes, unchanged, digest = rule_changes(rule)
+    token = signing.dumps({"rule": str(rule_id), "actor": str(request.user.id), "digest": digest}, salt="bulk-price")
+    return {"changes": changes, "unchanged": unchanged, "preview_token": token}
+
+
+class ConsoleRuleApplyIn(Schema):
+    preview_token: str
+    confirmed: bool = Field(False, strict=True)
 
 
 @router.post("/pricing/rules/{rule_id}/apply", response=ConsoleBulkPriceOut)
 @transaction.atomic
-def apply_rule(request, rule_id: UUID):
-    """Writes the new course prices once; the rule stays as a record of what was done."""
+def apply_rule(request, rule_id: UUID, body: ConsoleRuleApplyIn):
     staff(request)
+    if not body.confirmed:
+        raise ServiceError("confirmation_required", "Confirm the preview before applying.")
+    try:
+        token = signing.loads(body.preview_token, salt="bulk-price", max_age=900)
+    except signing.BadSignature as exc:
+        raise ServiceError("stale_preview", "Preview expired or invalid. Preview again.", status=409) from exc
+    # Stabilize membership, FX and overrides against all existing writers, including
+    # legacy editors that do not take row locks. Held only for this atomic apply.
+    with connection.cursor() as cur:
+        for model in (Course, CourseInstructor, Currency, pricing.FxRate, PriceTier, PriceTierAmount, RegionalPrice, CoursePrice, PricingRule):
+            cur.execute(f'LOCK TABLE "{model._meta.db_table}" IN SHARE ROW EXCLUSIVE MODE')
     rule = get_object_or_404(PricingRule.objects.select_for_update(), pk=rule_id)
     if rule.applied_at:
-        raise ServiceError("already_applied", "This rule has already been applied.")
+        raise ServiceError("already_applied", "This price change has already been applied.", status=409)
     if not rule.is_active:
-        raise ServiceError("rule_off", "This rule is switched off.")
-    changes, _ = rule_changes(rule)
-    tiers = {t.name: t.id for t in PriceTier.objects.all()}
-    for c in changes:
-        _set_course_price([c["course_id"]], tiers[c["to_tier"]], False)
+        raise ServiceError("rule_off", "This price change is switched off.")
+    changes, _, digest = rule_changes(rule)
+    if token != {"rule": str(rule_id), "actor": str(request.user.id), "digest": digest}:
+        raise ServiceError("stale_preview", "Prices or eligible courses changed. Preview again.", status=409)
+    for change in changes:
+        _set_course_price([change["course_id"]], None, False, change["to_gbp_minor"], snapshot=True)
     rule.applied_at, rule.applied_count = timezone.now(), len(changes)
     rule.save(update_fields=["applied_at", "applied_count", "updated_at"])
     audit_request(request, "pricing_rule.apply", "pricing_rule", rule_id,
-                  {"courses": len(changes), "changes": [[str(c["course_id"]), c["from_tier"], c["to_tier"]]
-                                                        for c in changes[:200]]})  # fmt: skip
+                  {"version": 2, "changes": changes, "configuration": _rule_config(rule), "preview_digest": digest})
     return {"updated": len(changes)}
 
 
