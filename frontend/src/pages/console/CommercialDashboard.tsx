@@ -7,6 +7,7 @@ import { EmptyState, ErrorState } from '@/components/ui/misc'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Table, Td, Th, Tr } from '@/components/ui/table'
 import { AreaChart } from '@/features/console/charts'
+import { missingCommercialKpis, reportKpiDisplay } from '@/features/console/report-kpis'
 import { useManagementOverview } from '@/features/console/dashboard'
 import { type ConsoleReport, type ReportFilters, reportCsvPath, useConsoleReport, useReportFilterChoices } from '@/features/console/reports'
 import { DateRangeSelect, ExportButton, gbp, type RangeQuery, StatusPill } from '@/features/console/ui'
@@ -53,6 +54,7 @@ export function CommercialDashboard({ range, onRangeChange }: { range: RangeQuer
   const filters: ReportFilters = { ...range, category: category || undefined, instructor: instructor || undefined, scope }
   const query = useConsoleReport(filters)
   const report = query.data
+  const missingKpis = report ? missingCommercialKpis(report) : []
   return <section aria-label="Platform management overview" className="grid gap-5">
     <div className="flex flex-wrap gap-2">
       <Button asChild variant="secondary"><Link to="/console/courses"><BookOpen /> Manage courses</Link></Button>
@@ -68,23 +70,24 @@ export function CommercialDashboard({ range, onRangeChange }: { range: RangeQuer
       <NativeSelect aria-label="Category" value={category} onChange={(e) => setCategory(e.target.value)} className="sm:w-48"><option value="">All categories</option>{choices.data?.categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</NativeSelect>
       <NativeSelect aria-label="Instructor" value={instructor} onChange={(e) => setInstructor(e.target.value)} className="sm:w-48"><option value="">All instructors</option>{choices.data?.instructors.map((i) => <option key={i.id} value={i.id}>{i.name}</option>)}</NativeSelect>
       <Button variant="secondary" onClick={() => { setCategory(''); setInstructor(''); setScope('all'); onRangeChange({ range: '30d' }) }}>Reset</Button>
-      {report && !query.isFetching && !query.error ? <ExportButton path={reportCsvPath(filters, ['sales', 'students', 'courses', 'subscriptions'], report.range.end)} filename="platform-report.csv" label="Export report CSV" /> : null}
+      {report && missingKpis.length === 0 && !query.isFetching && !query.error ? <ExportButton path={reportCsvPath(filters, ['sales', 'students', 'courses', 'subscriptions'], report.range.end)} filename="platform-report.csv" label="Export report CSV" /> : null}
     </Card>
     {choices.error ? <ErrorState message={(choices.error as Error).message} onRetry={() => void choices.refetch()} /> : null}
     {query.error ? <ErrorState message={(query.error as Error).message} onRetry={() => void query.refetch()} /> : !report ? <Skeleton className="h-64" /> : <>
       <p className="text-xs text-muted">{report.range.start} to {report.range.end} (end exclusive). {report.filtered ? 'Course allocations and learning only; subscription figures unavailable with category or instructor filters.' : 'Includes supported order, subscription and instalment receipts.'}</p>
+      {missingKpis.length ? <Card><CardBody><p role="status" className="text-sm text-muted">Some KPIs are unavailable because the running backend returned an older or incomplete report. Update or restart the backend with the latest code, then retry. Report export is disabled until all required metrics are available.</p><Button variant="secondary" size="sm" className="mt-2" onClick={() => void query.refetch()}>Retry report</Button></CardBody></Card> : null}
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <Figure label="Net collected" value={gbp(report.net_collected_gbp_minor.value)} note="Collected minus successful refunds" />
-        <Figure label="Paid orders" value={report.orders.value} note="Orders paid in the period, including subsequently refunded orders" />
-        <Figure label="Unique purchasers" value={report.purchasers.value} note="Distinct paid-order customers in the period" />
-        <Figure label="Collected revenue" value={gbp(report.revenue_gbp_minor.value)} note="Before refunds; known historical GBP amounts" />
-        <Figure label="Gross order list value" value={gbp(report.gross_list_gbp_minor.value)} note="Orders only, before discounts" />
-        <Figure label="Actual order discounts" value={gbp(report.discounts_gbp_minor.value)} note="Stored checkout discounts, orders only" />
-        <Figure label="Successful refunds" value={gbp(report.refunds_gbp_minor.value)} note="Refund activity in the period" />
-        <Figure label="New enrolments" value={report.enrolments.value} note="Enrolment records created in the period" />
+        <Figure label="Net collected" value={reportKpiDisplay(report, 'net_collected_gbp_minor', gbp)} note="Collected minus successful refunds" />
+        <Figure label="Paid orders" value={reportKpiDisplay(report, 'orders')} note="Orders paid in the period, including subsequently refunded orders" />
+        <Figure label="Unique purchasers" value={reportKpiDisplay(report, 'purchasers')} note="Distinct paid-order customers in the period" />
+        <Figure label="Collected revenue" value={reportKpiDisplay(report, 'revenue_gbp_minor', gbp)} note="Before refunds; known historical GBP amounts" />
+        <Figure label="Gross order list value" value={reportKpiDisplay(report, 'gross_list_gbp_minor', gbp)} note="Orders only, before discounts" />
+        <Figure label="Actual order discounts" value={reportKpiDisplay(report, 'discounts_gbp_minor', gbp)} note="Stored checkout discounts, orders only" />
+        <Figure label="Successful refunds" value={reportKpiDisplay(report, 'refunds_gbp_minor', gbp)} note="Refund activity in the period" />
+        <Figure label="New enrolments" value={reportKpiDisplay(report, 'enrolments')} note="Enrolment records created in the period" />
       </div>
       <div className="grid gap-4 lg:grid-cols-2">
-        <Card><CardHeader title="Collected revenue by day" description="Before refunds, identical to Reports and CSV" /><CardBody><AreaChart points={report.revenue_series} format={gbp} label="Collected revenue before refunds" /><p className="mt-2 text-xs text-muted">Period collected total: {gbp(report.revenue_gbp_minor.value)}</p></CardBody></Card>
+        <Card><CardHeader title="Collected revenue by day" description="Before refunds, identical to Reports and CSV" /><CardBody><AreaChart points={report.revenue_series} format={gbp} label="Collected revenue before refunds" /><p className="mt-2 text-xs text-muted">Period collected total: {reportKpiDisplay(report, 'revenue_gbp_minor', gbp)}</p></CardBody></Card>
         <Card><CardHeader title="Collected revenue by product" description="Receipt families; order totals include allocated course and package sales" /><CardBody>{report.sales_by_product.map((row) => <div key={row.key} className="flex justify-between gap-3 py-2 text-sm"><span>{row.label}</span><strong className="tabular">{gbp(row.value)}</strong></div>)}</CardBody></Card>
       </div>
       <Card><CardHeader title="Funnel analytics unavailable" description="No authoritative tracked session funnel is connected. Visitors, events and conversion rates are unavailable." /></Card>

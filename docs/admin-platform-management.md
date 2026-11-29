@@ -103,3 +103,14 @@ socket connections; they neither provision a database nor contact shared service
 
 The pre-existing staged changes in `backend/core/test_runner.py` and
 `tools/harness/pricing_ui_smoke.py` are excluded from this work's commit.
+
+## Runtime compatibility fix
+
+The local backend OpenAPI on port 8000 did not expose `purchasers`, while the
+updated dashboard read `purchasers.value`. The dashboard now checks KPI values at
+runtime, displays unavailable values without substituting zero or paid-order counts,
+and keeps supported figures visible. Incomplete reports display a backend-update
+notice and retry action; CSV export is disabled until the response is complete.
+Four Node regression tests cover older responses, null/malformed values, real zero,
+negative net revenue and complete responses. The local backend must be restarted or
+updated to provide the new purchaser metric; no server or shared data was modified.
