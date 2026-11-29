@@ -4,6 +4,23 @@
  */
 
 export interface paths {
+    "/api/v1/console/enrolments/picker": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Enrolment Picker */
+        get: operations["apps_platform_console_enrolments_enrolment_picker"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/console/packages/preview": {
         parameters: {
             query?: never;
@@ -7664,7 +7681,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** Enrolment Detail */
+        get: operations["apps_platform_console_enrolments_enrolment_detail"];
         put?: never;
         post?: never;
         delete?: never;
@@ -9996,6 +10014,12 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        ConsolePickerPageOut: {
+            /** Items */
+            items: components["schemas"]["ConsoleEnrolmentOptionOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
         PackagePreviewIn: {
             /**
              * Pricing Mode
@@ -20962,29 +20986,34 @@ export interface components {
             last_accessed_at: string | null;
             /** Completed At */
             completed_at: string | null;
+            /** Access Expires At */
+            access_expires_at: string | null;
         };
         /** ConsoleEnrolmentCreatedOut */
         ConsoleEnrolmentCreatedOut: {
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
+            /** Created */
+            created: number;
+            /** Skipped */
+            skipped: number;
         };
         /** ConsoleEnrolmentCreateIn */
         ConsoleEnrolmentCreateIn: {
-            /**
-             * User Id
-             * Format: uuid
-             */
-            user_id: string;
-            /**
-             * Course Id
-             * Format: uuid
-             */
-            course_id: string;
+            /** User Ids */
+            user_ids: string[];
+            /** Course Ids */
+            course_ids: string[];
             /** Company Id */
             company_id?: string | null;
+            /** Reason */
+            reason: string;
+            /**
+             * Duration
+             * @default default
+             * @enum {string}
+             */
+            duration: "default" | "custom" | "unlimited";
+            /** Days */
+            days?: number | null;
         };
         /** ConsoleEnrolmentOptionOut */
         ConsoleEnrolmentOptionOut: {
@@ -21009,16 +21038,18 @@ export interface components {
             courses: components["schemas"]["ConsoleEnrolmentOptionOut"][];
             /** Companies */
             companies: components["schemas"]["ConsoleEnrolmentOptionOut"][];
+            /** Can Override Duration */
+            can_override_duration: boolean;
         };
         /** ConsoleEnrolmentPatchIn */
         ConsoleEnrolmentPatchIn: {
             /**
-             * Status
+             * Action
              * @enum {string}
              */
-            status: "active" | "completed" | "expired" | "revoked";
-            /** Progress Pct */
-            progress_pct: number;
+            action: "revoke" | "restore";
+            /** Reason */
+            reason: string;
         };
         /** ConsoleModSummaryOut */
         ConsoleModSummaryOut: {
@@ -24274,6 +24305,53 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    apps_platform_console_enrolments_enrolment_detail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                enrolment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleEnrolmentRowOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_enrolments_enrolment_picker: {
+        parameters: {
+            query: {
+                kind: "students" | "courses";
+                q?: string;
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsolePickerPageOut"];
+                };
+            };
+        };
+    };
     apps_platform_console_packages_preview_package: {
         parameters: {
             query?: never;

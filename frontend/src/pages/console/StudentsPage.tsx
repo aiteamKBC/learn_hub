@@ -22,14 +22,11 @@ import {
   useCreateStudent,
   useDeleteAccount,
   useEditAccount,
-  useGrantStudentEnrolment,
   useReactivateAccount,
   useStudent,
-  useStudentCourseOptions,
   useStudentKpis,
   useStudents,
   useSuspendAccount,
-  useUpdateStudentEnrolment,
 } from '@/features/console/people'
 import { PersonCell, ProgressCell, personStatus } from '@/features/console/people-ui'
 import { ConfirmDialog, DetailSheet, InfoRow, KpiCard, LoadMore, StatusPill, useParam } from '@/features/console/ui'
@@ -162,78 +159,10 @@ function AddStudentDialog({ open, onOpenChange }: { open: boolean; onOpenChange:
 
 type StudentEnrolment = StudentDetail['enrolment_list'][number]
 
-function EnrolmentDialog({ studentId, enrolment, open, onOpenChange }: { studentId: string; enrolment: StudentEnrolment | null; open: boolean; onOpenChange: (open: boolean) => void }) {
-  const options = useStudentCourseOptions(open && !enrolment)
-  const grant = useGrantStudentEnrolment()
-  const update = useUpdateStudentEnrolment()
-  const [courseId, setCourseId] = useState('')
-  const [status, setStatus] = useState<'active' | 'completed' | 'expired' | 'revoked'>('active')
-  const [progress, setProgress] = useState('0')
-  const [key, setKey] = useState('')
-  const nextKey = enrolment?.id ?? 'new'
-  if (open && key !== nextKey) {
-    setKey(nextKey)
-    setCourseId('')
-    setStatus((enrolment?.status as typeof status) ?? 'active')
-    setProgress(String(enrolment?.progress_pct ?? 0))
-  }
-  const close = () => {
-    onOpenChange(false)
-    setKey('')
-  }
-  return (
-    <Dialog open={open} onOpenChange={(next) => (next ? onOpenChange(true) : close())}>
-      <DialogContent title={enrolment ? 'Edit enrolment' : 'Add enrolment'} description={enrolment ? 'Update course access and recorded progress.' : 'Grant this student direct access to a published course.'}>
-        <form
-          className="grid gap-4"
-          onSubmit={(e) => {
-            e.preventDefault()
-            if (!enrolment) {
-              if (!courseId) return toast.error('Choose a course.')
-              grant.mutate({ userId: studentId, courseId }, { onSuccess: () => (toast.success('Course access added'), close()), onError: (error) => toast.error((error as Error).message) })
-              return
-            }
-            const value = Number(progress)
-            if (!Number.isFinite(value) || value < 0 || value > 100) return toast.error('Progress must be between 0 and 100.')
-            update.mutate({ userId: studentId, enrolmentId: enrolment.id, status, progress_pct: value }, { onSuccess: () => (toast.success('Enrolment updated'), close()), onError: (error) => toast.error((error as Error).message) })
-          }}
-        >
-          {enrolment ? (
-            <>
-              <Field label="Course">{(p) => <Input {...p} value={enrolment.course} disabled />}</Field>
-              <Field label="Access status">
-                {(p) => (
-                  <NativeSelect {...p} value={status} onChange={(e) => setStatus(e.target.value as typeof status)}>
-                    <option value="active">Active</option>
-                    <option value="completed">Completed</option>
-                    <option value="expired">Expired</option>
-                    <option value="revoked">Revoked</option>
-                  </NativeSelect>
-                )}
-              </Field>
-              <Field label="Progress (%)">{(p) => <Input {...p} type="number" min={0} max={100} step="0.01" value={progress} onChange={(e) => setProgress(e.target.value)} disabled={status === 'completed'} />}</Field>
-            </>
-          ) : (
-            <Field label="Course">
-              {(p) => (
-                <NativeSelect {...p} value={courseId} onChange={(e) => setCourseId(e.target.value)} required>
-                  <option value="">Choose a published course</option>
-                  {(options.data ?? []).map((course) => <option key={course.id} value={course.id}>{course.title}</option>)}
-                </NativeSelect>
-              )}
-            </Field>
-          )}
-          <div className="flex justify-end gap-2">
-            <Button type="button" variant="secondary" onClick={close}>Cancel</Button>
-            <Button type="submit" loading={grant.isPending || update.isPending}>{enrolment ? 'Save enrolment' : 'Add course access'}</Button>
-          </div>
-        </form>
-      </DialogContent>
-    </Dialog>
-  )
+function EnrolmentDialog({ enrolment, open, onOpenChange }: { studentId: string; enrolment: StudentEnrolment | null; open: boolean; onOpenChange: (open: boolean) => void }) {
+  return <Dialog open={open} onOpenChange={onOpenChange}><DialogContent title="Manage enrolment" description="Access changes require an audit reason. Learning progress and completion are recorded by learning activity."><Link className="font-medium text-primary hover:underline" to={enrolment ? `/console/enrolments?enrolment=${enrolment.id}` : '/console/enrolments'}>Open enrolment management</Link></DialogContent></Dialog>
 }
 
-// ---------------------------------------------------------------- KPIs
 function Kpis() {
   const q = useStudentKpis()
   const d = q.data
@@ -258,9 +187,7 @@ function Kpis() {
 function StudentPanel({ id, onAction }: { id: string; onAction: (p: Pending) => void }) {
   const q = useStudent(id)
   const s = q.data
-  const updateEnrolment = useUpdateStudentEnrolment()
   const [enrolmentDialog, setEnrolmentDialog] = useState<{ open: boolean; item: StudentEnrolment | null }>({ open: false, item: null })
-  const [removing, setRemoving] = useState<StudentEnrolment | null>(null)
   if (q.error) return <ErrorState message={(q.error as Error).message} onRetry={() => void q.refetch()} />
   if (!s) return <Skeleton className="h-72" />
   const p = { id: s.id, name: s.name, email: s.email }
@@ -309,7 +236,7 @@ function StudentPanel({ id, onAction }: { id: string; onAction: (p: Pending) => 
             s={s}
             onAdd={() => setEnrolmentDialog({ open: true, item: null })}
             onEdit={(item) => setEnrolmentDialog({ open: true, item })}
-            onRemove={setRemoving}
+            onRemove={(item) => setEnrolmentDialog({ open: true, item })}
           />
         </TabsContent>
         <TabsContent value="progress">
@@ -373,15 +300,7 @@ function StudentPanel({ id, onAction }: { id: string; onAction: (p: Pending) => 
         </div>
       ) : null}
       <EnrolmentDialog studentId={s.id} enrolment={enrolmentDialog.item} open={enrolmentDialog.open} onOpenChange={(open) => setEnrolmentDialog((current) => ({ ...current, open }))} />
-      <ConfirmDialog
-        open={!!removing}
-        onOpenChange={(open) => !open && setRemoving(null)}
-        title={`Remove access to ${removing?.course ?? 'this course'}?`}
-        body="The learning record is kept for audit purposes, but the student can no longer open the course."
-        confirmLabel="Remove access"
-        loading={updateEnrolment.isPending}
-        onConfirm={() => updateEnrolment.mutate({ userId: s.id, enrolmentId: removing!.id, status: 'revoked', progress_pct: removing!.progress_pct }, { onSuccess: () => (toast.success('Course access removed'), setRemoving(null)), onError: (error) => toast.error((error as Error).message) })}
-      />
+
     </div>
   )
 }

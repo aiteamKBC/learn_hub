@@ -18,6 +18,11 @@ export function useEnrolmentKpis() {
   return useQuery({ queryKey: ['console', 'enrolments', 'kpis'], queryFn: () => unwrap(api.GET('/api/v1/console/enrolments/kpis')) })
 }
 
+export function useEnrolmentDetail(id: string) {
+  return useQuery({ queryKey: ['console', 'enrolments', 'detail', id], enabled: !!id,
+    queryFn: () => unwrap(api.GET('/api/v1/console/enrolments/{enrolment_id}', { params: { path: { enrolment_id: id } } })) })
+}
+
 export function useEnrolmentOptions(enabled = true) {
   return useQuery({ queryKey: ['console', 'enrolments', 'options'], queryFn: () => unwrap(api.GET('/api/v1/console/enrolments/options')), enabled })
 }
@@ -28,13 +33,14 @@ function useChanged() {
     void queryClient.invalidateQueries({ queryKey: ['console', 'enrolments'] })
     void queryClient.invalidateQueries({ queryKey: ['console', 'people'] })
     void queryClient.invalidateQueries({ queryKey: ['console', 'reports'] })
+    for (const key of ['my-courses', 'player', 'lecture', 'certificates', 'my-requirements', 'b2c-access', 'course']) void queryClient.invalidateQueries({ queryKey: [key] })
   }
 }
 
 export function useCreateEnrolment() {
   const done = useChanged()
   return useMutation({
-    mutationFn: (body: { user_id: string; course_id: string; company_id?: string | null }) => unwrap(api.POST('/api/v1/console/enrolments', { body: { ...body, company_id: body.company_id || null } })),
+    mutationFn: (body: { user_ids: string[]; course_ids: string[]; company_id?: string | null; reason: string; duration: 'default' | 'custom' | 'unlimited'; days?: number | null }) => unwrap(api.POST('/api/v1/console/enrolments', { body: { ...body, company_id: body.company_id || null } })),
     onSuccess: done,
   })
 }
@@ -42,7 +48,17 @@ export function useCreateEnrolment() {
 export function useUpdateEnrolment() {
   const done = useChanged()
   return useMutation({
-    mutationFn: ({ id, status, progress_pct }: { id: string; status: 'active' | 'completed' | 'expired' | 'revoked'; progress_pct: number }) => unwrap(api.PATCH('/api/v1/console/enrolments/{enrolment_id}', { params: { path: { enrolment_id: id } }, body: { status, progress_pct } })),
+    mutationFn: ({ id, action, reason }: { id: string; action: 'revoke' | 'restore'; reason: string }) => unwrap(api.PATCH('/api/v1/console/enrolments/{enrolment_id}', { params: { path: { enrolment_id: id } }, body: { action, reason } })),
     onSuccess: done,
+  })
+}
+
+export type PickerOption = { id: string; label: string; detail: string }
+export function useEnrolmentPicker(kind: 'students' | 'courses', q: string) {
+  return useInfiniteQuery({
+    queryKey: ['console', 'enrolments', 'picker', kind, q],
+    queryFn: ({ pageParam }) => unwrap(api.GET('/api/v1/console/enrolments/picker', { params: { query: { kind, q, cursor: pageParam, limit: 25 } } })),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (last) => last.next_cursor ?? undefined,
   })
 }

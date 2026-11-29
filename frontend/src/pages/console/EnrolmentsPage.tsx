@@ -10,7 +10,7 @@ import { EmptyState, ErrorState, PageHeader, StatCard } from '@/components/ui/mi
 import { Progress } from '@/components/ui/progress'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Table, Td, Th, Tr } from '@/components/ui/table'
-import { type ConsoleEnrolment, type EnrolmentFilters, useCreateEnrolment, useEnrolmentKpis, useEnrolmentOptions, useEnrolments, useUpdateEnrolment } from '@/features/console/enrolments'
+import { type ConsoleEnrolment, type EnrolmentFilters, useCreateEnrolment, useEnrolmentKpis, useEnrolmentDetail, useEnrolmentOptions, useEnrolmentPicker, type PickerOption, useEnrolments, useUpdateEnrolment } from '@/features/console/enrolments'
 import { ConfirmDialog, DetailSheet, InfoRow, LoadMore, StatusPill, useParam } from '@/features/console/ui'
 import { useDebounced } from '@/features/org/ui'
 import { count, shortDate } from '@/lib/format'
@@ -36,32 +36,49 @@ function Kpis() {
   )
 }
 
+function Picker({ kind, selected, onChange }: { kind: 'students' | 'courses'; selected: PickerOption[]; onChange: (items: PickerOption[]) => void }) {
+  const [search, setSearch] = useState('')
+  const query = useEnrolmentPicker(kind, useDebounced(search).trim())
+  const rows = query.data?.pages.flatMap((page) => page.items) ?? []
+  return <fieldset className="grid gap-2 rounded-xl border border-border p-3">
+    <legend className="px-1 text-sm font-medium">{kind === 'students' ? 'Students' : 'Published courses'} ({selected.length} selected)</legend>
+    <Input type="search" aria-label={`Search ${kind}`} placeholder={kind === 'students' ? 'Search full name or email' : 'Search course title'} value={search} onChange={(e) => setSearch(e.target.value)} />
+    <div className="flex flex-wrap gap-1">{selected.map((item) => <Button key={item.id} type="button" variant="secondary" onClick={() => onChange(selected.filter((row) => row.id !== item.id))} aria-label={`Remove ${item.label}`}>{item.label} ?</Button>)}</div>
+    {query.error ? <ErrorState message={query.error.message} onRetry={() => void query.refetch()} /> : query.isLoading ? <Skeleton className="h-20" /> : <div className="max-h-44 overflow-y-auto">{rows.map((item) => <label key={item.id} className="flex cursor-pointer items-center gap-2 rounded p-2 hover:bg-surface"><input type="checkbox" checked={selected.some((row) => row.id === item.id)} onChange={(e) => onChange(e.target.checked ? [...selected, item] : selected.filter((row) => row.id !== item.id))} /><span className="min-w-0 text-sm">{item.label}<span className="block text-xs text-muted">{item.detail}</span></span></label>)}{!rows.length && <p className="text-sm text-muted">No matches.</p>}</div>}
+    {query.hasNextPage && <Button type="button" variant="secondary" loading={query.isFetchingNextPage} onClick={() => void query.fetchNextPage()}>Load more</Button>}
+  </fieldset>
+}
+
 function CreateEnrolment({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   const options = useEnrolmentOptions(open)
   const create = useCreateEnrolment()
-  const [student, setStudent] = useState('')
-  const [course, setCourse] = useState('')
+  const [students, setStudents] = useState<PickerOption[]>([])
+  const [courses, setCourses] = useState<PickerOption[]>([])
   const [scope, setScope] = useState<'personal' | 'company'>('personal')
   const [company, setCompany] = useState('')
-  const close = () => (onOpenChange(false), setStudent(''), setCourse(''), setScope('personal'), setCompany(''))
-  const submit = (event: FormEvent) => {
-    event.preventDefault()
-    create.mutate({ user_id: student, course_id: course, company_id: scope === 'company' ? company : null }, {
-      onSuccess: () => (toast.success('Enrolment added'), close()),
-      onError: (error) => toast.error(error.message),
-    })
-  }
+  const [duration, setDuration] = useState<'default' | 'custom' | 'unlimited'>('default')
+  const [days, setDays] = useState('30')
+  const [reason, setReason] = useState('')
+  const [confirming, setConfirming] = useState(false)
+  const combinations = students.length * courses.length
+  const close = () => { onOpenChange(false); setStudents([]); setCourses([]); setScope('personal'); setCompany(''); setDuration('default'); setReason(''); setConfirming(false) }
+  const submit = (event: FormEvent) => { event.preventDefault(); setConfirming(true) }
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent side="right" className="w-[min(520px,100vw)]" title="Add enrolment" description="Grant a learner access personally or through a company workspace.">
+    <Dialog open={open} onOpenChange={(value) => { if (!create.isPending) { if (!value) close(); else onOpenChange(true) } }}>
+      <DialogContent side="right" className="w-[min(620px,100vw)]" title="Add enrolments" description="Grant access to every selected student and course combination.">
         <form className="grid gap-4 p-4" onSubmit={submit}>
-          {options.error ? <ErrorState message={options.error.message} onRetry={() => void options.refetch()} /> : null}
-          <Field label="Student">{(field) => <NativeSelect {...field} value={student} onChange={(event) => setStudent(event.target.value)} required disabled={options.isLoading}><option value="">Choose a student</option>{options.data?.students.map((item) => <option key={item.id} value={item.id}>{item.label} · {item.detail}</option>)}</NativeSelect>}</Field>
-          <Field label="Course">{(field) => <NativeSelect {...field} value={course} onChange={(event) => setCourse(event.target.value)} required disabled={options.isLoading}><option value="">Choose a published course</option>{options.data?.courses.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}</NativeSelect>}</Field>
-          <Field label="Enrolment type">{(field) => <NativeSelect {...field} value={scope} onChange={(event) => (setScope(event.target.value as 'personal' | 'company'), setCompany(''))}><option value="personal">Personal</option><option value="company">Company employee</option></NativeSelect>}</Field>
-          {scope === 'company' ? <Field label="Company" hint="The student must already be an active member of this company.">{(field) => <NativeSelect {...field} value={company} onChange={(event) => setCompany(event.target.value)} required><option value="">Choose a company</option>{options.data?.companies.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}</NativeSelect>}</Field> : null}
-          <div className="mt-2 flex justify-end gap-2 border-t border-border pt-4"><Button type="button" variant="secondary" onClick={close}>Cancel</Button><Button type="submit" loading={create.isPending} disabled={!student || !course || (scope === 'company' && !company)}><Plus /> Add enrolment</Button></div>
+          {options.error && <ErrorState message={options.error.message} onRetry={() => void options.refetch()} />}
+          <Picker kind="students" selected={students} onChange={setStudents} />
+          <Picker kind="courses" selected={courses} onChange={setCourses} />
+          <Field label="Enrolment type">{(field) => <NativeSelect {...field} value={scope} onChange={(event) => { setScope(event.target.value as 'personal' | 'company'); setCompany(''); setDuration('default') }}><option value="personal">Personal</option><option value="company">Company employee</option></NativeSelect>}</Field>
+          {scope === 'company' ? <Field label="Company" hint="Every selected student must be an active member. Company entitlement rules apply.">{(field) => <NativeSelect {...field} value={company} onChange={(event) => setCompany(event.target.value)} required><option value="">Choose a company</option>{options.data?.companies.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}</NativeSelect>}</Field> : <Field label="Access duration" hint="Only superusers can override the course default.">{(field) => <NativeSelect {...field} value={duration} onChange={(e) => setDuration(e.target.value as typeof duration)}><option value="default">Course default</option><option value="custom" disabled={!options.data?.can_override_duration}>Custom days</option><option value="unlimited" disabled={!options.data?.can_override_duration}>Unlimited access</option></NativeSelect>}</Field>}
+          {duration === 'custom' && <Field label="Days from grant">{(field) => <Input {...field} type="number" min="1" max="36500" step="1" required value={days} onChange={(e) => setDays(e.target.value)} />}</Field>}
+          <Field label="Reason for access grant" hint="Saved in the audit trail with your identity.">{(field) => <Input {...field} required minLength={3} maxLength={300} value={reason} onChange={(e) => setReason(e.target.value)} />}</Field>
+          <p className="text-sm text-muted">{combinations} combinations. Existing enrolments are skipped, including expired or revoked records. Progress and certificates are preserved. No payment or commission is created.</p>
+          <div className="flex justify-end gap-2"><Button type="button" variant="secondary" onClick={close} disabled={create.isPending}>Cancel</Button><Button type="submit" disabled={!combinations || combinations > 200 || students.length > 50 || courses.length > 20 || reason.trim().length < 3 || (scope === 'company' && !company)}>Review grants</Button></div>
+          {combinations > 200 && <p role="alert">Choose at most 200 combinations (50 students and 20 courses maximum).</p>}
         </form>
+        <ConfirmDialog open={confirming} onOpenChange={(value) => !create.isPending && setConfirming(value)} title={`Grant ${combinations} enrolments?`} body={`${students.map((s) => s.label + ' (' + s.detail + ')').join(', ')} ? ${courses.map((c) => c.label + (duration === 'default' ? ' (' + c.detail + ')' : '')).join(', ')}. Workspace: ${scope === 'company' ? options.data?.companies.find((c) => c.id === company)?.label : 'Personal'}. Duration: ${scope === 'company' ? 'Company entitlement rules' : duration === 'custom' ? days + ' days' : duration === 'default' ? 'Course default' : 'Unlimited'}. Reason: ${reason}. Existing records will be skipped.`} confirmLabel="Grant access" loading={create.isPending} onConfirm={() => create.mutate({ user_ids: students.map((s) => s.id), course_ids: courses.map((c) => c.id), company_id: scope === 'company' ? company : null, reason: reason.trim(), duration, days: duration === 'custom' ? Number(days) : null }, { onSuccess: (result) => { toast.success(`${result.created} added; ${result.skipped} existing enrolments skipped`); close() }, onError: (error) => { toast.error(error.message); setConfirming(false) } })} />
       </DialogContent>
     </Dialog>
   )
@@ -69,17 +86,10 @@ function CreateEnrolment({ open, onOpenChange }: { open: boolean; onOpenChange: 
 
 function EnrolmentEditor({ item, onClose }: { item: ConsoleEnrolment; onClose: () => void }) {
   const update = useUpdateEnrolment()
-  const [status, setStatus] = useState<keyof typeof STATUSES>(item.status as keyof typeof STATUSES)
-  const [progress, setProgress] = useState(String(item.progress_pct))
-  const [revoking, setRevoking] = useState(false)
-  const save = (event: FormEvent) => {
-    event.preventDefault()
-    const value = Math.max(0, Math.min(100, Number(progress)))
-    update.mutate({ id: item.id, status, progress_pct: status === 'completed' ? 100 : value }, {
-      onSuccess: () => (toast.success('Enrolment updated'), onClose()),
-      onError: (error) => toast.error(error.message),
-    })
-  }
+  const [reason, setReason] = useState('')
+  const [confirming, setConfirming] = useState(false)
+  const action = item.status === 'revoked' ? 'restore' : 'revoke'
+  const editable = item.source === 'admin_grant' && !item.company_id
   return (
     <div className="grid gap-6">
       <div>
@@ -88,19 +98,19 @@ function EnrolmentEditor({ item, onClose }: { item: ConsoleEnrolment; onClose: (
         <InfoRow label="Course"><Link to={`/console/courses?course=${item.course_id}`} className="font-medium text-primary hover:underline">{item.course}</Link></InfoRow>
         <InfoRow label="Workspace">{item.company ?? 'Personal learning'}</InfoRow>
         <InfoRow label="Source">{item.source_label}</InfoRow>
+        <InfoRow label="Status"><StatusPill status={item.status} /></InfoRow>
+        <InfoRow label="Access expires">{item.access_expires_at ? shortDate(item.access_expires_at) : 'No fixed expiry (source rules apply)'}</InfoRow>
+        <InfoRow label="Progress">{item.progress_pct}%</InfoRow>
+        <InfoRow label="Completed">{item.completed_at ? shortDate(item.completed_at) : 'Not completed'}</InfoRow>
         <InfoRow label="Enrolled">{shortDate(item.enrolled_at)}</InfoRow>
         <InfoRow label="Last activity">{item.last_accessed_at ? shortDate(item.last_accessed_at) : 'Not started'}</InfoRow>
       </div>
-      <form className="grid gap-4 rounded-xl border border-border p-4" onSubmit={save}>
-        <h3 className="text-sm font-semibold">Status and progress</h3>
-        <Field label="Status">{(field) => <NativeSelect {...field} value={status} onChange={(event) => setStatus(event.target.value as keyof typeof STATUSES)}>{Object.entries(STATUSES).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</NativeSelect>}</Field>
-        <Field label="Progress" hint={status === 'completed' ? 'Completed enrolments are saved at 100%.' : 'From 0 to 100%.'}>{(field) => <Input {...field} type="number" min="0" max="100" step="0.01" value={status === 'completed' ? '100' : progress} onChange={(event) => setProgress(event.target.value)} disabled={status === 'completed'} required />}</Field>
-        <div className="flex flex-wrap justify-between gap-2 border-t border-border pt-4">
-          <Button type="button" variant="danger" onClick={() => setRevoking(true)} disabled={item.status === 'revoked'}><XCircle /> Revoke access</Button>
-          <Button type="submit" loading={update.isPending}>Save changes</Button>
-        </div>
-      </form>
-      <ConfirmDialog open={revoking} onOpenChange={setRevoking} title="Revoke this enrolment?" body="The learner loses course access. Their progress and history stay available for audit and reporting." confirmLabel="Revoke access" loading={update.isPending} onConfirm={() => update.mutate({ id: item.id, status: 'revoked', progress_pct: item.progress_pct }, { onSuccess: () => (toast.success('Enrolment revoked'), setRevoking(false), onClose()), onError: (error) => toast.error(error.message) })} />
+      <p className="text-sm text-muted">Progress and completion are derived from learning activity. Access changes preserve completion history and certificates. Restoring access keeps its original expiry.</p>
+      {editable ? <div className="grid gap-4 rounded-xl border border-border p-4">
+        <Field label="Reason for access change">{(field) => <Input {...field} minLength={3} maxLength={300} value={reason} onChange={(e) => setReason(e.target.value)} />}</Field>
+        <Button variant={action === 'revoke' ? 'danger' : 'secondary'} disabled={reason.trim().length < 3 || update.isPending} onClick={() => setConfirming(true)}>{action === 'revoke' ? 'Revoke manual access' : 'Restore original access'}</Button>
+      </div> : <p className="text-sm text-muted">Manage this access through its purchase, subscription or company workflow.</p>}
+      <ConfirmDialog open={confirming} onOpenChange={(value) => !update.isPending && setConfirming(value)} title={action === 'revoke' ? 'Revoke manual access?' : 'Restore original access?'} body="Only standalone manual grants can be changed here. Additional entitlement history requires its canonical workflow. Progress, certificates and the original expiry stay unchanged." confirmLabel={action === 'revoke' ? 'Revoke access' : 'Restore access'} loading={update.isPending} onConfirm={() => update.mutate({ id: item.id, action, reason: reason.trim() }, { onSuccess: () => { toast.success('Access updated'); onClose() }, onError: (error) => { toast.error(error.message); setConfirming(false) } })} />
     </div>
   )
 }
@@ -114,7 +124,8 @@ export function ConsoleEnrolmentsPage() {
   const queryFilters = { ...filters, q: useDebounced(search).trim() || undefined }
   const query = useEnrolments(queryFilters)
   const rows = query.data?.pages.flatMap((page) => page.items) ?? []
-  const current = rows.find((item) => item.id === openId)
+  const detail = useEnrolmentDetail(openId)
+  const current = detail.data ?? rows.find((item) => item.id === openId)
   const filtered = !!(queryFilters.q || filters.status || filters.scope || filters.source || filters.course || filters.company)
   const set = (key: keyof EnrolmentFilters) => (event: ChangeEvent<HTMLSelectElement>) => setFilters((currentFilters) => ({ ...currentFilters, [key]: event.target.value || undefined }))
   const reset = () => (setSearch(''), setFilters({}))
@@ -145,8 +156,8 @@ export function ConsoleEnrolmentsPage() {
           )}
         </Card>
       </div>
-      <CreateEnrolment open={creating} onOpenChange={setCreating} />
-      <DetailSheet open={!!openId} onOpenChange={(open) => !open && setOpenId('')} title={current?.student ?? 'Enrolment details'} description={current?.course}>{current ? <EnrolmentEditor key={`${current.id}-${current.status}-${current.progress_pct}`} item={current} onClose={() => setOpenId('')} /> : query.isLoading ? <Skeleton className="h-72" /> : <EmptyState icon={<Users />} title="Enrolment not found" />}</DetailSheet>
+      {creating && <CreateEnrolment open={creating} onOpenChange={setCreating} />}
+      <DetailSheet open={!!openId} onOpenChange={(open) => !open && setOpenId('')} title={current?.student ?? 'Enrolment details'} description={current?.course}>{current ? <EnrolmentEditor key={`${current.id}-${current.status}-${current.progress_pct}`} item={current} onClose={() => setOpenId('')} /> : detail.error ? <ErrorState message={detail.error.message} onRetry={() => void detail.refetch()} /> : detail.isLoading ? <Skeleton className="h-72" /> : <EmptyState icon={<Users />} title="Enrolment not found" />}</DetailSheet>
     </>
   )
 }

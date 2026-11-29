@@ -507,61 +507,15 @@ def student_course_options(request):
 @router.post("/people/students/{user_id}/enrolments", response=ConsoleCreatedOut)
 @transaction.atomic
 def grant_student_enrolment(request, user_id: UUID, body: ConsoleStudentEnrolmentIn):
-    from apps.learning import services as learning
-    from apps.learning.models import Enrollment
-
     staff(request)
-    user = get_object_or_404(User, pk=user_id, anonymized_at__isnull=True)
-    course = get_object_or_404(Course, pk=body.course_id, status="published", deleted_at__isnull=True)
-    existing = (
-        Enrollment.objects.filter(user=user, course=course, org__isnull=True)
-        .exclude(status=Enrollment.Status.SUPERSEDED)
-        .first()
-    )
-    if existing and existing.status in (Enrollment.Status.REVOKED, Enrollment.Status.EXPIRED):
-        existing.status = Enrollment.Status.ACTIVE
-        existing.access_expires_at = None
-        existing.save(update_fields=["status", "access_expires_at", "updated_at"])
-        enrolment = existing
-    else:
-        enrolment = learning.enrol(user=user, course=course, source=Enrollment.Source.ADMIN_GRANT)
-    audit_request(
-        request,
-        "student.enrolment_grant",
-        "enrollment",
-        str(enrolment.id),
-        {"user_id": str(user_id), "course_id": str(course.id)},
-    )
-    return {"id": enrolment.id}
+    raise ServiceError("use_enrolment_management", "Use Enrolment management to grant access with a reason and duration.")
 
 
 @router.patch("/people/students/{user_id}/enrolments/{enrolment_id}", response=ConsoleOkOut)
 @transaction.atomic
 def update_student_enrolment(request, user_id: UUID, enrolment_id: UUID, body: ConsoleStudentEnrolmentPatch):
-    from apps.learning.models import Enrollment
-
     staff(request)
-    enrolment = get_object_or_404(Enrollment, pk=enrolment_id, user_id=user_id)
-    progress = Decimal(str(body.progress_pct)).quantize(Decimal("0.01"))
-    enrolment.status = body.status
-    enrolment.progress_pct = Decimal("100.00") if body.status == Enrollment.Status.COMPLETED else progress
-    if body.status == Enrollment.Status.COMPLETED:
-        enrolment.completed_at = enrolment.completed_at or timezone.now()
-        enrolment.completed_version_id = enrolment.completed_version_id or enrolment.course.live_version_id
-    elif body.status == Enrollment.Status.ACTIVE:
-        enrolment.completed_at = None
-        enrolment.completed_version_id = None
-    enrolment.save(
-        update_fields=["status", "progress_pct", "completed_at", "completed_version", "updated_at"]
-    )
-    audit_request(
-        request,
-        "student.enrolment_edit",
-        "enrollment",
-        str(enrolment.id),
-        {"status": body.status, "progress_pct": float(enrolment.progress_pct)},
-    )
-    return {"ok": True}
+    raise ServiceError("use_enrolment_management", "Use Enrolment management for audited access changes. Progress is derived from learning activity.")
 
 
 @router.get("/people/students/{user_id}", response=ConsoleStudentDetailOut)
