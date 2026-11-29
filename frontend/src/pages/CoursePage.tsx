@@ -455,6 +455,7 @@ export function CoursePage() {
                 <span className="inline-flex items-center gap-2 text-muted"><BarChart3 className="size-5 text-text" /> {levelLabel(c.level)}</span>
               </div>
               {c.instructor_profiles.length ? <div className="mt-4 flex min-w-0 items-center gap-3"><Avatar name={c.instructor_profiles[0].name} src={c.instructor_profiles[0].avatar_url} size="sm" /><div className="min-w-0"><p className="text-[15px] font-semibold text-primary">{c.instructor_profiles[0].name}</p><p className="line-clamp-2 text-[13px] text-muted">{c.instructor_profiles[0].headline || 'Course Instructor'}</p></div></div> : null}
+              {c.recording_year ? <p className="mt-2 text-sm text-muted">Recorded in {c.recording_year}</p> : null}
             </div>
           </section>
 

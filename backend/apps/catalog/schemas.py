@@ -46,6 +46,8 @@ class CourseCard(Schema):
     price: PriceOut | None  # None: not sold individually (e.g. company course)
     # how the course is offered, as set by the platform admin: "recorded", "live" or both
     delivery: list[str] = []
+    recording_year: int | None = None
+    instructor_avatars: list[str] = []
 
 
 class CoursePage(Schema):

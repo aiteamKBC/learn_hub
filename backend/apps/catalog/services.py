@@ -161,7 +161,7 @@ def add_question(
 
 
 # ---------------------------------------------------------------- publish checklist
-def publish_checklist(version: CourseVersion) -> list[str]:
+def publish_checklist(version: CourseVersion, *, use_cached_source=False) -> list[str]:
     """Problems blocking publication (the builder's completion checklist, screen 21).
     Empty list = ready."""
     problems: list[str] = []
@@ -216,6 +216,15 @@ def publish_checklist(version: CourseVersion) -> list[str]:
     # protected lesson. This keeps incomplete monetisation out of both direct publishing
     # and the instructor review queue.
     course = version.course
+    from .recordings import publication_problems
+
+    problems.extend(
+        publication_problems(
+            course,
+            has_recording=any(lec.kind == Lecture.Kind.VIDEO for lec in lectures),
+            use_cached_source=use_cached_source,
+        )
+    )
     if course.ownership in (Course.Ownership.PLATFORM, Course.Ownership.INSTRUCTOR):
         from apps.commerce import conversion
         from apps.commerce.models import CoursePrice
@@ -717,6 +726,10 @@ def staff_publish(*, course: Course) -> Course:
     course = Course.objects.select_for_update().get(pk=course.pk, deleted_at__isnull=True)
     if course.live_version_id is None:
         raise ServiceError("no_live_version", f'"{course.title}" has no approved version to publish yet.')
+    from .recordings import publication_problems
+
+    if problems := publication_problems(course):
+        raise ServiceError("source_review_required", problems[0])
     if course.status != Course.Status.PUBLISHED:
         was_hidden = course.status in (Course.Status.UNLISTED, Course.Status.ARCHIVED)
         course.status = Course.Status.PUBLISHED
@@ -802,6 +815,9 @@ def duplicate(*, course: Course) -> Course:
     source = course.live_version or course.versions.order_by("-number").first()
     if source is not None:
         _copy_content(source, draft)
+    from .recordings import copy_source
+
+    copy_source(original=course, copied=copy)
     return copy
 
 

@@ -27,9 +27,9 @@ from core import cursor
 from core.errors import ServiceError
 from core.money import request_currency
 
-from . import media, selectors
+from . import media, recordings, selectors
 from .cache import cached
-from .models import Category, Course, CourseInstructor, Lecture
+from .models import Category, Course, CourseInstructor, Lecture, RecordingSource
 from .schemas import CatalogStatsOut, CategoryOut, CourseCard, CourseDetail, CoursePage, PlaybackOut
 
 
@@ -69,7 +69,9 @@ class CourseFilters(Schema):
 
 def _public():
     return Course.objects.filter(status="published", live_version__isnull=False, deleted_at__isnull=True,
-                                 owner_org_id__isnull=True)  # fmt: skip
+                                 owner_org_id__isnull=True).filter(
+        Q(recording_source__isnull=True) | Q(recording_source__reviewed_at__isnull=False)
+    )  # fmt: skip
 
 
 def _instructor_names():
@@ -106,6 +108,7 @@ def _cards(courses: list[Course], currency: dict, quotes: dict | None = None) ->
             else {}
         )
     delivery: dict = {}
+    sources = recordings.sources_for(courses)
     if courses:
         ids = [c.id for c in courses]
         for cid in _recorded_ids().filter(course_id__in=ids).values_list("course_id", flat=True):
@@ -117,14 +120,22 @@ def _cards(courses: list[Course], currency: dict, quotes: dict | None = None) ->
     out = []
     for c in courses:
         q = quotes.get(c.id)
+        source = sources.get(c.id)
+        if source and source.reviewed_at:
+            delivery.setdefault(c.id, set()).add("recorded")
         out.append({
-            "id": c.id, "slug": c.slug, "title": c.title, "subtitle": c.subtitle, "thumbnail_url": c.thumbnail_url,
+            "id": c.id, "slug": c.slug, "title": c.title, "subtitle": c.subtitle,
+            "thumbnail_url": c.thumbnail_url or (recordings.image_url(source, "cover") if source else ""),
             "level": c.level, "category": c.category.name if c.category_id else None,
             "rating_avg": float(c.rating_avg), "rating_count": c.rating_count, "student_count": c.student_count,
             "lecture_count": c.lecture_count, "total_duration_sec": c.total_duration_sec,
-            "instructors": [i.user.full_name for i in getattr(c, "visible_instructors", [])],
+            "instructors": ([source.presenter_name] if source and source.presenter_name else
+                            [i.user.full_name for i in getattr(c, "visible_instructors", [])]),
             "price": {"currency": currency["code"], "exponent": currency["exponent"], **q} if q else None,
             "delivery": sorted(delivery.get(c.id, ())),
+            "recording_year": source.recording_year if source else None,
+            "instructor_avatars": ([recordings.image_url(source, "presenter")] if source and source.presenter_name else
+                                   [i.user.avatar_url for i in getattr(c, "visible_instructors", [])]),
         })  # fmt: skip
     return out
 
@@ -138,7 +149,7 @@ def categories(request):
 @router.get("/stats", response=CatalogStatsOut, auth=None)
 def stats(request):
     """Real marketplace headline figures for the public home page, derived from the live
-    catalogue only (no hard-coded numbers). Cheap: two aggregate queries."""
+    catalogue only (no hard-coded numbers). Includes reviewed external lecturers."""
     pub = _public()
     agg = pub.aggregate(
         courses=Count("id", distinct=True),
@@ -154,9 +165,19 @@ def stats(request):
             Value(0, output_field=DecimalField(max_digits=18, decimal_places=2)),
         ),
     )
-    instructors = (
-        CourseInstructor.objects.filter(is_visible=True, course__in=pub).values("user_id").distinct().count()
+    accounts = list(
+        CourseInstructor.objects.filter(is_visible=True, course__in=pub)
+        .values_list("user_id", "user__full_name")
+        .distinct()
     )
+    account_names = {recordings.name_key(name) for _, name in accounts if name.strip()}
+    external_names = {
+        recordings.name_key(name)
+        for name in RecordingSource.objects.filter(course__in=pub, reviewed_at__isnull=False)
+        .exclude(presenter_name="")
+        .values_list("presenter_name", flat=True)
+    }
+    instructors = len(accounts) + len(external_names - account_names)
     rating_count = agg["rating_total"] or 0
     rating_avg = round(float(agg["weighted"]) / rating_count, 2) if rating_count else 0.0
     return {
@@ -189,7 +210,7 @@ def list_courses(request, f: Query[CourseFilters]):
     # each tab is exclusive: recorded only, live only, or both together
     if f.delivery:
         live = Exists(_offerings().filter(course_id=OuterRef("pk"), delivery_type="live"))
-        recorded = Q(pk__in=_recorded_ids())
+        recorded = Q(pk__in=_recorded_ids()) | Q(recording_source__reviewed_at__isnull=False)
         if f.delivery == "recorded":
             qs = qs.filter(recorded).exclude(live)
         elif f.delivery == "live":
@@ -201,8 +222,13 @@ def list_courses(request, f: Query[CourseFilters]):
         term = f.q.strip()[:100]
         if f.search_in == "instructors":
             names = CourseInstructor.objects.filter(course_id=OuterRef("pk"), is_visible=True)
-            qs = qs.filter(Exists(names.filter(user__full_name__icontains=term)))
-            starts = Exists(names.filter(user__full_name__istartswith=term))
+            qs = qs.filter(
+                Q(Exists(names.filter(user__full_name__icontains=term)))
+                | Q(recording_source__presenter_name__icontains=term)
+            )
+            starts = Q(Exists(names.filter(user__full_name__istartswith=term))) | Q(
+                recording_source__presenter_name__istartswith=term
+            )
         elif f.search_in == "topics":
             qs = qs.filter(category__name__icontains=term)
             starts = Q(category__name__istartswith=term)
@@ -229,6 +255,7 @@ def list_courses(request, f: Query[CourseFilters]):
             | Q(title__icontains=term)
             | Q(subtitle__icontains=term)
             | Q(category__name__icontains=term)
+            | Q(recording_source__presenter_name__icontains=term)
             | Exists(
                 CourseInstructor.objects.filter(
                     course_id=OuterRef("pk"), is_visible=True, user__full_name__icontains=term
@@ -285,6 +312,7 @@ def course_detail(request, slug: str, currency: str | None = None):
         Course.objects.select_related("category", "live_version", "cash_price_tier")
         .prefetch_related(_instructor_names(), "topics")
         .filter(slug=slug, status="published", live_version__isnull=False, deleted_at__isnull=True)
+        .filter(Q(recording_source__isnull=True) | Q(recording_source__reviewed_at__isnull=False))
         .first(),
         "Course not found.",
     )
@@ -329,6 +357,17 @@ def course_detail(request, slug: str, currency: str | None = None):
         p = getattr(link.user, "instructor_profile", None)
         profiles.append({"id": link.user_id, "name": link.user.full_name, "avatar_url": link.user.avatar_url,
                          "headline": p.headline if p else "", "slug": p.public_slug if p else None})  # fmt: skip
+    source = recordings.sources_for([course]).get(course.id)
+    if source and source.presenter_name:
+        profiles = [
+            {
+                "id": source.id,
+                "name": source.presenter_name,
+                "avatar_url": recordings.image_url(source, "presenter"),
+                "headline": "",
+                "slug": None,
+            }
+        ]
     from apps.commerce import conversion
 
     try:
@@ -346,6 +385,16 @@ def course_detail(request, slug: str, currency: str | None = None):
     }  # fmt: skip
 
 
+@router.get("/courses/{slug}/source-images/{kind}", response=bytes, auth=None)
+def recording_source_image(request, slug: str, kind: Literal["cover", "presenter"]):
+    fields = ("cover_image", "cover_mime") if kind == "cover" else ("presenter_image", "presenter_mime")
+    source = _require(
+        RecordingSource.objects.only(*fields).filter(course__in=_public(), course__slug=slug).first(),
+        "Image not found.",
+    )
+    return recordings.image_response(source, kind)
+
+
 @router.get("/courses/{slug}/related", response=list[CourseCard], auth=None)
 def related_courses(request, slug: str, currency: str | None = None):
     """Suggest other published courses by shared category first, then shared topics.
@@ -357,6 +406,7 @@ def related_courses(request, slug: str, currency: str | None = None):
         Course.objects.select_related("category")
         .prefetch_related("topics")
         .filter(slug=slug, status="published", live_version__isnull=False, deleted_at__isnull=True)
+        .filter(Q(recording_source__isnull=True) | Q(recording_source__reviewed_at__isnull=False))
         .first(),
         "Course not found.",
     )
@@ -402,6 +452,11 @@ def preview(request, slug: str, lecture_key: str):
             version__course__slug=slug, version__course__live_version=F("version"), lecture_key=lecture_key,
             is_preview=True, kind="video",
         )
+        .filter(Q(version__course__recording_source__isnull=True) | Q(
+            version__course__recording_source__reviewed_at__isnull=False,
+            version__course__status="published", version__course__deleted_at__isnull=True,
+            version__course__owner_org_id__isnull=True,
+        ))
         .first(),
         "Preview not found.",
     )  # fmt: skip
