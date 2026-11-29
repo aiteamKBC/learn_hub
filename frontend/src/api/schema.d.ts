@@ -37821,6 +37821,7 @@ export interface operations {
                 method?: string | null;
                 currency?: string | null;
                 user?: string | null;
+                range?: string;
                 start?: string | null;
                 end?: string | null;
                 cursor?: string | null;
@@ -37895,6 +37896,9 @@ export interface operations {
         parameters: {
             query?: {
                 q?: string | null;
+                range?: string;
+                start?: string | null;
+                end?: string | null;
                 cursor?: string | null;
                 limit?: number;
             };
@@ -37920,6 +37924,9 @@ export interface operations {
             query?: {
                 q?: string | null;
                 kind?: string | null;
+                range?: string;
+                start?: string | null;
+                end?: string | null;
                 cursor?: string | null;
                 limit?: number;
             };
