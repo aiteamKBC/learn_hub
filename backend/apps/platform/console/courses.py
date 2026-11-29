@@ -113,6 +113,7 @@ class ConsoleCoursePerformanceOut(Schema):
 
 
 class ConsoleCourseDetailOut(ConsoleCourseRowOut):
+    thumbnail_override_url: str
     subtitle: str
     description: str
     level: str
@@ -239,6 +240,7 @@ def _filtered(tab: str, status: str, category: UUID | None, q: str):
 
 def _rows(courses: list[Course]) -> list[dict]:
     """Table rows for one page: prices, enrolments and review state in 3 grouped queries."""
+    from apps.catalog import recordings
     from apps.commerce.models import CoursePrice
     from apps.learning.models import Enrollment
 
@@ -254,14 +256,17 @@ def _rows(courses: list[Course]) -> list[dict]:
         )
     )
     out = []
+    sources = recordings.sources_for(courses)
     for c in courses:
         p = prices.get(c.id)
+        source = sources.get(c.id)
         owner = (
             "Platform"
             if c.ownership == "platform"
             else (c.created_by.full_name or c.created_by.email.split("@")[0])
         )
-        out.append({"id": c.id, "title": c.title, "slug": c.slug, "thumbnail_url": c.thumbnail_url,
+        out.append({"id": c.id, "title": c.title, "slug": c.slug,
+                    "thumbnail_url": c.thumbnail_url or (recordings.image_url(source, "cover", console=True) if source else ""),
                     "ownership": c.ownership, "owner_name": owner, "category_id": c.category_id,
                     "category": c.category.name if c.category else None,
                     "price_gbp_minor": p.tier.gbp_minor if p and p.tier else None, "is_free": bool(p and p.is_free),
@@ -342,7 +347,8 @@ def course_detail(request, course_id: UUID):
              for link in CourseInstructor.objects.filter(course=c).select_related("user").order_by("position")]  # fmt: skip
     total = enrol["total"] or 0
     return {
-        **row, "subtitle": c.subtitle, "description": c.description, "level": c.level, "language": c.language,
+        **row, "thumbnail_override_url": c.thumbnail_url,
+        "subtitle": c.subtitle, "description": c.description, "level": c.level, "language": c.language,
         "access_days": c.access_days, "in_business": c.in_business,
         "outcomes": c.outcomes, "requirements": c.requirements, "target_audience": c.target_audience,
         "cpd_hours": float(c.cpd_hours) if c.cpd_hours is not None else None,

@@ -652,7 +652,7 @@ export interface paths {
         /**
          * Stats
          * @description Real marketplace headline figures for the public home page, derived from the live
-         *     catalogue only (no hard-coded numbers). Cheap: two aggregate queries.
+         *     catalogue only (no hard-coded numbers). Includes reviewed external lecturers.
          */
         get: operations["apps_catalog_api_stats"];
         put?: never;
@@ -697,6 +697,23 @@ export interface paths {
          *     company (RLS), so a guessed slug just returns 404.
          */
         get: operations["apps_catalog_api_course_detail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalog/courses/{slug}/source-images/{kind}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Recording Source Image */
+        get: operations["apps_catalog_api_recording_source_image"];
         put?: never;
         post?: never;
         delete?: never;
@@ -9867,6 +9884,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/console/recording-sources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Recording Sources */
+        get: operations["apps_platform_console_recording_sources_recording_sources"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/recording-sources/{source_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Recording Source */
+        get: operations["apps_platform_console_recording_sources_recording_source"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Review Recording Source */
+        patch: operations["apps_platform_console_recording_sources_review_recording_source"];
+        trace?: never;
+    };
+    "/api/v1/console/recording-sources/{source_id}/images/{kind}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Recording Source Image */
+        get: operations["apps_platform_console_recording_sources_recording_source_image"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/console/reports": {
         parameters: {
             query?: never;
@@ -11191,6 +11260,13 @@ export interface components {
              * @default []
              */
             delivery: string[];
+            /** Recording Year */
+            recording_year?: number | null;
+            /**
+             * Instructor Avatars
+             * @default []
+             */
+            instructor_avatars: string[];
         };
         /** CoursePage */
         CoursePage: {
@@ -11251,6 +11327,13 @@ export interface components {
              * @default []
              */
             delivery: string[];
+            /** Recording Year */
+            recording_year?: number | null;
+            /**
+             * Instructor Avatars
+             * @default []
+             */
+            instructor_avatars: string[];
             /** Description */
             description: string;
             /** Cpd Hours */
@@ -21463,6 +21546,8 @@ export interface components {
             has_live_version: boolean;
             /** Deleted */
             deleted: boolean;
+            /** Thumbnail Override Url */
+            thumbnail_override_url: string;
             /** Subtitle */
             subtitle: string;
             /** Description */
@@ -24240,6 +24325,75 @@ export interface components {
             /** Plans */
             plans: components["schemas"]["ConsolePromoOptionOut"][];
         };
+        /** ConsoleRecordingReferenceOut */
+        ConsoleRecordingReferenceOut: {
+            /** Name */
+            name: string;
+            /** Library Id */
+            library_id: string;
+            /** Collection Id */
+            collection_id: string;
+            /** Kind */
+            kind: string;
+        };
+        /** ConsoleRecordingSourceOut */
+        ConsoleRecordingSourceOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Course Id
+             * Format: uuid
+             */
+            course_id: string;
+            /** Title */
+            title: string;
+            /** Course Status */
+            course_status: string;
+            /** Presenter Name */
+            presenter_name: string;
+            /** Recording Year */
+            recording_year: number | null;
+            /** Suggested Year */
+            suggested_year: number | null;
+            /** Year Evidence */
+            year_evidence: string;
+            /** Files */
+            files: number;
+            /** Ready */
+            ready: number;
+            /** Notes */
+            notes: string[];
+            /** References */
+            references: components["schemas"]["ConsoleRecordingReferenceOut"][];
+            /** Cover Url */
+            cover_url: string;
+            /** Presenter Image Url */
+            presenter_image_url: string;
+            /** Reviewed At */
+            reviewed_at: string | null;
+        };
+        /** ConsoleRecordingSourcePageOut */
+        ConsoleRecordingSourcePageOut: {
+            /** Items */
+            items: components["schemas"]["ConsoleRecordingSourceOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /** ConsoleRecordingReviewIn */
+        ConsoleRecordingReviewIn: {
+            /** Presenter Name */
+            presenter_name: string;
+            /** Recording Year */
+            recording_year?: number | null;
+            /**
+             * Confirm
+             * @default false
+             */
+            confirm: boolean;
+        };
         /** ConsoleAnalyticsOut */
         ConsoleAnalyticsOut: {
             range: components["schemas"]["ConsoleRangeOut"];
@@ -26337,6 +26491,29 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CourseDetail"];
+                };
+            };
+        };
+    };
+    apps_catalog_api_recording_source_image: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+                kind: "cover" | "presenter";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string;
                 };
             };
         };
@@ -40336,6 +40513,102 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ConsolePromoOptionsOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_recording_sources_recording_sources: {
+        parameters: {
+            query?: {
+                q?: string;
+                review?: "all" | "pending" | "reviewed";
+                after?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleRecordingSourcePageOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_recording_sources_recording_source: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleRecordingSourceOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_recording_sources_review_recording_source: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsoleRecordingReviewIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleOkOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_recording_sources_recording_source_image: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: string;
+                kind: "cover" | "presenter";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string;
                 };
             };
         };
