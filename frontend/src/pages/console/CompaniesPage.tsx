@@ -78,7 +78,7 @@ function CreateCompany({ open, onOpenChange, onCreated }: { open: boolean; onOpe
             {(f) => <Input {...f} value={slug || slugify(name)} onChange={(e) => setSlug(slugify(e.target.value))} required pattern="[a-z0-9-]+" />}
           </Field>
           <Field label="Owner's email">{(f) => <Input {...f} type="email" value={owner} onChange={(e) => setOwner(e.target.value)} required />}</Field>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid items-start gap-4 sm:grid-cols-2">
             <Field label="Seat limit" hint="Leave empty for no limit.">{(f) => <Input {...f} type="number" min={1} value={seats} onChange={(e) => setSeats(e.target.value)} />}</Field>
             <Field label="Status">
               {(f) => (

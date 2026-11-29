@@ -40,7 +40,9 @@ export function TabsTrigger({ className, ...props }: ComponentProps<typeof T.Tri
   return (
     <T.Trigger
       className={cn(
-        'inline-flex h-10 items-center gap-2 px-3 text-sm font-medium whitespace-nowrap text-muted transition-colors hover:text-text data-[state=active]:text-primary [&_svg]:size-4',
+        // Focus shows as a soft rounded highlight, not a full outline box, so the active
+        // tab reads from its underline alone (no side lines beside the word).
+        'inline-flex h-10 items-center gap-2 rounded-md px-3 text-sm font-medium whitespace-nowrap text-muted transition-colors hover:text-text focus-visible:bg-primary-soft/60 focus-visible:text-primary-soft-text focus-visible:outline-none data-[state=active]:text-primary [&_svg]:size-4',
         className,
       )}
       {...props}

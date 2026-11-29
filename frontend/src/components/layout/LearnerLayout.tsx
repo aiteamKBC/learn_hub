@@ -29,7 +29,7 @@ const sections: LearnerNavSection[] = [
     label: 'Main learning',
     items: [
       { to: '/learn', label: 'My learning', Icon: BookOpen, end: true },
-      { to: '/courses', label: 'Browse courses', Icon: Compass },
+      { to: '/learn/browse', label: 'Browse courses', Icon: Compass },
       { to: '/learn/required', label: 'Training plans', Icon: ClipboardCheck, company: true },
       { to: '/learn/live', label: 'Live sessions', Icon: Video },
       { to: '/learn/certificates', label: 'Certificates', Icon: Award },
@@ -94,33 +94,35 @@ export function LearnerLayout() {
     }))
     .filter((section) => section.items.length)
   const links = (dark = false) => visibleSections.map((section) => (
-    <div key={section.label} className="grid gap-0.5">
-      <p className={cn('px-3 pt-2.5 pb-0.5 text-[9px] font-semibold tracking-[0.08em] uppercase', dark ? 'text-nav-muted' : 'text-subtle')}>
+    <div key={section.label} className="mt-4 first:mt-2">
+      <p className={cn('px-3 pb-1 text-[10px] font-medium tracking-wider uppercase', dark ? 'text-nav-text-muted' : 'text-subtle')}>
         {section.label}
       </p>
-      {section.items.map(({ to, label, Icon, end }) => (
-        <NavLink
-          key={to}
-          to={to}
-          end={end}
-          className={({ isActive }) =>
-            dark
-              ? cn(
-                  'relative flex h-8 items-center gap-2.5 rounded-md px-3 text-[13px] font-medium transition-colors',
-                  isActive
-                    ? "bg-nav-active text-nav-text-active before:absolute before:top-1/2 before:left-0 before:h-5 before:w-[3px] before:-translate-y-1/2 before:rounded-r-full before:bg-nav-active-bar before:content-['']"
-                    : 'text-nav-text hover:bg-nav-hover hover:text-white',
-                )
-              : cn(
-                  'flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-medium transition-colors',
-                  isActive ? 'bg-primary-soft text-primary-soft-text' : 'text-muted hover:bg-surface-2 hover:text-text',
-                )
-          }
-        >
-          <Icon className={cn('shrink-0', dark ? 'size-[17px]' : 'size-[18px]')} strokeWidth={dark ? 1.9 : 2} aria-hidden />
-          <span className="truncate">{label}</span>
-        </NavLink>
-      ))}
+      <div className="grid gap-0.5">
+        {section.items.map(({ to, label, Icon, end }) => (
+          <NavLink
+            key={to}
+            to={to}
+            end={end}
+            className={({ isActive }) =>
+              dark
+                ? cn(
+                    'relative flex h-10 items-center gap-2.5 rounded-md px-3 text-[13px] font-medium transition-colors',
+                    isActive
+                      ? "bg-nav-active text-nav-text-active before:absolute before:top-1/2 before:left-0 before:h-5 before:w-[3px] before:-translate-y-1/2 before:rounded-r-full before:bg-nav-active-bar before:content-['']"
+                      : 'text-nav-text hover:bg-nav-hover hover:text-white',
+                  )
+                : cn(
+                    'flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-medium transition-colors',
+                    isActive ? 'bg-primary-soft text-primary-soft-text' : 'text-muted hover:bg-surface-2 hover:text-text',
+                  )
+            }
+          >
+            <Icon className={cn('shrink-0', dark ? 'size-[17px]' : 'size-[18px]')} strokeWidth={dark ? 1.9 : 2} aria-hidden />
+            <span className="truncate">{label}</span>
+          </NavLink>
+        ))}
+      </div>
     </div>
   ))
   return (
@@ -132,8 +134,8 @@ export function LearnerLayout() {
         <div className="flex h-16 shrink-0 items-center border-b border-white/10 bg-nav px-5">
           <Link to="/" aria-label="Home"><Logo /></Link>
         </div>
-        <p className="mx-5 mt-3 mb-0.5 inline-flex w-fit rounded-full bg-white/8 px-2.5 py-0.5 text-[10.5px] font-medium tracking-wide text-nav-text uppercase">Learner</p>
-        <nav data-lenis-prevent aria-label="My learning" className="sidebar-scroll grid flex-1 content-start gap-0.5 overflow-y-auto px-3 pt-0.5 pb-3">
+        <p className="mx-5 mt-2.5 mb-1 inline-flex w-fit rounded-full bg-white/8 px-2.5 py-0.5 text-[10.5px] font-medium tracking-wide text-nav-text uppercase">Learner</p>
+        <nav data-lenis-prevent aria-label="My learning" className="sidebar-scroll grid flex-1 content-start overflow-y-auto px-3 pt-0.5 pb-3">
           {links(true)}
         </nav>
       </aside>

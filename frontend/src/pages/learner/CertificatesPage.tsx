@@ -131,7 +131,7 @@ function CertificatePreview({ course, recipient }: { course?: MyCourse; recipien
             <span aria-hidden className="absolute -top-16 -left-14 size-36 rounded-full border-[18px] border-primary/10" />
             <span aria-hidden className="absolute -right-12 -bottom-16 size-40 rounded-full border-[20px] border-primary/10" />
             <div className="relative z-10 flex items-center gap-2 text-sm font-extrabold text-[#111827]">
-              <LogoMark className="h-6" /> Evid<span className="-ml-2 text-primary">Rise</span>
+              <LogoMark className="h-6" /> Learn<span className="text-primary">Hub</span>
             </div>
             <div className="relative z-10">
               <Award className="mx-auto size-8 text-primary" strokeWidth={1.7} />
