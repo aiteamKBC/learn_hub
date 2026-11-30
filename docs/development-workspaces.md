@@ -42,6 +42,12 @@ POST. The server issues a signed, Secure, HttpOnly, SameSite=Strict cookie valid
 eight hours. Anonymous visitors without that grant cannot enumerate or switch accounts.
 Normal login stays available outside the private preview session.
 
+The deployment updater checks that anonymous requests receive 403 for the account
+list and an enabled, locked status with no actor. With preview disabled, it still
+requires the development account route to be absent (404). Install the repository's
+updated `tools/deploy/learnhub.py` in `/root/learnhub-deploy/learnhub.py` before the
+first preview deployment; keep a private backup of the installed updater.
+
 The role API accepts only fixed actor keys. It verifies the actual account, approved
 instructor profile, active demo-company membership and responsibility before switching.
 It never accepts arbitrary emails, user IDs, role claims or staff flags from the browser.
