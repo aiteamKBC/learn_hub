@@ -1,22 +1,19 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
-import { useMe } from '@/features/identity/auth'
 import { cn } from '@/lib/cn'
-import { hasSeenHeroIntro, markHeroIntroSeen } from '@/lib/hero-intro'
 import { reducedMotion } from '@/lib/motion'
 
 // A short ending clip that lands on the homepage hero's first frame, so the hand-off is
 // a cut rather than a dissolve. Played whole, from the start.
-// Packaged locally so it starts instantly on every refresh, with no dependency on a CDN.
+// Packaged locally, with no dependency on a CDN.
 // Swap this for a new clip by dropping the file in /public and pointing here.
 const INTRO_VIDEO = '/hero-intro.webm'
 // Quick enough to feel like an instant cut, long enough to avoid a hard flash as the
 // last video frame hands over to the hero section behind it.
 const FADE_MS = 200
 
-// TEMPORARY (preview): play the intro on every visit/refresh, ignoring both the
-// "already seen" memory and the OS reduced-motion setting, so it can be reviewed.
-// Set back to false for the one-time, motion-respecting launch behaviour.
+// PREVIEW: play the intro on every visit/refresh, ignoring the OS reduced-motion setting,
+// so it can be reviewed. Set back to false for the one-time, motion-respecting launch.
 const PREVIEW_ALWAYS = true
 
 // HOLD ON MOBILE (per the user's request): the intro is paused on phones/tablets (below the
@@ -29,20 +26,17 @@ function isMobileViewport() {
   return typeof window !== 'undefined' && window.matchMedia('(max-width: 1023px)').matches
 }
 
-/** A short, one-time brand intro shown only before the public homepage. */
+/** A short brand intro shown before the public homepage. Held back on phones/tablets. */
 export function HeroIntro() {
-  const { data: me, isLoading } = useMe()
-  if (isLoading) return null
   // Held back on mobile until the user asks to turn it on; desktop is unchanged.
   if (HOLD_ON_MOBILE && isMobileViewport()) return null
-  return <HeroIntroMedia viewerId={me?.id ?? 'guest'} />
+  return <HeroIntroMedia />
 }
 
-function HeroIntroMedia({ viewerId }: { viewerId: string }) {
-  const [shouldShow] = useState(() => PREVIEW_ALWAYS || (!reducedMotion() && !hasSeenHeroIntro(viewerId)))
+function HeroIntroMedia() {
   const videoRef = useRef<HTMLVideoElement>(null)
   const fallbackTimer = useRef<number | undefined>(undefined)
-  const [active, setActive] = useState(shouldShow)
+  const [active, setActive] = useState(() => PREVIEW_ALWAYS || !reducedMotion())
   const [closing, setClosing] = useState(false)
   const [ready, setReady] = useState(false)
   const [remaining, setRemaining] = useState<number | null>(null)
@@ -51,16 +45,10 @@ function HeroIntroMedia({ viewerId }: { viewerId: string }) {
     setClosing((alreadyClosing) => {
       if (alreadyClosing) return true
       window.clearTimeout(fallbackTimer.current)
-      markHeroIntroSeen(viewerId)
       window.setTimeout(() => setActive(false), FADE_MS)
       return true
     })
-  }, [viewerId])
-
-  // Reduced-motion visitors never receive autoplay, and the decision is remembered.
-  useEffect(() => {
-    if (!shouldShow) markHeroIntroSeen(viewerId)
-  }, [shouldShow, viewerId])
+  }, [])
 
   // Escape and Enter both dismiss the intro immediately.
   useEffect(() => {

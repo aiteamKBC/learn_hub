@@ -45,6 +45,7 @@ const OrdersPage = named(() => import('@/pages/shop/OrdersPage'), 'OrdersPage')
 const CourseInstalmentsPage = named(() => import('@/pages/shop/CourseInstalmentsPage'), 'CourseInstalmentsPage')
 const PlayerPage = named(() => import('@/pages/learn/PlayerPage'), 'PlayerPage')
 const CertificatesPage = named(() => import('@/pages/learner/CertificatesPage'), 'CertificatesPage')
+const LearnerLiveSessionsPage = named(() => import('@/pages/learner/LiveSessionsPage'), 'LiveSessionsPage')
 const AchievementsPage = named(() => import('@/pages/learner/AchievementsPage'), 'AchievementsPage')
 const RequiredTrainingPage = named(() => import('@/pages/learner/RequiredTrainingPage'), 'RequiredTrainingPage')
 const NotificationsPage = named(() => import('@/pages/learner/NotificationsPage'), 'NotificationsPage')
@@ -57,6 +58,7 @@ const TokenBuyPage = named(() => import('@/pages/b2c/TokenBuyPage'), 'TokenBuyPa
 const TokenResultPage = named(() => import('@/pages/b2c/TokenResultPage'), 'TokenResultPage')
 const SubscriptionPage = named(() => import('@/pages/b2c/SubscriptionPage'), 'SubscriptionPage')
 const PackagesPage = named(() => import('@/pages/b2c/PackagesPage'), 'PackagesPage')
+const PackageDetailPage = named(() => import('@/pages/b2c/PackageDetailPage'), 'PackageDetailPage')
 const CheckoutReviewPage = named(() => import('@/pages/b2c/CheckoutReviewPage'), 'CheckoutReviewPage')
 const ComplianceDashboard = named(() => import('@/pages/business/ComplianceDashboard'), 'ComplianceDashboard')
 const CompanyRoleDashboard = named(() => import('@/pages/business/CompanyRoleDashboard'), 'CompanyRoleDashboard')
@@ -255,6 +257,7 @@ export const router = createBrowserRouter([{ element: <SiteRoot />, children: [
         children: [
           { path: '/learn', element: page(<MyLearningPage />) },
           { path: '/learn/browse', element: page(<BrowseCoursesPage />) },
+          { path: '/learn/live', element: page(<LearnerLiveSessionsPage />), handle: { art: 'storyboard' } },
           { path: '/learn/certificates', element: page(<CertificatesPage />), handle: { art: 'guilloche' } },
           { path: '/learn/achievements', element: page(<AchievementsPage />), handle: { art: 'honeycomb' } },
           { path: '/learn/required', element: page(<RequiredTrainingPage />), handle: { art: 'checklist' } },
@@ -267,6 +270,7 @@ export const router = createBrowserRouter([{ element: <SiteRoot />, children: [
           { path: '/wallet/result', element: page(<TokenResultPage />), handle: { art: 'coins' } },
           { path: '/subscription', element: page(<SubscriptionPage />), handle: { art: 'ribbons' } },
           { path: '/packages', element: page(<PackagesPage />), handle: { art: 'ribbons' } },
+          { path: '/packages/:slug', element: page(<PackageDetailPage />), handle: { art: 'ribbons' } },
           { path: '/checkout/review', element: page(<CheckoutReviewPage />), handle: { art: 'ribbons' } },
           { path: '/account', element: page(<AccountPage />), handle: { art: 'dials' } },
           { path: '/teach', element: page(<TeachPage />), handle: { art: 'blueprint' } },

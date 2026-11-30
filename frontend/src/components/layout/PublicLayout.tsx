@@ -1,5 +1,5 @@
 import { Mail, Menu as MenuIcon, Search } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
 
 import { AuthTabs } from '@/components/home/GetStarted'
@@ -7,10 +7,10 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogTrigger } from '@/components/ui/dialog'
 import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from '@/components/ui/menu'
 import { Logo } from '@/components/ui/logo'
-import { ThemeToggle } from '@/components/ui/theme-toggle'
+import { ActorSwitcher } from '@/components/dev/ActorSwitcher'
 import { useMe } from '@/features/identity/auth'
 import { cn } from '@/lib/cn'
-import { scrollToAnchor, scrollToTopInstant } from '@/lib/smooth-scroll'
+import { scrollToAnchor, smoothScrollTo } from '@/lib/smooth-scroll'
 
 import { AuthenticatedHeaderMenu } from './AuthenticatedHeaderMenu'
 import { BottomNav } from './BottomNav'
@@ -52,7 +52,7 @@ export function PublicLayout() {
       setActiveSection(null)
       return
     }
-    const ids = ['courses', 'new', 'instructors', 'membership']
+    const ids = ['courses', 'sales', 'instructors']
     const els = ids.map((id) => document.getElementById(id)).filter((el): el is HTMLElement => !!el)
     if (!els.length) return
     const visible = new Set<string>()
@@ -79,20 +79,13 @@ export function PublicLayout() {
   }, [isHome])
   // Transparent over the home hero at the top; solid once scrolled or on any other page.
   const overlay = isHome && !scrolled
-  // Holds the cancel fn of the section scroll currently in flight. scrollToAnchor keeps
-  // re-aiming for ~1s (so async sections that grow can't shove the target away). If a new
-  // nav item is clicked meanwhile, we must stop the previous one first — otherwise its
-  // pending re-aim fires and yanks you back to the old section (the "sometimes it doesn't
-  // work" bug when clicking links in quick succession).
-  const scrollCancel = useRef<(() => void) | null>(null)
-  // On the home page, jump to a section at once. From another page, navigate home
+  // On the home page, smooth-scroll to a section. From another page, navigate home
   // (client-side) and let HomePage scroll to the section on mount — no full reload.
   const goSection = (id: string) => {
-    scrollCancel.current?.()
     if (isHome) {
-      // immediate = true lands instantly; the re-aim keeps us on the right section as the
-      // async sections below settle, and bails out the moment the user scrolls.
-      scrollCancel.current = scrollToAnchor(id, true)
+      // scrollToAnchor keeps re-aiming as the async sections above load in, so we
+      // always land on the right section (and bails out if the user scrolls).
+      scrollToAnchor(id)
       window.history.replaceState(null, '', `/#${id}`)
     } else {
       navigate(`/#${id}`)
@@ -123,14 +116,12 @@ export function PublicLayout() {
           <div className="flex min-w-0 flex-1 items-center">
           <Link
             to="/"
-            aria-label="Evidrise home, back to top"
+            aria-label="LearnHub home, back to top"
             className={cn('shrink-0', hasLearnerSidebar && 'lg:hidden')}
             onClick={(e) => {
               e.preventDefault()
-              scrollCancel.current?.()
               if (isHome) {
-                // The bird jumps straight back to the hero (top) with no delay.
-                scrollToTopInstant()
+                smoothScrollTo(0)
                 window.history.replaceState(null, '', '/')
               } else {
                 navigate('/#hero')
@@ -142,19 +133,16 @@ export function PublicLayout() {
           {hasLearnerSidebar ? null : (
             <nav className="ml-4 hidden items-center gap-1 xl:flex" aria-label="Primary">
               <a href="/#courses" onClick={scrollToId('courses')} className={link({ isActive: activeSection === 'courses' })}>Courses</a>
-              <a href="/#new" onClick={scrollToId('new')} className={link({ isActive: activeSection === 'new' })}>New courses</a>
-              <a href="/#instructors" onClick={scrollToId('instructors')} className={link({ isActive: activeSection === 'instructors' })}>Instructors</a>
-              <a href="/#membership" onClick={scrollToId('membership')} className={link({ isActive: activeSection === 'membership' })}>Membership</a>
               <NavLink to="/plans" className={link}>Plans</NavLink>
+              <a href="/#sales" onClick={scrollToId('sales')} className={link({ isActive: activeSection === 'sales' })}>Offers</a>
+              <a href="/#instructors" onClick={scrollToId('instructors')} className={link({ isActive: activeSection === 'instructors' })}>Instructors</a>
               {isLearner ? <NavLink to="/learn" className={link}>My learning</NavLink> : null}
             </nav>
           )}
           </div>
           <SearchBox className="hidden max-w-md flex-1 lg:block" overlay={overlay} />
           <div className="flex flex-1 items-center justify-end gap-1">
-            {/* Signed-in visitors switch theme from their account menu; show a standalone
-                toggle beside "Log in" for logged-out visitors so the home page has it too. */}
-            {!me ? <ThemeToggle onDark={overlay} /> : null}
+            <ActorSwitcher />
             {isLoading ? null : me ? (
               <AuthenticatedHeaderMenu onDark={overlay} marketplaceLinks onSearch={() => setSearchOpen(true)} />
             ) : (
@@ -164,7 +152,7 @@ export function PublicLayout() {
                     Log in
                   </Button>
                 </DialogTrigger>
-                <DialogContent title="Welcome to Evidrise" description="Log in or create an account to get started." hideHeader className="max-w-[600px] overflow-hidden rounded-[24px] border-white/70 bg-[#fffdfa] p-0 shadow-2xl dark:border-border dark:bg-background">
+                <DialogContent title="Welcome to LearnHub" description="Log in or create an account to get started." hideHeader className="max-w-[600px] overflow-hidden rounded-[24px] border-white/70 bg-[#fffdfa] p-0 shadow-2xl">
                   <AuthTabs />
                 </DialogContent>
               </Dialog>
@@ -179,10 +167,9 @@ export function PublicLayout() {
               </MenuTrigger>
               <MenuContent className="min-w-52">
                 <MenuItem onSelect={() => goSection('courses')}>Courses</MenuItem>
-                <MenuItem onSelect={() => goSection('new')}>New courses</MenuItem>
-                <MenuItem onSelect={() => goSection('instructors')}>Instructors</MenuItem>
-                <MenuItem onSelect={() => goSection('membership')}>Membership</MenuItem>
                 <MenuItem onSelect={() => navigate('/plans')}>Plans</MenuItem>
+                <MenuItem onSelect={() => goSection('sales')}>Offers</MenuItem>
+                <MenuItem onSelect={() => goSection('instructors')}>Instructors</MenuItem>
                 {isLearner ? <MenuItem onSelect={() => navigate('/learn')}>My learning</MenuItem> : null}
                 <MenuSeparator />
                 <MenuItem onSelect={() => setSearchOpen(true)}>
@@ -204,7 +191,7 @@ export function PublicLayout() {
         <div className="mx-auto grid max-w-7xl gap-10 px-4 py-14 sm:px-6 md:grid-cols-[1.6fr_1fr_1fr_1fr]">
           <div>
             <Logo />
-            <p className="mt-4 max-w-xs text-sm leading-relaxed text-white/60">Professional programmes in marketing, project management and project controls, with options at Levels 4 and 6.</p>
+            <p className="mt-4 max-w-xs text-sm leading-relaxed text-white/60">Courses, programmes and memberships for teams who turn complex work into skills they can prove.</p>
             <div className="mt-5 flex items-center gap-2.5">
               <a href="mailto:hello@learnhub.com" className="inline-flex items-center gap-1.5 text-sm text-white/70 transition-colors hover:text-white">
                 <Mail className="size-4" /> hello@learnhub.com
@@ -212,8 +199,8 @@ export function PublicLayout() {
             </div>
           </div>
           {[
-            { title: 'Programmes', items: [['Marketing Executive', '/courses?category=marketing'], ['Marketing Management', '/courses?category=marketing'], ['Project Control Professional', '/courses'], ['Associate Project Management', '/courses']] },
-            { title: 'Company', items: [['About Evidrise', '/about'], ['For teams', '/plans'], ['Careers', '/careers'], ['Press', '/press']] },
+            { title: 'Learn', items: [['Courses', '/courses'], ['Plans', '/plans'], ['Membership', '/plans'], ['My learning', '/learn'], ['Instructors', '/#instructors']] },
+            { title: 'Company', items: [['About LearnHub', '/about'], ['For teams', '/plans'], ['Careers', '/careers'], ['Press', '/press']] },
             { title: 'Support', items: [['Help centre', '/help'], ['Contact', '/contact'], ['Accessibility', '/accessibility'], ['Terms of service', '/terms']] },
           ].map(({ title, items }) => (
             <div key={title}>
@@ -232,7 +219,7 @@ export function PublicLayout() {
         </div>
         <div className="border-t border-white/10">
           <div className="mx-auto flex max-w-7xl flex-col gap-2 px-4 py-5 text-xs text-white/50 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-            <span>© {YEAR} Evidrise · Professional learning, built for real work.</span>
+            <span>© {YEAR} LearnHub · Learning that proves itself.</span>
             <span className="flex gap-5">
               <Link to="/privacy" className="transition-colors hover:text-white">Privacy</Link>
               <Link to="/terms" className="transition-colors hover:text-white">Terms</Link>

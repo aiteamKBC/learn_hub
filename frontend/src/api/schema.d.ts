@@ -642,6 +642,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/catalog/stats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Stats
+         * @description Real marketplace headline figures for the public home page, derived from the live
+         *     catalogue only (no hard-coded numbers). Includes reviewed external lecturers.
+         */
+        get: operations["apps_catalog_api_stats"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/catalog/courses": {
         parameters: {
             query?: never;
@@ -676,6 +697,23 @@ export interface paths {
          *     company (RLS), so a guessed slug just returns 404.
          */
         get: operations["apps_catalog_api_course_detail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalog/courses/{slug}/source-images/{kind}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Recording Source Image */
+        get: operations["apps_catalog_api_recording_source_image"];
         put?: never;
         post?: never;
         delete?: never;
@@ -741,6 +779,27 @@ export interface paths {
          *     most recently used comes first).
          */
         get: operations["apps_learning_api_my_courses"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learning/my/live-sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My Live Sessions
+         * @description Live sessions scheduled in the courses the learner is enrolled in, soonest first.
+         *     The join link appears 15 minutes before a session starts (same rule as the player).
+         */
+        get: operations["apps_learning_api_my_live_sessions"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1856,6 +1915,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/commerce/tokens/subscriptions/quote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Subscription Quote */
+        get: operations["apps_commerce_token_api_subscription_quote"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/commerce/tokens/subscriptions/checkout": {
         parameters: {
             query?: never;
@@ -2534,6 +2610,115 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/corporate/bundles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Bundles
+         * @description Public: the bundles on sale (the home page shows them; company admins buy them).
+         */
+        get: operations["apps_corporate_api_list_bundles"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/corporate/basket/checkout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Basket Checkout
+         * @description Seats in several courses, one payment. With bundle_id every seat costs the
+         *     bundle's seat price; without it each course costs its normal seat price.
+         */
+        post: operations["apps_corporate_api_basket_checkout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/corporate/live/offer/{course_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Live Offer */
+        get: operations["apps_corporate_api_live_offer"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/corporate/live/book": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Live Book */
+        post: operations["apps_corporate_api_live_book"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/corporate/live/bookings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Live Bookings */
+        get: operations["apps_corporate_api_live_bookings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/corporate/live/bookings/{booking_id}/pay-next": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Live Pay Next */
+        post: operations["apps_corporate_api_live_pay_next"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/corporate/purchases": {
         parameters: {
             query?: never;
@@ -2798,6 +2983,69 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/corporate/seat-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Seat Requests */
+        get: operations["apps_corporate_api_list_seat_requests"];
+        put?: never;
+        /**
+         * Submit Seat Request
+         * @description Send a list of employees (typed in or from a CSV file) for paid recorded seats.
+         *     Each one holds a seat. When the platform requires approval the request waits for an
+         *     admin; otherwise invites go out now. Owners and admins only.
+         */
+        post: operations["apps_corporate_api_submit_seat_request"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/corporate/pending-seats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Pending Seats
+         * @description Seats held for listed employees: waiting for approval, or invited and not joined.
+         */
+        get: operations["apps_corporate_api_list_pending_seats"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/corporate/pending-seats/{pending_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel Pending Seat
+         * @description Free a held seat (the person can still be listed again later).
+         */
+        post: operations["apps_corporate_api_cancel_pending_seat"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/corporate/live-bookings/{cc_id}/attendees": {
         parameters: {
             query?: never;
@@ -2948,6 +3196,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/corporate/live/private-intakes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Private Intakes */
+        get: operations["apps_corporate_api_private_intakes"];
+        put?: never;
+        /** Private Intake Request */
+        post: operations["apps_corporate_api_private_intake_request"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/corporate/live/private-intakes/{req_id}/withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Private Intake Withdraw */
+        post: operations["apps_corporate_api_private_intake_withdraw"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/corporate/live/private-intakes/{req_id}/book": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Private Intake Book */
+        post: operations["apps_corporate_api_private_intake_book"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/hcm/me/profile": {
         parameters: {
             query?: never;
@@ -3053,6 +3353,27 @@ export interface paths {
         head?: never;
         /** Update Hr Profile */
         patch: operations["apps_hcm_api_update_hr_profile"];
+        trace?: never;
+    };
+    "/api/v1/hcm/people/{member_id}/wellbeing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Member Wellbeing
+         * @description A member's wellbeing check-ins, for the member themselves or an HR admin.
+         *     RLS already limits raw rows to the member and their managers.
+         */
+        get: operations["apps_hcm_api_member_wellbeing"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/hcm/people/{member_id}/qualifications": {
@@ -3609,7 +3930,11 @@ export interface paths {
         /** List Kpis */
         get: operations["apps_pms_api_list_kpis"];
         put?: never;
-        post?: never;
+        /**
+         * Create Kpi
+         * @description Create an active KPI directly, in one step (no approval chain). Admin only.
+         */
+        post: operations["apps_pms_api_create_kpi"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6550,6 +6875,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/console/corporate/bundles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Bundles */
+        get: operations["apps_platform_console_corporate_bundles_list_bundles"];
+        put?: never;
+        /** Create Bundle */
+        post: operations["apps_platform_console_corporate_bundles_create_bundle"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/corporate/bundles/{bundle_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update Bundle */
+        put: operations["apps_platform_console_corporate_bundles_update_bundle"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/console/corporate/cancellations": {
         parameters: {
             query?: never;
@@ -6669,6 +7029,40 @@ export interface paths {
          * @description Remove a leaver and release company-owned training places for reuse.
          */
         post: operations["apps_platform_console_corporate_cancellations_apply_departure"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/corporate/delivery": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Delivery */
+        get: operations["apps_platform_console_corporate_delivery_list_delivery"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/corporate/delivery/{course_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Set Delivery */
+        post: operations["apps_platform_console_corporate_delivery_set_delivery"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6918,6 +7312,60 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/console/corporate/live-terms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Live Terms */
+        get: operations["apps_platform_console_corporate_live_terms_list_live_terms"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/corporate/live-terms/{course_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Put Live Terms */
+        put: operations["apps_platform_console_corporate_live_terms_put_live_terms"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/corporate/live-reminders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send Live Reminders
+         * @description Run the daily renewal reminders now (also handy when Celery beat is not running).
+         */
+        post: operations["apps_platform_console_corporate_live_terms_send_live_reminders"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/console/corporate/offerings": {
         parameters: {
             query?: never;
@@ -7074,6 +7522,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/console/corporate/private-intakes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Private Intakes */
+        get: operations["apps_platform_console_corporate_private_intakes_list_private_intakes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/corporate/private-intakes/{req_id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve Private Intake */
+        post: operations["apps_platform_console_corporate_private_intakes_approve_private_intake"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/corporate/private-intakes/{req_id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reject Private Intake */
+        post: operations["apps_platform_console_corporate_private_intakes_reject_private_intake"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/console/corporate/reports/overview": {
         parameters: {
             query?: never;
@@ -7170,6 +7669,66 @@ export interface paths {
         put?: never;
         /** Reject Attendance */
         post: operations["apps_platform_console_corporate_reports_reject_attendance"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/seat-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Seat Requests
+         * @description Requests across companies, newest first (default: waiting for approval).
+         */
+        get: operations["apps_platform_console_corporate_seat_requests_list_seat_requests"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/seat-requests/{request_id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve Seat Request
+         * @description Approve: invites go out (or the course opens for people already in the company).
+         */
+        post: operations["apps_platform_console_corporate_seat_requests_approve_seat_request"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/seat-requests/{request_id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reject Seat Request
+         * @description Reject: nothing is sent and the held seats are free again.
+         */
+        post: operations["apps_platform_console_corporate_seat_requests_reject_seat_request"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7722,6 +8281,23 @@ export interface paths {
         put?: never;
         /** Report Dismiss */
         post: operations["apps_platform_console_moderation_report_dismiss"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/packages/eligible-courses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Eligible Courses */
+        get: operations["apps_platform_console_packages_eligible_courses"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -9308,6 +9884,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/console/recording-sources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Recording Sources */
+        get: operations["apps_platform_console_recording_sources_recording_sources"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/recording-sources/{source_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Recording Source */
+        get: operations["apps_platform_console_recording_sources_recording_source"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Review Recording Source */
+        patch: operations["apps_platform_console_recording_sources_review_recording_source"];
+        trace?: never;
+    };
+    "/api/v1/console/recording-sources/{source_id}/images/{kind}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Recording Source Image */
+        get: operations["apps_platform_console_recording_sources_recording_source_image"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/console/reports": {
         parameters: {
             query?: never;
@@ -9892,6 +10520,46 @@ export interface paths {
         get: operations["apps_platform_console_wallet_wallet_ledger"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dev/actors": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Actors
+         * @description The test actors and whether each demo account exists in this database.
+         */
+        get: operations["core_dev_switch_actors"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dev/switch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Switch
+         * @description Sign in as one of the test actors (replaces the current session).
+         */
+        post: operations["core_dev_switch_switch"];
         delete?: never;
         options?: never;
         head?: never;
@@ -10503,6 +11171,27 @@ export interface components {
             /** Icon */
             icon: string;
         };
+        /**
+         * CatalogStatsOut
+         * @description Real headline figures for the public home page (no hard-coded marketing numbers).
+         *
+         *     `enrollments` is the sum of each course's denormalised `student_count`; a learner
+         *     enrolled on three courses counts three times. It is not a unique-learner count: that
+         *     would need a distinct user-id aggregation across enrolment rows, which is out of
+         *     scope for this endpoint.
+         */
+        CatalogStatsOut: {
+            /** Enrollments */
+            enrollments: number;
+            /** Courses */
+            courses: number;
+            /** Instructors */
+            instructors: number;
+            /** Rating Avg */
+            rating_avg: number;
+            /** Rating Count */
+            rating_count: number;
+        };
         /** CourseFilters */
         CourseFilters: {
             /** Q */
@@ -10522,6 +11211,8 @@ export interface components {
              * @default popular
              */
             sort: string;
+            /** Delivery */
+            delivery?: ("recorded" | "live" | "both") | null;
             /** Currency */
             currency?: string | null;
             /** Cursor */
@@ -10564,6 +11255,18 @@ export interface components {
             /** Instructors */
             instructors: string[];
             price: components["schemas"]["PriceOut"] | null;
+            /**
+             * Delivery
+             * @default []
+             */
+            delivery: string[];
+            /** Recording Year */
+            recording_year?: number | null;
+            /**
+             * Instructor Avatars
+             * @default []
+             */
+            instructor_avatars: string[];
         };
         /** CoursePage */
         CoursePage: {
@@ -10619,6 +11322,18 @@ export interface components {
             /** Instructors */
             instructors: string[];
             price: components["schemas"]["PriceOut"] | null;
+            /**
+             * Delivery
+             * @default []
+             */
+            delivery: string[];
+            /** Recording Year */
+            recording_year?: number | null;
+            /**
+             * Instructor Avatars
+             * @default []
+             */
+            instructor_avatars: string[];
             /** Description */
             description: string;
             /** Cpd Hours */
@@ -10650,6 +11365,8 @@ export interface components {
              * @default true
              */
             in_subscription: boolean;
+            /** Access Days */
+            access_days?: number | null;
         };
         /** InstructorBrief */
         InstructorBrief: {
@@ -10806,6 +11523,49 @@ export interface components {
             items: components["schemas"]["MyCourse"][];
             /** Next Cursor */
             next_cursor: string | null;
+        };
+        /**
+         * LearnerCourseLiveSessionOut
+         * @description One scheduled live session in a course the learner is enrolled in.
+         */
+        LearnerCourseLiveSessionOut: {
+            /**
+             * Enrollment Id
+             * Format: uuid
+             */
+            enrollment_id: string;
+            /**
+             * Course Id
+             * Format: uuid
+             */
+            course_id: string;
+            /** Course Slug */
+            course_slug: string;
+            /** Course Title */
+            course_title: string;
+            /**
+             * Lecture Key
+             * Format: uuid
+             */
+            lecture_key: string;
+            /** Title */
+            title: string;
+            /**
+             * Starts At
+             * Format: date-time
+             */
+            starts_at: string;
+            /** Duration Min */
+            duration_min?: number | null;
+            /**
+             * Provider
+             * @default manual
+             */
+            provider: string;
+            /** Join Url */
+            join_url?: string | null;
+            /** Is Upcoming */
+            is_upcoming: boolean;
         };
         /** PlayerLecture */
         PlayerLecture: {
@@ -12426,6 +13186,11 @@ export interface components {
             description: string;
             /** Amount Minor */
             amount_minor: number;
+            /**
+             * Full Minor
+             * @default 0
+             */
+            full_minor: number;
             /** Currency */
             currency: string;
             /**
@@ -12433,6 +13198,11 @@ export interface components {
              * @default 0
              */
             owned_count: number;
+            /**
+             * Duration Sec
+             * @default 0
+             */
+            duration_sec: number;
             /** Courses */
             courses: components["schemas"]["PackageCourseOut"][];
         };
@@ -12447,6 +13217,67 @@ export interface components {
             title: string;
             /** Slug */
             slug: string;
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /**
+             * Thumbnail Url
+             * @default
+             */
+            thumbnail_url: string;
+            /**
+             * Category
+             * @default
+             */
+            category: string;
+            /**
+             * Instructor
+             * @default
+             */
+            instructor: string;
+            /**
+             * Level
+             * @default
+             */
+            level: string;
+            /**
+             * Lecture Count
+             * @default 0
+             */
+            lecture_count: number;
+            /**
+             * Duration Sec
+             * @default 0
+             */
+            duration_sec: number;
+            /** Access Days */
+            access_days?: number | null;
+            /**
+             * List Minor
+             * @default 0
+             */
+            list_minor: number;
+            /**
+             * Curriculum
+             * @default []
+             */
+            curriculum: components["schemas"]["PackageSectionOut"][];
+        };
+        /** PackageLectureOut */
+        PackageLectureOut: {
+            /** Title */
+            title: string;
+            /** Kind */
+            kind: string;
+        };
+        /** PackageSectionOut */
+        PackageSectionOut: {
+            /** Title */
+            title: string;
+            /** Lectures */
+            lectures: components["schemas"]["PackageLectureOut"][];
         };
         /** UnlimitedPlanOut */
         UnlimitedPlanOut: {
@@ -12490,6 +13321,28 @@ export interface components {
             /** Cancel At Period End */
             cancel_at_period_end: boolean;
         };
+        /** PersonalSubscriptionQuoteOut */
+        PersonalSubscriptionQuoteOut: {
+            /**
+             * Plan Id
+             * Format: uuid
+             */
+            plan_id: string;
+            /** Currency */
+            currency: string;
+            /** Amount Minor */
+            amount_minor: number;
+            /** Discount Minor */
+            discount_minor: number;
+            /** First Payment Minor */
+            first_payment_minor: number;
+            /** Trial Days */
+            trial_days: number;
+            /** Promotion Name */
+            promotion_name: string | null;
+            /** Percent Off */
+            percent_off: number | null;
+        };
         /** SubCheckoutIn */
         SubCheckoutIn: {
             /**
@@ -12497,12 +13350,19 @@ export interface components {
              * Format: uuid
              */
             plan_id: string;
+            /** Currency */
+            currency?: string | null;
             /** Success Url */
             success_url: string;
             /** Cancel Url */
             cancel_url: string;
             /** Customer Email */
             customer_email?: string | null;
+            /**
+             * Promo Code
+             * @default
+             */
+            promo_code: string;
         };
         /** PackageCheckoutIn */
         PackageCheckoutIn: {
@@ -13307,10 +14167,182 @@ export interface components {
             /** Checkout Url */
             checkout_url: string;
         };
+        /** CheckoutEmployeeIn */
+        CheckoutEmployeeIn: {
+            /** Email */
+            email: string;
+            /**
+             * Full Name
+             * @default
+             */
+            full_name: string;
+            /**
+             * Job Title
+             * @default
+             */
+            job_title: string;
+        };
         /** CorporateCheckoutIn */
         CorporateCheckoutIn: {
             /** Quantity */
             quantity: number;
+            /** Employees */
+            employees?: components["schemas"]["CheckoutEmployeeIn"][];
+            /**
+             * Employees Source
+             * @default manual
+             */
+            employees_source: string;
+        };
+        /** BundleCourseOut */
+        BundleCourseOut: {
+            /** Course Id */
+            course_id: string;
+            /** Title */
+            title: string;
+            /** Slug */
+            slug: string;
+            /** Seats On Sale */
+            seats_on_sale: boolean;
+            /** Normal Price Minor */
+            normal_price_minor?: number | null;
+        };
+        /** BundleOut */
+        BundleOut: {
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
+            /** Description */
+            description: string;
+            /** Seat Price Minor */
+            seat_price_minor: number;
+            /** Is Active */
+            is_active: boolean;
+            /** Currency */
+            currency: string;
+            /** Courses */
+            courses: components["schemas"]["BundleCourseOut"][];
+        };
+        /** BasketCheckoutIn */
+        BasketCheckoutIn: {
+            /** Lines */
+            lines: components["schemas"]["BasketLineIn"][];
+            /** Bundle Id */
+            bundle_id?: string | null;
+            /**
+             * Employees Source
+             * @default manual
+             */
+            employees_source: string;
+        };
+        /** BasketLineIn */
+        BasketLineIn: {
+            /**
+             * Course Id
+             * Format: uuid
+             */
+            course_id: string;
+            /** Quantity */
+            quantity: number;
+            /** Employees */
+            employees?: components["schemas"]["CheckoutEmployeeIn"][];
+        };
+        /** LiveOfferOut */
+        LiveOfferOut: {
+            /** Course Id */
+            course_id: string;
+            /** Course Title */
+            course_title: string;
+            /** Programme Months */
+            programme_months: number;
+            /** Deposit Months */
+            deposit_months: number;
+            /** Deposit Minor */
+            deposit_minor: number;
+            /** Instalments */
+            instalments: components["schemas"]["LivePlanPartOut"][];
+            /** Seat Price Minor */
+            seat_price_minor: number;
+            /** Private Price Minor */
+            private_price_minor?: number | null;
+            /** Next Intake Starts On */
+            next_intake_starts_on?: string | null;
+            /**
+             * Next Intake Title
+             * @default
+             */
+            next_intake_title: string;
+        };
+        /** LivePlanPartOut */
+        LivePlanPartOut: {
+            /** Months */
+            months: number;
+            /** Amount Minor */
+            amount_minor: number;
+        };
+        /** LiveBookIn */
+        LiveBookIn: {
+            /**
+             * Course Id
+             * Format: uuid
+             */
+            course_id: string;
+            /** Quantity */
+            quantity: number;
+            /** Employees */
+            employees: components["schemas"]["CheckoutEmployeeIn"][];
+            /**
+             * Employees Source
+             * @default manual
+             */
+            employees_source: string;
+        };
+        /** LiveSeatBookingOut */
+        LiveSeatBookingOut: {
+            /** Id */
+            id: string;
+            /** Course Title */
+            course_title: string;
+            /** Quantity */
+            quantity: number;
+            /** Status */
+            status: string;
+            /** Deposit Months */
+            deposit_months: number;
+            /** Deposit Total Minor */
+            deposit_total_minor: number;
+            /** Intake Starts On */
+            intake_starts_on?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** People */
+            people: components["schemas"]["LiveSeatPersonOut"][];
+            /** Paid Until */
+            paid_until?: string | null;
+            /** Next Due Minor */
+            next_due_minor?: number | null;
+            /** Next Due On */
+            next_due_on?: string | null;
+            /** Next Due Months */
+            next_due_months?: number | null;
+            /**
+             * Instalments Left
+             * @default 0
+             */
+            instalments_left: number;
+        };
+        /** LiveSeatPersonOut */
+        LiveSeatPersonOut: {
+            /** Email */
+            email: string;
+            /** Full Name */
+            full_name: string;
+            /** Status */
+            status: string;
         };
         /** PurchaseOut */
         PurchaseOut: {
@@ -13475,6 +14507,11 @@ export interface components {
             purchased: number;
             /** Allocated */
             allocated: number;
+            /**
+             * Held
+             * @default 0
+             */
+            held: number;
             /** Available */
             available: number;
         };
@@ -13745,6 +14782,77 @@ export interface components {
             /** User Id */
             user_id: string;
         };
+        /** PendingSeatOut */
+        PendingSeatOut: {
+            /** Id */
+            id: string;
+            /** Offering Id */
+            offering_id: string;
+            /** Course Title */
+            course_title: string;
+            /** Email */
+            email: string;
+            /** Full Name */
+            full_name: string;
+            /** Job Title */
+            job_title: string;
+            /** Status */
+            status: string;
+            /** Invited At */
+            invited_at: string;
+        };
+        /** SeatRequestOut */
+        SeatRequestOut: {
+            /** Id */
+            id: string;
+            /** Offering Id */
+            offering_id: string;
+            /** Course Title */
+            course_title: string;
+            /** Status */
+            status: string;
+            /** Source */
+            source: string;
+            /** Auto Approved */
+            auto_approved: boolean;
+            /** Submitted At */
+            submitted_at: string;
+            /** Submitted By */
+            submitted_by: string;
+            /** Reviewed At */
+            reviewed_at: string | null;
+            /** Review Note */
+            review_note: string;
+            /** Rows */
+            rows: components["schemas"]["PendingSeatOut"][];
+        };
+        /** SeatEmployeeIn */
+        SeatEmployeeIn: {
+            /** Email */
+            email: string;
+            /**
+             * Full Name
+             * @default
+             */
+            full_name: string;
+            /**
+             * Job Title
+             * @default
+             */
+            job_title: string;
+        };
+        /** SeatRequestIn */
+        SeatRequestIn: {
+            /** Offering Id */
+            offering_id: string;
+            /**
+             * Source
+             * @default manual
+             */
+            source: string;
+            /** Employees */
+            employees: components["schemas"]["SeatEmployeeIn"][];
+        };
         /** LiveAttendeeOut */
         LiveAttendeeOut: {
             /** Id */
@@ -13789,6 +14897,8 @@ export interface components {
             sessions: components["schemas"]["MyLiveSessionOut"][];
             /** More Sessions Hidden */
             more_sessions_hidden: boolean;
+            /** Paid Until */
+            paid_until?: string | null;
         };
         /** MyLiveSessionOut */
         MyLiveSessionOut: {
@@ -13808,6 +14918,11 @@ export interface components {
             status: string;
             /** Join Url */
             join_url?: string | null;
+            /**
+             * Locked
+             * @default false
+             */
+            locked: boolean;
         };
         /** MyProgrammeOut */
         MyProgrammeOut: {
@@ -13889,6 +15004,82 @@ export interface components {
             /** Url */
             url: string;
         };
+        /** PrivateIntakeOut */
+        PrivateIntakeOut: {
+            /** Id */
+            id: string;
+            /** Course Id */
+            course_id: string;
+            /** Course Title */
+            course_title: string;
+            /** Status */
+            status: string;
+            /** Expected People */
+            expected_people?: number | null;
+            /** Message */
+            message: string;
+            /** Admin Reply */
+            admin_reply: string;
+            /** Price Minor */
+            price_minor: number;
+            /** Deposit Minor */
+            deposit_minor?: number | null;
+            /** Deposit Months */
+            deposit_months?: number | null;
+            /** Programme Months */
+            programme_months?: number | null;
+            /**
+             * Instalments
+             * @default []
+             */
+            instalments: components["schemas"]["PrivateIntakePartOut"][];
+            /** Starts On */
+            starts_on?: string | null;
+            /** Booking Status */
+            booking_status?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** PrivateIntakePartOut */
+        PrivateIntakePartOut: {
+            /** Months */
+            months: number;
+            /** Amount Minor */
+            amount_minor: number;
+        };
+        /** PrivateIntakeOkOut */
+        PrivateIntakeOkOut: {
+            /** Ok */
+            ok: boolean;
+        };
+        /** PrivateIntakeIn */
+        PrivateIntakeIn: {
+            /**
+             * Course Id
+             * Format: uuid
+             */
+            course_id: string;
+            /** Expected People */
+            expected_people?: number | null;
+            /**
+             * Message
+             * @default
+             */
+            message: string;
+        };
+        /** PrivateIntakeBookIn */
+        PrivateIntakeBookIn: {
+            /** Employees */
+            employees: components["schemas"]["CheckoutEmployeeIn"][];
+            /**
+             * Employees Source
+             * @default manual
+             */
+            employees_source: string;
+        };
         /** ProfileOut */
         ProfileOut: {
             /**
@@ -13965,6 +15156,10 @@ export interface components {
             satisfaction: string | null;
             /** Note */
             note: string;
+            /** Answers */
+            answers?: {
+                [key: string]: number;
+            };
         };
         /** WellbeingIn */
         WellbeingIn: {
@@ -13987,6 +15182,10 @@ export interface components {
              * @default
              */
             note: string;
+            /** Answers */
+            answers?: {
+                [key: string]: number;
+            };
         };
         /** CpdOut */
         CpdOut: {
@@ -14895,6 +16094,18 @@ export interface components {
             attainment: number | null;
             /** Series */
             series: components["schemas"]["PmsKpiPoint"][];
+            /**
+             * Course Slug
+             * @default
+             */
+            course_slug: string;
+            /**
+             * Course Enrolled
+             * @default false
+             */
+            course_enrolled: boolean;
+            /** Course Progress Pct */
+            course_progress_pct?: string | null;
         };
         /** PmsKpiPoint */
         PmsKpiPoint: {
@@ -14904,6 +16115,76 @@ export interface components {
             period_index: number;
             /** Value */
             value: string;
+        };
+        /** PmsProposalIn */
+        PmsProposalIn: {
+            /** Name */
+            name: string;
+            /**
+             * Scope
+             * @default department
+             */
+            scope: string;
+            /** Parent Kpi Id */
+            parent_kpi_id?: string | null;
+            /**
+             * Objective Code
+             * @default
+             */
+            objective_code: string;
+            /**
+             * Objective Title
+             * @default
+             */
+            objective_title: string;
+            /**
+             * Dept
+             * @default
+             */
+            dept: string;
+            /** Owner Id */
+            owner_id?: string | null;
+            /**
+             * Definition
+             * @default
+             */
+            definition: string;
+            /**
+             * Unit
+             * @default
+             */
+            unit: string;
+            /** Baseline */
+            baseline?: number | string | null;
+            /** Target */
+            target?: number | string | null;
+            /**
+             * Higher Better
+             * @default true
+             */
+            higher_better: boolean;
+            /**
+             * Source
+             * @default
+             */
+            source: string;
+            /**
+             * Cadence
+             * @default monthly
+             */
+            cadence: string;
+            /**
+             * Period
+             * @default
+             */
+            period: string;
+            /** Review Date */
+            review_date?: string | null;
+            /**
+             * Weight
+             * @default 10
+             */
+            weight: number;
         };
         /** PmsMeasurementOut */
         PmsMeasurementOut: {
@@ -14996,76 +16277,6 @@ export interface components {
             ai_draft: boolean;
             /** Active Kpi Id */
             active_kpi_id: string | null;
-        };
-        /** PmsProposalIn */
-        PmsProposalIn: {
-            /** Name */
-            name: string;
-            /**
-             * Scope
-             * @default department
-             */
-            scope: string;
-            /** Parent Kpi Id */
-            parent_kpi_id?: string | null;
-            /**
-             * Objective Code
-             * @default
-             */
-            objective_code: string;
-            /**
-             * Objective Title
-             * @default
-             */
-            objective_title: string;
-            /**
-             * Dept
-             * @default
-             */
-            dept: string;
-            /** Owner Id */
-            owner_id?: string | null;
-            /**
-             * Definition
-             * @default
-             */
-            definition: string;
-            /**
-             * Unit
-             * @default
-             */
-            unit: string;
-            /** Baseline */
-            baseline?: number | string | null;
-            /** Target */
-            target?: number | string | null;
-            /**
-             * Higher Better
-             * @default true
-             */
-            higher_better: boolean;
-            /**
-             * Source
-             * @default
-             */
-            source: string;
-            /**
-             * Cadence
-             * @default monthly
-             */
-            cadence: string;
-            /**
-             * Period
-             * @default
-             */
-            period: string;
-            /** Review Date */
-            review_date?: string | null;
-            /**
-             * Weight
-             * @default 10
-             */
-            weight: number;
         };
         /** PmsProposalPatch */
         PmsProposalPatch: {
@@ -19046,6 +20257,55 @@ export interface components {
             /** Url */
             url: string;
         };
+        /** ConsoleBundleCourseOut */
+        ConsoleBundleCourseOut: {
+            /** Course Id */
+            course_id: string;
+            /** Title */
+            title: string;
+            /** Slug */
+            slug: string;
+            /** Seats On Sale */
+            seats_on_sale: boolean;
+            /** Normal Price Minor */
+            normal_price_minor?: number | null;
+        };
+        /** ConsoleBundleOut */
+        ConsoleBundleOut: {
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
+            /** Description */
+            description: string;
+            /** Seat Price Minor */
+            seat_price_minor: number;
+            /** Is Active */
+            is_active: boolean;
+            /** Currency */
+            currency: string;
+            /** Courses */
+            courses: components["schemas"]["ConsoleBundleCourseOut"][];
+        };
+        /** ConsoleBundleIn */
+        ConsoleBundleIn: {
+            /** Title */
+            title: string;
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /** Seat Price Minor */
+            seat_price_minor: number;
+            /**
+             * Is Active
+             * @default true
+             */
+            is_active: boolean;
+            /** Course Ids */
+            course_ids: string[];
+        };
         /** ConsoleCancellationOut */
         ConsoleCancellationOut: {
             /**
@@ -19196,6 +20456,29 @@ export interface components {
              * Format: uuid
              */
             user_id: string;
+        };
+        /** ConsoleDeliveryRowOut */
+        ConsoleDeliveryRowOut: {
+            /**
+             * Course Id
+             * Format: uuid
+             */
+            course_id: string;
+            /** Title */
+            title: string;
+            /** Has Price */
+            has_price: boolean;
+            /** Recorded */
+            recorded: boolean;
+            /** Live */
+            live: boolean;
+        };
+        /** ConsoleDeliveryIn */
+        ConsoleDeliveryIn: {
+            /** Recorded */
+            recorded?: boolean | null;
+            /** Live */
+            live?: boolean | null;
         };
         /** ConsoleTrainingRequestOut */
         ConsoleTrainingRequestOut: {
@@ -19543,6 +20826,76 @@ export interface components {
              */
             cohort_id: string;
         };
+        /** LiveIntakeOut */
+        LiveIntakeOut: {
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
+            /** Starts On */
+            starts_on?: string | null;
+        };
+        /** LiveTermsOut */
+        LiveTermsOut: {
+            /** Course Id */
+            course_id: string;
+            /** Title */
+            title: string;
+            /** Has Terms */
+            has_terms: boolean;
+            /** Programme Months */
+            programme_months?: number | null;
+            /** Deposit Months */
+            deposit_months?: number | null;
+            /** Deposit Minor */
+            deposit_minor?: number | null;
+            /**
+             * Instalments
+             * @default []
+             */
+            instalments: components["schemas"]["LiveTermsPartOut"][];
+            /** Seat Price Minor */
+            seat_price_minor?: number | null;
+            /** Private Price Minor */
+            private_price_minor?: number | null;
+            /**
+             * Intakes
+             * @default []
+             */
+            intakes: components["schemas"]["LiveIntakeOut"][];
+        };
+        /** LiveTermsPartOut */
+        LiveTermsPartOut: {
+            /** Months */
+            months: number;
+            /** Amount Minor */
+            amount_minor: number;
+        };
+        /** LiveTermsIn */
+        LiveTermsIn: {
+            /** Programme Months */
+            programme_months: number;
+            /** Deposit Months */
+            deposit_months: number;
+            /** Deposit Minor */
+            deposit_minor: number;
+            /** Instalments */
+            instalments?: components["schemas"]["LiveTermsPartIn"][];
+            /** Private Price Minor */
+            private_price_minor?: number | null;
+        };
+        /** LiveTermsPartIn */
+        LiveTermsPartIn: {
+            /** Months */
+            months: number;
+            /** Amount Minor */
+            amount_minor: number;
+        };
+        /** LiveRemindersOut */
+        LiveRemindersOut: {
+            /** Sent */
+            sent: number;
+        };
         /** ConsoleOfferingOut */
         ConsoleOfferingOut: {
             /**
@@ -19887,6 +21240,77 @@ export interface components {
             /** Unit Price Minor */
             unit_price_minor: number;
         };
+        /** ConsolePrivateIntakeOut */
+        ConsolePrivateIntakeOut: {
+            /** Id */
+            id: string;
+            /** Course Id */
+            course_id: string;
+            /** Course Title */
+            course_title: string;
+            /** Company */
+            company: string;
+            /** Requester Email */
+            requester_email: string;
+            /** Status */
+            status: string;
+            /** Expected People */
+            expected_people?: number | null;
+            /** Message */
+            message: string;
+            /** Admin Reply */
+            admin_reply: string;
+            /** Price Minor */
+            price_minor: number;
+            /** Deposit Minor */
+            deposit_minor?: number | null;
+            /** Deposit Months */
+            deposit_months?: number | null;
+            /** Programme Months */
+            programme_months?: number | null;
+            /**
+             * Instalments
+             * @default []
+             */
+            instalments: components["schemas"]["ConsolePrivatePartOut"][];
+            /** Starts On */
+            starts_on?: string | null;
+            /** Booking Status */
+            booking_status?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** ConsolePrivatePartOut */
+        ConsolePrivatePartOut: {
+            /** Months */
+            months: number;
+            /** Amount Minor */
+            amount_minor: number;
+        };
+        /** ConsolePrivateApproveIn */
+        ConsolePrivateApproveIn: {
+            /**
+             * Starts On
+             * Format: date
+             */
+            starts_on: string;
+            /**
+             * Reply
+             * @default
+             */
+            reply: string;
+        };
+        /** ConsolePrivateRejectIn */
+        ConsolePrivateRejectIn: {
+            /**
+             * Reply
+             * @default
+             */
+            reply: string;
+        };
         /** ConsoleCorporateOverview */
         ConsoleCorporateOverview: {
             revenue: components["schemas"]["ConsoleKpiOut"];
@@ -19971,6 +21395,43 @@ export interface components {
             is_verified: boolean;
             /** Source */
             source: string;
+        };
+        /** ConsoleSeatRequestOut */
+        ConsoleSeatRequestOut: {
+            /** Id */
+            id: string;
+            /** Offering Id */
+            offering_id: string;
+            /** Course Title */
+            course_title: string;
+            /** Status */
+            status: string;
+            /** Source */
+            source: string;
+            /** Auto Approved */
+            auto_approved: boolean;
+            /** Submitted At */
+            submitted_at: string;
+            /** Submitted By */
+            submitted_by: string;
+            /** Reviewed At */
+            reviewed_at: string | null;
+            /** Review Note */
+            review_note: string;
+            /** Rows */
+            rows: components["schemas"]["PendingSeatOut"][];
+            /** Org Id */
+            org_id: string;
+            /** Org Name */
+            org_name: string;
+        };
+        /** ConsoleSeatReviewIn */
+        ConsoleSeatReviewIn: {
+            /**
+             * Note
+             * @default
+             */
+            note: string;
         };
         /** ConsoleCourseKpisOut */
         ConsoleCourseKpisOut: {
@@ -20085,6 +21546,8 @@ export interface components {
             has_live_version: boolean;
             /** Deleted */
             deleted: boolean;
+            /** Thumbnail Override Url */
+            thumbnail_override_url: string;
             /** Subtitle */
             subtitle: string;
             /** Description */
@@ -20916,6 +22379,46 @@ export interface components {
             title: string;
             /** Slug */
             slug: string;
+            /** Price Gbp Minor */
+            price_gbp_minor: number;
+            /**
+             * Category
+             * @default
+             */
+            category: string;
+            /**
+             * Level
+             * @default
+             */
+            level: string;
+            /**
+             * Lecture Count
+             * @default 0
+             */
+            lecture_count: number;
+            /**
+             * Duration Sec
+             * @default 0
+             */
+            duration_sec: number;
+            /**
+             * Thumbnail Url
+             * @default
+             */
+            thumbnail_url: string;
+            /** Access Days */
+            access_days?: number | null;
+        };
+        /** EligibleCoursesOut */
+        EligibleCoursesOut: {
+            /** Items */
+            items: components["schemas"]["ConsolePackageCourseOut"][];
+            /** Total */
+            total: number;
+            /** Page */
+            page: number;
+            /** Pages */
+            pages: number;
         };
         /** ConsolePackageOut */
         ConsolePackageOut: {
@@ -22822,6 +24325,75 @@ export interface components {
             /** Plans */
             plans: components["schemas"]["ConsolePromoOptionOut"][];
         };
+        /** ConsoleRecordingReferenceOut */
+        ConsoleRecordingReferenceOut: {
+            /** Name */
+            name: string;
+            /** Library Id */
+            library_id: string;
+            /** Collection Id */
+            collection_id: string;
+            /** Kind */
+            kind: string;
+        };
+        /** ConsoleRecordingSourceOut */
+        ConsoleRecordingSourceOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Course Id
+             * Format: uuid
+             */
+            course_id: string;
+            /** Title */
+            title: string;
+            /** Course Status */
+            course_status: string;
+            /** Presenter Name */
+            presenter_name: string;
+            /** Recording Year */
+            recording_year: number | null;
+            /** Suggested Year */
+            suggested_year: number | null;
+            /** Year Evidence */
+            year_evidence: string;
+            /** Files */
+            files: number;
+            /** Ready */
+            ready: number;
+            /** Notes */
+            notes: string[];
+            /** References */
+            references: components["schemas"]["ConsoleRecordingReferenceOut"][];
+            /** Cover Url */
+            cover_url: string;
+            /** Presenter Image Url */
+            presenter_image_url: string;
+            /** Reviewed At */
+            reviewed_at: string | null;
+        };
+        /** ConsoleRecordingSourcePageOut */
+        ConsoleRecordingSourcePageOut: {
+            /** Items */
+            items: components["schemas"]["ConsoleRecordingSourceOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /** ConsoleRecordingReviewIn */
+        ConsoleRecordingReviewIn: {
+            /** Presenter Name */
+            presenter_name: string;
+            /** Recording Year */
+            recording_year?: number | null;
+            /**
+             * Confirm
+             * @default false
+             */
+            confirm: boolean;
+        };
         /** ConsoleAnalyticsOut */
         ConsoleAnalyticsOut: {
             range: components["schemas"]["ConsoleRangeOut"];
@@ -23844,6 +25416,8 @@ export interface components {
             amount: number;
             /** Note */
             note: string;
+            /** Idempotency Key */
+            idempotency_key: string;
         };
         /** ConsoleWalletLedgerOut */
         ConsoleWalletLedgerOut: {
@@ -23869,6 +25443,26 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+        };
+        /** DevActorOut */
+        DevActorOut: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Email */
+            email: string;
+            /** Org Name */
+            org_name: string | null;
+            /** Home */
+            home: string;
+            /** Available */
+            available: boolean;
+        };
+        /** DevSwitchIn */
+        DevSwitchIn: {
+            /** Actor */
+            actor: string;
         };
     };
     responses: never;
@@ -24825,6 +26419,26 @@ export interface operations {
             };
         };
     };
+    apps_catalog_api_stats: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogStatsOut"];
+                };
+            };
+        };
+    };
     apps_catalog_api_list_courses: {
         parameters: {
             query?: {
@@ -24835,6 +26449,7 @@ export interface operations {
                 price?: string | null;
                 rating?: number | null;
                 sort?: string;
+                delivery?: ("recorded" | "live" | "both") | null;
                 currency?: string | null;
                 cursor?: string | null;
                 limit?: number;
@@ -24876,6 +26491,29 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CourseDetail"];
+                };
+            };
+        };
+    };
+    apps_catalog_api_recording_source_image: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+                kind: "cover" | "presenter";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string;
                 };
             };
         };
@@ -24948,6 +26586,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MyCoursePage"];
+                };
+            };
+        };
+    };
+    apps_learning_api_my_live_sessions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LearnerCourseLiveSessionOut"][];
                 };
             };
         };
@@ -26532,6 +28190,30 @@ export interface operations {
             };
         };
     };
+    apps_commerce_token_api_subscription_quote: {
+        parameters: {
+            query: {
+                plan_id: string;
+                promo_code?: string;
+                currency?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonalSubscriptionQuoteOut"];
+                };
+            };
+        };
+    };
     apps_commerce_token_api_subscription_checkout: {
         parameters: {
             query?: never;
@@ -27524,6 +29206,138 @@ export interface operations {
             };
         };
     };
+    apps_corporate_api_list_bundles: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BundleOut"][];
+                };
+            };
+        };
+    };
+    apps_corporate_api_basket_checkout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BasketCheckoutIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CorporateCheckoutOut"];
+                };
+            };
+        };
+    };
+    apps_corporate_api_live_offer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                course_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LiveOfferOut"];
+                };
+            };
+        };
+    };
+    apps_corporate_api_live_book: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LiveBookIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CorporateCheckoutOut"];
+                };
+            };
+        };
+    };
+    apps_corporate_api_live_bookings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LiveSeatBookingOut"][];
+                };
+            };
+        };
+    };
+    apps_corporate_api_live_pay_next: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                booking_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CorporateCheckoutOut"];
+                };
+            };
+        };
+    };
     apps_corporate_api_list_purchases: {
         parameters: {
             query?: never;
@@ -27912,6 +29726,96 @@ export interface operations {
             };
         };
     };
+    apps_corporate_api_list_seat_requests: {
+        parameters: {
+            query?: {
+                offering_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SeatRequestOut"][];
+                };
+            };
+        };
+    };
+    apps_corporate_api_submit_seat_request: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SeatRequestIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SeatRequestOut"];
+                };
+            };
+        };
+    };
+    apps_corporate_api_list_pending_seats: {
+        parameters: {
+            query?: {
+                offering_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PendingSeatOut"][];
+                };
+            };
+        };
+    };
+    apps_corporate_api_cancel_pending_seat: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pending_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PendingSeatOut"];
+                };
+            };
+        };
+    };
     apps_corporate_api_list_attendees: {
         parameters: {
             query?: never;
@@ -28133,6 +30037,98 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CorporateOkOut"];
+                };
+            };
+        };
+    };
+    apps_corporate_api_private_intakes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrivateIntakeOut"][];
+                };
+            };
+        };
+    };
+    apps_corporate_api_private_intake_request: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PrivateIntakeIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrivateIntakeOkOut"];
+                };
+            };
+        };
+    };
+    apps_corporate_api_private_intake_withdraw: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                req_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrivateIntakeOkOut"];
+                };
+            };
+        };
+    };
+    apps_corporate_api_private_intake_book: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                req_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PrivateIntakeBookIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CorporateCheckoutOut"];
                 };
             };
         };
@@ -28379,6 +30375,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProfileOut"];
+                };
+            };
+        };
+    };
+    apps_hcm_api_member_wellbeing: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                member_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WellbeingOut"][];
                 };
             };
         };
@@ -29293,6 +31311,30 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PmsKpiOut"][];
+                };
+            };
+        };
+    };
+    apps_pms_api_create_kpi: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PmsProposalIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PmsKpiOut"];
                 };
             };
         };
@@ -33866,6 +35908,76 @@ export interface operations {
             };
         };
     };
+    apps_platform_console_corporate_bundles_list_bundles: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleBundleOut"][];
+                };
+            };
+        };
+    };
+    apps_platform_console_corporate_bundles_create_bundle: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsoleBundleIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleIdOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_corporate_bundles_update_bundle: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                bundle_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsoleBundleIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleIdOut"];
+                };
+            };
+        };
+    };
     apps_platform_console_corporate_cancellations_list_cancellations: {
         parameters: {
             query?: {
@@ -34042,6 +36154,52 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ConsoleDepartureResultOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_corporate_delivery_list_delivery: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleDeliveryRowOut"][];
+                };
+            };
+        };
+    };
+    apps_platform_console_corporate_delivery_set_delivery: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                course_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsoleDeliveryIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleOkOut"];
                 };
             };
         };
@@ -34506,6 +36664,72 @@ export interface operations {
             };
         };
     };
+    apps_platform_console_corporate_live_terms_list_live_terms: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LiveTermsOut"][];
+                };
+            };
+        };
+    };
+    apps_platform_console_corporate_live_terms_put_live_terms: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                course_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LiveTermsIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleOkOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_corporate_live_terms_send_live_reminders: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LiveRemindersOut"];
+                };
+            };
+        };
+    };
     apps_platform_console_corporate_packages_list_offerings: {
         parameters: {
             query?: {
@@ -34800,6 +37024,78 @@ export interface operations {
             };
         };
     };
+    apps_platform_console_corporate_private_intakes_list_private_intakes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsolePrivateIntakeOut"][];
+                };
+            };
+        };
+    };
+    apps_platform_console_corporate_private_intakes_approve_private_intake: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                req_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsolePrivateApproveIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleOkOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_corporate_private_intakes_reject_private_intake: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                req_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsolePrivateRejectIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleOkOut"];
+                };
+            };
+        };
+    };
     apps_platform_console_corporate_reports_corporate_overview: {
         parameters: {
             query?: {
@@ -34936,6 +37232,80 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ConsoleOkOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_corporate_seat_requests_list_seat_requests: {
+        parameters: {
+            query?: {
+                status?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleSeatRequestOut"][];
+                };
+            };
+        };
+    };
+    apps_platform_console_corporate_seat_requests_approve_seat_request: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsoleSeatReviewIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleSeatRequestOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_corporate_seat_requests_reject_seat_request: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsoleSeatReviewIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleSeatRequestOut"];
                 };
             };
         };
@@ -35760,6 +38130,30 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ConsoleOkOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_packages_eligible_courses: {
+        parameters: {
+            query?: {
+                q?: string;
+                page?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EligibleCoursesOut"];
                 };
             };
         };
@@ -38123,6 +40517,102 @@ export interface operations {
             };
         };
     };
+    apps_platform_console_recording_sources_recording_sources: {
+        parameters: {
+            query?: {
+                q?: string;
+                review?: "all" | "pending" | "reviewed";
+                after?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleRecordingSourcePageOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_recording_sources_recording_source: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleRecordingSourceOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_recording_sources_review_recording_source: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsoleRecordingReviewIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleOkOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_recording_sources_recording_source_image: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: string;
+                kind: "cover" | "presenter";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string;
+                };
+            };
+        };
+    };
     apps_platform_console_reports_report: {
         parameters: {
             query?: {
@@ -39083,6 +41573,50 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ConsoleWalletLedgerOut"][];
+                };
+            };
+        };
+    };
+    core_dev_switch_actors: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DevActorOut"][];
+                };
+            };
+        };
+    };
+    core_dev_switch_switch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DevSwitchIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DevActorOut"];
                 };
             };
         };

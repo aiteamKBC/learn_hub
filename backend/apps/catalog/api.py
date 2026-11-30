@@ -7,17 +7,19 @@ from django.db.models import (
     BooleanField,
     Case,
     Count,
+    DecimalField,
     Exists,
     F,
     IntegerField,
     OuterRef,
     Prefetch,
     Q,
+    Sum,
     Value,
     When,
 )
 from django.db.models.expressions import RawSQL
-from django.shortcuts import get_object_or_404
+from django.db.models.functions import Coalesce
 from ninja import Field, Query, Router, Schema
 
 from apps.commerce import pricing
@@ -25,9 +27,19 @@ from core import cursor
 from core.errors import ServiceError
 from core.money import request_currency
 
-from . import media, selectors
-from .models import Category, Course, CourseInstructor, Lecture
-from .schemas import CategoryOut, CourseCard, CourseDetail, CoursePage, PlaybackOut
+from . import media, recordings, selectors
+from .cache import cached
+from .models import Category, Course, CourseInstructor, Lecture, RecordingSource
+from .schemas import CatalogStatsOut, CategoryOut, CourseCard, CourseDetail, CoursePage, PlaybackOut
+
+
+def _require(obj, message="Not found."):
+    """One error shape for public lookups: a missing course/lecture raises the standard
+    ServiceError envelope, not Django's bare {"detail": ...} 404."""
+    if obj is None:
+        raise ServiceError("not_found", message, status=404)
+    return obj
+
 
 router = Router(tags=["catalog"])
 
@@ -48,6 +60,8 @@ class CourseFilters(Schema):
     price: str | None = None  # "free" | "paid"
     rating: float | None = Field(None, ge=0, le=5)  # minimum average rating
     sort: str = "popular"
+    # recorded | live: only courses the platform admin offers that way (a course can be both)
+    delivery: Literal["recorded", "live", "both"] | None = None
     currency: str | None = None
     cursor: str | None = None
     limit: int = 24
@@ -55,7 +69,9 @@ class CourseFilters(Schema):
 
 def _public():
     return Course.objects.filter(status="published", live_version__isnull=False, deleted_at__isnull=True,
-                                 owner_org_id__isnull=True)  # fmt: skip
+                                 owner_org_id__isnull=True).filter(
+        Q(recording_source__isnull=True) | Q(recording_source__reviewed_at__isnull=False)
+    )  # fmt: skip
 
 
 def _instructor_names():
@@ -67,31 +83,114 @@ def _instructor_names():
     return Prefetch("instructor_links", queryset=links, to_attr="visible_instructors")
 
 
+def _offerings():
+    """Active ways a course is offered (recorded / live), set by the platform admin in
+    Console > Company packages. Late import: corporate builds on the catalogue."""
+    from apps.corporate.models import CorporateOffering
+
+    return CorporateOffering.objects.filter(is_active=True)
+
+
+def _recorded_ids():
+    """Courses companies can buy as recorded seats (priced, not switched off by the admin)."""
+    from apps.corporate.offerings import recorded_course_prices
+
+    return recorded_course_prices().values("course_id")
+
+
 def _cards(courses: list[Course], currency: dict, quotes: dict | None = None) -> list[dict]:
-    """Price every course on the page with ONE quote (4 queries for any page size).
-    Callers that already priced the courses (the cart) pass their quotes in."""
+    """Price every course on the page with ONE quote (4 queries for any page size, plus
+    one for how each is offered). Callers that already priced the courses pass quotes in."""
     if quotes is None:
-        quotes = pricing.quote([c.id for c in courses], currency["code"]) if courses else {}
+        quotes = (
+            pricing.quote([c.id for c in courses], currency["code"], resolved_currency=currency)
+            if courses
+            else {}
+        )
+    delivery: dict = {}
+    sources = recordings.sources_for(courses)
+    if courses:
+        ids = [c.id for c in courses]
+        for cid in _recorded_ids().filter(course_id__in=ids).values_list("course_id", flat=True):
+            delivery.setdefault(cid, set()).add("recorded")
+        for cid in (
+            _offerings().filter(course_id__in=ids, delivery_type="live").values_list("course_id", flat=True)
+        ):
+            delivery.setdefault(cid, set()).add("live")
     out = []
     for c in courses:
         q = quotes.get(c.id)
+        source = sources.get(c.id)
+        if source and source.reviewed_at:
+            delivery.setdefault(c.id, set()).add("recorded")
         out.append({
-            "id": c.id, "slug": c.slug, "title": c.title, "subtitle": c.subtitle, "thumbnail_url": c.thumbnail_url,
+            "id": c.id, "slug": c.slug, "title": c.title, "subtitle": c.subtitle,
+            "thumbnail_url": c.thumbnail_url or (recordings.image_url(source, "cover") if source else ""),
             "level": c.level, "category": c.category.name if c.category_id else None,
             "rating_avg": float(c.rating_avg), "rating_count": c.rating_count, "student_count": c.student_count,
             "lecture_count": c.lecture_count, "total_duration_sec": c.total_duration_sec,
-            "instructors": [i.user.full_name for i in getattr(c, "visible_instructors", [])],
+            "instructors": ([source.presenter_name] if source and source.presenter_name else
+                            [i.user.full_name for i in getattr(c, "visible_instructors", [])]),
             "price": {"currency": currency["code"], "exponent": currency["exponent"], **q} if q else None,
+            "delivery": sorted(delivery.get(c.id, ())),
+            "recording_year": source.recording_year if source else None,
+            "instructor_avatars": ([recordings.image_url(source, "presenter")] if source and source.presenter_name else
+                                   [i.user.avatar_url for i in getattr(c, "visible_instructors", [])]),
         })  # fmt: skip
     return out
 
 
 @router.get("/categories", response=list[CategoryOut], auth=None)
+@cached("categories")
 def categories(request):
     return Category.objects.filter(is_active=True, parent__isnull=True).order_by("sort_order")
 
 
+@router.get("/stats", response=CatalogStatsOut, auth=None)
+def stats(request):
+    """Real marketplace headline figures for the public home page, derived from the live
+    catalogue only (no hard-coded numbers). Includes reviewed external lecturers."""
+    pub = _public()
+    agg = pub.aggregate(
+        courses=Count("id", distinct=True),
+        # `student_count` is denormalised per course, so a learner on three courses is
+        # counted three times. That is an enrolment total, not a unique-learner count.
+        enrollments=Coalesce(Sum("student_count"), 0),
+        rating_total=Coalesce(Sum("rating_count"), 0),
+        weighted=Coalesce(
+            Sum(
+                F("rating_avg") * F("rating_count"),
+                output_field=DecimalField(max_digits=18, decimal_places=2),
+            ),
+            Value(0, output_field=DecimalField(max_digits=18, decimal_places=2)),
+        ),
+    )
+    accounts = list(
+        CourseInstructor.objects.filter(is_visible=True, course__in=pub)
+        .values_list("user_id", "user__full_name")
+        .distinct()
+    )
+    account_names = {recordings.name_key(name) for _, name in accounts if name.strip()}
+    external_names = {
+        recordings.name_key(name)
+        for name in RecordingSource.objects.filter(course__in=pub, reviewed_at__isnull=False)
+        .exclude(presenter_name="")
+        .values_list("presenter_name", flat=True)
+    }
+    instructors = len(accounts) + len(external_names - account_names)
+    rating_count = agg["rating_total"] or 0
+    rating_avg = round(float(agg["weighted"]) / rating_count, 2) if rating_count else 0.0
+    return {
+        "enrollments": agg["enrollments"] or 0,
+        "courses": agg["courses"] or 0,
+        "instructors": instructors,
+        "rating_avg": rating_avg,
+        "rating_count": rating_count,
+    }
+
+
 @router.get("/courses", response=CoursePage, auth=None)
+@cached("courses")
 def list_courses(request, f: Query[CourseFilters]):
     """Browse and search. Search ranks by relevance (full-text index); browsing pages by
     keyset on the chosen sort."""
@@ -108,13 +207,28 @@ def list_courses(request, f: Query[CourseFilters]):
         qs = qs.filter(price__is_free=False)
     if f.rating:
         qs = qs.filter(rating_avg__gte=f.rating)
+    # each tab is exclusive: recorded only, live only, or both together
+    if f.delivery:
+        live = Exists(_offerings().filter(course_id=OuterRef("pk"), delivery_type="live"))
+        recorded = Q(pk__in=_recorded_ids()) | Q(recording_source__reviewed_at__isnull=False)
+        if f.delivery == "recorded":
+            qs = qs.filter(recorded).exclude(live)
+        elif f.delivery == "live":
+            qs = qs.filter(live).exclude(recorded)
+        else:
+            qs = qs.filter(recorded).filter(live)
 
     if f.q and f.q.strip() and f.search_in:
         term = f.q.strip()[:100]
         if f.search_in == "instructors":
             names = CourseInstructor.objects.filter(course_id=OuterRef("pk"), is_visible=True)
-            qs = qs.filter(Exists(names.filter(user__full_name__icontains=term)))
-            starts = Exists(names.filter(user__full_name__istartswith=term))
+            qs = qs.filter(
+                Q(Exists(names.filter(user__full_name__icontains=term)))
+                | Q(recording_source__presenter_name__icontains=term)
+            )
+            starts = Q(Exists(names.filter(user__full_name__istartswith=term))) | Q(
+                recording_source__presenter_name__istartswith=term
+            )
         elif f.search_in == "topics":
             qs = qs.filter(category__name__icontains=term)
             starts = Q(category__name__istartswith=term)
@@ -141,6 +255,7 @@ def list_courses(request, f: Query[CourseFilters]):
             | Q(title__icontains=term)
             | Q(subtitle__icontains=term)
             | Q(category__name__icontains=term)
+            | Q(recording_source__presenter_name__icontains=term)
             | Exists(
                 CourseInstructor.objects.filter(
                     course_id=OuterRef("pk"), is_visible=True, user__full_name__icontains=term
@@ -193,12 +308,14 @@ def _plan_covers(user, course) -> bool:
 def course_detail(request, slug: str, currency: str | None = None):
     """The course landing page. A company's private course is visible only inside that
     company (RLS), so a guessed slug just returns 404."""
-    course = get_object_or_404(
-        Course.objects.select_related("category", "live_version", "cash_price_tier").prefetch_related(
-            _instructor_names(), "topics"
-        ),
-        slug=slug, status="published", live_version__isnull=False, deleted_at__isnull=True,
-    )  # fmt: skip
+    course = _require(
+        Course.objects.select_related("category", "live_version", "cash_price_tier")
+        .prefetch_related(_instructor_names(), "topics")
+        .filter(slug=slug, status="published", live_version__isnull=False, deleted_at__isnull=True)
+        .filter(Q(recording_source__isnull=True) | Q(recording_source__reviewed_at__isnull=False))
+        .first(),
+        "Course not found.",
+    )
     cur = request_currency(request, currency)
     card = _cards([course], cur)[0]
     if course.owner_org_id is not None:
@@ -240,6 +357,17 @@ def course_detail(request, slug: str, currency: str | None = None):
         p = getattr(link.user, "instructor_profile", None)
         profiles.append({"id": link.user_id, "name": link.user.full_name, "avatar_url": link.user.avatar_url,
                          "headline": p.headline if p else "", "slug": p.public_slug if p else None})  # fmt: skip
+    source = recordings.sources_for([course]).get(course.id)
+    if source and source.presenter_name:
+        profiles = [
+            {
+                "id": source.id,
+                "name": source.presenter_name,
+                "avatar_url": recordings.image_url(source, "presenter"),
+                "headline": "",
+                "slug": None,
+            }
+        ]
     from apps.commerce import conversion
 
     try:
@@ -253,7 +381,18 @@ def course_detail(request, slug: str, currency: str | None = None):
         "rating_breakdown": breakdown, "sections": sections, "viewer": viewer,
         "full_course_token_price": derived_token_price,
         "token_pricing_mode": course.token_pricing_mode, "in_subscription": course.in_subscription,
+        "access_days": course.access_days,
     }  # fmt: skip
+
+
+@router.get("/courses/{slug}/source-images/{kind}", response=bytes, auth=None)
+def recording_source_image(request, slug: str, kind: Literal["cover", "presenter"]):
+    fields = ("cover_image", "cover_mime") if kind == "cover" else ("presenter_image", "presenter_mime")
+    source = _require(
+        RecordingSource.objects.only(*fields).filter(course__in=_public(), course__slug=slug).first(),
+        "Image not found.",
+    )
+    return recordings.image_response(source, kind)
 
 
 @router.get("/courses/{slug}/related", response=list[CourseCard], auth=None)
@@ -263,12 +402,13 @@ def related_courses(request, slug: str, currency: str | None = None):
     These are catalog relationships, not generated recommendations: every result shares
     the course category or at least one explicit topic with the course being viewed.
     """
-    course = get_object_or_404(
-        Course.objects.select_related("category").prefetch_related("topics"),
-        slug=slug,
-        status="published",
-        live_version__isnull=False,
-        deleted_at__isnull=True,
+    course = _require(
+        Course.objects.select_related("category")
+        .prefetch_related("topics")
+        .filter(slug=slug, status="published", live_version__isnull=False, deleted_at__isnull=True)
+        .filter(Q(recording_source__isnull=True) | Q(recording_source__reviewed_at__isnull=False))
+        .first(),
+        "Course not found.",
     )
     topic_ids = [topic.id for topic in course.topics.all()]
     related_to = Q()
@@ -306,9 +446,18 @@ def related_courses(request, slug: str, currency: str | None = None):
 @router.get("/courses/{slug}/preview/{lecture_key}", response=PlaybackOut, auth=None)
 def preview(request, slug: str, lecture_key: str):
     """Free sample lectures play without enrolling."""
-    lecture = get_object_or_404(
-        Lecture.objects.select_related("video__library"),
-        version__course__slug=slug, version__course__live_version=F("version"), lecture_key=lecture_key,
-        is_preview=True, kind="video",
+    lecture = _require(
+        Lecture.objects.select_related("video__library")
+        .filter(
+            version__course__slug=slug, version__course__live_version=F("version"), lecture_key=lecture_key,
+            is_preview=True, kind="video",
+        )
+        .filter(Q(version__course__recording_source__isnull=True) | Q(
+            version__course__recording_source__reviewed_at__isnull=False,
+            version__course__status="published", version__course__deleted_at__isnull=True,
+            version__course__owner_org_id__isnull=True,
+        ))
+        .first(),
+        "Preview not found.",
     )  # fmt: skip
     return media.playback(lecture.video)

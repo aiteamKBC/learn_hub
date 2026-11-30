@@ -24,6 +24,7 @@ export function CourseRow({ course, aside, actions, showPrice = true, showWishli
         </Link>
         {course.subtitle ? <p className="line-clamp-2 text-sm text-muted">{course.subtitle}</p> : null}
         <p className="text-[13px] text-muted">{course.instructors.join(', ')}</p>
+        {course.recording_year ? <p className="text-xs text-muted">{course.recording_year} recording</p> : null}
         <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted">
           <Rating value={course.rating_avg} count={course.rating_count} />
           <span className="inline-flex items-center gap-1">

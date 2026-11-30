@@ -99,6 +99,11 @@ function Curriculum({ sections, onPreview }: { sections: Detail['sections']; onP
                           <span className="flex-1">{l.title}</span>
                         )}
                         {l.is_preview ? <Badge tone="primary">Preview</Badge> : null}
+                        {/* The price is shown, not sold, here. unlock_lecture grants a
+                            LECTURE-scoped entitlement and creates no enrolment, and the
+                            player still requires one — so a buy button would take tokens
+                            and leave the learner with nothing to open. Re-enable once the
+                            "start learning from an entitlement" endpoint exists (K02). */}
                         {!l.is_preview && l.token_price ? (
                           <Badge tone="neutral" title="Unlock this lecture with tokens">
                             <Coins /> {count(l.token_price)}
@@ -227,10 +232,16 @@ function BuyBox({ course }: { course: Detail }) {
     [Clock, 'Duration', duration(course.total_duration_sec)],
     [BarChart3, 'Level', levelLabel(course.level)],
     [Laptop, 'Delivery', 'Online (self-paced)'],
-    [Globe, 'Access', 'Web, mobile and desktop'],
+    [Globe, 'Access', course.access_days ? `${course.access_days} days` : 'No expiry'],
     [Languages, 'Language', 'English'],
   ]
   if (course.cpd_hours) highlights.push([Award, 'Certificate', `${course.cpd_hours} CPD hours`])
+
+  // Buying with cash unlocks the whole course, and replay is free for as long as access
+  // lasts. `access_days` is admin-configured; none set means no expiry.
+  const accessLine = course.access_days
+    ? `Full course · rewatch for ${course.access_days} days`
+    : 'Full course · rewatch any time, no expiry'
 
   const fail = (e: unknown) => toast.error((e as Error).message)
   const add = () => addToCart.mutate(course.id, { onSuccess: () => authAlert({ kind: 'cart', title: 'Added to your cart', text: course.title, autoClose: 3500, action: { label: 'View cart', onClick: () => navigate('/cart') } }), onError: fail })
@@ -309,6 +320,7 @@ function BuyBox({ course }: { course: Detail }) {
             <Button size="lg" variant="secondary" className="mt-3 h-12 w-full border-primary text-base text-primary hover:bg-primary-soft" onClick={() => (me ? navigate(`/checkout/pay/${course.slug}`) : needLogin())}>
               <Zap /> Buy now
             </Button>
+            <p className="mt-3 text-center text-xs text-muted">{accessLine} · refunds reviewed by our team</p>
             {tokenCoursePrice ? (
               <div className="mt-4 border-t border-border pt-4">
                 <p className="mb-2 text-xs font-medium text-muted">Or unlock the whole course with tokens</p>
@@ -386,6 +398,7 @@ export function CoursePage() {
   const [preview, setPreview] = useState<{ key: string; title: string } | null>(null)
   const [activeSection, setActiveSection] = useState('#curriculum')
   const [aboutExpanded, setAboutExpanded] = useState(false)
+  const companyAccount = !!useMe().data?.memberships.length
   // Return to the previous page (e.g. the courses list); fall back to the catalogue.
   if (isLoading) return <CourseSkeleton />
   if (error || !c) return <ErrorState message={(error as Error)?.message} onRetry={() => void refetch()} />
@@ -442,11 +455,14 @@ export function CoursePage() {
                 <span className="inline-flex items-center gap-2 text-muted"><BarChart3 className="size-5 text-text" /> {levelLabel(c.level)}</span>
               </div>
               {c.instructor_profiles.length ? <div className="mt-4 flex min-w-0 items-center gap-3"><Avatar name={c.instructor_profiles[0].name} src={c.instructor_profiles[0].avatar_url} size="sm" /><div className="min-w-0"><p className="text-[15px] font-semibold text-primary">{c.instructor_profiles[0].name}</p><p className="line-clamp-2 text-[13px] text-muted">{c.instructor_profiles[0].headline || 'Course Instructor'}</p></div></div> : null}
+              {c.recording_year ? <p className="mt-2 text-sm text-muted">Recorded in {c.recording_year}</p> : null}
             </div>
           </section>
 
           <aside aria-label="Purchase course" className="min-w-0 lg:sticky lg:top-20 lg:col-start-2 lg:row-start-1 lg:row-span-4 lg:self-start">
-            <BuyBox course={c} />
+            {companyAccount ? (
+              <p className="rounded-xl border border-border bg-surface p-4 text-sm text-muted">This is a company account. To buy this course for yourself, sign up with a personal email.</p>
+            ) : <BuyBox course={c} />}
             <TeamBuy courseId={c.id} title={c.title} />
           </aside>
 

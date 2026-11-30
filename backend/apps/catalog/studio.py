@@ -508,7 +508,13 @@ def course(request, course_id: str):
     )
     working = next((v for v in versions if v["status"] in ("draft", "in_review", "changes_requested")), None)
     version = (
-        CourseVersion.objects.get(pk=(working or {"id": c.live_version_id})["id"])
+        CourseVersion.objects.select_related("course", "course__recording_source")
+        .defer(
+            "course__recording_source__cover_image",
+            "course__recording_source__presenter_image",
+            "course__recording_source__references",
+        )
+        .get(pk=(working or {"id": c.live_version_id})["id"])
         if (working or c.live_version_id)
         else None
     )
@@ -526,7 +532,7 @@ def course(request, course_id: str):
         "versions": versions,
         "working_version": {"id": version.id, "number": version.number, "status": version.status,
                             "editable": version.status in ("draft", "changes_requested"),
-                            "checklist": services.publish_checklist(version),
+                            "checklist": services.publish_checklist(version, use_cached_source=True),
                             "sections": _editor_tree(version)} if version else None,
     }  # fmt: skip
 
@@ -546,6 +552,7 @@ def price_tiers(request):
 
 
 @router.put("/courses/{course_id}/price", response=OkOut)
+@transaction.atomic
 def set_price(request, course_id: str, body: PriceIn):
     c = editable(request, course_id)
     if c.ownership == Course.Ownership.ORGANIZATION:
@@ -553,6 +560,7 @@ def set_price(request, course_id: str, body: PriceIn):
     tier = None if body.free else get_object_or_404(PriceTier, pk=body.tier_id, is_active=True)
     with tenant_context(user_id=request.user.id, staff=True):  # narrow write after the editor check
         CoursePrice.objects.update_or_create(course=c, defaults={"is_free": body.free, "tier": tier})
+        Course.objects.filter(pk=c.pk).update(is_free=body.free, updated_at=timezone.now())
     return {"ok": True}
 
 
