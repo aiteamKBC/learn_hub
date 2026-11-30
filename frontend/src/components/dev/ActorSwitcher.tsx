@@ -1,5 +1,5 @@
 /** Temporary workspaces use real allowlisted identities and the normal permission checks. */
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { Layers3, LogOut } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
@@ -31,14 +31,17 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
     headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrfToken(), ...init?.headers },
   })
   const data = await response.json().catch(() => null)
-  if (!response.ok) throw new Error(data?.error?.message ?? 'Workspace access is unavailable. Open your private workspace link again.')
+  if (!response.ok) {
+    if (path !== 'activate' && data?.error?.code === 'workspace_locked') window.location.replace('/workspaces?access=expired')
+    throw new Error(data?.error?.message ?? 'Workspace access is unavailable. Open your private workspace link again.')
+  }
   return data as T
 }
 
 export function useWorkspacePreview() {
   const { settings, isLoading } = usePublicSettings()
   const enabled = settings['workspace.preview_enabled']
-  const status = useQuery({ queryKey: STATUS, queryFn: ({ signal }) => call<PreviewStatus>('status', { signal }), enabled, retry: false, retryOnMount: false, staleTime: 15_000 })
+  const status = useQuery({ queryKey: STATUS, queryFn: ({ signal }) => call<PreviewStatus>('status', { signal }), enabled, retry: false, retryOnMount: false, staleTime: 15_000, refetchOnWindowFocus: 'always', refetchInterval: 60_000 })
   return { enabled, unlocked: enabled && !status.isError && !!status.data?.unlocked, actor: status.data?.actor ?? null, loading: isLoading || (enabled && status.isLoading) }
 }
 
@@ -60,19 +63,31 @@ export async function switchActor(key: string, next?: string) {
 }
 
 /** The secret arrives in a URL fragment, never in server request logs or referrers. */
+export async function activateWorkspace(access: string, next?: string | null) {
+  let secret = access.trim()
+  if (secret.includes('://') || secret.startsWith('/workspaces') || secret.startsWith('#')) {
+    const url = new URL(secret, window.location.origin + '/workspaces')
+    if (url.origin !== window.location.origin || url.pathname !== '/workspaces') throw new Error('Use the private workspace link for this site.')
+    secret = new URLSearchParams(url.hash.slice(1)).get('workspace-access') ?? ''
+  }
+  if (!secret || secret.length > 512) throw new Error('Paste your private workspace link or access key.')
+  await call<PreviewStatus>('activate', { method: 'POST', body: JSON.stringify({ secret }) })
+  // Start a fresh page after the HttpOnly cookie is accepted. An in-flight locked
+  // status response must not overwrite activation in another mounted header.
+  window.location.replace('/workspaces' + (next ? `?next=${encodeURIComponent(safeNext(next))}` : ''))
+}
+
 export function useWorkspaceActivation() {
-  const qc = useQueryClient()
   const navigate = useNavigate()
-  const { hash } = useLocation()
+  const { hash, search } = useLocation()
   useEffect(() => {
     const secret = new URLSearchParams(window.location.hash.slice(1)).get('workspace-access')
     if (!secret) return
     // Remove the grant from browser history before any asynchronous work.
     window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search)
-    void qc.cancelQueries({ queryKey: STATUS }).then(() => call<PreviewStatus>('activate', { method: 'POST', body: JSON.stringify({ secret }) }))
-      .then((status) => { qc.setQueryData(STATUS, status); navigate('/workspaces', { replace: true }) })
+    void activateWorkspace(secret, new URLSearchParams(search).get('next'))
       .catch((error: Error) => { toast.error(error.message); navigate('/workspaces', { replace: true }) })
-  }, [hash, navigate, qc])
+  }, [hash, search, navigate])
 }
 
 export function ActorSwitcher({ className }: { className?: string }) {

@@ -54,6 +54,8 @@ class Category(BaseModel):
     name = models.CharField(max_length=120)
     slug = models.SlugField(max_length=80, unique=True)
     icon = models.CharField(max_length=48, blank=True)  # lucide icon name
+    # NULL preserves legacy card copy; an explicitly saved empty string hides it.
+    description = models.CharField(max_length=240, blank=True, null=True)  # noqa: DJ001
     sort_order = models.PositiveIntegerField(default=0)
     is_active = models.BooleanField(default=True)
 

@@ -10,6 +10,12 @@ header, including before private activation. Login/signup pages and protected ro
 send visitors to the workspace picker. A locked browser still needs the private link
 once before it can see or switch demo identities; the visible button grants no access.
 
+The activation must run in the same browser/profile as the site. A grant in Edge does
+not unlock Chrome or an incognito window. The locked page accepts the private link or
+access key directly and explains the eight-hour lifetime. Activation reloads the picker
+after the cookie is accepted, avoiding stale locked status from the initial page load.
+Expired switches return to that form instead of leaving the picker stuck.
+
 Switching creates a normal Django session and reloads the page after clearing the
 selected company and staff preview context. API permissions, company membership and
 Postgres RLS continue to apply. The company route guard also recognises the existing

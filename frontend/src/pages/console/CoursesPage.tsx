@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { toast } from '@/lib/toast'
 
 import { Badge } from '@/components/ui/badge'
+import { CATEGORY_ICONS, CategoryCard, categoryDescription } from '@/components/catalog/CategoryCard'
 import { Button } from '@/components/ui/button'
 import { Card, CardHeader } from '@/components/ui/card'
 import { CourseThumb } from '@/components/ui/course-thumb'
@@ -644,15 +645,17 @@ function CategoryDialog({ cat, open, onOpenChange, parents }: { cat?: ConsoleCat
   const update = useUpdateCategory()
   const [name, setName] = useState(cat?.name ?? '')
   const [icon, setIcon] = useState(cat?.icon ?? '')
+  const [description, setDescription] = useState(cat ? categoryDescription(cat) : '')
   const [parent, setParent] = useState('')
-  useEffect(() => (setName(cat?.name ?? ''), setIcon(cat?.icon ?? ''), setParent('')), [cat, open])
+  useEffect(() => (setName(cat?.name ?? ''), setIcon(cat?.icon ?? ''), setDescription(cat ? categoryDescription(cat) : ''), setParent('')), [cat, open])
   const done = (msg: string) => ({ onSuccess: () => (toast.success(msg), onOpenChange(false)), onError: (e: Error) => toast.error(e.message) })
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent title={cat ? 'Edit category' : 'Add category'}>
-        <form className="grid gap-4" onSubmit={(e) => (e.preventDefault(), cat ? update.mutate({ id: cat.id, name: name.trim(), icon: icon.trim() }, done('Category saved')) : create.mutate({ name: name.trim(), icon: icon.trim(), parent_id: parent || null }, done('Category added')))}>
+        <form className="grid gap-4" onSubmit={(e) => (e.preventDefault(), cat ? update.mutate({ id: cat.id, name: name.trim(), icon: icon.trim(), description: description.trim() }, done('Category saved')) : create.mutate({ name: name.trim(), icon: icon.trim(), description: description.trim(), parent_id: parent || null }, done('Category added')))}>
           <Field label="Name">{(p) => <Input {...p} value={name} onChange={(e) => setName(e.target.value)} minLength={2} maxLength={120} required />}</Field>
-          <Field label="Icon (optional)" hint="An icon name, for example code or briefcase.">{(p) => <Input {...p} value={icon} onChange={(e) => setIcon(e.target.value)} maxLength={48} pattern="[A-Za-z0-9-]*" />}</Field>
+          <Field label="Card description" hint="Shown under the name in Browse by category. Leave blank to hide it.">{(p) => <Textarea {...p} value={description} onChange={(e) => setDescription(e.target.value)} maxLength={240} rows={2} />}</Field>
+          <Field label="Card icon">{(p) => <NativeSelect {...p} value={icon} onChange={(e) => setIcon(e.target.value)}><option value="">Sparkles</option>{Object.keys(CATEGORY_ICONS).map((key) => <option key={key} value={key}>{key.replaceAll('-', ' ')}</option>)}{icon && !CATEGORY_ICONS[icon] ? <option value={icon}>{icon}</option> : null}</NativeSelect>}</Field>
           {!cat ? (
             <Field label="Inside">
               {(p) => (
@@ -663,6 +666,7 @@ function CategoryDialog({ cat, open, onOpenChange, parents }: { cat?: ConsoleCat
               )}
             </Field>
           ) : null}
+          <div><p className="mb-2 text-xs font-semibold text-muted">Card preview</p><CategoryCard c={{ name: name || 'Category name', description, icon, slug: cat?.slug ?? '' }} preview /></div>
           <div className="flex flex-wrap justify-end gap-2">
             <Button type="button" variant="secondary" onClick={() => onOpenChange(false)}>Cancel</Button>
             <Button type="submit" loading={create.isPending || update.isPending}>{cat ? 'Save' : 'Add category'}</Button>
@@ -694,6 +698,7 @@ function Categories() {
         <span className={cn('font-medium', !c.is_active && 'text-muted line-through')}>{c.name}</span>
         <span className="ml-2 text-[12.5px] text-muted tabular">{c.course_count} courses</span>
         {!c.is_active ? <Badge className="ml-2">Hidden</Badge> : null}
+        {categoryDescription(c) ? <span className="mt-1 block text-sm text-muted">{categoryDescription(c)}</span> : null}
       </span>
       <Button size="icon-sm" variant="ghost" aria-label={`Move ${c.name} up`} disabled={i === 0 || reorder.isPending} onClick={() => move(level, i, -1)}><ArrowUp /></Button>
       <Button size="icon-sm" variant="ghost" aria-label={`Move ${c.name} down`} disabled={i === level.length - 1 || reorder.isPending} onClick={() => move(level, i, 1)}><ArrowDown /></Button>
@@ -703,7 +708,7 @@ function Categories() {
   )
   return (
     <Card>
-      <CardHeader title={<span className="flex items-center gap-2"><FolderTree className="size-4 text-primary" aria-hidden /> Categories</span>} description="The order here is the order in the catalogue. Hidden categories keep their courses." action={<Button size="sm" onClick={() => setAdding(true)}><Plus /> Add category</Button>} />
+      <CardHeader title={<span className="flex items-center gap-2"><FolderTree className="size-4 text-primary" aria-hidden /> Categories</span>} description="Edit the name, description and icon shown in Browse by category. Top-level cards use this order and open that category’s courses. Hidden categories keep their courses." action={<Button size="sm" onClick={() => setAdding(true)}><Plus /> Add category</Button>} />
       {top.length === 0 ? (
         <EmptyState icon={<FolderTree />} title="No categories yet" />
       ) : (

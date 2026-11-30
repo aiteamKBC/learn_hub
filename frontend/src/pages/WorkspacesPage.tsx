@@ -1,13 +1,39 @@
 import { ArrowRight, BookOpen, Building2, Layers3, Shield, Users } from 'lucide-react'
-import { useState } from 'react'
+import { useState, type FormEvent } from 'react'
 import { useSearchParams } from 'react-router-dom'
 
-import { switchActor, useWorkspaceActors, useWorkspacePreview } from '@/components/dev/ActorSwitcher'
+import { activateWorkspace, switchActor, useWorkspaceActors, useWorkspacePreview } from '@/components/dev/ActorSwitcher'
 import { Button } from '@/components/ui/button'
 import { Card, CardBody } from '@/components/ui/card'
 import { EmptyState, ErrorState } from '@/components/ui/misc'
 import { Skeleton } from '@/components/ui/skeleton'
+import { Field, Input } from '@/components/ui/input'
 import { toast } from '@/lib/toast'
+
+function WorkspaceAccess({ next, expired }: { next: string | null; expired: boolean }) {
+  const [access, setAccess] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const submit = async (event: FormEvent) => {
+    event.preventDefault()
+    setBusy(true)
+    setError('')
+    try { await activateWorkspace(access, next) } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Could not enable workspaces. Try again.')
+      setBusy(false)
+    } finally { setAccess('') }
+  }
+  return <div className="mx-auto max-w-xl px-4 py-12"><Card><CardBody className="p-6 sm:p-8">
+    <Layers3 className="size-8 text-primary" />
+    <h1 className="mt-4 text-2xl font-semibold">Enable workspaces in this browser</h1>
+    <p className="mt-3 text-sm text-muted">{expired ? 'Your workspace access has expired. ' : ''}Open your private workspace link in this browser, or paste it below. You can then switch between all nine roles without an email or password.</p>
+    <p className="mt-3 text-sm text-muted">Access is separate in Chrome, Edge and private windows, and lasts eight hours. Refreshing this page does not activate it.</p>
+    <form className="mt-6 grid gap-4" onSubmit={(event) => void submit(event)}>
+      <Field label="Private workspace link or access key" error={error || undefined}>{(props) => <Input {...props} type="password" autoComplete="off" spellCheck={false} value={access} onChange={(event) => setAccess(event.target.value)} required maxLength={2048} />}</Field>
+      <Button type="submit" loading={busy} disabled={!access.trim()}>Enable workspaces <ArrowRight /></Button>
+    </form>
+  </CardBody></Card></div>
+}
 
 export function WorkspacesPage() {
   const preview = useWorkspacePreview()
@@ -15,7 +41,8 @@ export function WorkspacesPage() {
   const [params] = useSearchParams()
   const [busy, setBusy] = useState<string | null>(null)
   if (preview.loading) return <div className="mx-auto max-w-5xl p-6"><Skeleton className="h-64" /></div>
-  if (!preview.enabled || !preview.unlocked) return <div className="mx-auto max-w-xl px-4 py-20"><Card><CardBody><EmptyState icon={<Layers3 />} title="Workspace access needed" body="Open the private workspace link from your team to start. Your normal account access is unchanged." /></CardBody></Card></div>
+  if (!preview.enabled) return <div className="mx-auto max-w-xl px-4 py-20"><Card><CardBody><EmptyState icon={<Layers3 />} title="Workspaces are unavailable" body="Workspace preview is not enabled on this site." /></CardBody></Card></div>
+  if (!preview.unlocked) return <WorkspaceAccess next={params.get('next')} expired={params.get('access') === 'expired'} />
   return (
     <main className="mx-auto max-w-5xl px-4 py-10 sm:px-6">
       <p className="flex items-center gap-2 text-sm font-semibold text-primary"><Layers3 className="size-4" /> Workspace preview</p>
