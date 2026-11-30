@@ -416,3 +416,36 @@ class HeartbeatFlushTest(LearningBase):
             )  # the lecture gets Bunny's length
             self.assertEqual(Lecture.objects.get(pk=lec.pk).duration_sec, 100)
             self.assertEqual(media.fill_lecture_lengths(lec.video_id, 120), 0)  # a known length is kept
+
+
+class CertificateRenewalTest(LearningBase):
+    """Personal learner: retake to renew, the same way company renewals work."""
+
+    def test_retake_opens_fresh_enrolment_and_keeps_history(self):
+        from datetime import timedelta
+
+        from core.errors import ServiceError
+        from core.tests import factories as f
+
+        course = f.course(
+            staff=self.staff, owner=self.teacher, slug="fs-renew", title="Fire Renewal", free=True
+        )
+        with tenant_context(**self.SARA):
+            e = services.enrol(user=self.sara, course=course, source="free")
+            cert = services.complete_course(e)
+            with self.assertRaises(ServiceError):  # no expiry date: nothing to renew
+                services.renew_by_retake(user=self.sara, certificate_id=cert.id)
+            Certificate.objects.filter(pk=cert.pk).update(expires_at=timezone.now() + timedelta(days=60))
+            with self.assertRaises(ServiceError):  # not within 30 days yet
+                services.renew_by_retake(user=self.sara, certificate_id=cert.id)
+            Certificate.objects.filter(pk=cert.pk).update(expires_at=timezone.now() + timedelta(days=10))
+            fresh = services.renew_by_retake(user=self.sara, certificate_id=cert.id)
+            self.assertEqual((fresh.status, fresh.progress_pct), ("active", 0))
+            e.refresh_from_db()
+            self.assertEqual(e.status, "superseded")
+            self.assertTrue(Certificate.objects.filter(pk=cert.pk).exists())  # history kept
+            # pressing again returns the open retake, never a second one
+            self.assertEqual(services.renew_by_retake(user=self.sara, certificate_id=cert.id).id, fresh.id)
+            new_cert = services.complete_course(fresh)
+            self.assertNotEqual(new_cert.id, cert.id)
+            self.assertEqual(Certificate.objects.filter(user=self.sara, course=course).count(), 2)

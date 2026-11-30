@@ -1,7 +1,7 @@
 """Broadcasts and platform announcements (console > Communications).
 
-A broadcast goes to an audience (everyone, learners, instructors, company admins, one
-company) in-app and/or by email. In-app copies are one INSERT ... SELECT through
+A broadcast goes to an audience (everyone, personal learners, company learners,
+instructors, company admins, one company) in-app and/or by email. In-app copies are one INSERT ... SELECT through
 notify(); email-only broadcasts are mailed in batches by a job. An announcement is a
 broadcast that can also show as a site banner between two dates.
 """
@@ -25,8 +25,11 @@ ADMIN_ROLES = (OrgMember.Role.OWNER, OrgMember.Role.ADMIN)
 
 
 def audience_ids(audience: str, org_id=None) -> list:
-    """The active people in an audience. Learners are everyone who is not staff and not
-    an approved instructor; company admins are owners and admins of live companies."""
+    """The active people in an audience.
+    * personal learners: not staff, not an approved instructor, not in any live company
+      (company people may not buy personally, so offers must not reach them);
+    * company learners: non-admin members of live companies;
+    * company admins: owners and admins of live companies."""
     with tenant_context(staff=True):
         users = User.objects.filter(is_active=True)
         instructors = InstructorProfile.objects.filter(status=InstructorProfile.Status.APPROVED).values(
@@ -37,6 +40,14 @@ def audience_ids(audience: str, org_id=None) -> list:
             qs = users
         elif audience == Broadcast.Audience.LEARNERS:
             qs = users.filter(is_staff=False).exclude(id__in=instructors)
+        elif audience == Broadcast.Audience.B2C_LEARNERS:
+            in_company = OrgMember.objects.filter(live, removed_at__isnull=True).values("user_id")
+            qs = users.filter(is_staff=False).exclude(id__in=instructors).exclude(id__in=in_company)
+        elif audience == Broadcast.Audience.B2B_LEARNERS:
+            staff_side = OrgMember.objects.filter(live, removed_at__isnull=True)
+            members = staff_side.exclude(role__in=ADMIN_ROLES).values("user_id")
+            admins = staff_side.filter(role__in=ADMIN_ROLES).values("user_id")
+            qs = users.filter(is_staff=False, id__in=members).exclude(id__in=admins)
         elif audience == Broadcast.Audience.INSTRUCTORS:
             qs = users.filter(id__in=instructors)
         elif audience == Broadcast.Audience.COMPANY_ADMINS:

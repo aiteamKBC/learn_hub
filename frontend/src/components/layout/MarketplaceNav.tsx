@@ -47,6 +47,7 @@ export function MarketplaceNav() {
   const [searchOpen, setSearchOpen] = useState(false)
   // "My learning" is a plain-learner feature; most console users are staff, so it rarely shows.
   const isLearner = !!me && !me.is_staff && !me.is_instructor && !(me.memberships ?? []).some((m) => ['owner', 'admin', 'manager'].includes(m.role))
+  const companyLearner = !!me?.memberships?.length && isLearner
 
   return (
     <header className="vt-header sticky top-0 z-40 border-b border-border/60 bg-surface/70 text-text backdrop-blur-xl">
@@ -57,7 +58,7 @@ export function MarketplaceNav() {
           </Link>
           <nav className="ml-4 hidden items-center lg:flex" aria-label="Primary">
             <NavLink to="/courses" className={link}>Courses</NavLink>
-            <NavLink to="/plans" className={link}>Plans</NavLink>
+            {companyLearner ? null : <NavLink to="/plans" className={link}>Plans</NavLink>}
             <Link to="/#sales" className={link({ isActive: false })}>Offers</Link>
             <Link to="/#instructors" className={link({ isActive: false })}>Instructors</Link>
             {isLearner ? <NavLink to="/learn" className={link}>My learning</NavLink> : null}

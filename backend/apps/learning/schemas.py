@@ -275,6 +275,26 @@ class CertificateOut(Schema):
     cpd_hours: float | None
     issued_at: datetime
     org_id: UUID | None
+    expires_at: datetime | None = None
+    # personal certificates near or past expiry can be renewed by retaking the course
+    can_renew: bool = False
+    renewing: bool = False  # a retake is already open
+
+    @staticmethod
+    def resolve_can_renew(obj) -> bool:
+        from .services import can_renew
+
+        return can_renew(obj) and getattr(obj.enrollment, "status", "") != "superseded"
+
+    @staticmethod
+    def resolve_renewing(obj) -> bool:
+        return getattr(obj.enrollment, "status", "") == "superseded"
+
+
+class CertificateRenewOut(Schema):
+    enrollment_id: UUID
+    course_id: UUID
+    course_slug: str
 
 
 class DownloadOut(Schema):

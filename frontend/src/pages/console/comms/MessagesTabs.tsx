@@ -10,7 +10,7 @@ import { EmptyState, ErrorState, StatCard } from '@/components/ui/misc'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Switch } from '@/components/ui/switch'
 import { Table, Td, Th, Tr } from '@/components/ui/table'
-import { AUDIENCES, type BroadcastInput, type ConsoleBroadcast, type ConsoleTemplate, useAudienceCount, useBroadcastCompanies, useBroadcasts, useEndBanner, useNotificationLog, useNotificationStats, usePreviewTemplate, useSaveTemplate, useSendBroadcast, useTemplates } from '@/features/console/comms'
+import { AUDIENCE_NAMES, AUDIENCES, type BroadcastInput, type ConsoleBroadcast, type ConsoleTemplate, useAudienceCount, useBroadcastCompanies, useBroadcasts, useEndBanner, useNotificationLog, useNotificationStats, usePreviewTemplate, useSaveTemplate, useSendBroadcast, useTemplates } from '@/features/console/comms'
 import { ConfirmDialog, LoadMore, StatusPill } from '@/features/console/ui'
 import { useDebounced } from '@/features/org/ui'
 import { cn } from '@/lib/cn'
@@ -19,7 +19,7 @@ import { relativeDate } from '@/lib/format'
 // ---------------------------------------------------------------- composer (broadcasts and announcements)
 function Composer({ kind }: { kind: 'broadcast' | 'announcement' }) {
   const send = useSendBroadcast()
-  const blank: BroadcastInput = { kind, title: '', body: '', audience: 'learners', org_id: null, send_in_app: true, send_email: false, url: '', show_as_banner: kind === 'announcement', banner_starts_at: null, banner_ends_at: null }
+  const blank: BroadcastInput = { kind, title: '', body: '', audience: 'b2c_learners', org_id: null, send_in_app: true, send_email: false, url: '', show_as_banner: kind === 'announcement', banner_starts_at: null, banner_ends_at: null }
   const [v, setV] = useState<BroadcastInput>(blank)
   const [confirm, setConfirm] = useState(false)
   const companies = useBroadcastCompanies(v.audience === 'company')
@@ -117,7 +117,7 @@ function Composer({ kind }: { kind: 'broadcast' | 'announcement' }) {
         title={kind === 'announcement' ? 'Publish this announcement?' : 'Send this notification?'}
         body={
           reaches
-            ? `It goes to ${count.data?.count.toLocaleString('en-GB') ?? '…'} people (${AUDIENCES[v.audience]?.toLowerCase()})${v.send_email ? ', including by email' : ''}. This can't be undone.`
+            ? `It goes to ${count.data?.count.toLocaleString('en-GB') ?? '…'} people (${AUDIENCE_NAMES[v.audience]?.toLowerCase()})${v.send_email ? ', including by email' : ''}. This can't be undone.`
             : 'It shows as a site banner only.'
         }
         confirmLabel={kind === 'announcement' ? 'Publish' : 'Send now'}
@@ -161,7 +161,7 @@ function BroadcastList({ kind }: { kind: 'broadcast' | 'announcement' }) {
               </div>
               <p className="line-clamp-2 text-muted">{b.body}</p>
               <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
-                <span>{b.company ?? AUDIENCES[b.audience]}</span>
+                <span>{b.company ?? AUDIENCE_NAMES[b.audience] ?? b.audience}</span>
                 <span className="tabular">{b.recipient_count.toLocaleString('en-GB')} people</span>
                 {b.send_in_app ? <span className="tabular">{b.read_count.toLocaleString('en-GB')} read</span> : null}
                 {b.send_email ? <span className="inline-flex items-center gap-1"><Mail className="size-3" /> email</span> : null}

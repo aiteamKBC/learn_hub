@@ -22,6 +22,7 @@ class LiveTermsIn(Schema):
     deposit_minor: int = Field(..., ge=1, le=100_000_000)
     instalments: list[LiveTermsPartIn] = Field(default_factory=list, max_length=24)
     private_price_minor: int | None = Field(None, ge=1, le=1_000_000_000)
+    certificate_attendance_pct: int = Field(80, ge=1, le=100)
 
 
 class LiveTermsPartOut(Schema):
@@ -45,6 +46,7 @@ class LiveTermsOut(Schema):
     instalments: list[LiveTermsPartOut] = []
     seat_price_minor: int | None = None
     private_price_minor: int | None = None
+    certificate_attendance_pct: int = 80
     intakes: list[LiveIntakeOut] = []
 
 
@@ -63,6 +65,20 @@ def put_live_terms(request, course_id: UUID, body: LiveTermsIn):
 
 class LiveRemindersOut(Schema):
     sent: int
+
+
+class LiveCertificatesRunOut(Schema):
+    parts: int
+    finals: int
+
+
+@router.post("/corporate/live-certificates/run", response=LiveCertificatesRunOut)
+def run_live_certificates(request):
+    """Issue the live part and final certificates that are due now (also runs daily)."""
+    staff(request)
+    from apps.corporate.live_certificates import issue_all
+
+    return issue_all()
 
 
 @router.post("/corporate/live-reminders", response=LiveRemindersOut)

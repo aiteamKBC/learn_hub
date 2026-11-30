@@ -35,6 +35,7 @@ import { RequestDialog, type RequestTarget } from './CancellationsPage'
 import { relativeDate, shortDate } from '@/lib/format'
 import { Link } from '@/lib/router'
 import { PrivateIntakes } from '@/features/corporate/PrivateIntake'
+import { CompanyLiveCertificates } from '@/features/corporate/LiveCertificates'
 
 const PAYABLE = ['offered', 'pending_pay']
 const NAMEABLE = ['included', 'paid', 'active']
@@ -472,6 +473,7 @@ export function LiveTrainingPage() {
         {back ? <PaymentNotice status={paymentStatus} /> : null}
         <SeatBookings />
         <PrivateIntakes />
+        <CompanyLiveCertificates />
         <Card>
           <CardHeader title="Bookings" description="Groups your company has a place in" />
           <div className="mt-3 p-5 pt-0">

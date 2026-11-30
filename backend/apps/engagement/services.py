@@ -239,6 +239,15 @@ def _reference() -> str:
 def open_ticket(*, user, subject: str, category: str, body: str, org_id=None) -> Ticket:
     if category not in Ticket.Category.values:
         raise ServiceError("bad_category", "Choose a category.")
+    if category in (Ticket.Category.LIVE, Ticket.Category.PACKAGES):
+        from apps.org.models import OrgMember
+
+        # only company admins buy live training, packages and seats
+        admin = OrgMember.objects.filter(
+            user=user, removed_at__isnull=True, role__in=(OrgMember.Role.OWNER, OrgMember.Role.ADMIN)
+        )
+        if not admin.exists():
+            raise ServiceError("bad_category", "Choose a category.")
     if not subject.strip() or not body.strip():
         raise ServiceError("required", "Add a subject and describe the problem.")
     now = timezone.now()

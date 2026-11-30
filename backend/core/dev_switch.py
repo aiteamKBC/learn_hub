@@ -20,6 +20,7 @@ ACTORS: dict[str, tuple[str, str, str | None, str]] = {
     "b2b_learner": ("Learner B2B", "workforce.learner@learnhub.example", "LearnHub Workforce Demo", "/learn"),
     "b2c_learner": ("Learner B2C", "priya.nair@learnhub.example.com", None, "/learn"),
     "employer": ("Employer", "workforce.owner@learnhub.example", "LearnHub Workforce Demo", "/business"),
+    "instructor": ("Instructor", "daniel.reeve@learnhub.example.com", None, "/studio"),
     "admin": ("Admin", "admin@learnhub.example.com", None, "/console"),
 }
 

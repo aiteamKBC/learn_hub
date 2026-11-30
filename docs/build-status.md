@@ -971,3 +971,75 @@ The staged B2B source migrations (`corporate.0016_recorded_stage_instalments`, `
 - Final focused rerun: 8 tests passed, including the employer acceptance endpoint and remaining-quota response.
 - Follow-up migration commerce 0013 records when a Team Live cap takes effect. New and changed caps affect offers created from that timestamp onward; older offers retain their previous checkout option. Zero is rejected by the Admin API and UI, and an invalid zero value does not count as coverage.
 - Final PM-review verification: 10 focused tests passed, including zero-cap validation and preservation of offers created before a Team Live cap took effect.
+
+## B2B branch `enhance_Nieer` (Developer B): live payments, private intakes, packages, console fixes (2026-11-29)
+
+Not committed or pushed. Migrations were applied only to Developer B's own Neon branch (`ep-empty-night-zacfppp9`). Nothing went to shared dev or production.
+
+**Live training payments**
+- Stage 3, renewals: instalments are scheduled from the booking. Reminders go out one week before the paid period ends. Unpaid seats lose the join link until paid. Companies can pay the next instalment, and the console has "Send reminders now".
+- Stage 4, private intakes: a company asks with no money. The admin approves with a start date, which creates a private cohort that is never offered to other companies, or rejects. The company then names employees and pays the deposit share of the fixed private price, with instalments after. The admin is notified of each new request.
+
+**Packages: one offer for learners and companies**
+- Bundles merged into packages (`commerce.CashPackage`). A package has an optional personal price (learners buy every course) and an optional company seat price (employers pick a course per seat). The console Packages screen holds both. The old Bundles screen redirects there.
+- The 7 old bundles were copied as company-only packages (insert only). Old bundle rows remain for purchase history. New company purchases point at `package`.
+
+**Company accounts browse only**
+- Employers and employees cannot buy personally (tokens, subscriptions, packages, instalments, plan enrol, wishlist). The UI hides these.
+- Plans for companies show a single course or packages. The home hero has buttons to the company dashboard or My learning.
+
+**Catalogue**
+- Exclusive delivery tabs: Recorded, Live, Recorded and live.
+- A 60 s catalogue cache (Redis) is cleared on catalogue and offering changes.
+- The intro video is skipped when a link points at a home section (Offers etc.).
+
+**Console fixes**
+- Approvals shows how the course is sold to companies, with switches. This does not block approval.
+- Broadcasts: "Learners" is split into Personal learners (no company people) and Company learners.
+- Support topics: Live training and Packages and seats, for company admins only.
+- Personal certificates near or past expiry: "Retake to renew" opens a fresh enrolment, the same way as company renewals. Old enrolment and certificate are kept; finishing issues a new certificate.
+
+**Dev**: an Instructor test actor (`daniel.reeve@`, opens /studio).
+
+**Migrations (all applied to the B branch; additive or choices-only)**
+- commerce:
+  - 0014_packages_for_companies.
+- corporate:
+  - 0027_private_intakes;
+  - 0028_packages_for_companies;
+  - 0029_copy_bundles_to_packages (insert only).
+- engagement:
+  - 0010_live_renewal_notice;
+  - 0011_private_intake_notices;
+  - 0012_broadcast_learner_audiences (no-op SQL);
+  - 0013_ticket_company_topics (no-op SQL);
+  - 0014_private_intake_staff_notice.
+
+**Tests**
+- New:
+  - live renewals;
+  - private intakes;
+  - one package, two views;
+  - company accounts browse only;
+  - broadcast audiences;
+  - company support topics;
+  - certificate renewal;
+  - the approvals company card.
+- Repaired tests that pre-dated the 12 Nov "price before submit" rule: approvals, plus 9 of 12 token-pricing tests.
+
+**Open**
+- 3 token-pricing tests fail against the newer derived-token rules. These are B2C (Khaled's area) and were left alone:
+  - `test_full_course_below_sum_rejected_manual`;
+  - `test_missing_lecture_type_weight_raises`;
+  - `test_token_prices_copy_to_new_version`. This one may be a real bug.
+- All 82 seeded reviews are hidden (B2C demo data).
+- `conn_max_age` raised from 60 to 600 s in the shared `config/settings/base.py` (agreed with the user; Diaa gets it on merge). Neon autosuspend can still slow the first request after idle (a Neon console setting).
+
+**Live certificates (added later the same day)**
+- One certificate per paid period ("part") the employee attended enough of. The course attendance % is set in the console live terms, default 80%. A part is issued only once all its sessions have happened and that part is paid. Once every part is earned, the certificate of completion is issued.
+- Runs daily (beat `live-certificates`) and from the console with "Issue certificates now".
+- The employee sees their certificates in My live training. The company sees each employee in Live training. Codes start `LV-` and are checked and printed on the public `/verify/:code` page.
+- Migrations:
+  - corporate 0030_live_certificates: new table `corporate.live_certificates` with RLS membership, plus `LiveCourseTerms.certificate_attendance_pct`;
+  - engagement 0015_live_certificate_notices: insert only.
+  - Both are applied to the B branch.

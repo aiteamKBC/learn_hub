@@ -15,6 +15,7 @@ from apps.catalog.models import Lecture, LectureResource, MediaAsset, VideoLibra
 from apps.commerce import pricing_service as ps
 from apps.commerce.models import (
     BonusCampaign,
+    CoursePrice,
     PriceTier,
     TokenRate,
     TopUpPolicy,
@@ -52,7 +53,12 @@ class _Base(SchemaTransactionTestCase):
             lectures = [
                 cat.add_lecture(section=sec, kind="article", title=f"L{i}", body="body") for i in range(4)
             ]
+            # the publish checklist wants a deliberate price choice: free to publish,
+            # then the paid tier these tests price tokens against
+            price = CoursePrice.objects.create(course=course, is_free=True)
             cat.submit(version=v, by=self.staff)
+            price.is_free, price.tier = False, self.tier
+            price.save(update_fields=["is_free", "tier", "updated_at"])
             course.refresh_from_db()
         return course, lectures
 

@@ -1,4 +1,4 @@
-"""Bundles (admin picks courses + a seat price) and multi-course company purchases (one
+"""Packages for companies (admin picks courses + a seat price) and multi-course company purchases (one
 Stripe payment, seats split between courses). Company accounts cannot buy personally."""
 
 import uuid
@@ -46,8 +46,8 @@ class BundleTest(SchemaTransactionTestCase):
 
     def _bundle(self, price=5000):
         r = self._console(
-            "post", "/corporate/bundles",
-            {"title": "Starter pack", "seat_price_minor": price, "course_ids": [str(self.course.id), str(self.course2.id)]},
+            "post", "/packages",
+            {"name": "Starter pack", "seat_price_minor": price, "course_ids": [str(self.course.id), str(self.course2.id)]},
         )  # fmt: skip
         self.assertEqual(r.status_code, 200, r.content)
         return r.json()["id"]
@@ -66,18 +66,36 @@ class BundleTest(SchemaTransactionTestCase):
         )
         # company admins cannot build bundles
         self.client.force_login(self.admin)
-        r = self.client.post(
-            "/api/v1/console/corporate/bundles", {"title": "x"}, content_type="application/json"
-        )
+        r = self.client.post("/api/v1/console/packages", {"name": "x"}, content_type="application/json")
         self.assertIn(r.status_code, (401, 403, 422))
 
     def test_bundle_needs_two_courses_and_a_price(self):
         r = self._console(
             "post",
-            "/corporate/bundles",
-            {"title": "One", "seat_price_minor": 100, "course_ids": [str(self.course.id)]},
+            "/packages",
+            {"name": "One", "seat_price_minor": 100, "course_ids": [str(self.course.id)]},
         )
         self.assertEqual(r.json()["error"]["code"], "bad_courses")
+        both = [str(self.course.id), str(self.course2.id)]
+        r = self._console("post", "/packages", {"name": "No price", "course_ids": both})
+        self.assertEqual(r.json()["error"]["code"], "no_price")
+
+    def test_one_package_two_views(self):
+        """A seat price alone: companies only. Add a personal price: learners see it too."""
+        bid = self._bundle()
+        self.client.logout()
+        self.assertNotIn(bid, [p["id"] for p in self.client.get("/api/v1/commerce/tokens/packages").json()])
+        with tenant_context(staff=True):
+            tier = PriceTier.objects.create(name=f"P-{uuid.uuid4().hex[:8]}", gbp_minor=100, sort_order=0)
+        r = self._console("patch", f"/packages/{bid}", {"price_tier_id": str(tier.id)})
+        self.assertEqual(r.status_code, 200, r.content)
+        self.client.logout()
+        self.assertIn(bid, [p["id"] for p in self.client.get("/api/v1/commerce/tokens/packages").json()])
+        self.assertIn(bid, [b["id"] for b in self.client.get("/api/v1/corporate/bundles").json()])
+        # dropping the seat price takes it off the company list only
+        self._console("patch", f"/packages/{bid}", {"clear_seat_price": True})
+        self.client.logout()
+        self.assertNotIn(bid, [b["id"] for b in self.client.get("/api/v1/corporate/bundles").json()])
 
     @patch(STRIPE)
     def test_bundle_split_any_way_at_bundle_price(self, stripe):

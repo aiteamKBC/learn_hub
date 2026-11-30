@@ -1,4 +1,4 @@
-import { Award, BookOpen, CheckCircle2, ChevronRight, CircleAlert, ClipboardCheck, Clock, Coins, ExternalLink, FileText, History, Inbox, ListChecks, MessageSquareText, Pencil, PlayCircle, Search, ShieldCheck, Star, User, X } from 'lucide-react'
+import { Award, BookOpen, Building2, CheckCircle2, ChevronRight, CircleAlert, ClipboardCheck, Clock, Coins, ExternalLink, FileText, History, Inbox, ListChecks, MessageSquareText, Pencil, PlayCircle, Search, ShieldCheck, Star, User, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { toast } from '@/lib/toast'
 
@@ -10,9 +10,12 @@ import { CourseThumb } from '@/components/ui/course-thumb'
 import { Input, Textarea } from '@/components/ui/input'
 import { EmptyState, ErrorState, PageHeader, Rating } from '@/components/ui/misc'
 import { Skeleton } from '@/components/ui/skeleton'
+import { Switch } from '@/components/ui/switch'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { type CourseDecision, type QueueItem, type QueueTab, type ReviewVersion, useApprovalQueue, useCourseDecision, useReviewPlayback, useReviewVersion, useTemplateDecision } from '@/features/console/approvals'
 import { useAdminRates } from '@/features/b2c/console'
+import { useCnSetDelivery } from '@/features/corporate/console'
+import { Link } from '@/lib/router'
 import { CertificatePreview } from '@/features/console/certificate-preview'
 import { templatePreviewPath, useCertTemplates } from '@/features/console/certificates'
 import { ConfirmDialog, gbp, StatusPill, useParam, useTabParam } from '@/features/console/ui'
@@ -354,6 +357,7 @@ function Decision({ v }: { v: ReviewVersion }) {
           <li className="flex items-start gap-2 rounded-md bg-info-soft px-2 py-1.5 text-info"><FileText className="mt-0.5 size-4 shrink-0" aria-hidden /> Watch the preview and read the content before deciding.</li>
         </ul>
       </Card>
+      {v.company ? <CompanySelling courseId={v.course.id} c={v.company} /> : null}
       <ConfirmDialog
         open={reject}
         onOpenChange={setReject}
@@ -457,5 +461,35 @@ export function ConsoleApprovalsPage() {
         </div>
       </div>
     </>
+  )
+}
+
+/** How companies can buy this course. The admin decides this (not the instructor), so the
+ * switches only change company selling; they never block the approval. */
+function CompanySelling({ courseId, c }: { courseId: string; c: NonNullable<ReviewVersion['company']> }) {
+  const set = useCnSetDelivery()
+  const flip = (body: { recorded?: boolean; live?: boolean }) =>
+    set.mutate({ courseId, ...body }, { onSuccess: () => toast.success('Company selling updated.'), onError: (e) => toast.error((e as Error).message) })
+  const row = (id: string, label: string, on: boolean, price: string, key: 'recorded' | 'live', disabled = false) => (
+    <li className="flex items-center justify-between gap-3">
+      <label htmlFor={id} className="min-w-0">
+        <span className="font-medium">{label}</span>
+        <span className="block text-xs text-muted">{price}</span>
+      </label>
+      <Switch id={id} checked={on} disabled={!c.published || set.isPending || disabled} onCheckedChange={(v) => flip({ [key]: v })} />
+    </li>
+  )
+  return (
+    <Card className="p-4 sm:p-5">
+      <h3 className="flex items-center gap-2 font-semibold"><Building2 className="size-4 text-primary" aria-hidden /> Sold to companies</h3>
+      <ul className="mt-3 grid gap-3 text-[13px]">
+        {row('co-recorded', 'Recorded seats', c.recorded, c.seat_price_minor != null ? `${gbp(c.seat_price_minor)} per seat (the course price)` : 'Needs a course price first', 'recorded', c.seat_price_minor == null)}
+        {row('co-live', 'Live training', c.live, c.live_seat_minor != null ? `${gbp(c.live_seat_minor)} per seat, paid in parts` : 'No live payment plan yet', 'live')}
+      </ul>
+      <p className="mt-3 text-xs text-muted">
+        {c.published ? 'This does not affect the approval.' : 'You can turn these on once the course is approved and live.'}{' '}
+        <Link to="/console/corporate" className="font-medium text-primary hover:underline">Company packages</Link>
+      </p>
+    </Card>
   )
 }

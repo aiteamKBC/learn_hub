@@ -18,11 +18,13 @@ const fetchBroadcasts = (kind: string) => unwrap(api.GET('/api/v1/console/broadc
 export type ConsoleBroadcast = Awaited<ReturnType<typeof fetchBroadcasts>>[number]
 
 export const TICKET_CATEGORIES: Record<string, string> = {
-  account: 'Account and sign-in', payment: 'Payments and refunds', course: 'Course content', technical: 'Technical problem', business: 'Business account', instructor: 'Teaching and payouts',
+  account: 'Account and sign-in', payment: 'Payments and refunds', course: 'Course content', technical: 'Technical problem', business: 'Business account', live: 'Live training', packages: 'Packages and seats', instructor: 'Teaching and payouts',
 }
 export const TICKET_STATUSES: Record<string, string> = { open: 'Open', progress: 'In progress', waiting: 'Waiting for customer', resolved: 'Resolved', closed: 'Closed' }
 export const PRIORITIES: Record<string, string> = { low: 'Low', normal: 'Normal', high: 'High', urgent: 'Urgent' }
-export const AUDIENCES: Record<string, string> = { everyone: 'Everyone', learners: 'Learners', instructors: 'Instructors', company_admins: 'Company admins', company: 'One company' }
+/** What the send form offers. 'learners' (everyone who learns) is kept only to label older broadcasts. */
+export const AUDIENCES: Record<string, string> = { b2c_learners: 'Personal learners', b2b_learners: 'Company learners', company_admins: 'Company admins', company: 'One company', instructors: 'Instructors', everyone: 'Everyone' }
+export const AUDIENCE_NAMES: Record<string, string> = { ...AUDIENCES, learners: 'All learners' }
 
 export function useTicketKpis() {
   return useQuery({ queryKey: ['console', 'comms', 'kpis'], queryFn: () => unwrap(api.GET('/api/v1/console/tickets/kpis')) })

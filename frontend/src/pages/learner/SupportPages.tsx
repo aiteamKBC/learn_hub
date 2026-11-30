@@ -12,6 +12,7 @@ import { Field, Input, NativeSelect, Textarea } from '@/components/ui/input'
 import { EmptyState, ErrorState, PageHeader } from '@/components/ui/misc'
 import { Skeleton } from '@/components/ui/skeleton'
 import { openTicketAttachment, useCloseTicket, useOpenTicket, useReplyTicket, useTicket, useTickets } from '@/features/engagement/api'
+import { useIsOrgAdmin } from '@/features/org/api'
 import { usePlatformName } from '@/features/platform/api'
 import { cn } from '@/lib/cn'
 import { relativeDate } from '@/lib/format'
@@ -25,6 +26,12 @@ const CATEGORIES = [
   ['business', 'Business account'],
   ['instructor', 'Teaching and payouts'],
 ] as const
+/** Only company admins buy live training, packages and seats, so only they see these topics. */
+const COMPANY_ADMIN_CATEGORIES = [
+  ['live', 'Live training'],
+  ['packages', 'Packages and seats'],
+] as const
+const ALL_CATEGORIES = [...CATEGORIES, ...COMPANY_ADMIN_CATEGORIES]
 
 const STATUS: Record<string, { label: string; tone: 'primary' | 'warning' | 'success' | 'neutral' }> = {
   open: { label: 'Open', tone: 'primary' },
@@ -36,6 +43,8 @@ const STATUS: Record<string, { label: string; tone: 'primary' | 'warning' | 'suc
 function NewTicket({ open, onOpenChange }: { open: boolean; onOpenChange: (v: boolean) => void }) {
   const create = useOpenTicket()
   const navigate = useNavigate()
+  const companyAdmin = useIsOrgAdmin()
+  const topics = companyAdmin ? ALL_CATEGORIES : CATEGORIES
   const [subject, setSubject] = useState('')
   const [category, setCategory] = useState('course')
   const [body, setBody] = useState('')
@@ -62,7 +71,7 @@ function NewTicket({ open, onOpenChange }: { open: boolean; onOpenChange: (v: bo
           <Field label="Topic">
             {(f) => (
               <NativeSelect {...f} value={category} onChange={(e) => setCategory(e.target.value)}>
-                {CATEGORIES.map(([v, l]) => (
+                {topics.map(([v, l]) => (
                   <option key={v} value={v}>
                     {l}
                   </option>
@@ -122,7 +131,7 @@ export function SupportPage() {
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-medium group-hover:text-primary">{t.subject}</p>
                     <p className="mt-0.5 text-xs text-muted">
-                      <span className="font-mono">{t.reference}</span> · {CATEGORIES.find(([v]) => v === t.category)?.[1] ?? t.category} · updated {relativeDate(t.last_message_at)}
+                      <span className="font-mono">{t.reference}</span> · {ALL_CATEGORIES.find(([v]) => v === t.category)?.[1] ?? t.category} · updated {relativeDate(t.last_message_at)}
                     </p>
                   </div>
                   <Badge tone={s.tone}>{s.label}</Badge>

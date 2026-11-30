@@ -14,7 +14,6 @@ from . import (  # noqa: F401 - each module adds its routes to the shared router
     communications,
     companies,
     corporate_agreements,
-    corporate_bundles,
     corporate_cancellations,
     corporate_delivery,
     corporate_live,

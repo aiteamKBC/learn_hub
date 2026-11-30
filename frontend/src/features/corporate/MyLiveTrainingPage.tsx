@@ -1,4 +1,4 @@
-import { BookOpen, CalendarDays, Clock, EyeOff, Flag, MapPin, Video } from 'lucide-react'
+import { Award, BookOpen, CalendarDays, Clock, ExternalLink, EyeOff, Flag, MapPin, Video } from 'lucide-react'
 import { useEffect } from 'react'
 
 import { Badge } from '@/components/ui/badge'
@@ -9,7 +9,7 @@ import { shortDate } from '@/lib/format'
 import { Link } from '@/lib/router'
 
 import { ENTITLEMENT, type MyProgramme, PROGRAMME, useMyProgrammes } from './agreements'
-import { MODE_LABEL, type MyLiveCohort, useMyLive } from './api'
+import { type LiveCertificate, liveCertificateLabel, MODE_LABEL, type MyLiveCohort, useMyLive, useMyLiveCertificates } from './api'
 import { fullDate } from './format'
 import { QueryBlock, StatusBadge } from './ui'
 
@@ -129,6 +129,46 @@ function ProgrammeCard({ p }: { p: MyProgramme }) {
   )
 }
 
+function LiveCertificateRow({ c }: { c: LiveCertificate }) {
+  const final = c.kind === 'final'
+  return (
+    <li className="flex flex-wrap items-center gap-3 rounded-lg border border-border bg-surface px-3 py-2.5 text-sm">
+      <span className={final ? 'flex size-9 items-center justify-center rounded-full bg-warning-soft text-warning' : 'flex size-9 items-center justify-center rounded-full bg-primary-soft text-primary'}>
+        <Award className="size-4" aria-hidden />
+      </span>
+      <div className="min-w-0 flex-1">
+        <p className={final ? 'font-semibold' : 'font-medium'}>{liveCertificateLabel(c)}</p>
+        <p className="text-xs text-muted">
+          {c.course_title} · attended {c.attended} of {c.sessions} sessions · {shortDate(c.issued_at)}
+        </p>
+      </div>
+      <Button size="sm" variant="ghost" asChild>
+        <Link to={`/verify/${c.verification_code}`}>
+          View <ExternalLink />
+        </Link>
+      </Button>
+    </li>
+  )
+}
+
+function LiveCertificates() {
+  const q = useMyLiveCertificates()
+  if (!q.data?.length) return null // nothing earned yet: the section stays out of the way
+  return (
+    <section aria-labelledby="certs-h" className="grid gap-3 animate-reveal">
+      <h2 id="certs-h" className="text-lg font-semibold">
+        Live certificates
+      </h2>
+      <p className="text-sm text-muted">One for each part of a live course you attended enough of, then a certificate of completion.</p>
+      <ul className="stagger grid gap-2">
+        {q.data.map((c) => (
+          <LiveCertificateRow key={c.id} c={c} />
+        ))}
+      </ul>
+    </section>
+  )
+}
+
 export function MyLiveTrainingPage() {
   const q = useMyLive()
   const programmes = useMyProgrammes()
@@ -161,6 +201,7 @@ export function MyLiveTrainingPage() {
             )}
           </QueryBlock>
         </section>
+        <LiveCertificates />
         <section aria-labelledby="courses-h" className="grid gap-4">
           <h2 id="courses-h" className="text-lg font-semibold">
             Courses from your company

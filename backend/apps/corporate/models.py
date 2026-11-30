@@ -127,8 +127,11 @@ class SeatPurchase(TenantModel):
     # One Stripe payment can cover seats in several courses (a basket or a bundle):
     # every purchase in it shares this id. Empty for single-course purchases.
     checkout_group = models.UUIDField(null=True, blank=True, db_index=True)
-    bundle = models.ForeignKey(
+    bundle = models.ForeignKey(  # older purchases only: bundles are packages now
         "CourseBundle", on_delete=models.PROTECT, null=True, blank=True, related_name="+"
+    )
+    package = models.ForeignKey(
+        "commerce.CashPackage", on_delete=models.PROTECT, null=True, blank=True, related_name="+"
     )
 
     class Meta:
@@ -802,6 +805,8 @@ class LiveCourseTerms(BaseModel):
     # [{"months": 2, "amount_minor": 20000}, ...] in payment order, per seat
     instalments = models.JSONField(default=list, blank=True)
     private_price_minor = models.PositiveIntegerField(null=True, blank=True)  # whole private intake
+    # live certificates: a part (one paid period) is earned at this attendance %
+    certificate_attendance_pct = models.PositiveSmallIntegerField(default=80, db_default=80)
     updated_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
 
     class Meta:
@@ -899,3 +904,41 @@ class PrivateIntakeRequest(TenantModel):
     class Meta:
         db_table = table(SCHEMA, "private_intake_requests")
         indexes = [models.Index(fields=["status", "created_at"], name="ix_pir_status")]
+
+
+def _live_certificate_code() -> str:
+    from apps.learning.models import certificate_code
+
+    return "LV-" + certificate_code()[3:]
+
+
+class LiveCertificate(TenantModel):
+    """A live course certificate. One per paid period ("part") the employee attended
+    enough of, then one final certificate once every part is earned. Never deleted.
+    RLS (membership): the company sees its own, the employee sees their own, staff all."""
+
+    class Kind(models.TextChoices):
+        PART = "part", "Part certificate"
+        FINAL = "final", "Certificate of completion"
+
+    attendee = models.ForeignKey(LiveAttendee, on_delete=models.PROTECT, related_name="+")
+    cohort = models.ForeignKey(LiveCohort, on_delete=models.PROTECT, related_name="+")
+    course = models.ForeignKey("catalog.Course", on_delete=models.PROTECT, related_name="+")
+    user = models.ForeignKey(User, on_delete=models.PROTECT, related_name="+")
+    kind = models.CharField(max_length=8, choices=Kind.choices)
+    part_no = models.PositiveSmallIntegerField(default=0)  # 1..n for parts, 0 for the final one
+    months_from = models.PositiveSmallIntegerField(default=0)
+    months_to = models.PositiveSmallIntegerField(default=0)
+    sessions = models.PositiveSmallIntegerField(default=0)
+    attended = models.PositiveSmallIntegerField(default=0)
+    recipient_name = models.CharField(max_length=200)
+    course_title = models.CharField(max_length=160)
+    verification_code = models.CharField(max_length=20, unique=True, default=_live_certificate_code)
+    issued_at = models.DateTimeField()
+
+    class Meta:
+        db_table = table(SCHEMA, "live_certificates")
+        constraints = [
+            models.UniqueConstraint(fields=["attendee", "kind", "part_no"], name="uq_live_cert_part"),
+        ]
+        indexes = [models.Index(fields=["org", "cohort"], name="ix_live_cert_cohort")]

@@ -9,3 +9,14 @@ def live_renewal_reminders() -> int:
     from .live_renewals import send_due_reminders
 
     return send_due_reminders()
+
+
+@shared_task(name="corporate.live_certificates")
+def live_certificates() -> dict:
+    """Daily: issue live part and final certificates that became due."""
+    from core.tenancy import tenant_context
+
+    from .live_certificates import issue_all
+
+    with tenant_context(staff=True):
+        return issue_all()

@@ -83,8 +83,28 @@ function CompanyPlans() {
   )
 }
 
+/** A company learner buys nothing here: the company gives them their courses. */
+function CompanyLearnerNote() {
+  const navigate = useNavigate()
+  return (
+    <div className="relative mx-auto max-w-xl animate-reveal px-4 py-16 text-center sm:px-6">
+      <Badge tone="primary">Company account</Badge>
+      <h1 className="mt-4 text-2xl font-bold tracking-tight sm:text-4xl">Your company gives you your courses.</h1>
+      <p className="mt-4 text-muted">You can browse every course. To buy one for yourself, sign up with a personal email.</p>
+      <div className="mt-8 flex flex-wrap justify-center gap-3">
+        <Button size="lg" onClick={() => navigate('/learn')}>My learning</Button>
+        <Button size="lg" variant="secondary" onClick={() => navigate('/courses')}>
+          Browse courses <ArrowRight />
+        </Button>
+      </div>
+    </div>
+  )
+}
+
 export function PricingPlans() {
   const { data: me } = useMe()
+  const employer = me?.memberships.some((m) => ['owner', 'admin', 'manager'].includes(m.role))
+  if (me?.memberships.length && !employer) return <CompanyLearnerNote />
   if (me?.memberships.length) return <CompanyPlans />
   return <PersonalPlans />
 }

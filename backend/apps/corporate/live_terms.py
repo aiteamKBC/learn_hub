@@ -45,7 +45,11 @@ def clean_terms(data: dict) -> dict:
     private = int(private) if private not in (None, "", 0) else None
     if private is not None and private < 1:
         _bad("The private intake price must be above zero.")
+    pct = int(data.get("certificate_attendance_pct") or 80)
+    if not 1 <= pct <= 100:
+        _bad("The attendance for a certificate must be between 1% and 100%.")
     return {
+        "certificate_attendance_pct": pct,
         "programme_months": months,
         "deposit_months": dep_m,
         "deposit_minor": dep,
@@ -65,6 +69,7 @@ def terms_out(course, terms: LiveCourseTerms | None, intakes: list) -> dict:
         "instalments": terms.instalments if terms else [],
         "seat_price_minor": terms.seat_price_minor if terms else None,
         "private_price_minor": terms.private_price_minor if terms else None,
+        "certificate_attendance_pct": terms.certificate_attendance_pct if terms else 80,
         "intakes": intakes,
     }
 

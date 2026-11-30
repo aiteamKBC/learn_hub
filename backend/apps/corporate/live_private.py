@@ -79,6 +79,17 @@ def send_request(request, course_id, expected_people: int | None, message: str) 
         r.id,
         data={"course_id": str(course_id)},
     )
+    from apps.engagement import notify
+    from apps.org.models import Organization
+
+    org = Organization.objects.filter(pk=org_id).only("name").first()
+    notify.notify_staff(
+        "staff_private_intake_new",
+        {"company": org.name if org else "A company", "course": terms.course.title,
+         "people": expected_people or "?"},
+        url="/console/corporate",
+        dedupe=f"private-intake:{r.id}",
+    )  # fmt: skip
     return r
 
 

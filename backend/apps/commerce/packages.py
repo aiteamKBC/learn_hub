@@ -69,7 +69,7 @@ def owned_course_ids(user, course_ids: list) -> set:
 
 def list_active_packages(currency_code: str, user=None) -> list[dict]:
     now = timezone.now()
-    qs = CashPackage.objects.filter(is_active=True).select_related("price_tier")
+    qs = CashPackage.objects.filter(is_active=True, price_tier__isnull=False).select_related("price_tier")
     packages = []
     for pkg in qs:
         if pkg.starts_at and pkg.starts_at > now:
@@ -82,6 +82,7 @@ def list_active_packages(currency_code: str, user=None) -> list[dict]:
         courses = list(
             CashPackageCourse.objects.filter(package=pkg)
             .select_related("course")
+            .order_by("position", "course__title")
             .values_list("course_id", "course__title", "course__slug")
         )
         ids = [cid for cid, *_ in courses]
@@ -111,7 +112,11 @@ def create_package_checkout(
     cancel_url: str,
     customer_email: str | None = None,
 ) -> dict:
-    pkg = CashPackage.objects.select_related("price_tier").filter(pk=package_id, is_active=True).first()
+    pkg = (
+        CashPackage.objects.select_related("price_tier")
+        .filter(pk=package_id, is_active=True, price_tier__isnull=False)
+        .first()
+    )
     if pkg is None:
         from core.errors import ServiceError
 

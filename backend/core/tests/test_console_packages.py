@@ -38,15 +38,22 @@ class ConsolePackagesTest(CommerceBase):
         )
         self.assertTrue(snaps and 0 not in snaps)
 
-        # update: rename and drop one course
+        # a package needs at least two courses
         r = self.client.patch(
             f"{API}/packages/{pkg_id}",
-            {"name": "Just Python", "course_ids": [str(self.python.id)]},
+            {"course_ids": [str(self.python.id)]},
+            content_type="application/json",
+        )
+        self.assertEqual(r.status_code, 400, r.content)
+        # update: rename and reorder
+        r = self.client.patch(
+            f"{API}/packages/{pkg_id}",
+            {"name": "Python and SQL", "course_ids": [str(self.sql.id), str(self.python.id)]},
             content_type="application/json",
         )
         self.assertEqual(r.status_code, 200, r.content)
-        self.assertEqual(CashPackage.objects.get(id=pkg_id).name, "Just Python")
-        self.assertEqual(CashPackageCourse.objects.filter(package_id=pkg_id).count(), 1)
+        self.assertEqual(CashPackage.objects.get(id=pkg_id).name, "Python and SQL")
+        self.assertEqual(CashPackageCourse.objects.filter(package_id=pkg_id).count(), 2)
 
         # soft delete: deactivate, buyers keep access (row stays)
         r = self.client.delete(f"{API}/packages/{pkg_id}")

@@ -7,6 +7,7 @@ sure nobody can PLAY, SUBMIT or GRADE-THEMSELVES as another person.
 """
 
 from datetime import timedelta
+from uuid import UUID
 
 from django.db.models import F, Prefetch, Q
 from django.db.models.functions import Coalesce
@@ -27,6 +28,7 @@ from .models import Certificate, Enrollment, LectureProgress, Note, QuizAttempt,
 from .schemas import (
     AttemptOut,
     CertificateOut,
+    CertificateRenewOut,
     DownloadOut,
     HeartbeatIn,
     HeartbeatOut,
@@ -491,7 +493,18 @@ def delete_note(request, note_id: str):
 # ---------------------------------------------------------------- certificates
 @router.get("/my/certificates", response=list[CertificateOut])
 def my_certificates(request):
-    return Certificate.objects.filter(user=request.user, revoked_at__isnull=True).order_by("-issued_at")[:200]
+    return (
+        Certificate.objects.filter(user=request.user, revoked_at__isnull=True)
+        .select_related("enrollment")
+        .order_by("-issued_at")[:200]
+    )
+
+
+@router.post("/certificates/{certificate_id}/renew", response=CertificateRenewOut)
+def renew_certificate(request, certificate_id: UUID):
+    """Retake the course to renew a personal certificate (opens a fresh enrolment)."""
+    e = services.renew_by_retake(user=request.user, certificate_id=certificate_id)
+    return {"enrollment_id": e.id, "course_id": e.course_id, "course_slug": e.course.slug}
 
 
 @router.get("/certificates/{certificate_id}", response=CertificateOut)

@@ -194,6 +194,16 @@ class ConsoleReviewHistoryOut(Schema):
     published_at: datetime | None
 
 
+class ConsoleReviewCompanyOut(Schema):
+    """How the course is sold to companies (set by the admin, not the instructor)."""
+
+    published: bool  # the company switches work only once the course is live
+    recorded: bool
+    live: bool
+    seat_price_minor: int | None = None  # recorded seat = the catalogue price
+    live_seat_minor: int | None = None  # deposit + every instalment, if live terms exist
+
+
 class ConsoleReviewVersionOut(Schema):
     version_id: UUID
     number: int = 0
@@ -211,6 +221,28 @@ class ConsoleReviewVersionOut(Schema):
     instructors: list[ConsoleReviewInstructorOut] = []
     other_courses: list[ConsoleReviewOtherCourseOut] = []
     history: list[ConsoleReviewHistoryOut] = []
+    company: ConsoleReviewCompanyOut | None = None
+
+
+def _company(course: Course, price) -> dict:
+    from apps.corporate.models import CorporateOffering, LiveCourseTerms
+    from apps.corporate.offerings import recorded_switched_off
+
+    priced = bool(price and not price.is_free and price.tier and price.tier.gbp_minor > 0)
+    off = recorded_switched_off().filter(course_id=course.id).exists()
+    live = CorporateOffering.objects.filter(course=course, delivery_type="live", is_active=True).exists()
+    terms = LiveCourseTerms.objects.filter(course=course).first()
+    live_total = None
+    if terms:
+        live_total = terms.deposit_minor + sum(int(p["amount_minor"]) for p in terms.instalments or [])
+    published = course.status == "published" and course.live_version_id is not None
+    return {
+        "published": published,
+        "recorded": priced and not off and published,
+        "live": live,
+        "seat_price_minor": price.tier.gbp_minor if priced else None,
+        "live_seat_minor": live_total,
+    }
 
 
 @router.get("/review/courses", response=list[ConsoleReviewRowOut])
@@ -314,6 +346,7 @@ def review_version(request, version_id: UUID):
         "other_courses": [{"id": x.id, "title": x.title, "status": x.status, "student_count": x.student_count,
                            "rating_avg": float(x.rating_avg)} for x in others],
         "history": history,
+        "company": _company(c, price),
     }  # fmt: skip
 
 

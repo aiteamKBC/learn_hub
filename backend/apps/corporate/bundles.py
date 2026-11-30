@@ -21,37 +21,45 @@ from django.utils import timezone
 from apps.commerce import gateway
 from apps.platform.services import audit_request
 from core.errors import ServiceError
-from core.html import plain
 from core.permissions import ROLE_RANK, OrgRole
 
-from .models import BundleCourse, CourseBundle, SeatPurchase
+from .models import SeatPurchase
 
 MAX_LINES = 20
 MAX_SEATS = 500
 
 
 # ------------------------------------------------------------------ reads
+# A "bundle" on the company side is a package (commerce.CashPackage) with a seat price.
 
 
 def active_bundles():
-    return CourseBundle.objects.filter(is_active=True).prefetch_related("items__course").order_by("title")
+    from django.db.models import Q
+
+    from apps.commerce.models import CashPackage
+
+    now = timezone.now()
+    return (
+        CashPackage.objects.filter(is_active=True, seat_price_minor__isnull=False)
+        .filter(Q(starts_at__isnull=True) | Q(starts_at__lte=now))
+        .filter(Q(ends_at__isnull=True) | Q(ends_at__gte=now))
+        .prefetch_related("courses__course")
+        .order_by("name")
+    )
 
 
-def bundle_out(b: CourseBundle) -> dict:
+def bundle_out(b) -> dict:
     from .offerings import recorded_course_prices
 
-    items = sorted(b.items.all(), key=lambda i: (i.position, i.course.title))
-    priced = set(
+    items = sorted(b.courses.all(), key=lambda i: (i.position, i.course.title))
+    normal = dict(
         recorded_course_prices()
         .filter(course_id__in=[i.course_id for i in items])
-        .values_list("course_id", flat=True)
-    )
-    normal = dict(
-        recorded_course_prices().filter(course_id__in=priced).values_list("course_id", "tier__gbp_minor")
+        .values_list("course_id", "tier__gbp_minor")
     )
     return {
         "id": str(b.id),
-        "title": b.title,
+        "title": b.name,
         "description": b.description,
         "seat_price_minor": b.seat_price_minor,
         "is_active": b.is_active,
@@ -62,72 +70,12 @@ def bundle_out(b: CourseBundle) -> dict:
                 "title": i.course.title,
                 "slug": i.course.slug,
                 # seats can be bought only in courses sold as recorded today
-                "seats_on_sale": i.course_id in priced,
+                "seats_on_sale": i.course_id in normal,
                 "normal_price_minor": normal.get(i.course_id),
             }
             for i in items
         ],
     }
-
-
-# ------------------------------------------------------------------ admin (console)
-
-
-def _clean_bundle(data: dict) -> dict:
-    title = plain(str(data.get("title") or "")).strip()[:160]
-    if not title:
-        raise ServiceError("bad_title", "Give the bundle a name.", status=400)
-    price = data.get("seat_price_minor")
-    if price is None or int(price) < 1:
-        raise ServiceError("bad_price", "Set a seat price above zero.", status=400)
-    ids = list(dict.fromkeys(str(c) for c in data.get("course_ids") or []))
-    if len(ids) < 2:
-        raise ServiceError("bad_courses", "A bundle needs at least two courses.", status=400)
-    if len(ids) > MAX_LINES:
-        raise ServiceError("bad_courses", f"A bundle can hold up to {MAX_LINES} courses.", status=400)
-    from apps.catalog.models import Course
-
-    found = set(
-        str(i)
-        for i in Course.objects.filter(
-            pk__in=ids, status=Course.Status.PUBLISHED, deleted_at__isnull=True, owner_org_id__isnull=True
-        ).values_list("id", flat=True)
-    )
-    if len(found) != len(ids):
-        raise ServiceError("bad_courses", "One of these courses is not published.", status=400)
-    return {
-        "title": title,
-        "description": plain(str(data.get("description") or ""))[:2000],
-        "seat_price_minor": int(price),
-        "is_active": bool(data.get("is_active", True)),
-        "course_ids": ids,
-    }
-
-
-@transaction.atomic
-def save_bundle(request, data: dict, bundle_id=None) -> CourseBundle:
-    clean = _clean_bundle(data)
-    ids = clean.pop("course_ids")
-    if bundle_id:
-        b = CourseBundle.objects.select_for_update().filter(pk=bundle_id).first()
-        if b is None:
-            raise ServiceError("not_found", "Bundle not found.", status=404)
-        for k, v in clean.items():
-            setattr(b, k, v)
-        b.save()
-    else:
-        b = CourseBundle.objects.create(**clean)
-    BundleCourse.objects.filter(bundle=b).exclude(course_id__in=ids).delete()
-    have = set(str(c) for c in BundleCourse.objects.filter(bundle=b).values_list("course_id", flat=True))
-    for pos, cid in enumerate(ids):
-        if cid in have:
-            BundleCourse.objects.filter(bundle=b, course_id=cid).update(position=pos)
-        else:
-            BundleCourse.objects.create(bundle=b, course_id=cid, position=pos)
-    audit_request(
-        request, "bundle_saved", "course_bundle", b.id, data={"courses": ids, "price": b.seat_price_minor}
-    )
-    return b
 
 
 # ------------------------------------------------------------------ company checkout
@@ -163,12 +111,12 @@ def create_basket_checkout(request, lines: list[dict], *, bundle_id=None, source
 
     bundle = None
     if bundle_id:
-        bundle = CourseBundle.objects.filter(pk=bundle_id, is_active=True).prefetch_related("items").first()
+        bundle = active_bundles().filter(pk=bundle_id).first()
         if bundle is None:
-            raise ServiceError("bundle_not_found", "This bundle is not on sale.", status=404)
-        allowed = {str(i.course_id) for i in bundle.items.all()}
+            raise ServiceError("bundle_not_found", "This package is not on sale.", status=404)
+        allowed = {str(i.course_id) for i in bundle.courses.all()}
         if not set(ids) <= allowed:
-            raise ServiceError("not_in_bundle", "One of these courses is not in the bundle.", status=400)
+            raise ServiceError("not_in_bundle", "One of these courses is not in the package.", status=400)
 
     # the same employee may be listed in several courses (one seat each); within a course
     # each person appears once (_clean_rows refuses duplicates)
@@ -205,13 +153,13 @@ def create_basket_checkout(request, lines: list[dict], *, bundle_id=None, source
                 status=SeatPurchase.Status.PENDING,
                 planned_employees=planned,
                 checkout_group=group,
-                bundle=bundle,
+                package=bundle,
             )
             for offering, qty, unit, planned in prepared
         ]
 
     org = Organization.objects.filter(pk=org_id).first()
-    suffix = f" ({bundle.title})" if bundle else ""
+    suffix = f" ({bundle.name})" if bundle else ""
     session = gateway.create_checkout_session(
         mode="payment",
         line_items=[

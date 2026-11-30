@@ -195,7 +195,7 @@ export function useAdminPackages() {
 }
 
 export function useCreatePackage() {
-  const refresh = useInvalidate(['b2c-admin-packages', 'b2c-admin-audit'])
+  const refresh = useInvalidate(['b2c-admin-packages', 'b2c-admin-audit', 'corporate'])
   return useMutation({
     mutationFn: (body: PackageBody) => unwrap(api.POST('/api/v1/console/packages', { body })),
     onSuccess: refresh,
@@ -203,7 +203,7 @@ export function useCreatePackage() {
 }
 
 export function useUpdatePackage() {
-  const refresh = useInvalidate(['b2c-admin-packages', 'b2c-admin-audit'])
+  const refresh = useInvalidate(['b2c-admin-packages', 'b2c-admin-audit', 'corporate'])
   return useMutation({
     mutationFn: (v: { packageId: string; body: PackagePatchBody }) =>
       unwrap(api.PATCH('/api/v1/console/packages/{package_id}', { params: { path: { package_id: v.packageId } }, body: v.body })),
@@ -212,7 +212,7 @@ export function useUpdatePackage() {
 }
 
 export function useDeletePackage() {
-  const refresh = useInvalidate(['b2c-admin-packages', 'b2c-admin-audit'])
+  const refresh = useInvalidate(['b2c-admin-packages', 'b2c-admin-audit', 'corporate'])
   return useMutation({
     mutationFn: (packageId: string) => unwrap(api.DELETE('/api/v1/console/packages/{package_id}', { params: { path: { package_id: packageId } } })),
     onSuccess: refresh,

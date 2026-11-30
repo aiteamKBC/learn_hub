@@ -65,6 +65,10 @@ class PrivateIntakeTest(SchemaTransactionTestCase):
             (row["status"], row["price_minor"], row["deposit_minor"]), ("submitted", 600000, 200000)
         )
         self.assertEqual([p["amount_minor"] for p in row["instalments"]], [200000, 200000])
+        with tenant_context(staff=True):  # the platform admin is told straight away
+            self.assertTrue(
+                Notification.objects.filter(user=self.staff_user, kind="staff_private_intake_new").exists()
+            )
         again = self._post("/live/private-intakes", {"course_id": str(self.course.id)})
         self.assertEqual(again.json()["error"]["code"], "already_asked")
         self.assertEqual(

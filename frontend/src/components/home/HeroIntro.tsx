@@ -25,7 +25,11 @@ export function HeroIntro() {
   const alreadySkipped = useHeroIntroSkipped()
   // Decide once, on first render, whether the intro should ever show. Reduced-motion users,
   // phone viewers, and anyone who already dismissed it this session go straight to the hero.
-  const [active, setActive] = useState(() => !alreadySkipped && !reducedMotion() && !isPhone())
+  // A link to a section (/#sales, /#courses...) means the visitor wants that section, not the clip.
+  const toSection = () => typeof window !== 'undefined' && window.location.hash.length > 1
+  const [active, setActive] = useState(
+    () => !alreadySkipped && !reducedMotion() && !isPhone() && !toSection(),
+  )
   const [closing, setClosing] = useState(false)
   const [ready, setReady] = useState(false)
   const videoRef = useRef<HTMLVideoElement>(null)
@@ -62,6 +66,23 @@ export function HeroIntro() {
   useEffect(() => {
     if (alreadySkipped && active) close()
   }, [alreadySkipped, active, close])
+
+  // Offers / Courses / Instructors clicked while the clip plays: step aside at once.
+  useEffect(() => {
+    if (!active) return
+    const onHash = () => {
+      if (window.location.hash.length > 1) {
+        skipHeroIntro()
+        setActive(false)
+      }
+    }
+    window.addEventListener('hashchange', onHash)
+    window.addEventListener('popstate', onHash)
+    return () => {
+      window.removeEventListener('hashchange', onHash)
+      window.removeEventListener('popstate', onHash)
+    }
+  }, [active])
 
   // Escape dismisses the intro, like any overlay.
   useEffect(() => {

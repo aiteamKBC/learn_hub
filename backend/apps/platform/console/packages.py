@@ -1,4 +1,7 @@
-"""Console > Packages: staff manage the B2C cash course-bundles (CashPackage).
+"""Console > Packages: one set of courses for learners and companies (CashPackage).
+
+Two optional prices: the personal price (a PriceTier, learners buy every course for
+themselves) and the seat price (companies buy seats and pick a course for each one).
 
 A package bundles several courses for a one-off cash price (via a PriceTier). Learners buy it
 on /packages; on payment each included course becomes a ContentEntitlement(source=cash_package).
@@ -33,8 +36,9 @@ class ConsolePackageOut(Schema):
     name: str
     slug: str
     description: str
-    price_tier_id: UUID
-    price_gbp_minor: int
+    price_tier_id: UUID | None = None
+    price_gbp_minor: int | None = None
+    seat_price_minor: int | None = None
     # Sum of the included courses' own cash prices — lets the UI show the saving, and the
     # server blocks a bundle that costs more than buying the courses separately.
     courses_cash_total_minor: int
@@ -46,7 +50,8 @@ class ConsolePackageOut(Schema):
 class ConsolePackageIn(Schema):
     name: str = Field(..., min_length=2, max_length=200)
     description: str = Field("", max_length=4000)
-    price_tier_id: UUID
+    price_tier_id: UUID | None = None
+    seat_price_minor: int | None = Field(None, ge=1, le=10_000_000)
     course_ids: list[UUID] = Field(default_factory=list, max_length=500)
 
 
@@ -54,6 +59,9 @@ class ConsolePackagePatch(Schema):
     name: str | None = Field(None, min_length=2, max_length=200)
     description: str | None = Field(None, max_length=4000)
     price_tier_id: UUID | None = None
+    clear_personal_price: bool | None = None
+    seat_price_minor: int | None = Field(None, ge=1, le=10_000_000)
+    clear_seat_price: bool | None = None
     is_active: bool | None = None
     course_ids: list[UUID] | None = Field(None, max_length=500)
 
@@ -65,10 +73,10 @@ def _snapshot_map(course_ids) -> dict:
     return {cp.course_id: (0 if cp.is_free or cp.tier is None else cp.tier.gbp_minor) for cp in rows}
 
 
-def _validate_courses(course_ids: list) -> tuple[set, dict]:
+def _validate_courses(course_ids: list) -> tuple[list, dict]:
     """Keep only platform-owned, PUBLISHED, live courses; return their ids and price snapshots.
     Draft/unpublished courses can't be sold, so they must not go in a sellable bundle."""
-    ids = set(
+    found = set(
         Course.objects.filter(
             pk__in=course_ids,
             owner_org_id__isnull=True,
@@ -77,13 +85,16 @@ def _validate_courses(course_ids: list) -> tuple[set, dict]:
             live_version__isnull=False,
         ).values_list("id", flat=True)
     )
+    ids = [c for c in dict.fromkeys(course_ids) if c in found]  # keep the chosen order
     if course_ids and not ids:
         raise ServiceError("no_courses", "None of the chosen courses are published and sellable.")
     return ids, _snapshot_map(ids)
 
 
-def _guard_price(tier: PriceTier, snapshots: dict) -> None:
+def _guard_price(tier: PriceTier | None, snapshots: dict) -> None:
     """A bundle must never cost MORE than buying its courses separately (it'd be pointless)."""
+    if tier is None:
+        return
     total = sum(snapshots.values())
     if total > 0 and tier.gbp_minor > total:
         raise ServiceError(
@@ -93,31 +104,34 @@ def _guard_price(tier: PriceTier, snapshots: dict) -> None:
         )
 
 
-def _set_courses(pkg: CashPackage, ids: set, snapshots: dict) -> None:
+def _set_courses(pkg: CashPackage, ids, snapshots: dict) -> None:
     """Replace the package's course set and REFRESH every snapshot to today's price (so revenue
     share doesn't drift when a course's price later changes)."""
     CashPackageCourse.objects.filter(package=pkg).exclude(course_id__in=ids).delete()
     have = {r.course_id: r for r in CashPackageCourse.objects.filter(package=pkg)}
     to_create, to_update = [], []
-    for cid in ids:
+    for pos, cid in enumerate(ids):
         snap = snapshots.get(cid, 0)
         if cid in have:
             row = have[cid]
-            if row.snapshot_gbp_minor != snap:
-                row.snapshot_gbp_minor = snap
+            if (row.snapshot_gbp_minor, row.position) != (snap, pos):
+                row.snapshot_gbp_minor, row.position = snap, pos
                 to_update.append(row)
         else:
-            to_create.append(CashPackageCourse(package=pkg, course_id=cid, snapshot_gbp_minor=snap))
+            to_create.append(
+                CashPackageCourse(package=pkg, course_id=cid, snapshot_gbp_minor=snap, position=pos)
+            )
     if to_create:
         CashPackageCourse.objects.bulk_create(to_create)
     if to_update:
-        CashPackageCourse.objects.bulk_update(to_update, ["snapshot_gbp_minor"])
+        CashPackageCourse.objects.bulk_update(to_update, ["snapshot_gbp_minor", "position"])
 
 
 def _row(pkg: CashPackage) -> dict:
     courses = list(
         CashPackageCourse.objects.filter(package=pkg)
         .select_related("course")
+        .order_by("position", "course__title")
         .values_list("course_id", "course__title", "course__slug", "snapshot_gbp_minor")
     )
     return {
@@ -126,12 +140,23 @@ def _row(pkg: CashPackage) -> dict:
         "slug": pkg.slug,
         "description": pkg.description,
         "price_tier_id": pkg.price_tier_id,
-        "price_gbp_minor": pkg.price_tier.gbp_minor,
+        "price_gbp_minor": pkg.price_tier.gbp_minor if pkg.price_tier else None,
+        "seat_price_minor": pkg.seat_price_minor,
         "courses_cash_total_minor": sum(snap for *_, snap in courses),
         "is_active": pkg.is_active,
         "course_count": len(courses),
         "courses": [{"id": c, "title": t, "slug": s} for c, t, s, _ in courses],
     }
+
+
+def _need_a_price(tier, seat) -> None:
+    if tier is None and not seat:
+        raise ServiceError("no_price", "Set a personal price, a company seat price, or both.")
+
+
+def _need_courses(ids: set) -> None:
+    if len(ids) < 2:
+        raise ServiceError("bad_courses", "A package needs at least two courses.")
 
 
 def _unique_slug(name: str) -> str:
@@ -155,14 +180,17 @@ def list_packages(request):
 @transaction.atomic
 def create_package(request, body: ConsolePackageIn):
     staff(request)
-    tier = get_object_or_404(PriceTier, pk=body.price_tier_id)
+    tier = get_object_or_404(PriceTier, pk=body.price_tier_id) if body.price_tier_id else None
+    _need_a_price(tier, body.seat_price_minor)
     ids, snapshots = _validate_courses(body.course_ids)
+    _need_courses(ids)
     _guard_price(tier, snapshots)
     pkg = CashPackage.objects.create(
         name=html.plain(body.name, 200),
         slug=_unique_slug(body.name),
         description=html.plain(body.description, 4000),
         price_tier=tier,
+        seat_price_minor=body.seat_price_minor,
         is_active=True,
         created_by=request.user,
     )
@@ -172,7 +200,12 @@ def create_package(request, body: ConsolePackageIn):
         "cash_package.create",
         "cash_package",
         pkg.id,
-        {"name": pkg.name, "price_tier_id": str(tier.id), "course_ids": len(ids)},
+        {
+            "name": pkg.name,
+            "price_tier_id": str(tier.id) if tier else None,
+            "seat_price_minor": pkg.seat_price_minor,
+            "course_ids": len(ids),
+        },
     )
     return {"id": pkg.id}
 
@@ -185,15 +218,26 @@ def update_package(request, package_id: UUID, body: ConsolePackagePatch):
     sent = body.dict(exclude_unset=True)
 
     # Work out the resulting tier + course set, then guard the price BEFORE saving anything.
-    tier = (
-        get_object_or_404(PriceTier, pk=sent["price_tier_id"])
-        if sent.get("price_tier_id")
-        else pkg.price_tier
-    )
+    if body.clear_personal_price:
+        tier = None
+    elif sent.get("price_tier_id"):
+        tier = get_object_or_404(PriceTier, pk=sent["price_tier_id"])
+    else:
+        tier = pkg.price_tier
+    if body.clear_seat_price:
+        seat = None
+    else:
+        seat = sent.get("seat_price_minor") or pkg.seat_price_minor
+    _need_a_price(tier, seat)
     if sent.get("course_ids") is not None:
         ids, snapshots = _validate_courses(sent["course_ids"])
+        _need_courses(ids)
     else:
-        ids = set(CashPackageCourse.objects.filter(package=pkg).values_list("course_id", flat=True))
+        ids = list(
+            CashPackageCourse.objects.filter(package=pkg)
+            .order_by("position")
+            .values_list("course_id", flat=True)
+        )
         snapshots = _snapshot_map(ids)
     _guard_price(tier, snapshots)
 
@@ -202,6 +246,7 @@ def update_package(request, package_id: UUID, body: ConsolePackagePatch):
     if sent.get("description") is not None:
         pkg.description = html.plain(sent["description"], 4000)
     pkg.price_tier = tier
+    pkg.seat_price_minor = seat
     if sent.get("is_active") is not None:
         pkg.is_active = sent["is_active"]
     pkg.save()

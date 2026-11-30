@@ -23,8 +23,10 @@ import {
 
 type Pkg = NonNullable<ReturnType<typeof useAdminPackages>['data']>[number]
 
-/** Console > Packages. Staff create and manage the B2C course bundles sold on /packages:
- * a set of courses for one cash price (via a price tier). Deactivating keeps buyers' access. */
+/** Console > Packages. One set of courses for everyone, with two optional prices:
+ * learners buy every course for themselves at the personal price (on /packages), and
+ * companies buy seats at the seat price, choosing a course for each employee.
+ * Deactivating keeps buyers' access. */
 export function AdminPackagesPage() {
   const list = useAdminPackages()
   const del = useDeletePackage()
@@ -38,7 +40,7 @@ export function AdminPackagesPage() {
     <div className="space-y-6">
       <PageHeader
         title="Course packages"
-        description="Bundle several courses for one price. Learners buy them on the Packages page."
+        description="Group courses into one offer. Learners pay the personal price for all of them. Companies pay the seat price for each employee and pick a course for each."
       />
       <Card>
         <CardHeader
@@ -57,8 +59,9 @@ export function AdminPackagesPage() {
               <thead>
                 <Tr>
                   <Th>Name</Th>
-                  <Th>Price</Th>
+                  <Th>Personal price</Th>
                   <Th>Saving</Th>
+                  <Th>Seat price</Th>
                   <Th>Courses</Th>
                   <Th>Status</Th>
                   <Th />
@@ -66,15 +69,16 @@ export function AdminPackagesPage() {
               </thead>
               <tbody>
                 {list.data.map((p) => {
-                  const save = p.courses_cash_total_minor - p.price_gbp_minor
+                  const save = p.price_gbp_minor == null ? 0 : p.courses_cash_total_minor - p.price_gbp_minor
                   const savePct = p.courses_cash_total_minor > 0 ? Math.round((save / p.courses_cash_total_minor) * 100) : 0
                   return (
                     <Tr key={p.id}>
                       <Td className="font-medium">{p.name}</Td>
-                      <Td className="tabular-nums">£{(p.price_gbp_minor / 100).toFixed(2)}</Td>
+                      <Td className="tabular-nums">{p.price_gbp_minor == null ? <span className="text-muted">Companies only</span> : `£${(p.price_gbp_minor / 100).toFixed(2)}`}</Td>
                       <Td className="tabular-nums">
                         {save > 0 ? <Badge tone="success">Save {savePct}%</Badge> : <span className="text-muted">—</span>}
                       </Td>
+                      <Td className="tabular-nums">{p.seat_price_minor == null ? <span className="text-muted">Learners only</span> : `£${(p.seat_price_minor / 100).toFixed(2)}`}</Td>
                       <Td className="tabular-nums">{p.course_count}</Td>
                       <Td><Badge tone={p.is_active ? 'success' : 'neutral'}>{p.is_active ? 'Active' : 'Inactive'}</Badge></Td>
                       <Td className="text-right">
@@ -125,6 +129,9 @@ function PackageForm({ pkg, onDone }: { pkg: Pkg | null; onDone: () => void }) {
   const [name, setName] = useState(pkg?.name ?? '')
   const [description, setDescription] = useState(pkg?.description ?? '')
   const [tierId, setTierId] = useState(pkg?.price_tier_id ?? '')
+  const [seat, setSeat] = useState(pkg?.seat_price_minor != null ? String(pkg.seat_price_minor / 100) : '')
+  const seatMinor = seat.trim() ? Math.round(Number(seat) * 100) : null
+  const seatOk = seatMinor === null || (Number.isFinite(seatMinor) && seatMinor >= 1)
   const [picked, setPicked] = useState<Set<string>>(new Set(pkg?.courses.map((c) => c.id) ?? []))
 
   // Keep already-picked courses visible even when they are not in the current search page.
@@ -132,17 +139,29 @@ function PackageForm({ pkg, onDone }: { pkg: Pkg | null; onDone: () => void }) {
 
   const toggle = (id: string) => setPicked((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n })
 
-  const valid = name.trim().length >= 2 && tierId && picked.size > 0
+  const valid = name.trim().length >= 2 && (tierId || seatMinor) && seatOk && picked.size >= 2
   const saving = create.isPending || update.isPending
 
   const submit = () => {
-    if (!valid) return toast.error('Give it a name, a price and at least one course.')
+    if (!valid) return toast.error('Give it a name, at least one price and at least two courses.')
     const course_ids = [...picked]
+    const prices = {
+      price_tier_id: tierId || null,
+      seat_price_minor: seatMinor,
+    }
     const done = { onSuccess: () => { toast.success(pkg ? 'Package updated.' : 'Package created.'); onDone() }, onError: (e: unknown) => toast.error((e as Error).message) }
     if (pkg) {
-      update.mutate({ packageId: pkg.id, body: { name: name.trim(), description: description.trim(), price_tier_id: tierId, course_ids } }, done)
+      const body = {
+        name: name.trim(),
+        description: description.trim(),
+        ...prices,
+        clear_personal_price: !tierId,
+        clear_seat_price: seatMinor === null,
+        course_ids,
+      }
+      update.mutate({ packageId: pkg.id, body }, done)
     } else {
-      create.mutate({ name: name.trim(), description: description.trim(), price_tier_id: tierId, course_ids } as PackageBody, done)
+      create.mutate({ name: name.trim(), description: description.trim(), ...prices, course_ids } as PackageBody, done)
     }
   }
 
@@ -154,17 +173,26 @@ function PackageForm({ pkg, onDone }: { pkg: Pkg | null; onDone: () => void }) {
       <Field label="Description" hint="Shown on the package card.">
         {(p) => <Textarea {...p} value={description} onChange={(e) => setDescription(e.target.value)} rows={2} placeholder="What's in it and who it's for." />}
       </Field>
-      <Field label="Price">
+      <Field label="Personal price" hint="What a learner pays for every course in it. Leave empty to sell to companies only.">
         {(p) => (
           <NativeSelect {...p} value={tierId} onChange={(e) => setTierId(e.target.value)}>
-            <option value="">Choose a price…</option>
+            <option value="">Not sold to learners</option>
             {tiers.data?.map((t) => <option key={t.id} value={t.id}>£{(t.gbp_minor / 100).toFixed(2)} — {t.name}</option>)}
           </NativeSelect>
         )}
       </Field>
+      <Field
+        label="Company seat price (£)"
+        hint="What a company pays per employee; it picks one course from the package for each seat. Leave empty to sell to learners only."
+        error={seatOk ? undefined : 'Enter a price above zero.'}
+      >
+        {(p) => (
+          <Input {...p} inputMode="decimal" className="max-w-44" value={seat} onChange={(e) => setSeat(e.target.value)} placeholder="Not sold to companies" />
+        )}
+      </Field>
 
       <div>
-        <p className="mb-2 text-sm font-medium">Courses in this package <span className="text-muted">({picked.size} selected)</span></p>
+        <p className="mb-2 text-sm font-medium">Courses in this package <span className="text-muted">({picked.size} selected, at least 2)</span></p>
         <div className="relative mb-2">
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
           <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search courses to add…" className="pl-9" aria-label="Search courses" />

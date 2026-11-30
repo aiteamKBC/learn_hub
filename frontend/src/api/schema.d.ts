@@ -994,6 +994,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/learning/certificates/{certificate_id}/renew": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Renew Certificate
+         * @description Retake the course to renew a personal certificate (opens a fresh enrolment).
+         */
+        post: operations["apps_learning_api_renew_certificate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/learning/certificates/{certificate_id}": {
         parameters: {
             query?: never;
@@ -3166,6 +3186,67 @@ export interface paths {
         put?: never;
         /** Private Intake Book */
         post: operations["apps_corporate_api_private_intake_book"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/corporate/live/my-certificates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My Live Certificates
+         * @description The signed-in employee's own live certificates (any company).
+         */
+        get: operations["apps_corporate_api_my_live_certificates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/corporate/live/certificates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Company Live Certificates
+         * @description Company view: every employee's live certificates.
+         */
+        get: operations["apps_corporate_api_company_live_certificates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/corporate/live/certificates/verify/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Verify Live Certificate
+         * @description Public: check a live certificate is genuine by its code (no personal details beyond
+         *     the printed name).
+         */
+        get: operations["apps_corporate_api_verify_live_certificate"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -6734,41 +6815,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/console/corporate/bundles": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List Bundles */
-        get: operations["apps_platform_console_corporate_bundles_list_bundles"];
-        put?: never;
-        /** Create Bundle */
-        post: operations["apps_platform_console_corporate_bundles_create_bundle"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/console/corporate/bundles/{bundle_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /** Update Bundle */
-        put: operations["apps_platform_console_corporate_bundles_update_bundle"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/console/corporate/cancellations": {
         parameters: {
             query?: never;
@@ -7199,6 +7245,26 @@ export interface paths {
         /** Put Live Terms */
         put: operations["apps_platform_console_corporate_live_terms_put_live_terms"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/corporate/live-certificates/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Run Live Certificates
+         * @description Issue the live part and final certificates that are due now (also runs daily).
+         */
+        post: operations["apps_platform_console_corporate_live_terms_run_live_certificates"];
         delete?: never;
         options?: never;
         head?: never;
@@ -11826,6 +11892,33 @@ export interface components {
             issued_at: string;
             /** Org Id */
             org_id: string | null;
+            /** Expires At */
+            expires_at?: string | null;
+            /**
+             * Can Renew
+             * @default false
+             */
+            can_renew: boolean;
+            /**
+             * Renewing
+             * @default false
+             */
+            renewing: boolean;
+        };
+        /** CertificateRenewOut */
+        CertificateRenewOut: {
+            /**
+             * Enrollment Id
+             * Format: uuid
+             */
+            enrollment_id: string;
+            /**
+             * Course Id
+             * Format: uuid
+             */
+            course_id: string;
+            /** Course Slug */
+            course_slug: string;
         };
         /**
          * VerifyOut
@@ -14689,6 +14782,56 @@ export interface components {
              * @default manual
              */
             employees_source: string;
+        };
+        /** LiveCertificateOut */
+        LiveCertificateOut: {
+            /** Id */
+            id: string;
+            /** Kind */
+            kind: string;
+            /** Part No */
+            part_no: number;
+            /** Months From */
+            months_from: number;
+            /** Months To */
+            months_to: number;
+            /** Sessions */
+            sessions: number;
+            /** Attended */
+            attended: number;
+            /** Recipient Name */
+            recipient_name: string;
+            /** Course Title */
+            course_title: string;
+            /** Verification Code */
+            verification_code: string;
+            /**
+             * Issued At
+             * Format: date-time
+             */
+            issued_at: string;
+            /** Employee Email */
+            employee_email?: string | null;
+        };
+        /** LiveCertificateVerifyOut */
+        LiveCertificateVerifyOut: {
+            /** Kind */
+            kind: string;
+            /** Part No */
+            part_no: number;
+            /** Months From */
+            months_from: number;
+            /** Months To */
+            months_to: number;
+            /** Recipient Name */
+            recipient_name: string;
+            /** Course Title */
+            course_title: string;
+            /**
+             * Issued At
+             * Format: date-time
+             */
+            issued_at: string;
         };
         /** ProfileOut */
         ProfileOut: {
@@ -17941,6 +18084,22 @@ export interface components {
             /** Ok */
             ok: boolean;
         };
+        /**
+         * ConsoleReviewCompanyOut
+         * @description How the course is sold to companies (set by the admin, not the instructor).
+         */
+        ConsoleReviewCompanyOut: {
+            /** Published */
+            published: boolean;
+            /** Recorded */
+            recorded: boolean;
+            /** Live */
+            live: boolean;
+            /** Seat Price Minor */
+            seat_price_minor?: number | null;
+            /** Live Seat Minor */
+            live_seat_minor?: number | null;
+        };
         /** ConsoleReviewCourseOut */
         ConsoleReviewCourseOut: {
             /**
@@ -18154,6 +18313,7 @@ export interface components {
              * @default []
              */
             history: components["schemas"]["ConsoleReviewHistoryOut"][];
+            company?: components["schemas"]["ConsoleReviewCompanyOut"] | null;
         };
         /** ConsoleStatusOut */
         ConsoleStatusOut: {
@@ -19778,55 +19938,6 @@ export interface components {
             /** Url */
             url: string;
         };
-        /** ConsoleBundleCourseOut */
-        ConsoleBundleCourseOut: {
-            /** Course Id */
-            course_id: string;
-            /** Title */
-            title: string;
-            /** Slug */
-            slug: string;
-            /** Seats On Sale */
-            seats_on_sale: boolean;
-            /** Normal Price Minor */
-            normal_price_minor?: number | null;
-        };
-        /** ConsoleBundleOut */
-        ConsoleBundleOut: {
-            /** Id */
-            id: string;
-            /** Title */
-            title: string;
-            /** Description */
-            description: string;
-            /** Seat Price Minor */
-            seat_price_minor: number;
-            /** Is Active */
-            is_active: boolean;
-            /** Currency */
-            currency: string;
-            /** Courses */
-            courses: components["schemas"]["ConsoleBundleCourseOut"][];
-        };
-        /** ConsoleBundleIn */
-        ConsoleBundleIn: {
-            /** Title */
-            title: string;
-            /**
-             * Description
-             * @default
-             */
-            description: string;
-            /** Seat Price Minor */
-            seat_price_minor: number;
-            /**
-             * Is Active
-             * @default true
-             */
-            is_active: boolean;
-            /** Course Ids */
-            course_ids: string[];
-        };
         /** ConsoleCancellationOut */
         ConsoleCancellationOut: {
             /**
@@ -20380,6 +20491,11 @@ export interface components {
             /** Private Price Minor */
             private_price_minor?: number | null;
             /**
+             * Certificate Attendance Pct
+             * @default 80
+             */
+            certificate_attendance_pct: number;
+            /**
              * Intakes
              * @default []
              */
@@ -20404,6 +20520,11 @@ export interface components {
             instalments?: components["schemas"]["LiveTermsPartIn"][];
             /** Private Price Minor */
             private_price_minor?: number | null;
+            /**
+             * Certificate Attendance Pct
+             * @default 80
+             */
+            certificate_attendance_pct: number;
         };
         /** LiveTermsPartIn */
         LiveTermsPartIn: {
@@ -20411,6 +20532,13 @@ export interface components {
             months: number;
             /** Amount Minor */
             amount_minor: number;
+        };
+        /** LiveCertificatesRunOut */
+        LiveCertificatesRunOut: {
+            /** Parts */
+            parts: number;
+            /** Finals */
+            finals: number;
         };
         /** LiveRemindersOut */
         LiveRemindersOut: {
@@ -21912,13 +22040,12 @@ export interface components {
             slug: string;
             /** Description */
             description: string;
-            /**
-             * Price Tier Id
-             * Format: uuid
-             */
-            price_tier_id: string;
+            /** Price Tier Id */
+            price_tier_id?: string | null;
             /** Price Gbp Minor */
-            price_gbp_minor: number;
+            price_gbp_minor?: number | null;
+            /** Seat Price Minor */
+            seat_price_minor?: number | null;
             /** Courses Cash Total Minor */
             courses_cash_total_minor: number;
             /** Is Active */
@@ -21937,11 +22064,10 @@ export interface components {
              * @default
              */
             description: string;
-            /**
-             * Price Tier Id
-             * Format: uuid
-             */
-            price_tier_id: string;
+            /** Price Tier Id */
+            price_tier_id?: string | null;
+            /** Seat Price Minor */
+            seat_price_minor?: number | null;
             /** Course Ids */
             course_ids?: string[];
         };
@@ -21953,6 +22079,12 @@ export interface components {
             description?: string | null;
             /** Price Tier Id */
             price_tier_id?: string | null;
+            /** Clear Personal Price */
+            clear_personal_price?: boolean | null;
+            /** Seat Price Minor */
+            seat_price_minor?: number | null;
+            /** Clear Seat Price */
+            clear_seat_price?: boolean | null;
             /** Is Active */
             is_active?: boolean | null;
             /** Course Ids */
@@ -26316,6 +26448,28 @@ export interface operations {
             };
         };
     };
+    apps_learning_api_renew_certificate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                certificate_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CertificateRenewOut"];
+                };
+            };
+        };
+    };
     apps_learning_api_certificate: {
         parameters: {
             query?: never;
@@ -29450,6 +29604,68 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CorporateCheckoutOut"];
+                };
+            };
+        };
+    };
+    apps_corporate_api_my_live_certificates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LiveCertificateOut"][];
+                };
+            };
+        };
+    };
+    apps_corporate_api_company_live_certificates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LiveCertificateOut"][];
+                };
+            };
+        };
+    };
+    apps_corporate_api_verify_live_certificate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LiveCertificateVerifyOut"];
                 };
             };
         };
@@ -35143,76 +35359,6 @@ export interface operations {
             };
         };
     };
-    apps_platform_console_corporate_bundles_list_bundles: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ConsoleBundleOut"][];
-                };
-            };
-        };
-    };
-    apps_platform_console_corporate_bundles_create_bundle: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ConsoleBundleIn"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ConsoleIdOut"];
-                };
-            };
-        };
-    };
-    apps_platform_console_corporate_bundles_update_bundle: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                bundle_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ConsoleBundleIn"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ConsoleIdOut"];
-                };
-            };
-        };
-    };
     apps_platform_console_corporate_cancellations_list_cancellations: {
         parameters: {
             query?: {
@@ -35941,6 +36087,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ConsoleOkOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_corporate_live_terms_run_live_certificates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LiveCertificatesRunOut"];
                 };
             };
         };

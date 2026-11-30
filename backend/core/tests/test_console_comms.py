@@ -2,6 +2,7 @@
 broadcasts by audience, announcements with a banner, notification templates."""
 
 from django.core import mail
+from django.utils import timezone
 
 from apps.engagement.models import Broadcast, Notification, NotificationTemplate, Ticket
 from apps.identity.models import InstructorProfile
@@ -62,6 +63,18 @@ class CommsTest(SchemaTransactionTestCase):
         self.assertNotIn("CDN", " ".join(htmls))
         self.assertIn("ticket_reply", kinds(self.sara))
 
+    def test_live_and_package_topics_are_for_company_admins(self):
+        body = {"subject": "Instalment date", "category": "live", "body": "When is the next one due?"}
+        self.client.force_login(self.sara)  # a personal learner
+        self.assertEqual(self.post("/engagement/tickets", body).json()["error"]["code"], "bad_category")
+        self.client.force_login(self.omar)  # owns Acme
+        self.assertEqual(self.post("/engagement/tickets", body).status_code, 200)
+        r = self.post("/engagement/tickets", {**body, "category": "packages"})
+        self.assertEqual(r.status_code, 200)
+        self.client.force_login(self.staff)
+        r = self.client.get(f"{API}/console/tickets?category=live").json()
+        self.assertEqual(r["total"], 1)
+
     def test_staff_opens_ticket_for_a_user(self):
         self.client.force_login(self.staff)
         r = self.post("/console/tickets", {"user_email": "SARA@learnhub.example.com", "subject": "Your refund",
@@ -84,6 +97,19 @@ class CommsTest(SchemaTransactionTestCase):
         self.assertEqual(count("instructors"), 1)  # Tom
         self.assertEqual(count("learners"), 2)  # Sara, Omar (not staff, not Tom)
         self.assertEqual(count("company_admins"), 1)  # Omar owns Acme
+        # personal offers never reach company people; company learners exclude their admins
+        self.assertEqual(count("b2c_learners"), 1)  # Sara only
+        self.assertEqual(count("b2b_learners"), 0)  # Omar is an admin, not a learner
+        with tenant_context(staff=True):
+            from apps.org.models import OrgMember
+
+            OrgMember.objects.create(
+                org=self.acme, user=self.sara, role=OrgMember.Role.LEARNER, joined_at=timezone.now()
+            )
+        self.assertEqual(count("b2c_learners"), 0)  # Sara joined Acme: now a company learner
+        self.assertEqual(count("b2b_learners"), 1)
+        with tenant_context(staff=True):
+            OrgMember.objects.filter(org=self.acme, user=self.sara).delete()
         self.assertEqual(count("company", f"&org_id={self.acme.id}"), 1)
         self.assertEqual(count("everyone"), 4)
         r = self.post("/console/broadcasts", {"title": "New courses", "body": "Take a look", "audience": "learners",

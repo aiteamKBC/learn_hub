@@ -1,4 +1,4 @@
-import { BadgeCheck, Search, ShieldAlert, ShieldX } from 'lucide-react'
+import { BadgeCheck, Printer, Search, ShieldAlert, ShieldX } from 'lucide-react'
 import { type FormEvent, useState } from 'react'
 import { useParams } from 'react-router-dom'
 
@@ -6,6 +6,7 @@ import { Backdrop } from '@/components/art/backdrops'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
+import { liveCertificateLabel, useVerifyLiveCertificate } from '@/features/corporate/api'
 import { useVerifyCertificate } from '@/features/learning/api'
 import { useNavigate } from '@/lib/router'
 
@@ -17,7 +18,7 @@ export function VerifyPage() {
       <Backdrop variant="guilloche" height={520} />
       <div className="relative mx-auto max-w-xl px-4 py-12 sm:py-20">
         <p className="text-center text-xs font-semibold tracking-[0.16em] text-primary uppercase">Certificate verification</p>
-        {code ? <Result code={code.toUpperCase()} /> : <Lookup />}
+        {code ? code.toUpperCase().startsWith('LV-') ? <LiveResult code={code.toUpperCase()} /> : <Result code={code.toUpperCase()} /> : <Lookup />}
       </div>
     </div>
   )
@@ -39,11 +40,8 @@ function Lookup({ initial = '' }: { initial?: string }) {
   )
 }
 
-function Result({ code }: { code: string }) {
-  const q = useVerifyCertificate(code)
-  if (q.isLoading) return <Skeleton className="mt-6 h-72 rounded-2xl" />
-  if (q.error || !q.data) {
-    return (
+function NotFound({ code }: { code: string }) {
+  return (
       <div className="mt-6 animate-reveal rounded-2xl border border-border bg-surface p-6 text-center shadow-lg sm:p-8">
         <span className="mx-auto flex size-14 items-center justify-center rounded-full bg-danger-soft text-danger">
           <ShieldX className="size-7" />
@@ -54,11 +52,60 @@ function Result({ code }: { code: string }) {
         </p>
         <Lookup />
       </div>
-    )
-  }
+  )
+}
+
+const longDate = (d: string) => new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
+
+/** A live course certificate (one part, or the certificate of completion). Printable. */
+function LiveResult({ code }: { code: string }) {
+  const q = useVerifyLiveCertificate(code)
+  if (q.isLoading) return <Skeleton className="mt-6 h-72 rounded-2xl" />
+  if (q.error || !q.data) return <NotFound code={code} />
+  const c = q.data
+  return (
+    <div className="mt-6 animate-reveal overflow-hidden rounded-2xl border border-border bg-surface shadow-lg print:shadow-none">
+      <div className="bg-success-soft px-6 py-4">
+        <p className="flex items-center justify-center gap-2 text-sm font-semibold text-success">
+          <BadgeCheck className="size-5 animate-pop" /> Genuine live training certificate, issued by LearnHub
+        </p>
+      </div>
+      <dl className="grid gap-5 p-6 text-center sm:p-8">
+        <div>
+          <dt className="text-xs text-muted">{c.kind === 'final' ? 'Certificate of completion' : 'Part certificate'}</dt>
+          <dd className="mt-1 text-2xl font-semibold tracking-tight">{c.recipient_name}</dd>
+        </div>
+        <div>
+          <dt className="text-xs text-muted">{c.kind === 'final' ? 'For completing the live course' : 'For attending'}</dt>
+          <dd className="mt-1 text-lg font-medium">{c.course_title}</dd>
+          {c.kind === 'part' ? <dd className="mt-0.5 text-sm text-muted">{liveCertificateLabel(c)}</dd> : null}
+        </div>
+        <div className="grid grid-cols-2 gap-3 border-t border-border pt-5">
+          <div>
+            <dt className="text-xs text-muted">Issued</dt>
+            <dd className="mt-0.5 text-sm font-medium">{longDate(c.issued_at)}</dd>
+          </div>
+          <div>
+            <dt className="text-xs text-muted">Code</dt>
+            <dd className="mt-0.5 font-mono text-sm font-medium tracking-wide">{code}</dd>
+          </div>
+        </div>
+        <div className="print:hidden">
+          <Button variant="secondary" onClick={() => window.print()}>
+            <Printer /> Print or save as PDF
+          </Button>
+        </div>
+      </dl>
+    </div>
+  )
+}
+
+function Result({ code }: { code: string }) {
+  const q = useVerifyCertificate(code)
+  if (q.isLoading) return <Skeleton className="mt-6 h-72 rounded-2xl" />
+  if (q.error || !q.data) return <NotFound code={code} />
   const c = q.data
   const revoked = c.is_revoked || c.is_expired
-  const longDate = (d: string) => new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
   return (
     <div className="mt-6 animate-reveal overflow-hidden rounded-2xl border border-border bg-surface shadow-lg">
       <div className={revoked ? 'bg-danger-soft px-6 py-4' : 'bg-success-soft px-6 py-4'}>

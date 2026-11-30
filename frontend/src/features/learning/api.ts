@@ -181,6 +181,17 @@ export function useMyCertificates() {
   return useQuery({ queryKey: ['certificates'], queryFn: () => unwrap(api.GET('/api/v1/learning/my/certificates')) })
 }
 
+/** Retake the course to renew a personal certificate: opens a fresh enrolment. */
+export function useRenewCertificate() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (id: string) =>
+      unwrap(api.POST('/api/v1/learning/certificates/{certificate_id}/renew', { params: { path: { certificate_id: id } } })),
+    // the certificate shows "renewing", and My learning gets the fresh enrolment
+    onSuccess: () => Promise.all([qc.invalidateQueries({ queryKey: ['certificates'] }), qc.invalidateQueries({ queryKey: ['my-courses'] })]),
+  })
+}
+
 export function useVerifyCertificate(code: string) {
   return useQuery({
     queryKey: ['verify', code],

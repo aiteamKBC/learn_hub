@@ -14,6 +14,7 @@ import { useCartCount } from '@/features/commerce/api'
 import { useMe } from '@/features/identity/auth'
 import { cn } from '@/lib/cn'
 import { useOn } from '@/lib/motion'
+import { skipHeroIntro } from '@/lib/hero-intro'
 import { scrollToAnchor, smoothScrollTo } from '@/lib/smooth-scroll'
 
 import { BottomNav } from './BottomNav'
@@ -59,6 +60,9 @@ export function PublicLayout() {
   // "My learning" is a learner feature: show it only for a plain learner — not platform
   // staff, not an instructor, and not someone who manages a company workspace.
   const isLearner = !!me && !me.is_staff && !me.is_instructor && !(me.memberships ?? []).some((m) => ['owner', 'admin', 'manager'].includes(m.role))
+  // company accounts only browse: no cart; a company learner has no plans to buy either
+  const company = !!me?.memberships?.length
+  const companyLearner = company && isLearner
   // Close the auth dialog whenever the route changes (e.g. after a successful log in).
   useEffect(() => setAuthOpen(false), [pathname])
   const [scrolled, setScrolled] = useState(false)
@@ -74,6 +78,7 @@ export function PublicLayout() {
   // On the home page, smooth-scroll to a section. From another page, navigate home
   // (client-side) and let HomePage scroll to the section on mount — no full reload.
   const goSection = (id: string) => {
+    skipHeroIntro() // a section link always wins over the intro clip
     if (isHome) {
       // scrollToAnchor keeps re-aiming as the async sections above load in, so we
       // always land on the right section (and bails out if the user scrolls).
@@ -119,7 +124,7 @@ export function PublicLayout() {
           </Link>
           <nav className="ml-4 hidden items-center lg:flex" aria-label="Primary">
             <a href="/#courses" onClick={scrollToId('courses')} className={link({ isActive: false })}>Courses</a>
-            <NavLink to="/plans" className={link}>Plans</NavLink>
+            {companyLearner ? null : <NavLink to="/plans" className={link}>Plans</NavLink>}
             <a href="/#sales" onClick={scrollToId('sales')} className={link({ isActive: false })}>Offers</a>
             <a href="/#instructors" onClick={scrollToId('instructors')} className={link({ isActive: false })}>Instructors</a>
             {isLearner ? <NavLink to="/learn" className={link}>My learning</NavLink> : null}
@@ -131,7 +136,7 @@ export function PublicLayout() {
             {me ? <span className="hidden lg:inline-flex"><CurrencyMenu /></span> : null}
             <ActorSwitcher />
             <ThemeToggle className="hidden lg:inline-flex" />
-            {me ? <span className="hidden lg:inline-flex"><CartButton /></span> : null}
+            {me && !company ? <span className="hidden lg:inline-flex"><CartButton /></span> : null}
             {me ? <NotificationBell /> : null}
             {isLoading ? null : me ? (
               <UserMenu />
@@ -157,7 +162,7 @@ export function PublicLayout() {
               </MenuTrigger>
               <MenuContent className="min-w-52">
                 <MenuItem onSelect={() => goSection('courses')}>Courses</MenuItem>
-                <MenuItem onSelect={() => navigate('/plans')}>Plans</MenuItem>
+                {companyLearner ? null : <MenuItem onSelect={() => navigate('/plans')}>Plans</MenuItem>}
                 <MenuItem onSelect={() => goSection('sales')}>Offers</MenuItem>
                 <MenuItem onSelect={() => goSection('instructors')}>Instructors</MenuItem>
                 {isLearner ? <MenuItem onSelect={() => navigate('/learn')}>My learning</MenuItem> : null}
@@ -165,7 +170,7 @@ export function PublicLayout() {
                 <MenuItem onSelect={() => setSearchOpen(true)}>
                   <Search /> Search
                 </MenuItem>
-                {me ? (
+                {me && !company ? (
                   <MenuItem onSelect={() => navigate('/cart')}>
                     <ShoppingCart /> Cart
                     {cartCount ? <span className="ml-auto flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold text-on-primary tabular">{cartCount}</span> : null}

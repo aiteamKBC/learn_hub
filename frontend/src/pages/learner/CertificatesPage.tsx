@@ -1,15 +1,45 @@
-import { Award, Copy, Download, ExternalLink, ShieldCheck } from 'lucide-react'
+import { Award, Copy, Download, ExternalLink, RotateCcw, ShieldCheck } from 'lucide-react'
 import { toast } from '@/lib/toast'
 
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { EmptyState, ErrorState, PageHeader } from '@/components/ui/misc'
 import { Skeleton } from '@/components/ui/skeleton'
-import { type Certificate, certificatePdfUrl, useMyCertificates } from '@/features/learning/api'
+import { type Certificate, certificatePdfUrl, useMyCertificates, useRenewCertificate } from '@/features/learning/api'
 import { shortDate } from '@/lib/format'
-import { Link } from '@/lib/router'
+import { Link, useNavigate } from '@/lib/router'
 
 const verifyUrl = (code: string) => `${location.origin}/verify/${code}`
+
+function Expiry({ c }: { c: Certificate }) {
+  if (!c.expires_at) return null
+  const expired = new Date(c.expires_at).getTime() < Date.now()
+  return (
+    <p className={expired ? 'mt-2 text-xs font-medium text-danger' : c.can_renew || c.renewing ? 'mt-2 text-xs font-medium text-warning' : 'mt-2 text-xs text-muted'}>
+      {expired ? 'Expired' : 'Valid until'} {shortDate(c.expires_at)}
+      {c.renewing ? ' · renewal in progress' : ''}
+    </p>
+  )
+}
+
+function RenewButton({ c }: { c: Certificate }) {
+  const renew = useRenewCertificate()
+  const navigate = useNavigate()
+  if (!c.can_renew && !c.renewing) return null
+  const go = () =>
+    renew.mutate(c.id, {
+      onSuccess: (r) => {
+        toast.success('Course reopened. Finish it again to get a new certificate.')
+        navigate(`/learn/${r.course_slug}`)
+      },
+      onError: (e) => toast.error((e as Error).message),
+    })
+  return (
+    <Button size="sm" variant="soft" loading={renew.isPending} onClick={go}>
+      <RotateCcw /> {c.renewing ? 'Continue renewal' : 'Retake to renew'}
+    </Button>
+  )
+}
 
 function CertificateCard({ c }: { c: Certificate }) {
   const copy = async () => {
@@ -49,6 +79,7 @@ function CertificateCard({ c }: { c: Certificate }) {
             <dd className="font-mono tracking-wide">{c.verification_code}</dd>
           </div>
         </dl>
+        <Expiry c={c} />
       </div>
       <div className="flex flex-wrap items-center gap-2 px-3 pb-3">
         <Button size="sm" asChild>
@@ -59,6 +90,7 @@ function CertificateCard({ c }: { c: Certificate }) {
         <Button size="sm" variant="secondary" onClick={() => void copy()}>
           <Copy /> Copy link
         </Button>
+        <RenewButton c={c} />
         <Button size="sm" variant="ghost" asChild className="ml-auto">
           <Link to={`/verify/${c.verification_code}`}>
             Verify <ExternalLink />

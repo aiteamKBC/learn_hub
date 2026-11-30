@@ -13,7 +13,7 @@ import { Card, CardHeader } from '@/components/ui/card'
 import { Dialog, DialogClose, DialogContent } from '@/components/ui/dialog'
 import { Field, Input } from '@/components/ui/input'
 import { Table, Td, Th, Tr } from '@/components/ui/table'
-import { type CnLiveTerms, useCnLiveTerms, useCnSaveLiveTerms, useCnSendLiveReminders } from '@/features/corporate/console'
+import { type CnLiveTerms, useCnIssueLiveCertificates, useCnLiveTerms, useCnSaveLiveTerms, useCnSendLiveReminders } from '@/features/corporate/console'
 import { gbp } from '@/features/corporate/format'
 import { QueryBlock } from '@/features/corporate/ui'
 import { shortDate } from '@/lib/format'
@@ -29,6 +29,7 @@ function TermsForm({ row, onDone }: { row: CnLiveTerms; onDone: () => void }) {
   const [deposit, setDeposit] = useState(toPounds(row.deposit_minor))
   const [parts, setParts] = useState<Part[]>(row.instalments.length ? row.instalments.map((p) => ({ months: String(p.months), pounds: toPounds(p.amount_minor) })) : [{ months: '2', pounds: '' }])
   const [privatePrice, setPrivatePrice] = useState(toPounds(row.private_price_minor))
+  const [certPct, setCertPct] = useState(String(row.certificate_attendance_pct ?? 80))
   const save = useCnSaveLiveTerms()
 
   const covered = Number(depMonths || 0) + parts.reduce((n, p) => n + Number(p.months || 0), 0)
@@ -46,6 +47,7 @@ function TermsForm({ row, onDone }: { row: CnLiveTerms; onDone: () => void }) {
         deposit_minor: toMinor(deposit),
         instalments: parts.filter((p) => p.months || p.pounds).map((p) => ({ months: Number(p.months), amount_minor: toMinor(p.pounds) })),
         private_price_minor: privatePrice ? toMinor(privatePrice) : null,
+        certificate_attendance_pct: Math.min(100, Math.max(1, Number(certPct) || 80)),
       },
       { onSuccess: () => (toast.success('Payment plan saved.'), onDone()), onError: (err) => toast.error((err as Error).message) },
     )
@@ -77,6 +79,10 @@ function TermsForm({ row, onDone }: { row: CnLiveTerms; onDone: () => void }) {
 
       <Field label="Private intake price (£)" hint="Optional. One price for a whole intake opened for one company.">
         {(p) => <Input {...p} type="number" min={0.01} step={0.01} inputMode="decimal" value={privatePrice} onChange={(e) => setPrivatePrice(e.target.value)} className="sm:w-56" />}
+      </Field>
+
+      <Field label="Attendance for a certificate (%)" hint="Each paid period is one part. An employee who attends at least this share of a part's sessions gets a part certificate; all parts give the certificate of completion.">
+        {(p) => <Input {...p} type="number" min={1} max={100} inputMode="numeric" value={certPct} onChange={(e) => setCertPct(e.target.value)} className="sm:w-32" />}
       </Field>
 
       <div className="grid gap-1 rounded-lg bg-surface-2 p-3 text-sm" aria-live="polite">
@@ -120,7 +126,7 @@ export function LiveTermsCard() {
   return (
     <Card>
       <CardHeader title="Live payment plans" description="Per live course: a deposit at booking that covers the first months, then instalments. Months count from the start of the intake. Companies get a reminder a week before their paid months end."
-        action={<RemindNow />}
+        action={<div className="flex flex-wrap gap-2"><IssueCertificatesNow /><RemindNow /></div>}
       />
       <QueryBlock query={q} empty={{ icon: <Video />, title: 'No live courses', body: 'Switch live on for a course in "Recorded or live" above, then set its plan here.' }}>
         {(rows) => (
@@ -174,6 +180,18 @@ export function LiveTermsCard() {
         ) : null}
       </Dialog>
     </Card>
+  )
+}
+
+/** Live certificates are issued daily; this runs the check now (handy for a demo). */
+function IssueCertificatesNow() {
+  const m = useCnIssueLiveCertificates()
+  const done = (r: { parts: number; finals: number }) =>
+    toast.success(r.parts || r.finals ? `${r.parts} part and ${r.finals} final certificate${r.finals === 1 ? '' : 's'} issued.` : 'No certificates due yet.')
+  return (
+    <Button size="sm" variant="secondary" loading={m.isPending} onClick={() => m.mutate(undefined, { onSuccess: done, onError: (e) => toast.error((e as Error).message) })}>
+      Issue certificates now
+    </Button>
   )
 }
 

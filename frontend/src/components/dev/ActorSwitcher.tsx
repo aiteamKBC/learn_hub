@@ -22,7 +22,7 @@ export const DEV_SWITCH = import.meta.env.DEV
 type Actor = { key: string; label: string; email: string; org_name: string | null; home: string; available: boolean }
 const KEY = 'devActor'
 const DEFAULT = 'employer'
-const LABELS: Record<string, string> = { b2b_learner: 'Learner B2B', b2c_learner: 'Learner B2C', employer: 'Employer', admin: 'Admin' }
+const LABELS: Record<string, string> = { b2b_learner: 'Learner B2B', b2c_learner: 'Learner B2C', employer: 'Employer', instructor: 'Instructor', admin: 'Admin' }
 
 function stored(): string {
   try {

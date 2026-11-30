@@ -220,6 +220,66 @@ def certificate_expiry_reminders(days: int = 30) -> int:
     return sent
 
 
+RENEW_WINDOW_DAYS = 30  # same as the expiry reminder
+
+
+def can_renew(cert: Certificate, now=None) -> bool:
+    """A personal certificate with an expiry date that is within the reminder window or
+    already past. Company certificates renew through the company's compliance rules."""
+    now = now or timezone.now()
+    return bool(
+        cert.org_id is None
+        and cert.revoked_at is None
+        and cert.expires_at is not None
+        and cert.expires_at <= now + timedelta(days=RENEW_WINDOW_DAYS)
+    )
+
+
+@transaction.atomic
+def renew_by_retake(*, user, certificate_id) -> Enrollment:
+    """Retake to renew (personal learning). Same as a company renewal: the completed
+    enrolment becomes 'superseded' and keeps its certificate as history; a fresh
+    enrolment opens, and finishing it issues a new certificate. Nothing is deleted."""
+    cert = (
+        Certificate.objects.select_for_update()
+        .select_related("enrollment")
+        .filter(pk=certificate_id, user=user)
+        .first()
+    )
+    if cert is None:
+        raise ServiceError("not_found", "Certificate not found.", status=404)
+    if cert.org_id is not None:
+        raise ServiceError(
+            "company_renewal", "Your company renews this training. Check My learning for the course."
+        )
+    old = cert.enrollment
+    if old.status == Enrollment.Status.SUPERSEDED:  # already renewing: return the open retake
+        fresh = (
+            Enrollment.objects.filter(user=user, course_id=old.course_id, org_id=None)
+            .exclude(status=Enrollment.Status.SUPERSEDED)
+            .first()
+        )
+        if fresh:
+            return fresh
+    if not can_renew(cert):
+        raise ServiceError("not_due", "You can renew this certificate in the 30 days before it expires.")
+    if old.status != Enrollment.Status.COMPLETED:
+        raise ServiceError("not_completed", "Finish the course before renewing.")
+    if old.access_expires_at and old.access_expires_at < timezone.now():
+        raise ServiceError("access_expired", "Your access to this course has ended.", status=403)
+    old.status = Enrollment.Status.SUPERSEDED
+    old.save(update_fields=["status", "updated_at"])
+    fresh = Enrollment.objects.create(
+        user=user, org_id=None, course_id=old.course_id, source=old.source, source_ref=old.source_ref,
+        enrolled_at=timezone.now(), access_expires_at=old.access_expires_at,
+    )  # fmt: skip
+    from apps.platform.services import audit
+
+    audit("certificate.renewal_started", "certificate", cert.id, actor_id=user.id,
+          data={"old_enrollment": str(old.id), "new_enrollment": str(fresh.id)})  # fmt: skip
+    return fresh
+
+
 # ---------------------------------------------------------------- quizzes
 @transaction.atomic
 def start_attempt(*, enrollment: Enrollment, quiz: Quiz) -> QuizAttempt:

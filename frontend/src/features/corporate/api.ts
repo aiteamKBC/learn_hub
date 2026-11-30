@@ -310,7 +310,6 @@ export const CANCEL_STATUS: Record<string, { label: string; tone: 'success' | 'w
 
 // ---- bundles and multi-course purchases
 export type Bundle = S['BundleOut']
-export type ConsoleBundle = S['ConsoleBundleOut']
 export type BasketLine = { course_id: string; quantity: number; employees: SeatEmployee[] }
 
 /** Public list of bundles on sale (home page and the company catalogue). */
@@ -325,19 +324,6 @@ export function useBasketCheckout() {
     mutationFn: ({ lines, bundleId, source = 'manual' }: { lines: BasketLine[]; bundleId?: string; source?: 'manual' | 'csv' }) =>
       unwrap(api.POST('/api/v1/corporate/basket/checkout', { body: { lines, bundle_id: bundleId ?? null, employees_source: source } })),
     onSuccess: () => qc.invalidateQueries({ queryKey: key('purchases') }),
-  })
-}
-
-export function useConsoleBundles() {
-  return useQuery({ queryKey: ['console', 'bundles'], queryFn: () => unwrap(api.GET('/api/v1/console/corporate/bundles')) })
-}
-
-export function useSaveBundle() {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: ({ id, body }: { id?: string; body: { title: string; description: string; seat_price_minor: number; is_active: boolean; course_ids: string[] } }) =>
-      id ? unwrap(api.PUT('/api/v1/console/corporate/bundles/{bundle_id}', { params: { path: { bundle_id: id } }, body })) : unwrap(api.POST('/api/v1/console/corporate/bundles', { body })),
-    onSuccess: () => Promise.all([qc.invalidateQueries({ queryKey: ['console', 'bundles'] }), qc.invalidateQueries({ queryKey: key('bundles') })]),
   })
 }
 
@@ -398,3 +384,28 @@ export function useBookPrivateIntake() {
     onSuccess: (r) => window.location.assign(r.checkout_url),
   })
 }
+
+// ---------------------------------------------------------------- live certificates
+export type LiveCertificate = S['LiveCertificateOut']
+
+/** The signed-in employee's own live certificates (parts and the final one). */
+export function useMyLiveCertificates() {
+  return useQuery({ queryKey: ['my-live-certificates'], queryFn: () => unwrap(api.GET('/api/v1/corporate/live/my-certificates')) })
+}
+
+/** Company view: every employee's live certificates. */
+export function useCompanyLiveCertificates() {
+  return useQuery({ queryKey: key('live-certificates'), queryFn: () => unwrap(api.GET('/api/v1/corporate/live/certificates')) })
+}
+
+/** Public check of a live certificate code (LV-...). */
+export function useVerifyLiveCertificate(code: string) {
+  return useQuery({
+    queryKey: ['verify-live', code],
+    queryFn: () => unwrap(api.GET('/api/v1/corporate/live/certificates/verify/{code}', { params: { path: { code } } })),
+    retry: false,
+  })
+}
+
+export const liveCertificateLabel = (c: { kind: string; part_no: number; months_from: number; months_to: number }) =>
+  c.kind === 'final' ? 'Certificate of completion' : `Part ${c.part_no}: months ${c.months_from + 1} to ${c.months_to}`

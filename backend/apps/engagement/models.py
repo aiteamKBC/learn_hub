@@ -220,6 +220,8 @@ class Ticket(BaseModel):
         COURSE = "course", "Course content"
         TECHNICAL = "technical", "Technical problem"
         BUSINESS = "business", "Business account"
+        LIVE = "live", "Live training"  # company admins only
+        PACKAGES = "packages", "Packages and seats"  # company admins only
         INSTRUCTOR = "instructor", "Teaching and payouts"
 
     class Priority(models.TextChoices):
@@ -312,7 +314,9 @@ class Broadcast(BaseModel):
 
     class Audience(models.TextChoices):
         EVERYONE = "everyone", "Everyone"
-        LEARNERS = "learners", "Learners"
+        LEARNERS = "learners", "All learners"  # older broadcasts; the form offers the two below
+        B2C_LEARNERS = "b2c_learners", "Personal learners"
+        B2B_LEARNERS = "b2b_learners", "Company learners"
         INSTRUCTORS = "instructors", "Instructors"
         COMPANY_ADMINS = "company_admins", "Company admins"
         COMPANY = "company", "One company"

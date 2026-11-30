@@ -525,7 +525,7 @@ export function useCnSetDelivery() {
     mutationFn: ({ courseId, ...body }: { courseId: string; recorded?: boolean; live?: boolean }) =>
       unwrap(api.POST('/api/v1/console/corporate/delivery/{course_id}', { params: { path: { course_id: courseId } }, body })),
     // the tabs, cards and company catalogue all read these
-    onSuccess: () => Promise.all([inv('delivery', 'offerings'), qc.invalidateQueries({ queryKey: ['courses'] }), qc.invalidateQueries({ queryKey: ['corporate'] })]),
+    onSuccess: () => Promise.all([inv('delivery', 'offerings'), qc.invalidateQueries({ queryKey: ['courses'] }), qc.invalidateQueries({ queryKey: ['corporate'] }), qc.invalidateQueries({ queryKey: ['console', 'approvals', 'version'] })]),
   })
 }
 
@@ -534,6 +534,15 @@ export type CnLiveTerms = S['LiveTermsOut']
 
 export function useCnLiveTerms() {
   return useQuery({ queryKey: k('live-terms'), queryFn: () => unwrap(api.GET('/api/v1/console/corporate/live-terms')) })
+}
+
+export function useCnIssueLiveCertificates() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: () => unwrap(api.POST('/api/v1/console/corporate/live-certificates/run')),
+    // employees and companies see new certificates on their live training pages
+    onSuccess: () => Promise.all([qc.invalidateQueries({ queryKey: ['my-live-certificates'] }), qc.invalidateQueries({ queryKey: ['corporate'] })]),
+  })
 }
 
 export function useCnSendLiveReminders() {

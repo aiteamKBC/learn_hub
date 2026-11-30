@@ -167,7 +167,9 @@ TEMPLATES = [
 # Run migrations with:  python manage.py migrate --database owner
 _app_db = dj_database_url.parse(
     os.getenv("DATABASE_URL", "postgresql://localhost/lms"),
-    conn_max_age=60,
+    # keep connections 10 min: a fresh TLS connection to Neon costs 0.5-2 s; the
+    # pooler plus health checks drop dead ones safely
+    conn_max_age=600,
     conn_health_checks=True,
 )
 _app_db["DISABLE_SERVER_SIDE_CURSORS"] = True  # required behind PgBouncer transaction mode
@@ -370,6 +372,10 @@ CELERY_BEAT_SCHEDULE["certificates-expiring"] = {  # learners hear 30 days befor
 CELERY_BEAT_SCHEDULE["live-renewals"] = {  # companies hear a week before paid live months end
     "task": "corporate.live_renewal_reminders",
     "schedule": crontab(hour=8, minute=17),
+}
+CELERY_BEAT_SCHEDULE["live-certificates"] = {  # part / final certificates after sessions end
+    "task": "corporate.live_certificates",
+    "schedule": crontab(hour=6, minute=41),
 }
 CELERY_BEAT_SCHEDULE["expire-stale-checkouts"] = {"task": "commerce.expire_checkouts", "schedule": 60 * 30}
 

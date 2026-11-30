@@ -14,7 +14,7 @@ from apps.corporate.cancellations import (
     review_cancellation,
     submit_cancellation,
 )
-from apps.corporate.certificates import ConfigurationBlocked, issue_live_certificate
+from apps.corporate.certificates import issue_live_certificate
 from apps.corporate.departure import apply_departure, get_or_default_policy, set_policy
 from apps.corporate.models import (
     CancellationRequest,
@@ -528,6 +528,12 @@ class DeparturePolicyTest(SchemaTransactionTestCase):
 
 
 class LiveCertificateGateTest(SchemaTransactionTestCase):
-    def test_live_certificate_blocked(self):
-        with self.assertRaises(ConfigurationBlocked):
-            issue_live_certificate("fake-enrollment-id", "fake-cohort-id")
+    def test_live_certificate_unknown_intake(self):
+        """The G01 gate is decided (live_certificates.py); an unknown intake is a 404."""
+        import uuid
+
+        from core.errors import ServiceError
+
+        with self.assertRaises(ServiceError) as ctx:
+            issue_live_certificate("fake-enrollment-id", uuid.uuid4())
+        self.assertEqual(ctx.exception.status, 404)

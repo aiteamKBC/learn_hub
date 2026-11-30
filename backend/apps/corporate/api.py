@@ -1395,3 +1395,83 @@ def private_intake_book(request, req_id: UUID, body: PrivateIntakeBookIn):
     from .live_private import book_private
 
     return book_private(request, req_id, [e.dict() for e in body.employees], body.employees_source)
+
+
+# ------------------------------------------------------------------ live certificates
+
+
+class LiveCertificateOut(Schema):
+    id: str
+    kind: str
+    part_no: int
+    months_from: int
+    months_to: int
+    sessions: int
+    attended: int
+    recipient_name: str
+    course_title: str
+    verification_code: str
+    issued_at: datetime
+    employee_email: str | None = None
+
+
+class LiveCertificateVerifyOut(Schema):
+    kind: str
+    part_no: int
+    months_from: int
+    months_to: int
+    recipient_name: str
+    course_title: str
+    issued_at: datetime
+
+
+def _live_cert_out(c, email: str | None = None) -> dict:
+    return {
+        "id": str(c.id), "kind": c.kind, "part_no": c.part_no, "months_from": c.months_from,
+        "months_to": c.months_to, "sessions": c.sessions, "attended": c.attended,
+        "recipient_name": c.recipient_name, "course_title": c.course_title,
+        "verification_code": c.verification_code, "issued_at": c.issued_at, "employee_email": email,
+    }  # fmt: skip
+
+
+@router.get("/live/my-certificates", response=list[LiveCertificateOut])
+def my_live_certificates(request):
+    """The signed-in employee's own live certificates (any company)."""
+    from .models import LiveCertificate
+
+    rows = LiveCertificate.objects.filter(user_id=request.user.id).order_by(
+        "course_title", "-kind", "part_no"
+    )
+    return [_live_cert_out(c) for c in rows[:500]]
+
+
+@router.get("/live/certificates", response=list[LiveCertificateOut])
+def company_live_certificates(request):
+    """Company view: every employee's live certificates."""
+    scope = org_scope(request, OrgRole.MANAGER)
+    from .models import LiveCertificate
+
+    rows = (
+        LiveCertificate.objects.filter(org_id=scope.org_id)
+        .select_related("user")
+        .order_by("course_title", "recipient_name", "-kind", "part_no")
+    )
+    return [_live_cert_out(c, c.user.email) for c in rows[:2000]]
+
+
+@router.get("/live/certificates/verify/{code}", response=LiveCertificateVerifyOut, auth=None)
+def verify_live_certificate(request, code: str):
+    """Public: check a live certificate is genuine by its code (no personal details beyond
+    the printed name)."""
+    from core.tenancy import tenant_context
+
+    from .models import LiveCertificate
+
+    with tenant_context(staff=True):
+        c = LiveCertificate.objects.filter(verification_code=code.strip().upper()[:20]).first()
+    if c is None:
+        raise ServiceError("not_found", "No certificate has this code.", status=404)
+    return {
+        "kind": c.kind, "part_no": c.part_no, "months_from": c.months_from, "months_to": c.months_to,
+        "recipient_name": c.recipient_name, "course_title": c.course_title, "issued_at": c.issued_at,
+    }  # fmt: skip

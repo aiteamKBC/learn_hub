@@ -3,7 +3,7 @@ import { BuyBundle } from '@/features/corporate/BasketDialog'
 import { useIsOrgAdmin } from '@/features/org/api'
 import { useMe } from '@/features/identity/auth'
 import { DeliveryTabs } from '@/features/catalog/DeliveryTabs'
-import { ArrowRight, ArrowUpRight, Briefcase, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, Clock, Code2, HeartPulse, Megaphone, Palette, PlayCircle, Server, ShieldCheck, Sparkles, Star, type LucideIcon } from 'lucide-react'
+import { ArrowRight, ArrowUpRight, Briefcase, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, Clock, Code2, GraduationCap, HeartPulse, Megaphone, Palette, PlayCircle, Server, ShieldCheck, Sparkles, Star, type LucideIcon } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 
 import { useLocation } from 'react-router-dom'
@@ -51,6 +51,11 @@ const FEATURED_BG = NOTEWORTHY_BG
 function Hero() {
   const [ready, setReady] = useState(false)
   const [videoOpen, setVideoOpen] = useState(false)
+  // employers (owner, admin, manager): straight to their company dashboard and training matrix
+  const memberships = useMe().data?.memberships ?? []
+  const employer = memberships.some((m) => ['owner', 'admin', 'manager'].includes(m.role))
+  // company learners: straight to the courses their company gave them
+  const companyLearner = !employer && memberships.length > 0
   useEffect(() => {
     const t = window.setTimeout(() => setReady(true), 80)
     return () => window.clearTimeout(t)
@@ -98,6 +103,19 @@ function Hero() {
             <Button size="lg" className="min-w-[9.5rem] rounded-full border border-white/30 bg-white/10 text-white hover:bg-white/20" onClick={() => setVideoOpen(true)}>
               <PlayCircle className="size-4 text-primary" /> Watch video
             </Button>
+            {employer ? (
+              <Button size="lg" className="min-w-[9.5rem] rounded-full border border-white/30 bg-white/10 text-white hover:bg-white/20" asChild>
+                <Link to="/business">
+                  <ShieldCheck className="size-4 text-primary" /> My company dashboard
+                </Link>
+              </Button>
+            ) : companyLearner ? (
+              <Button size="lg" className="min-w-[9.5rem] rounded-full border border-white/30 bg-white/10 text-white hover:bg-white/20" asChild>
+                <Link to="/learn">
+                  <GraduationCap className="size-4 text-primary" /> My learning
+                </Link>
+              </Button>
+            ) : null}
           </div>
           <p className="mt-5 font-mono text-[9.5px] tracking-[0.2em] text-white/55 uppercase">12,400 learners · CPD certificates · Compliance training for teams</p>
         </div>
@@ -125,6 +143,19 @@ function Hero() {
               <Button size="lg" className="w-full rounded-full border border-white/30 bg-white/10 text-white hover:bg-white/20" onClick={() => setVideoOpen(true)}>
                 <PlayCircle className="size-4 text-primary" /> Watch video
               </Button>
+              {employer ? (
+                <Button size="lg" className="w-full rounded-full border border-white/30 bg-white/10 text-white hover:bg-white/20" asChild>
+                  <Link to="/business">
+                    <ShieldCheck className="size-4 text-primary" /> My company dashboard
+                  </Link>
+                </Button>
+              ) : companyLearner ? (
+                <Button size="lg" className="w-full rounded-full border border-white/30 bg-white/10 text-white hover:bg-white/20" asChild>
+                  <Link to="/learn">
+                    <GraduationCap className="size-4 text-primary" /> My learning
+                  </Link>
+                </Button>
+              ) : null}
             </div>
           </div>
         </div>

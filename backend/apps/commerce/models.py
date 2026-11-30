@@ -908,12 +908,18 @@ class TokenLedgerEntry(BaseModel):
 
 # ======================================================================= B2C-06 cash packages
 class CashPackage(BaseModel):
-    """A bundle of courses sold for a one-off cash price (via PriceTier)."""
+    """A set of courses, one offer for everyone:
+    * learners buy all the courses for themselves at the personal price (price_tier);
+    * company admins buy seats at seat_price_minor and pick a course from the set for each.
+    Either price may be empty: the package is then not on sale to that audience."""
 
     name = models.CharField(max_length=200)
     slug = models.SlugField(max_length=120, unique=True)
     description = models.TextField(blank=True, max_length=4000)
-    price_tier = models.ForeignKey(PriceTier, on_delete=models.PROTECT, related_name="cash_packages")
+    price_tier = models.ForeignKey(
+        PriceTier, on_delete=models.PROTECT, related_name="cash_packages", null=True, blank=True
+    )
+    seat_price_minor = models.PositiveIntegerField(null=True, blank=True)  # GBP pence per company seat
     is_active = models.BooleanField(default=True)
     starts_at = models.DateTimeField(null=True, blank=True)
     ends_at = models.DateTimeField(null=True, blank=True)
@@ -937,6 +943,7 @@ class CashPackageCourse(BaseModel):
     package = models.ForeignKey(CashPackage, on_delete=models.CASCADE, related_name="courses")
     course = models.ForeignKey("catalog.Course", on_delete=models.CASCADE, related_name="+")
     snapshot_gbp_minor = models.PositiveIntegerField(default=0)
+    position = models.PositiveIntegerField(default=0, db_default=0)
 
     class Meta:
         db_table = table(SCHEMA, "cash_package_courses")
