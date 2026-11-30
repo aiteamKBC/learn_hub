@@ -62,7 +62,9 @@ class Command(BaseCommand):
                     created += 1
                     if spec.kind == "instructor":
                         InstructorProfile.objects.create(
-                            user=user, status="approved", public_slug="workspace-instructor"
+                            user=user,
+                            status="approved",
+                            public_slug=f"workspace-instructor-{str(user.id)[:8]}",
                         )
                     EmailAddress.objects.create(user=user, email=user.email, verified=True, primary=True)
                 if not user.is_active:

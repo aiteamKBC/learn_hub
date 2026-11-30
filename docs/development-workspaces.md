@@ -63,6 +63,9 @@ The role API accepts only fixed actor keys. It verifies the actual account, appr
 instructor profile, active demo-company membership and responsibility before switching.
 It never accepts arbitrary emails, user IDs, role claims or staff flags from the browser.
 Missing or inconsistent demo identities are disabled in the picker.
+The instructor uses a dedicated `workspace.instructor@learnhub.example` identity,
+so a real instructor's application/approval changes cannot disable that workspace.
+Preparing preview never changes an existing instructor's approval state.
 
 ## Prepare demo accounts
 

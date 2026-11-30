@@ -51,7 +51,7 @@ ACTORS = {
     "b2c_learner": ActorSpec("Learner B2C", "workspace.customer@learnhub.example", "/learn", "personal"),
     "b2b_learner": ActorSpec("Learner B2B", "workforce.learner@learnhub.example", "/learn", "company"),
     "employer": ActorSpec("Company admin", "workforce.owner@learnhub.example", "/business", "owner"),
-    "instructor": ActorSpec("Instructor", "daniel.reeve@learnhub.example.com", "/studio", "instructor"),
+    "instructor": ActorSpec("Instructor", "workspace.instructor@learnhub.example", "/studio", "instructor"),
     "admin": ActorSpec("Platform admin", "admin@learnhub.example.com", "/console", "staff"),
     "hr_admin": ActorSpec("HR", "workforce.hr@learnhub.example", "/business", "company", "hr_admin"),
     "executive": ActorSpec(
