@@ -132,6 +132,12 @@ class WorkspaceSwitchTests(SchemaTransactionTestCase):
         self.assertEqual(self.post("activate", {"secret": "wrong"}).status_code, 429)
         self.assertEqual(self.client.get("/api/v1/dev/status", secure=True).status_code, 200)
 
+    def test_workspace_rate_limit_does_not_block_normal_csrf_bootstrap(self):
+        for _ in range(120):
+            self.assertEqual(self.client.get("/api/v1/dev/status", secure=True).status_code, 200)
+        self.assertEqual(self.client.get("/api/v1/dev/status", secure=True).status_code, 429)
+        self.assertEqual(self.client.get("/api/v1/identity/csrf", secure=True).status_code, 200)
+
     def test_every_workspace_uses_its_real_permissions_and_company(self):
         self.unlock()
         actors = self.client.get("/api/v1/dev/actors", secure=True).json()

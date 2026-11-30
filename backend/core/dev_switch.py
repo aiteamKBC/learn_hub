@@ -24,11 +24,17 @@ from core.workspace_preview import (
     require_csrf,
 )
 
-router = Router(tags=["workspace-preview"])
+
+class WorkspaceThrottle(AnonRateThrottle):
+    scope = "workspace_preview"
 
 
 class WorkspaceActivationThrottle(AnonRateThrottle):
     scope = "workspace_activation"
+
+
+# Role navigation must not consume the anonymous catalogue/CSRF request budget.
+router = Router(tags=["workspace-preview"], throttle=[WorkspaceThrottle("120/m")])
 
 
 @dataclass(frozen=True)
