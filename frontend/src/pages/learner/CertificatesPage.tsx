@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Award, CheckCircle2, Copy, Download, ExternalLink, LockKeyhole, PlayCircle, ShieldCheck, Sparkles, Trophy } from 'lucide-react'
 import { toast } from '@/lib/toast'
 
@@ -7,9 +8,7 @@ import { CourseThumb } from '@/components/ui/course-thumb'
 import { EmptyState, ErrorState, PageHeader } from '@/components/ui/misc'
 import { Progress } from '@/components/ui/progress'
 import { Skeleton } from '@/components/ui/skeleton'
-import { LogoMark } from '@/components/ui/logo'
-import { useMe } from '@/features/identity/auth'
-import { type Certificate, type MyCourse, certificatePdfUrl, useMyCertificates, useMyCourses } from '@/features/learning/api'
+import { type Certificate, type MyCourse, certificatePdfUrl, certificatePreviewUrl, useMyCertificates, useMyCourses } from '@/features/learning/api'
 import { shortDate } from '@/lib/format'
 import { Link } from '@/lib/router'
 
@@ -85,7 +84,7 @@ function CourseProgressCard({ course }: { course: MyCourse }) {
           <div className="min-w-0">
             <p className="text-xs font-semibold text-primary">Certificate journey</p>
             <h3 className="mt-1 truncate text-lg font-bold tracking-tight">{course.title}</h3>
-            <p className="mt-0.5 truncate text-sm text-muted">{course.instructors.join(', ') || 'LearnHub Academy'}</p>
+            <p className="mt-0.5 truncate text-sm text-muted">{course.instructors.join(', ') || 'Instructor not listed'}</p>
           </div>
           <span className="shrink-0 rounded-full bg-primary-soft px-2.5 py-1 text-xs font-bold text-primary-soft-text tabular">{progress}%</span>
         </div>
@@ -109,7 +108,7 @@ function CourseProgressCard({ course }: { course: MyCourse }) {
   )
 }
 
-function CertificatePreview({ course, recipient }: { course?: MyCourse; recipient: string }) {
+function CertificatePreview({ course }: { course?: MyCourse }) {
   const progress = Math.round(course?.progress_pct ?? 0)
   const remaining = Math.max(0, 100 - progress)
 
@@ -118,36 +117,21 @@ function CertificatePreview({ course, recipient }: { course?: MyCourse; recipien
       <Card className="overflow-hidden rounded-2xl p-4 sm:p-5">
         <div className="mb-4 flex items-center justify-between gap-3">
           <div>
-            <p className="text-xs font-semibold text-primary">Live preview</p>
-            <h2 className="mt-0.5 text-lg font-bold tracking-tight">Your certificate</h2>
+            <p className="text-xs font-semibold text-primary">Template preview</p>
+            <h2 className="mt-0.5 text-lg font-bold tracking-tight">Certificate design</h2>
           </div>
           <span className="inline-flex items-center gap-1 rounded-full bg-warning-soft px-2.5 py-1 text-xs font-semibold text-warning">
-            <LockKeyhole className="size-3.5" /> Locked
+            <LockKeyhole className="size-3.5" /> Not issued
           </span>
         </div>
 
-        <div className="relative aspect-[1.414/1] overflow-hidden rounded-xl border border-[#e7c08d] bg-[#fffaf3] p-2 shadow-inner">
-          <div className="relative flex h-full flex-col items-center justify-between overflow-hidden rounded-lg border-2 border-[#ee7b22]/45 px-5 py-4 text-center">
-            <span aria-hidden className="absolute -top-16 -left-14 size-36 rounded-full border-[18px] border-primary/10" />
-            <span aria-hidden className="absolute -right-12 -bottom-16 size-40 rounded-full border-[20px] border-primary/10" />
-            <div className="relative z-10 flex items-center gap-2 text-sm font-extrabold text-[#111827]">
-              <LogoMark className="h-6" /> Evid<span className="-ml-2 text-primary">Rise</span>
-            </div>
-            <div className="relative z-10">
-              <Award className="mx-auto size-8 text-primary" strokeWidth={1.7} />
-              <p className="mt-1 text-[9px] font-semibold tracking-[0.2em] text-[#8a5a34] uppercase">Certificate of completion</p>
-              <p className="mt-2 text-[9px] text-muted">This certificate is proudly presented to</p>
-              <p className="mt-0.5 font-serif text-lg font-bold text-[#111827]">{recipient}</p>
-              <p className="mt-1 text-[9px] text-muted">for successfully completing</p>
-              <p className="mt-0.5 line-clamp-1 text-sm font-bold text-[#111827]">{course?.title ?? 'Your course title'}</p>
-            </div>
-            <div className="relative z-10 flex w-full items-end justify-between text-[8px] text-muted">
-              <span className="border-t border-[#b8a38e] px-3 pt-1">LearnHub Academy</span>
-              <span className="flex size-9 items-center justify-center rounded-full border-2 border-primary/40 bg-primary-soft text-primary"><ShieldCheck className="size-5" /></span>
-              <span className="border-t border-[#b8a38e] px-3 pt-1">Verified credential</span>
-            </div>
-          </div>
-        </div>
+        {course ? <div className="overflow-hidden rounded-xl border border-border bg-surface">
+          <p className="p-3 text-sm font-semibold text-warning">Preview only — not issued. Complete the course requirements to earn a certificate.</p>
+          <object data={certificatePreviewUrl(course.enrollment_id)} type="application/pdf" className="aspect-[1.414/1] w-full" aria-label="Configured certificate template preview">
+            <p className="p-4 text-sm text-muted">Your browser cannot display the preview here.</p>
+          </object>
+          <a href={certificatePreviewUrl(course.enrollment_id)} target="_blank" rel="noreferrer" className="block p-3 text-sm font-medium text-primary">Open configured template preview</a>
+        </div> : <p className="rounded-xl border border-dashed border-border p-5 text-sm text-muted">No eligible course is awaiting a certificate. Earned certificates are listed below.</p>}
 
         <div className="mt-5 rounded-xl bg-primary-soft/70 p-4">
           <div className="flex items-center justify-between gap-3">
@@ -156,7 +140,7 @@ function CertificatePreview({ course, recipient }: { course?: MyCourse; recipien
           </div>
           <Progress value={progress} label="Certificate progress" className="mt-2 h-2.5 bg-white/80" />
           <p className="mt-2 text-xs leading-relaxed text-muted">
-            {remaining > 0 ? `Only ${remaining}% of the course remains before this certificate is unlocked.` : 'Course complete. Your certificate is being prepared.'}
+            {remaining > 0 ? `${remaining}% of the course remains. Complete all required activities to qualify.` : 'Check the earned certificates below for confirmed issuance.'}
           </p>
         </div>
       </Card>
@@ -165,15 +149,14 @@ function CertificatePreview({ course, recipient }: { course?: MyCourse; recipien
 }
 
 export function CertificatesPage() {
+  const [openedAt] = useState(() => Date.now())
   const certificates = useMyCertificates()
   const courses = useMyCourses()
-  const { data: me } = useMe()
   const courseItems = courses.data?.items ?? []
-  const pendingCourses = courseItems.filter((course) => !course.certificate_id && course.progress_pct < 100)
+  const pendingCourses = courseItems.filter((course) => !course.certificate_id && ['active', 'completed'].includes(course.status) && (!course.access_expires_at || new Date(course.access_expires_at).getTime() > openedAt))
   const featuredCourse = [...pendingCourses].sort((a, b) => b.progress_pct - a.progress_pct)[0]
   const earned = certificates.data ?? []
   const closestProgress = Math.round(featuredCourse?.progress_pct ?? 0)
-  const recipient = me?.full_name || 'Learner name'
   const error = certificates.error ?? courses.error
   const loading = certificates.isLoading || courses.isLoading
 
@@ -200,7 +183,7 @@ export function CertificatesPage() {
           <div className="mb-6 grid gap-3 sm:grid-cols-3">
             <Card className="flex items-center gap-3 rounded-2xl p-4">
               <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary"><Sparkles className="size-5" /></span>
-              <div><p className="text-2xl font-extrabold tabular">{pendingCourses.length}</p><p className="text-xs text-muted">Certificates in progress</p></div>
+              <div><p className="text-2xl font-extrabold tabular">{pendingCourses.length}</p><p className="text-xs text-muted">Courses awaiting certificates (shown)</p></div>
             </Card>
             <Card className="flex items-center gap-3 rounded-2xl p-4">
               <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-warning-soft text-warning"><Award className="size-5" /></span>
@@ -227,12 +210,12 @@ export function CertificatesPage() {
                 </div>
               ) : (
                 <Card className="rounded-2xl p-6">
-                  <div className="flex items-center gap-3"><CheckCircle2 className="size-8 text-success" /><div><h3 className="font-bold">All current courses are complete</h3><p className="text-sm text-muted">Your earned certificates are ready below.</p></div></div>
+                  <div className="flex items-center gap-3"><CheckCircle2 className="size-8 text-success" /><div><h3 className="font-bold">No certificates awaiting completion</h3><p className="text-sm text-muted">Your earned certificates are ready below.</p></div></div>
                 </Card>
               )}
             </section>
 
-            <CertificatePreview course={featuredCourse ?? courseItems[0]} recipient={recipient} />
+            <CertificatePreview course={featuredCourse} />
           </div>
 
           <section className="mt-10">
@@ -251,7 +234,7 @@ export function CertificatesPage() {
               </>
             ) : (
               <Card className="rounded-2xl border-dashed p-5">
-                <p className="flex items-center gap-3 text-sm text-muted"><LockKeyhole className="size-5 text-primary" /> Your first certificate will appear here as soon as you complete a course.</p>
+                <p className="flex items-center gap-3 text-sm text-muted"><LockKeyhole className="size-5 text-primary" /> Certificates appear here after the server confirms completion and issuance.</p>
               </Card>
             )}
           </section>

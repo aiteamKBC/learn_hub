@@ -44,7 +44,7 @@ class CourseCard(Schema):
     total_duration_sec: int
     instructors: list[str]
     price: PriceOut | None  # None: not sold individually (e.g. company course)
-    # how the course is offered, as set by the platform admin: "recorded", "live" or both
+    # Personal availability only; corporate live offers are not personal products.
     delivery: list[str] = []
 
 
@@ -99,6 +99,9 @@ class ViewerOut(Schema):
 
 
 class CourseDetail(CourseCard):
+    certificate_available: bool  # completion issues a certificate, even without CPD
+    language: str
+    outcomes: list[str]
     description: str
     cpd_hours: float | None
     published_at: datetime | None

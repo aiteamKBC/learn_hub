@@ -126,3 +126,11 @@ lists, `animate-reveal` to content that replaces a skeleton.
   required training (per company), notifications (bell polls once a minute), settings
   and support tickets.
 * E2E: `tools/e2e_m2.js` (harness) walks a course with every lecture kind end to end.
+
+### Optional demo login
+
+The development Actor Switcher remains available. Automatic actor login is off by
+default. Set `VITE_DEV_AUTO_SIGN_IN=true` in your local frontend environment and
+restart Vite only when you want unattended demo login. Remove it (or set it to
+`false`) and restart Vite to test normal login, registration and logout. Existing
+sessions remain signed in until you log out using the account menu.

@@ -60,7 +60,7 @@ class CourseFilters(Schema):
     price: str | None = None  # "free" | "paid"
     rating: float | None = Field(None, ge=0, le=5)  # minimum average rating
     sort: str = "popular"
-    # recorded | live: only courses the platform admin offers that way (a course can be both)
+    # Personal delivery only; company live offers never count as personal availability.
     delivery: Literal["recorded", "live", "both"] | None = None
     currency: str | None = None
     cursor: str | None = None
@@ -81,19 +81,15 @@ def _instructor_names():
     return Prefetch("instructor_links", queryset=links, to_attr="visible_instructors")
 
 
-def _offerings():
-    """Active ways a course is offered (recorded / live), set by the platform admin in
-    Console > Company packages. Late import: corporate builds on the catalogue."""
-    from apps.corporate.models import CorporateOffering
+def _personal_delivery():
+    """Personal catalogue availability: the canonical cash/free catalogue price.
 
-    return CorporateOffering.objects.filter(is_active=True)
+    Corporate live offerings are company-only and must never advertise a personal
+    live purchase. Corporate recorded switches do not affect personal availability.
+    """
+    from apps.commerce.models import CoursePrice
 
-
-def _recorded_ids():
-    """Courses companies can buy as recorded seats (priced, not switched off by the admin)."""
-    from apps.corporate.offerings import recorded_course_prices
-
-    return recorded_course_prices().values("course_id")
+    return CoursePrice.objects.filter(Q(is_free=True) | Q(tier__isnull=False))
 
 
 def _cards(courses: list[Course], currency: dict, quotes: dict | None = None) -> list[dict]:
@@ -105,15 +101,15 @@ def _cards(courses: list[Course], currency: dict, quotes: dict | None = None) ->
             if courses
             else {}
         )
-    delivery: dict = {}
-    if courses:
-        ids = [c.id for c in courses]
-        for cid in _recorded_ids().filter(course_id__in=ids).values_list("course_id", flat=True):
-            delivery.setdefault(cid, set()).add("recorded")
-        for cid in (
-            _offerings().filter(course_id__in=ids, delivery_type="live").values_list("course_id", flat=True)
-        ):
-            delivery.setdefault(cid, set()).add("live")
+    recorded = (
+        set(
+            _personal_delivery()
+            .filter(course_id__in=[c.id for c in courses])
+            .values_list("course_id", flat=True)
+        )
+        if courses
+        else set()
+    )
     out = []
     for c in courses:
         q = quotes.get(c.id)
@@ -124,7 +120,7 @@ def _cards(courses: list[Course], currency: dict, quotes: dict | None = None) ->
             "lecture_count": c.lecture_count, "total_duration_sec": c.total_duration_sec,
             "instructors": [i.user.full_name for i in getattr(c, "visible_instructors", [])],
             "price": {"currency": currency["code"], "exponent": currency["exponent"], **q} if q else None,
-            "delivery": sorted(delivery.get(c.id, ())),
+            "delivery": ["recorded"] if c.id in recorded else [],
         })  # fmt: skip
     return out
 
@@ -169,7 +165,7 @@ def stats(request):
 
 
 @router.get("/courses", response=CoursePage, auth=None)
-@cached("courses")
+@cached("personal-courses-v2")
 def list_courses(request, f: Query[CourseFilters]):
     """Browse and search. Search ranks by relevance (full-text index); browsing pages by
     keyset on the chosen sort."""
@@ -186,16 +182,11 @@ def list_courses(request, f: Query[CourseFilters]):
         qs = qs.filter(price__is_free=False)
     if f.rating:
         qs = qs.filter(rating_avg__gte=f.rating)
-    # each tab is exclusive: recorded only, live only, or both together
-    if f.delivery:
-        live = Exists(_offerings().filter(course_id=OuterRef("pk"), delivery_type="live"))
-        recorded = Q(pk__in=_recorded_ids())
-        if f.delivery == "recorded":
-            qs = qs.filter(recorded).exclude(live)
-        elif f.delivery == "live":
-            qs = qs.filter(live).exclude(recorded)
-        else:
-            qs = qs.filter(recorded).filter(live)
+    # Personal live offerings do not exist: never borrow company-only inventory.
+    if f.delivery == "recorded":
+        qs = qs.filter(pk__in=_personal_delivery().values("course_id"))
+    elif f.delivery in ("live", "both"):
+        qs = qs.none()
 
     if f.q and f.q.strip() and f.search_in:
         term = f.q.strip()[:100]
@@ -257,8 +248,9 @@ def list_courses(request, f: Query[CourseFilters]):
 
 
 def _plan_covers(user, course) -> bool:
-    """True when the learner's live personal plan includes this course (the plan's own
-    course list when it has one, otherwise the course's "in subscription" flag)."""
+    """Current unlimited personal subscription plus canonical course eligibility."""
+    from django.utils import timezone
+
     from apps.commerce.models import Subscription
     from apps.commerce.services import plan_covers
 
@@ -269,6 +261,7 @@ def _plan_covers(user, course) -> bool:
             plan__audience="personal",
             plan__kind="unlimited_b2c",
             status__in=["trialing", "active"],
+            current_period_end__gt=timezone.now(),
         )
         .select_related("plan")
         .order_by("-current_period_end")
@@ -335,13 +328,18 @@ def course_detail(request, slug: str, currency: str | None = None):
         derived_token_price = conversion.course_token_price(course)
     except conversion.NoTokenRate:
         derived_token_price = None
+    from apps.commerce.models import Plan
+    from apps.commerce.services import plan_covers
+
     return {
         **card, "description": course.description, "cpd_hours": float(course.cpd_hours) if course.cpd_hours else None,
         "published_at": course.published_at, "updated_at": course.updated_at,
         "topics": [t.name for t in course.topics.all()], "instructor_profiles": profiles,
         "rating_breakdown": breakdown, "sections": sections, "viewer": viewer,
         "full_course_token_price": derived_token_price,
-        "token_pricing_mode": course.token_pricing_mode, "in_subscription": course.in_subscription,
+        "token_pricing_mode": course.token_pricing_mode,
+        "in_subscription": plan_covers(Plan(audience="personal", kind="unlimited_b2c"), course),
+        "certificate_available": True, "language": course.language, "outcomes": course.outcomes,
         "access_days": course.access_days,
     }  # fmt: skip
 

@@ -102,13 +102,13 @@ export function WalletPage() {
 
 function TokenUseGuide() {
   const uses = [
-    { Icon: PlayCircle, title: 'Unlock a lecture', body: 'Open an individual lesson when you only need one topic.' },
-    { Icon: FileText, title: 'Get learning materials', body: 'Use tokens for eligible downloads, templates and resources.' },
-    { Icon: GraduationCap, title: 'Unlock a full course', body: 'Pay the displayed token price once and start learning.' },
+    { Icon: PlayCircle, title: 'Unlock a lecture', body: 'New lecture unlocks are temporarily unavailable. Existing lecture access keeps its original terms.' },
+    { Icon: FileText, title: 'Get learning materials', body: 'New material unlocks are temporarily unavailable. Existing resource access is unchanged.' },
+    { Icon: GraduationCap, title: 'Unlock a full course', body: 'New course unlocks are temporarily unavailable. Buying tokens does not currently open a course.' },
   ]
   return (
     <section className="mt-6">
-      <div className="mb-3 flex items-end justify-between gap-3"><div><h2 className="text-lg font-bold tracking-tight">How to use your tokens</h2><p className="mt-0.5 text-sm text-muted">Every unlock shows its token price before you confirm.</p></div><Badge tone="outline">Example uses</Badge></div>
+      <div className="mb-3 flex items-end justify-between gap-3"><div><h2 className="text-lg font-bold tracking-tight">Token access availability</h2><p className="mt-0.5 text-sm text-muted">Your balance and history remain available. Bonus-token campaigns are not currently available.</p></div><Badge tone="outline">Unlocks unavailable</Badge></div>
       <div className="grid gap-3 sm:grid-cols-3">
         {uses.map(({ Icon, title, body }) => (
           <Card key={title} className="rounded-2xl p-4">

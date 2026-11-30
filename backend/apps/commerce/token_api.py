@@ -447,6 +447,7 @@ class UnlimitedPlanOut(Schema):
     trial_days: int
     description: str
     amount_minor: int
+    exponent: int
     currency: str
 
 

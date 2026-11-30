@@ -102,14 +102,19 @@ def quote_subscription(*, user, plan_id: UUID, currency_code: str, promo_code: s
 def list_unlimited_plans(currency_code: str) -> list[dict]:
     plans = Plan.objects.filter(
         kind="unlimited_b2c",
+        audience="personal",
         is_active=True,
     ).order_by("interval", "name")
 
     result = []
     for plan in plans:
-        price_row = PlanPrice.objects.filter(plan=plan, currency_id=currency_code).first()
+        price_row = (
+            PlanPrice.objects.filter(plan=plan, currency_id=currency_code).select_related("currency").first()
+        )
         if price_row is None:
-            price_row = PlanPrice.objects.filter(plan=plan, currency_id="GBP").first()
+            price_row = (
+                PlanPrice.objects.filter(plan=plan, currency_id="GBP").select_related("currency").first()
+            )
         if price_row is None:
             continue
         result.append(
@@ -122,6 +127,7 @@ def list_unlimited_plans(currency_code: str) -> list[dict]:
                 "description": plan.description,
                 "amount_minor": price_row.amount_minor,
                 "currency": price_row.currency_id,
+                "exponent": price_row.currency.exponent,
                 "stripe_price_id": price_row.stripe_price_id,
             }
         )

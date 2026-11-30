@@ -198,3 +198,6 @@ export function useVerifyCertificate(code: string) {
 
 /** The PDF is streamed by Django with the session cookie: a plain link downloads it. */
 export const certificatePdfUrl = (id: string) => `${API_BASE_URL}/api/v1/learning/certificates/${id}/pdf`
+
+/** A read-only, unissued preview from the same renderer as the earned PDF. */
+export const certificatePreviewUrl = (enrollmentId: string) => `${API_BASE_URL}/api/v1/learning/enrollments/${encodeURIComponent(enrollmentId)}/certificate-preview`

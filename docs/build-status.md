@@ -1272,3 +1272,11 @@ Previously observed package-schema mismatch and inactive/unconfigured EGP pricin
 are not repaired by this merge; migration and currency configuration require a
 separate authorized operation. Incoming B2B migrations also need environment-specific
 review before deployment. This integration does not assert a full-suite pass.
+
+## B2C post-merge regressions (2026-11-30)
+
+Scoped fixes on `enhance_diaa` retain the merged visual design, branding, navigation,
+company purchase restriction and existing financial/access safeguards. See
+[`b2c-post-merge-regressions.md`](b2c-post-merge-regressions.md) for the page-by-page
+report, policy impact and offline verification. No migration is required. No shared
+database, payment provider or live application endpoint was used for verification.

@@ -262,7 +262,41 @@ def player(request, enrollment_id: str):
     cert = Certificate.objects.filter(enrollment=e).values_list("id", flat=True).first()
     return {"enrollment_id": e.id, "course_id": e.course_id, "slug": e.course.slug, "title": e.course.title,
             "progress_pct": float(e.progress_pct), "status": e.status, "last_lecture_key": e.last_lecture_key,
-            "certificate_id": cert, "sections": sections}  # fmt: skip
+            "certificate_id": cert, "sections": sections, "subtitle": e.course.subtitle,
+            "description": e.course.description, "outcomes": e.course.outcomes}  # fmt: skip
+
+
+@router.get("/enrollments/{enrollment_id}/certificate-preview", response=None)
+def certificate_preview(request, enrollment_id: str):
+    """Read-only, owned-enrolment preview. Never creates a certificate or progress."""
+    from types import SimpleNamespace
+
+    from django.http import HttpResponse
+
+    from apps.catalog.certificates import template_for
+
+    from .certificate_pdf import render
+
+    e = _mine(request, enrollment_id)
+    sample = SimpleNamespace(
+        verification_code="",
+        recipient_name=request.user.full_name or "Learner",
+        course_title=e.course.title,
+        issued_at=None,
+        cpd_hours=e.course.cpd_hours,
+        instructor_names=", ".join(
+            CourseInstructor.objects.filter(course=e.course, is_visible=True).values_list(
+                "user__full_name", flat=True
+            )
+        ),
+    )
+    response = HttpResponse(
+        render(sample, template_for(e.course), preview=True), content_type="application/pdf"
+    )
+    response["Cache-Control"] = "private, no-store"
+    response["X-Frame-Options"] = "SAMEORIGIN"
+    response["Content-Disposition"] = 'inline; filename="certificate-preview.pdf"'
+    return response
 
 
 @router.get("/enrollments/{enrollment_id}/lectures/{lecture_key}", response=LectureContent)

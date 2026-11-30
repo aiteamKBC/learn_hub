@@ -4,8 +4,9 @@ import { DashboardBackdrop } from '@/components/art/dashboard-backdrop'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
+import { ErrorState } from '@/components/ui/misc'
 import { Skeleton } from '@/components/ui/skeleton'
-import { usePlans } from '@/features/catalog/api'
+import { useSubscriptionPlans } from '@/features/b2c/api'
 import { useMySubscriptions } from '@/features/commerce/api'
 import { useMe } from '@/features/identity/auth'
 import { money, shortDate } from '@/lib/format'
@@ -13,7 +14,7 @@ import { useNavigate } from '@/lib/router'
 
 const SUB_FEATURES = [
   'Every course marked “included”, on any device',
-  'New included courses added every month',
+  'Access depends on the plan and course eligibility',
   'Cancel any time: access lasts to the end of the period',
 ]
 
@@ -85,20 +86,20 @@ function CompanyPlans() {
 
 export function PricingPlans() {
   const { data: me } = useMe()
-  if (me?.memberships.length) return <CompanyPlans />
+  if (me?.memberships.length) return <><CompanyPlans /><div className="mx-auto max-w-6xl px-4 pb-8 text-sm text-muted">Existing personal learning remains available. <Button variant="link" onClick={() => window.location.assign('/account/billing')}>Personal billing history</Button><Button variant="link" onClick={() => window.location.assign('/learn')}>My learning</Button></div></>
   return <PersonalPlans />
 }
 
 function PersonalPlans() {
   const { data: me } = useMe()
-  const { data: plans, isLoading } = usePlans()
+  const { data: plans, isLoading, error, refetch } = useSubscriptionPlans()
   const navigate = useNavigate()
   const { data: subs } = useMySubscriptions(!!me)
 
-  const monthly = plans?.find((p) => p.audience === 'personal' && p.interval === 'month')
-  const yearly = plans?.find((p) => p.audience === 'personal' && p.interval === 'year')
+  const monthly = plans?.find((p) => p.interval === 'month')
+  const yearly = plans?.find((p) => p.interval === 'year')
   const live = subs?.find((s) => s.audience === 'personal' && ['active', 'trialing', 'past_due'].includes(s.status))
-  const savePct = monthly && yearly ? Math.round((1 - yearly.amount_minor / (monthly.amount_minor * 12)) * 100) : 0
+  const savePct = monthly && yearly && monthly.currency === yearly.currency && monthly.amount_minor > 0 ? Math.round((1 - yearly.amount_minor / (monthly.amount_minor * 12)) * 100) : 0
 
   const goAuthed = (path: string) => (me ? navigate(path) : navigate(`/login?next=${encodeURIComponent(path)}`))
 
@@ -107,7 +108,7 @@ function PersonalPlans() {
         <div className="mx-auto max-w-2xl animate-reveal text-center">
           <Badge tone="primary">Pricing</Badge>
           <h1 className="mt-4 text-2xl font-bold tracking-tight sm:text-5xl">Choose how you want to learn.</h1>
-          <p className="mt-4 text-lg text-muted">Subscribe for everything, grab a course bundle, or pay as you go with tokens — whatever suits you.</p>
+          <p className="mt-4 text-lg text-muted">Compare eligible subscription courses and course packages. New token content unlocks are temporarily unavailable.</p>
         </div>
 
         <div className="stagger mt-12 grid items-stretch gap-6 lg:grid-cols-3">
@@ -118,11 +119,11 @@ function PersonalPlans() {
             </span>
             <h2 className="mt-5 text-xl font-semibold">Packages</h2>
             <p className="mt-1 text-sm text-muted">Hand-picked sets of courses for one price.</p>
-            <p className="mt-5 text-lg font-semibold text-text">Buy once, keep for life</p>
+            <p className="mt-5 text-lg font-semibold text-text">One purchase, configured access period</p>
             <ul className="mt-6 grid gap-2.5 text-sm">
               <li className="flex gap-2.5"><Check className="mt-0.5 size-4 shrink-0 text-success" /> A themed group of courses together</li>
-              <li className="flex gap-2.5"><Check className="mt-0.5 size-4 shrink-0 text-success" /> Cheaper than buying each one</li>
-              <li className="flex gap-2.5"><Check className="mt-0.5 size-4 shrink-0 text-success" /> Yours forever, no renewal</li>
+              <li className="flex gap-2.5"><Check className="mt-0.5 size-4 shrink-0 text-success" /> See current prices and any savings before checkout</li>
+              <li className="flex gap-2.5"><Check className="mt-0.5 size-4 shrink-0 text-success" /> Access follows the terms shown for each package</li>
             </ul>
             <div className="mt-auto pt-7">
               <Button size="lg" variant="secondary" className="w-full" onClick={() => goAuthed('/packages')}>
@@ -133,7 +134,7 @@ function PersonalPlans() {
 
           {/* 2) Subscription — the headline option, centred */}
           <Card className={`relative flex flex-col p-7 ring-2 ring-primary ${CARD_HOVER}`}>
-            <Badge tone="primary" className="absolute -top-3 right-6">Most popular</Badge>
+            <Badge tone="primary" className="absolute -top-3 right-6">Personal learning</Badge>
             <span className="flex size-11 items-center justify-center rounded-xl bg-primary-soft text-primary-soft-text">
               <InfinityIcon className="size-6" />
             </span>
@@ -149,6 +150,7 @@ function PersonalPlans() {
                 {savePct > 0 ? <Badge tone="success" className="ml-2">Save {savePct}%</Badge> : null}
               </p>
             ) : null}
+            {error ? <ErrorState message="We could not load the current plans." onRetry={() => void refetch()} /> : !isLoading && !monthly && !yearly ? <p className="mt-3 text-sm text-muted">No published subscription plans are available.</p> : null}
             {monthly?.trial_days ? <p className="mt-2 text-sm font-medium text-success">{monthly.trial_days}-day free trial</p> : null}
             <ul className="mt-6 grid gap-2.5 text-sm">
               {SUB_FEATURES.map((t) => (
@@ -169,7 +171,7 @@ function PersonalPlans() {
                   </Button>
                 </div>
               ) : (
-                <Button size="lg" className="w-full" disabled={!monthly} onClick={() => goAuthed('/subscription')}>
+                <Button size="lg" className="w-full" disabled={!monthly && !yearly} onClick={() => goAuthed('/subscription')}>
                   {monthly?.trial_days ? 'Start free trial' : 'Choose a plan'}
                 </Button>
               )}
@@ -182,16 +184,16 @@ function PersonalPlans() {
               <Coins className="size-6" />
             </span>
             <h2 className="mt-5 text-xl font-semibold">Tokens</h2>
-            <p className="mt-1 text-sm text-muted">Pay as you go — unlock just what you want.</p>
-            <p className="mt-5 text-lg font-semibold text-text">Top up, then unlock</p>
+            <p className="mt-1 text-sm text-muted">View your token balance and purchase history.</p>
+            <p className="mt-5 text-lg font-semibold text-text">New content unlocks unavailable</p>
             <ul className="mt-6 grid gap-2.5 text-sm">
               <li className="flex gap-2.5"><Check className="mt-0.5 size-4 shrink-0 text-success" /> Buy a token pack or a custom amount</li>
-              <li className="flex gap-2.5"><Check className="mt-0.5 size-4 shrink-0 text-success" /> Unlock a whole course or a single lecture</li>
-              <li className="flex gap-2.5"><Check className="mt-0.5 size-4 shrink-0 text-success" /> No subscription, no commitment</li>
+              <li className="flex gap-2.5"><Check className="mt-0.5 size-4 shrink-0 text-success" /> Buying tokens does not currently unlock content</li>
+              <li className="flex gap-2.5"><Check className="mt-0.5 size-4 shrink-0 text-success" /> Bonus-token campaigns are not currently available</li>
             </ul>
             <div className="mt-auto pt-7">
-              <Button size="lg" variant="secondary" className="w-full" onClick={() => goAuthed('/wallet/buy')}>
-                Get tokens <ArrowRight />
+              <Button size="lg" variant="secondary" className="w-full" onClick={() => goAuthed('/wallet')}>
+                View wallet <ArrowRight />
               </Button>
             </div>
           </Card>
@@ -209,10 +211,10 @@ function PersonalPlans() {
           <h2 className="text-center text-xl font-semibold tracking-tight">Questions</h2>
           <div className="mt-6 grid gap-3">
             {[
-              ['Can I mix these?', 'Yes. Subscribe for everyday learning, and still buy a bundle or unlock the odd course with tokens.'],
+              ['Can I mix these?', 'Eligible subscriptions and course packages can coexist. New token course, lecture and material unlocks are temporarily unavailable.'],
               ['Can I cancel the subscription?', 'Any time from Manage billing. You keep access until the end of the period you paid for.'],
-              ['What happens to courses I bought or unlocked?', 'Bundles and token unlocks stay yours for life, with or without a subscription.'],
-              ['Do certificates expire when my plan ends?', 'No. Certificates you earned stay valid and can always be verified.'],
+              ['What happens to courses I bought or unlocked?', 'Existing personal access keeps its original scope and expiry. Check the access period for each purchase; access is not always permanent.'],
+              ['Do certificates expire when my plan ends?', 'A subscription ending does not itself revoke an earned certificate. Any configured certificate expiry or revocation still applies.'],
             ].map(([q, a]) => (
               <details key={q} className="group rounded-xl border border-border-strong bg-surface p-4 shadow-sm transition-colors duration-200 open:border-primary/50 open:shadow hover:border-primary/40">
                 <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-medium">

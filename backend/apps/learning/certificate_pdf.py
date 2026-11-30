@@ -111,7 +111,7 @@ def _seal(c: canvas.Canvas, x: float, y: float, accent, primary) -> None:
     c.circle(x, y, 7 * mm, stroke=0, fill=1)
 
 
-def render(cert, template=None) -> bytes:
+def render(cert, template=None, *, preview=False) -> bytes:
     """`cert` needs verification_code, recipient_name, course_title, issued_at, cpd_hours,
     instructor_names (a real Certificate, or sample values for the console preview)."""
     from apps.catalog.certificates import clean_layout
@@ -124,7 +124,7 @@ def render(cert, template=None) -> bytes:
     buf = io.BytesIO()
     width, height = landscape(A4)
     c = canvas.Canvas(buf, pagesize=(width, height))
-    c.setTitle(f"Certificate {cert.verification_code}")
+    c.setTitle("Certificate preview - not issued" if preview else f"Certificate {cert.verification_code}")
     c.setAuthor(platform)
     artwork = _artwork_image(layout.get("artwork_image_url", ""))
     if artwork is not None:
@@ -160,7 +160,7 @@ def render(cert, template=None) -> bytes:
     c.setFont("Helvetica-Bold", _fit(c, title, "Helvetica-Bold", 22, width - 80 * mm))
     c.drawCentredString(cx, height - 124 * mm, title)
 
-    details = [f"Issued {cert.issued_at:%d %B %Y} (UTC)"]
+    details = ["Preview only - not issued"] if preview else [f"Issued {cert.issued_at:%d %B %Y} (UTC)"]
     if layout["show_cpd"] and cert.cpd_hours:
         details.append(f"{cert.cpd_hours} CPD hours")
     if layout["show_instructor"] and cert.instructor_names:
@@ -190,7 +190,7 @@ def render(cert, template=None) -> bytes:
         c.setFont("Helvetica", 10)
         c.drawString(40 * mm, 31 * mm, template.signatory_title[:60])
 
-    if template is None or template.show_qr_code:
+    if not preview and (template is None or template.show_qr_code):
         url = f"{settings.FRONTEND_URL}/verify/{cert.verification_code}"
         widget = qr.QrCodeWidget(url)
         x0, y0, x1, y1 = widget.getBounds()
@@ -200,7 +200,15 @@ def render(cert, template=None) -> bytes:
         renderPDF.draw(d, c, width - 58 * mm, 26 * mm)
     c.setFillColor(MUTED)
     c.setFont("Helvetica", 8)
-    c.drawRightString(width - 22 * mm, 22 * mm, f"Verify: {cert.verification_code}")
+    c.drawRightString(
+        width - 22 * mm, 22 * mm, "PREVIEW - NOT ISSUED" if preview else f"Verify: {cert.verification_code}"
+    )
+    if preview:
+        c.saveState()
+        c.setFillColor(colors.HexColor("#B91C1C"))
+        c.setFont("Helvetica-Bold", 20)
+        c.drawCentredString(cx, height - 24 * mm, "PREVIEW - NOT ISSUED")
+        c.restoreState()
 
     c.showPage()
     c.save()

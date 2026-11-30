@@ -4,6 +4,26 @@
  */
 
 export interface paths {
+    "/api/v1/learning/enrollments/{enrollment_id}/certificate-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Certificate Preview
+         * @description Read-only, owned-enrolment preview. Never creates a certificate or progress.
+         */
+        get: operations["apps_learning_api_certificate_preview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/console/management": {
         parameters: {
             query?: never;
@@ -11442,6 +11462,12 @@ export interface components {
              * @default []
              */
             delivery: string[];
+            /** Certificate Available */
+            certificate_available: boolean;
+            /** Language */
+            language: string;
+            /** Outcomes */
+            outcomes: string[];
             /** Description */
             description: string;
             /** Cpd Hours */
@@ -11706,6 +11732,12 @@ export interface components {
         };
         /** PlayerOut */
         PlayerOut: {
+            /** Subtitle */
+            subtitle: string;
+            /** Description */
+            description: string;
+            /** Outcomes */
+            outcomes: string[];
             /**
              * Enrollment Id
              * Format: uuid
@@ -13430,6 +13462,8 @@ export interface components {
             description: string;
             /** Amount Minor */
             amount_minor: number;
+            /** Exponent */
+            exponent: number;
             /** Currency */
             currency: string;
         };
@@ -25664,6 +25698,26 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    apps_learning_api_certificate_preview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                enrollment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     apps_platform_console_pricing_course_price_detail: {
         parameters: {
             query?: never;

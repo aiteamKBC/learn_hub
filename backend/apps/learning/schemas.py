@@ -55,6 +55,9 @@ class PlayerSection(Schema):
 
 
 class PlayerOut(Schema):
+    subtitle: str
+    description: str
+    outcomes: list[str]
     enrollment_id: UUID
     course_id: UUID
     slug: str

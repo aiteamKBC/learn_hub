@@ -18,6 +18,7 @@ import { cn } from '@/lib/cn'
 import { setCurrentOrgId } from '@/lib/workspace'
 
 export const DEV_SWITCH = import.meta.env.DEV
+export const DEV_AUTO_SIGN_IN = DEV_SWITCH && import.meta.env.VITE_DEV_AUTO_SIGN_IN === 'true'
 
 type Actor = { key: string; label: string; email: string; org_name: string | null; home: string; available: boolean }
 const KEY = 'devActor'
@@ -56,11 +57,11 @@ export async function switchActor(key: string, next?: string) {
   window.location.assign(next && next !== '/login' ? next : actor.home)
 }
 
-/** In development, a visitor is signed in as the last used actor instead of seeing login. */
+/** Optional demo automation: off by default so normal login and registration work. */
 export function useDevAutoSignIn(active: boolean, next?: string) {
   const [error, setError] = useState<string | null>(null)
   useEffect(() => {
-    if (!DEV_SWITCH || !active) return
+    if (!DEV_AUTO_SIGN_IN || !active) return
     switchActor(stored(), next).catch((e: Error) => setError(e.message))
   }, [active, next])
   return error

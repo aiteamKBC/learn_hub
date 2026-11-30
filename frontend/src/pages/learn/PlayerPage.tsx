@@ -13,6 +13,7 @@ import { Menu, MenuContent, MenuItem, MenuTrigger } from '@/components/ui/menu'
 import { EmptyState, ErrorState } from '@/components/ui/misc'
 import { Progress } from '@/components/ui/progress'
 import { Skeleton } from '@/components/ui/skeleton'
+import { ThemeToggle } from '@/components/ui/theme-toggle'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { type Lecture, type Player, certificatePdfUrl, useEnrollmentId, useLecture, usePlayer } from '@/features/learning/api'
 import { cn } from '@/lib/cn'
@@ -60,7 +61,7 @@ function PlayerTopNav({ player, doneCount, total, onOpenContents }: { player?: P
         {player ? <h1 className="min-w-0 truncate text-base font-bold sm:text-lg lg:text-xl">{player.title}</h1> : <Skeleton className="h-6 w-40" />}
         <span aria-hidden className="hidden h-7 w-px bg-border xl:block" />
         <p className="hidden min-w-0 flex-1 truncate text-sm font-medium xl:block">
-          {player?.title.toLowerCase().includes('manual handling') ? 'Learn safe and effective manual handling practices in the workplace.' : `Build practical knowledge and confidence throughout ${player?.title ?? 'this course'}.`}
+          {player?.subtitle}
         </p>
         {player ? (
           <div className="ml-auto hidden shrink-0 items-center gap-4 md:flex">
@@ -69,6 +70,15 @@ function PlayerTopNav({ player, doneCount, total, onOpenContents }: { player?: P
             <span className="whitespace-nowrap text-sm font-medium tabular">{doneCount} of {total} lessons</span>
           </div>
         ) : null}
+        <div className="flex shrink-0 items-center gap-1">
+          <ThemeToggle />
+          {player ? <Menu><MenuTrigger aria-label="Player shortcuts" className="rounded-full p-2 text-muted hover:bg-surface-2"><ChevronDown className="size-5" /></MenuTrigger><MenuContent>
+            <MenuItem asChild><Link to={`/courses/${player.slug}`}>Course details</Link></MenuItem>
+            <MenuItem asChild><Link to="/learn">My learning</Link></MenuItem>
+            <MenuItem asChild><Link to="/learn/certificates">My certificates</Link></MenuItem>
+            {player.certificate_id ? <MenuItem asChild><a href={certificatePdfUrl(player.certificate_id)}>Download certificate</a></MenuItem> : null}
+          </MenuContent></Menu> : null}
+        </div>
         <Button variant="ghost" size="icon" className="ml-auto shrink-0 rounded-full md:hidden" aria-label="Course content" onClick={onOpenContents}>
           <ListTree />
         </Button>
@@ -285,7 +295,7 @@ export function PlayerPage() {
               </span>
             </span>
           </div>
-          <p className="text-sm text-muted">Every lecture of {p?.title} is complete. {p?.certificate_id ? 'Your certificate is ready.' : 'Your certificate will be ready in a moment.'}</p>
+          <p className="text-sm text-muted">Every lecture of {p?.title} is complete. {p?.certificate_id ? 'Your certificate is ready.' : 'Check My certificates for issuance status.'}</p>
           <div className="mt-5 flex flex-wrap justify-end gap-2">
             <Button variant="ghost" onClick={() => (setCelebrate(false), setTab('review'))}>
               <Star /> Rate the course
@@ -400,26 +410,31 @@ function LectureBar({ lecture, slug }: { lecture: Lecture; slug: string }) {
 }
 
 function Overview({ player, lecture }: { player: Player; lecture: Lecture }) {
-  const manualHandling = player.title.toLowerCase().includes('manual handling') || lecture.title.toLowerCase().includes('lifting')
-  const description = manualHandling
-    ? 'Learn how to position your feet, bend your knees and lift safely while protecting your back.'
-    : `Build practical knowledge and confidence in ${lecture.title.toLowerCase()}.`
-  const objective = manualHandling
-    ? 'Apply the key steps of a safe lifting technique to reduce the risk of injury.'
-    : `Apply the main ideas from ${lecture.title} confidently in a practical setting.`
+  const all = player.sections.flatMap((section) => section.lectures)
+  const total = all.reduce((sum, item) => sum + item.duration_sec, 0)
+  // Position is a resume point, not proof of watching. Remaining time counts the
+  // full duration of unfinished lessons, so seeking never claims earned progress.
+  const remaining = all.filter((item) => !item.completed).reduce((sum, item) => sum + item.duration_sec, 0)
+  const stats = [
+    ['Complete', `${Math.round(player.progress_pct)}%`],
+    ['Lessons', `${all.filter((item) => item.completed).length} / ${all.length}`],
+    ['Course duration', total ? minutes(total) : 'Not specified'],
+    ['Unfinished lesson time', remaining ? minutes(remaining) : all.every((item) => item.completed) ? 'Complete' : 'Not specified'],
+  ]
   return (
     <div className="grid gap-5 pb-1">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        {stats.map(([label, value]) => <div key={label} className="rounded-xl border border-border bg-surface p-4"><p className="text-xs text-muted">{label}</p><p className="mt-1 font-semibold tabular">{value}</p></div>)}
+      </div>
       <div>
-        <h2 className="text-lg font-bold tracking-tight">About this lesson</h2>
-        <p className="mt-1 text-sm leading-relaxed text-text">{description}</p>
+        <h2 className="text-lg font-bold tracking-tight">About this course</h2>
+        {player.description ? <div className="mt-1 text-sm leading-relaxed text-text [&_p]:mb-3" dangerouslySetInnerHTML={{ __html: player.description }} /> : <p className="mt-1 text-sm text-muted">No course description has been added.</p>}
       </div>
-      <div className="flex items-center gap-4 rounded-2xl bg-primary-soft/75 px-5 py-4">
+      {player.outcomes.length ? <div className="flex items-start gap-4 rounded-2xl bg-primary-soft/75 px-5 py-4">
         <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-surface text-primary shadow-sm"><Target className="size-5" /></span>
-        <div>
-          <h3 className="font-semibold text-primary-soft-text">Learning objective</h3>
-          <p className="text-sm text-text">{objective}</p>
-        </div>
-      </div>
+        <div><h3 className="font-semibold text-primary-soft-text">Learning outcomes</h3><ul className="mt-2 list-inside list-disc text-sm">{player.outcomes.map((outcome) => <li key={outcome}>{outcome}</li>)}</ul></div>
+      </div> : null}
+      <Link to={`/courses/${player.slug}`} className="text-sm font-medium text-primary hover:underline">Course description, instructors and reviews</Link>
       {lecture.resources?.length ? <Resources lecture={lecture} enrollmentId={player.enrollment_id} slug={player.slug} /> : null}
     </div>
   )
