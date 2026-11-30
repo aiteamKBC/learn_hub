@@ -5,7 +5,12 @@
 The locked workspace page now explains per-browser access and accepts the private
 activation link/key directly. Activation reloads the picker with the accepted cookie,
 and expired switches return to activation. Account listing/switching still requires
-the private grant; the nine identities, API permissions and RLS are unchanged.
+the private grant; role permissions and RLS are unchanged.
+
+Live verification also found missing demo roles and an incompatible existing teacher
+blocking transactional preparation. The instructor now uses a dedicated workspace
+identity with a unique profile slug. Existing teachers retain their approval state;
+an additional isolated regression verifies this and the workspace suite passed again.
 
 The homepage preloads the same local WebM used by the intro, removing the unrelated
 external preload. A playback-progress watchdog releases the page after six seconds

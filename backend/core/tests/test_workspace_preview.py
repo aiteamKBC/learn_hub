@@ -210,3 +210,23 @@ class WorkspaceSwitchTests(SchemaTransactionTestCase):
         )
         self.assertEqual(User.objects.count(), before)
         self.assertEqual(settings.MAIL_MODE, "console")
+
+    def test_demo_instructor_does_not_depend_on_or_approve_an_existing_teacher(self):
+        from apps.identity.models import InstructorProfile
+
+        existing = User.objects.create_user("daniel.reeve@learnhub.example.com", full_name="Existing teacher")
+        profile = InstructorProfile.objects.create(user=existing, public_slug="workspace-instructor")
+        original_status = profile.status
+        call_command(
+            "prepare_workspace_preview",
+            apply=True,
+            expected_database=database_fingerprint(),
+            stdout=io.StringIO(),
+        )
+        profile.refresh_from_db()
+        self.assertEqual(profile.status, original_status)
+        self.unlock()
+        self.assertEqual(self.post("switch", {"actor": "instructor"}).status_code, 200)
+        me = self.client.get("/api/v1/identity/me", secure=True).json()
+        self.assertNotEqual(me["id"], str(existing.id))
+        self.assertTrue(me["is_instructor"])
