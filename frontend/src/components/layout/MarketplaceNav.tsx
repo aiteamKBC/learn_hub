@@ -50,7 +50,7 @@ export function MarketplaceNav({ workspace = false }: { workspace?: boolean }) {
           <ActorSwitcher />
           {isLoading || preview.loading ? null : me ? (
             <AuthenticatedHeaderMenu marketplaceLinks onSearch={() => setSearchOpen(true)} />
-          ) : preview.unlocked ? null : (
+          ) : preview.enabled ? null : (
             <Button size="sm" className="!text-on-primary sm:h-10 sm:px-4 sm:text-sm" asChild>
               <Link to="/login">Log in</Link>
             </Button>

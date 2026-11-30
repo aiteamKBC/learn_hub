@@ -5,6 +5,11 @@ areas using fixed demo identities. `/workspaces` lists the nine implemented work
 personal learner, company learner, company admin, instructor, platform admin, HR,
 executive, head of department and line manager.
 
+While workspace preview is enabled, **Workspace** replaces **Log in** in the public
+header, including before private activation. Login/signup pages and protected routes
+send visitors to the workspace picker. A locked browser still needs the private link
+once before it can see or switch demo identities; the visible button grants no access.
+
 Switching creates a normal Django session and reloads the page after clearing the
 selected company and staff preview context. API permissions, company membership and
 Postgres RLS continue to apply. The company route guard also recognises the existing
@@ -40,7 +45,7 @@ https://learnhub.abcsolutions.ai/workspaces#workspace-access=<private-value>
 The browser removes the fragment before activation and sends it by a CSRF-protected
 POST. The server issues a signed, Secure, HttpOnly, SameSite=Strict cookie valid for
 eight hours. Anonymous visitors without that grant cannot enumerate or switch accounts.
-Normal login stays available outside the private preview session.
+Disable workspace preview to restore the normal login interface.
 
 The deployment updater checks that anonymous requests receive 403 for the account
 list and an enabled, locked status with no actor. With preview disabled, it still
@@ -75,5 +80,6 @@ must use an isolated local or preview database with integrations disabled.
 Set `LEARNHUB_WORKSPACE_PREVIEW=0` and restart the LearnHub services through the
 deployment procedure. Workspace-created sessions are invalidated on their next request.
 Rotating the private access secret also revokes existing preview grants and sessions.
-**Exit workspace preview** clears the current grant and session immediately. Existing
+**Exit workspace preview** clears the current grant and session immediately and returns
+to the locked Workspace entry point while preview remains enabled. Existing
 ordinary login accounts and their permissions are unchanged.

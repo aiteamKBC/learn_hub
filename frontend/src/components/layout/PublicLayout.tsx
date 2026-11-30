@@ -146,7 +146,7 @@ export function PublicLayout() {
             <ActorSwitcher />
             {isLoading || preview.loading ? null : me ? (
               <AuthenticatedHeaderMenu onDark={overlay} marketplaceLinks onSearch={() => setSearchOpen(true)} />
-            ) : preview.unlocked ? null : (
+            ) : preview.enabled ? null : (
               <Dialog open={authOpen} onOpenChange={setAuthOpen}>
                 <DialogTrigger asChild>
                   <Button size="sm" className="!text-on-primary sm:h-10 sm:px-4 sm:text-sm">
