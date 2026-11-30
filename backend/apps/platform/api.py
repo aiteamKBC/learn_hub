@@ -20,7 +20,9 @@ router = Router(tags=["platform"])
 @router.get("/settings", auth=None, response=dict[str, Any])
 def public_settings(request):
     """Settings marked public (feature flags the React app needs)."""
-    return services.public_settings()
+    from core.workspace_preview import enabled as workspace_preview_enabled
+
+    return {**services.public_settings(), "workspace.preview_enabled": workspace_preview_enabled()}
 
 
 class PlatformBannerOut(Schema):

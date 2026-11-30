@@ -38,3 +38,7 @@ logs/
 
 # Celery Beat runtime files
 backend/celerybeat-schedule*
+
+# Private workspace activation grants and browser profiles
+output/private-workspace-access-*
+tmp/workspace-preview-*/

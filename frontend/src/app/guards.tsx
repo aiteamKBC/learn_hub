@@ -1,5 +1,5 @@
 import { Building2, Loader2 } from 'lucide-react'
-import { DEV_SWITCH, useDevAutoSignIn } from '@/components/dev/ActorSwitcher'
+import { useWorkspacePreview } from '@/components/dev/ActorSwitcher'
 import { useEffect, type ReactNode } from 'react'
 import { Navigate, useLocation } from 'react-router-dom'
 
@@ -25,10 +25,9 @@ export function RequireAuth({ children }: { children: ReactNode }) {
   const { data: me, isLoading, isFetching } = useMe()
   const { pathname, search } = useLocation()
   // a cached "visitor" answer may be refreshing right after sign-in: wait for it
-  const devError = useDevAutoSignIn(DEV_SWITCH && !isLoading && !isFetching && !me, pathname + search)
-  if (isLoading || (!me && isFetching)) return <PageSpinner />
-  // development: sign in as the last test actor instead of showing the login page
-  if (!me && DEV_SWITCH && !devError) return <PageSpinner />
+  const preview = useWorkspacePreview()
+  if (isLoading || preview.loading || (!me && isFetching)) return <PageSpinner />
+  if (!me && preview.unlocked) return <Navigate to={`/workspaces?next=${encodeURIComponent(pathname + search)}`} replace />
   if (!me) return <Navigate to={`/login?next=${encodeURIComponent(pathname + search)}`} replace />
   return children
 }
@@ -36,9 +35,9 @@ export function RequireAuth({ children }: { children: ReactNode }) {
 /** Visitor-only pages such as log in. Signed-in people return to the public home. */
 export function RequireGuest({ children }: { children: ReactNode }) {
   const { data: me, isLoading, isFetching } = useMe()
-  const devError = useDevAutoSignIn(DEV_SWITCH && !isLoading && !isFetching && !me, new URLSearchParams(window.location.search).get('next') ?? undefined)
-  if (isLoading || (!me && isFetching)) return <PageSpinner />
-  if (!me && DEV_SWITCH && !devError) return <PageSpinner />
+  const preview = useWorkspacePreview()
+  if (isLoading || preview.loading || (!me && isFetching)) return <PageSpinner />
+  if (preview.unlocked) return <Navigate to="/workspaces" replace />
   return me ? <Navigate to="/" replace /> : children
 }
 
@@ -50,6 +49,7 @@ export function RequireManager({ children }: { children: ReactNode }) {
   const roleCapabilities = useRoleCapabilities()
   if (canManage) return children
   if (roleCapabilities.data?.can_manage_responsibilities) return children
+  if (roleCapabilities.data?.responsibilities.some((role) => ['hr_admin', 'executive', 'department_head', 'line_manager'].includes(role.code))) return children
   if (roleCapabilities.isLoading && org) return <PageSpinner />
   const managed = memberships.find((m) => ['owner', 'admin', 'manager'].includes(m.role)) ?? (memberships.length === 1 ? memberships[0] : undefined)
   if (managed && !org) {
