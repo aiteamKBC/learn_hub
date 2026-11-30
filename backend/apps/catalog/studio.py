@@ -511,7 +511,13 @@ def course(request, course_id: str):
     )
     working = next((v for v in versions if v["status"] in ("draft", "in_review", "changes_requested")), None)
     version = (
-        CourseVersion.objects.select_related("course").get(pk=(working or {"id": c.live_version_id})["id"])
+        CourseVersion.objects.select_related("course", "course__recording_source")
+        .defer(
+            "course__recording_source__cover_image",
+            "course__recording_source__presenter_image",
+            "course__recording_source__references",
+        )
+        .get(pk=(working or {"id": c.live_version_id})["id"])
         if (working or c.live_version_id)
         else None
     )
@@ -529,7 +535,7 @@ def course(request, course_id: str):
         "versions": versions,
         "working_version": {"id": version.id, "number": version.number, "status": version.status,
                             "editable": version.status in ("draft", "changes_requested"),
-                            "checklist": services.publish_checklist(version),
+                            "checklist": services.publish_checklist(version, use_cached_source=True),
                             "sections": _editor_tree(version)} if version else None,
     }  # fmt: skip
 

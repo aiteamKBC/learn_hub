@@ -45,7 +45,7 @@ function useCoursesChanged() {
     void qc.invalidateQueries({ queryKey: ['console', 'categories'] })
     void qc.invalidateQueries({ queryKey: ['console', 'approvals'] })
     void qc.invalidateQueries({ queryKey: ['console', 'dashboard'] })
-    void qc.invalidateQueries({ queryKey: ['catalog'] }) // the public catalogue shows listing changes
+    for (const key of [['courses'], ['course'], ['catalog-stats'], ['console', 'recording-sources'], ['console', 'recording-source']]) void qc.invalidateQueries({ queryKey: key })
   }
 }
 

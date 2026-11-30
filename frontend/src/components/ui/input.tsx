@@ -1,30 +1,96 @@
 import * as RSelect from '@radix-ui/react-select'
 import { Check, ChevronDown, ChevronUp } from 'lucide-react'
-import { type ChangeEvent, Children, forwardRef, type InputHTMLAttributes, isValidElement, type LabelHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes, useId } from 'react'
+import { type ChangeEvent, Children, forwardRef, type InputHTMLAttributes, isValidElement, type LabelHTMLAttributes, type MutableRefObject, type ReactNode, type Ref, type SelectHTMLAttributes, type TextareaHTMLAttributes, useCallback, useId, useRef } from 'react'
 
 import { cn } from '@/lib/cn'
 
+// One curve language across the app: single-line controls (inputs + selects) are fully
+// rounded, so the radius scales with the control's height and every field matches the
+// droplists. Multi-line controls (Textarea) override this to a softer corner below.
 const field =
-  'w-full rounded-md border border-border bg-surface px-3 text-sm text-text shadow-sm transition-colors placeholder:text-subtle hover:border-border-strong focus-visible:border-primary focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-primary/20 disabled:cursor-not-allowed disabled:opacity-60 aria-invalid:border-danger aria-invalid:focus-visible:ring-danger/20'
+  'w-full rounded-full border border-border bg-surface px-3 text-sm text-text shadow-sm transition-colors placeholder:text-subtle hover:border-border-strong focus-visible:border-primary focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-primary/20 disabled:cursor-not-allowed disabled:opacity-60 aria-invalid:border-danger aria-invalid:focus-visible:ring-danger/20'
+
+// Merge our own ref with whatever ref the caller forwarded, so we can both expose the
+// element outward and drive it ourselves (for the number stepper below).
+function useMergedRef(forwarded: Ref<HTMLInputElement>) {
+  const local = useRef<HTMLInputElement | null>(null)
+  const set = useCallback(
+    (node: HTMLInputElement | null) => {
+      local.current = node
+      if (typeof forwarded === 'function') forwarded(node)
+      else if (forwarded) (forwarded as MutableRefObject<HTMLInputElement | null>).current = node
+    },
+    [forwarded],
+  )
+  return [local, set] as const
+}
 
 export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement> & { icon?: ReactNode }>(
   function Input({ className, icon, ...props }, ref) {
     const searchLabel = String(props['aria-label'] ?? props.placeholder ?? '')
     const isSearch = props.type === 'search' || /^search\b/i.test(searchLabel)
-    if (!icon) return <input ref={ref} className={cn(field, 'h-10', isSearch && 'rounded-full', className)} {...props} />
+    const isNumber = props.type === 'number'
+    const [elRef, setRef] = useMergedRef(ref)
+
+    // Step the native value, then fire a real input event so controlled (React state) fields
+    // update exactly as if the user had typed. stepUp/stepDown respect min/max/step.
+    const step = (dir: 1 | -1) => {
+      const el = elRef.current
+      if (!el || el.disabled || el.readOnly) return
+      if (dir === 1) el.stepUp()
+      else el.stepDown()
+      el.dispatchEvent(new Event('input', { bubbles: true }))
+      el.focus()
+    }
+
+    if (isNumber) {
+      return (
+        <div className="relative">
+          {icon ? (
+            <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-subtle [&_svg]:size-4">{icon}</span>
+          ) : null}
+          <input ref={setRef} className={cn(field, 'h-10 pr-9', icon && 'pl-9', className)} {...props} />
+          <div className="absolute inset-y-0 right-2.5 flex flex-col justify-center gap-0.5">
+            <button
+              type="button"
+              tabIndex={-1}
+              aria-hidden
+              disabled={props.disabled}
+              onClick={() => step(1)}
+              className="flex h-3.5 w-4 items-center justify-center rounded text-primary transition-colors hover:text-primary/70 disabled:opacity-40"
+            >
+              <ChevronUp className="size-3.5" strokeWidth={2.5} />
+            </button>
+            <button
+              type="button"
+              tabIndex={-1}
+              aria-hidden
+              disabled={props.disabled}
+              onClick={() => step(-1)}
+              className="flex h-3.5 w-4 items-center justify-center rounded text-primary transition-colors hover:text-primary/70 disabled:opacity-40"
+            >
+              <ChevronDown className="size-3.5" strokeWidth={2.5} />
+            </button>
+          </div>
+        </div>
+      )
+    }
+
+    if (!icon) return <input ref={setRef} className={cn(field, 'h-10', isSearch && 'rounded-full', className)} {...props} />
     return (
       <div className="relative">
         <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-subtle [&_svg]:size-4">
           {icon}
         </span>
-        <input ref={ref} className={cn(field, 'h-10 pl-9', isSearch && 'rounded-full', className)} {...props} />
+        <input ref={setRef} className={cn(field, 'h-10 pl-9', isSearch && 'rounded-full', className)} {...props} />
       </div>
     )
   },
 )
 
 export function Textarea({ className, ...props }: TextareaHTMLAttributes<HTMLTextAreaElement>) {
-  return <textarea className={cn(field, 'min-h-24 py-2.5', className)} {...props} />
+  // Multi-line: a softer rounded corner, not the single-line pill (a tall pill looks wrong).
+  return <textarea className={cn(field, 'min-h-24 rounded-2xl py-2.5', className)} {...props} />
 }
 
 // Radix forbids an empty-string item value, so "" (our "No unit" / "Any" options) maps to a
@@ -84,7 +150,7 @@ export function NativeSelect({
         aria-label={ariaLabel}
         aria-describedby={describedBy}
         aria-invalid={invalid}
-        className={cn(field, 'flex h-10 items-center justify-between gap-2 overflow-hidden text-left [&>svg]:transition-transform data-[placeholder]:text-subtle data-[state=open]:[&>svg]:rotate-180', className)}
+        className={cn(field, 'flex h-10 items-center justify-between gap-2 overflow-hidden rounded-full text-left [&>svg]:transition-transform data-[placeholder]:text-subtle data-[state=open]:[&>svg]:rotate-180', className)}
       >
         <RSelect.Value placeholder="Select…" />
         <RSelect.Icon asChild>
@@ -95,7 +161,7 @@ export function NativeSelect({
         <RSelect.Content
           position="popper"
           sideOffset={6}
-          className="z-50 max-h-[min(22rem,var(--radix-select-content-available-height))] min-w-[var(--radix-select-trigger-width)] origin-[var(--radix-select-content-transform-origin)] overflow-hidden rounded-lg border border-border bg-surface p-1 shadow-lg data-[state=closed]:animate-menu-out data-[state=open]:animate-menu-in"
+          className="z-50 max-h-[min(22rem,var(--radix-select-content-available-height))] min-w-[var(--radix-select-trigger-width)] origin-[var(--radix-select-content-transform-origin)] overflow-hidden rounded-2xl border border-border bg-surface p-1.5 shadow-lg data-[state=closed]:animate-menu-out data-[state=open]:animate-menu-in"
         >
           <RSelect.ScrollUpButton className="flex h-6 cursor-default items-center justify-center text-muted">
             <ChevronUp className="size-4" />

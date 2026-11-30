@@ -4,131 +4,6 @@
  */
 
 export interface paths {
-    "/api/v1/learning/enrollments/{enrollment_id}/certificate-preview": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Certificate Preview
-         * @description Read-only, owned-enrolment preview. Never creates a certificate or progress.
-         */
-        get: operations["apps_learning_api_certificate_preview"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/console/management": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Management
-         * @description Current operational totals, independent of financial date filters.
-         */
-        get: operations["apps_platform_console_dashboard_management"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/console/people/instructors/{user_id}/courses/bulk": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Assign Instructor Courses */
-        post: operations["apps_platform_console_people_assign_instructor_courses"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/console/people/instructors/{user_id}/course-preview": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Instructor Assignment Preview */
-        get: operations["apps_platform_console_people_instructor_assignment_preview"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/console/enrolments/picker": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Enrolment Picker */
-        get: operations["apps_platform_console_enrolments_enrolment_picker"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/console/packages/preview": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Preview Package */
-        post: operations["apps_platform_console_packages_preview_package"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/console/pricing/preview": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Preview Course Price */
-        post: operations["apps_platform_console_pricing_preview_course_price"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/health": {
         parameters: {
             query?: never;
@@ -777,7 +652,7 @@ export interface paths {
         /**
          * Stats
          * @description Real marketplace headline figures for the public home page, derived from the live
-         *     catalogue only (no hard-coded numbers). Cheap: two aggregate queries.
+         *     catalogue only (no hard-coded numbers). Includes reviewed external lecturers.
          */
         get: operations["apps_catalog_api_stats"];
         put?: never;
@@ -822,6 +697,23 @@ export interface paths {
          *     company (RLS), so a guessed slug just returns 404.
          */
         get: operations["apps_catalog_api_course_detail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalog/courses/{slug}/source-images/{kind}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Recording Source Image */
+        get: operations["apps_catalog_api_recording_source_image"];
         put?: never;
         post?: never;
         delete?: never;
@@ -928,6 +820,26 @@ export interface paths {
          * @description Everything the player sidebar needs, in a fixed number of queries.
          */
         get: operations["apps_learning_api_player"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learning/enrollments/{enrollment_id}/certificate-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Certificate Preview
+         * @description Read-only, owned-enrolment preview. Never creates a certificate or progress.
+         */
+        get: operations["apps_learning_api_certificate_preview"];
         put?: never;
         post?: never;
         delete?: never;
@@ -8158,6 +8070,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/console/management": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Management
+         * @description Current operational totals, independent of financial date filters.
+         */
+        get: operations["apps_platform_console_dashboard_management"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/console/overview": {
         parameters: {
             query?: never;
@@ -8207,6 +8139,23 @@ export interface paths {
          * @description Background machinery and outside services: anything stuck or failing shows up here.
          */
         get: operations["apps_platform_console_dashboard_health"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/enrolments/picker": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Enrolment Picker */
+        get: operations["apps_platform_console_enrolments_enrolment_picker"];
         put?: never;
         post?: never;
         delete?: never;
@@ -8410,6 +8359,23 @@ export interface paths {
         put?: never;
         /** Report Dismiss */
         post: operations["apps_platform_console_moderation_report_dismiss"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/packages/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Preview Package */
+        post: operations["apps_platform_console_packages_preview_package"];
         delete?: never;
         options?: never;
         head?: never;
@@ -9168,6 +9134,40 @@ export interface paths {
         patch: operations["apps_platform_console_people_edit_instructor"];
         trace?: never;
     };
+    "/api/v1/console/people/instructors/{user_id}/course-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Instructor Assignment Preview */
+        get: operations["apps_platform_console_people_instructor_assignment_preview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/people/instructors/{user_id}/courses/bulk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Assign Instructor Courses */
+        post: operations["apps_platform_console_people_assign_instructor_courses"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/console/people/instructors/{user_id}/courses": {
         parameters: {
             query?: never;
@@ -9645,8 +9645,8 @@ export interface paths {
         head?: never;
         /**
          * Update Tier
-         * @description New GBP base price: every course on the tier changes, and the tier's unlocked
-         *     prices in other currencies are recalculated from the latest rates at once.
+         * @description Update a template after preserving attached course prices as private copies.
+         *     Other products using the template continue to follow its unlocked currency prices.
          */
         patch: operations["apps_platform_console_pricing_update_tier"];
         trace?: never;
@@ -9697,6 +9697,23 @@ export interface paths {
         /** Set Course Price */
         put: operations["apps_platform_console_pricing_set_course_price"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/pricing/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Preview Course Price */
+        post: operations["apps_platform_console_pricing_preview_course_price"];
         delete?: never;
         options?: never;
         head?: never;
@@ -9802,10 +9819,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /**
-         * Apply Rule
-         * @description Writes the new course prices once; the rule stays as a record of what was done.
-         */
+        /** Apply Rule */
         post: operations["apps_platform_console_pricing_apply_rule"];
         delete?: never;
         options?: never;
@@ -9972,6 +9986,58 @@ export interface paths {
          * @description Courses (search), categories and plans for the target picker.
          */
         get: operations["apps_platform_console_promotions_promotion_options"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/recording-sources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Recording Sources */
+        get: operations["apps_platform_console_recording_sources_recording_sources"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/recording-sources/{source_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Recording Source */
+        get: operations["apps_platform_console_recording_sources_recording_source"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Review Recording Source */
+        patch: operations["apps_platform_console_recording_sources_review_recording_source"];
+        trace?: never;
+    };
+    "/api/v1/console/recording-sources/{source_id}/images/{kind}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Recording Source Image */
+        get: operations["apps_platform_console_recording_sources_recording_source_image"];
         put?: never;
         post?: never;
         delete?: never;
@@ -10614,104 +10680,6 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        ConsoleManagementOut: {
-            /** Students */
-            students: number;
-            /** Instructors */
-            instructors: number;
-            /** Courses */
-            courses: number;
-            /** Enrolments */
-            enrolments: number;
-            /** Personal Subscriptions */
-            personal_subscriptions: number;
-            /** Certificates */
-            certificates: number;
-            /** Attention */
-            attention: components["schemas"]["ConsoleAttentionOut"][];
-        };
-        ConsoleInstructorBulkCoursesIn: {
-            /** Assignments */
-            assignments: components["schemas"]["ConsoleInstructorCourseIn"][];
-        };
-        ConsoleInstructorAllocationOut: {
-            /** Price Gbp Minor */
-            price_gbp_minor: number;
-            /** Allocation Pct */
-            allocation_pct: number;
-            /** Allocated Gbp Minor */
-            allocated_gbp_minor: number;
-            /** Commission Pct */
-            commission_pct: number;
-            /** Instructor Gbp Minor */
-            instructor_gbp_minor: number;
-            /** Platform Gbp Minor */
-            platform_gbp_minor: number;
-            /** Source */
-            source: string;
-            /** Rule Name */
-            rule_name: string | null;
-        };
-        ConsolePickerPageOut: {
-            /** Items */
-            items: components["schemas"]["ConsoleEnrolmentOptionOut"][];
-            /** Next Cursor */
-            next_cursor: string | null;
-        };
-        PackagePreviewIn: {
-            /**
-             * Pricing Mode
-             * @default fixed
-             * @enum {string}
-             */
-            pricing_mode: "fixed" | "percentage";
-            /** Discount Bps */
-            discount_bps?: number | null;
-            /** Package Id */
-            package_id?: string | null;
-            /** Course Ids */
-            course_ids: string[];
-            /** Gbp Minor */
-            gbp_minor?: number | null;
-            /** Currency Prices */
-            currency_prices?: {
-                [key: string]: number | null;
-            };
-            /**
-             * Currency
-             * @default GBP
-             */
-            currency: string;
-            /**
-             * Country
-             * @default
-             */
-            country: string;
-        };
-        PackageQuoteOut: {
-            /** Currency */
-            currency: string;
-            /** Exponent */
-            exponent: number;
-            /** Country */
-            country: string;
-            /** Amount Minor */
-            amount_minor: number | null;
-            /** Full Minor */
-            full_minor: number;
-            /** Savings Minor */
-            savings_minor: number | null;
-            /** Savings Bps */
-            savings_bps: number | null;
-            /** Available */
-            available: boolean;
-            /** Warning */
-            warning: string | null;
-            /** Individual */
-            individual: {
-                [key: string]: number;
-            };
-        };
         /** OkOut */
         OkOut: {
             /**
@@ -11402,6 +11370,13 @@ export interface components {
              * @default []
              */
             delivery: string[];
+            /** Recording Year */
+            recording_year?: number | null;
+            /**
+             * Instructor Avatars
+             * @default []
+             */
+            instructor_avatars: string[];
         };
         /** CoursePage */
         CoursePage: {
@@ -11462,6 +11437,13 @@ export interface components {
              * @default []
              */
             delivery: string[];
+            /** Recording Year */
+            recording_year?: number | null;
+            /**
+             * Instructor Avatars
+             * @default []
+             */
+            instructor_avatars: string[];
             /** Certificate Available */
             certificate_available: boolean;
             /** Language */
@@ -13530,8 +13512,11 @@ export interface components {
              */
             promo_code: string;
         };
+        /** PackageCheckoutOut */
         PackageCheckoutOut: {
+            /** Url */
             url: string | null;
+            /** Pending */
             pending: boolean;
         };
         /** PackageCheckoutIn */
@@ -13672,10 +13657,12 @@ export interface components {
         };
         /** PayoutsBalanceOut */
         PayoutsBalanceOut: {
+            /** Reconciliation Required */
             reconciliation_required: boolean;
+            /** Reserved */
             reserved: number;
+            /** Total */
             total: number;
-
             /** Available */
             available: number;
             /** Pending */
@@ -18354,9 +18341,13 @@ export interface components {
         };
         /** StudioRevenueBalanceOut */
         StudioRevenueBalanceOut: {
+            /** Reserved */
             reserved: number;
+            /** In Payout */
             in_payout: number;
+            /** Total */
             total: number;
+            /** Reconciliation Required */
             reconciliation_required: boolean;
             /** Available */
             available: number;
@@ -19221,7 +19212,12 @@ export interface components {
         };
         /** ConsoleCommissionOverviewOut */
         ConsoleCommissionOverviewOut: {
+            /**
+             * Pool Settlement Status
+             * @constant
+             */
             pool_settlement_status: "blocked";
+            /** Pool Settlement Reason */
             pool_settlement_reason: string;
             /** Default Keeps Pct */
             default_keeps_pct: number;
@@ -21744,6 +21740,8 @@ export interface components {
             commercial_available: boolean;
             /** Subscription Eligible */
             subscription_eligible: boolean;
+            /** Thumbnail Override Url */
+            thumbnail_override_url: string;
             /** Subtitle */
             subtitle: string;
             /** Description */
@@ -22127,19 +22125,6 @@ export interface components {
             /** Schedule Start */
             schedule_start?: string | null;
         };
-        /** ConsoleApprovalCountsOut */
-        ConsoleApprovalCountsOut: {
-            /** New Courses */
-            new_courses: number;
-            /** Certificate Templates */
-            certificate_templates: number;
-            /** Major Changes */
-            major_changes: number;
-            /** Other Changes */
-            other_changes: number;
-            /** Total */
-            total: number;
-        };
         /** ConsoleAttentionOut */
         ConsoleAttentionOut: {
             /** Key */
@@ -22154,6 +22139,36 @@ export interface components {
             url: string;
             /** Tone */
             tone: string;
+        };
+        /** ConsoleManagementOut */
+        ConsoleManagementOut: {
+            /** Students */
+            students: number;
+            /** Instructors */
+            instructors: number;
+            /** Courses */
+            courses: number;
+            /** Enrolments */
+            enrolments: number;
+            /** Personal Subscriptions */
+            personal_subscriptions: number;
+            /** Certificates */
+            certificates: number;
+            /** Attention */
+            attention: components["schemas"]["ConsoleAttentionOut"][];
+        };
+        /** ConsoleApprovalCountsOut */
+        ConsoleApprovalCountsOut: {
+            /** New Courses */
+            new_courses: number;
+            /** Certificate Templates */
+            certificate_templates: number;
+            /** Major Changes */
+            major_changes: number;
+            /** Other Changes */
+            other_changes: number;
+            /** Total */
+            total: number;
         };
         /** ConsoleOverviewOut */
         ConsoleOverviewOut: {
@@ -22293,6 +22308,28 @@ export interface components {
             /** Error */
             error: string;
         };
+        /** ConsoleEnrolmentOptionOut */
+        ConsoleEnrolmentOptionOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Label */
+            label: string;
+            /**
+             * Detail
+             * @default
+             */
+            detail: string;
+        };
+        /** ConsolePickerPageOut */
+        ConsolePickerPageOut: {
+            /** Items */
+            items: components["schemas"]["ConsoleEnrolmentOptionOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
         /** ConsoleEnrolmentKpisOut */
         ConsoleEnrolmentKpisOut: {
             /** Total */
@@ -22389,21 +22426,6 @@ export interface components {
             duration: "default" | "custom" | "unlimited";
             /** Days */
             days?: number | null;
-        };
-        /** ConsoleEnrolmentOptionOut */
-        ConsoleEnrolmentOptionOut: {
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /** Label */
-            label: string;
-            /**
-             * Detail
-             * @default
-             */
-            detail: string;
         };
         /** ConsoleEnrolmentOptionsOut */
         ConsoleEnrolmentOptionsOut: {
@@ -22572,6 +22594,62 @@ export interface components {
              * @default
              */
             note: string;
+        };
+        /** PackageQuoteOut */
+        PackageQuoteOut: {
+            /** Currency */
+            currency: string;
+            /** Exponent */
+            exponent: number;
+            /** Country */
+            country: string;
+            /** Amount Minor */
+            amount_minor: number | null;
+            /** Full Minor */
+            full_minor: number;
+            /** Savings Minor */
+            savings_minor: number | null;
+            /** Savings Bps */
+            savings_bps: number | null;
+            /** Available */
+            available: boolean;
+            /** Warning */
+            warning: string | null;
+            /** Individual */
+            individual: {
+                [key: string]: number;
+            };
+        };
+        /** PackagePreviewIn */
+        PackagePreviewIn: {
+            /**
+             * Pricing Mode
+             * @default fixed
+             * @enum {string}
+             */
+            pricing_mode: "fixed" | "percentage";
+            /** Discount Bps */
+            discount_bps?: number | null;
+            /** Package Id */
+            package_id?: string | null;
+            /** Course Ids */
+            course_ids: string[];
+            /** Gbp Minor */
+            gbp_minor?: number | null;
+            /** Currency Prices */
+            currency_prices?: {
+                [key: string]: number | null;
+            };
+            /**
+             * Currency
+             * @default GBP
+             */
+            currency: string;
+            /**
+             * Country
+             * @default
+             */
+            country: string;
         };
         /** ConsolePackageCourseOut */
         ConsolePackageCourseOut: {
@@ -22786,6 +22864,7 @@ export interface components {
         };
         /** ConsolePayoutRequestOut */
         ConsolePayoutRequestOut: {
+            /** Payout Status */
             payout_status: string | null;
             /**
              * Id
@@ -22849,9 +22928,10 @@ export interface components {
         };
         /** ConsoleBalanceOut */
         ConsoleBalanceOut: {
+            /** Reconciliation Required */
             reconciliation_required: boolean;
+            /** Reserved */
             reserved: number;
-
             /**
              * User Id
              * Format: uuid
@@ -23561,6 +23641,19 @@ export interface components {
             /** Reason */
             reason: string;
         };
+        /** ConsoleInstructorPermissionsIn */
+        ConsoleInstructorPermissionsIn: {
+            /** Can Publish Without Review */
+            can_publish_without_review: boolean;
+            /** Can Create Coupons */
+            can_create_coupons: boolean;
+            /** Can Use Drm */
+            can_use_drm: boolean;
+            /** Can Issue Certificates */
+            can_issue_certificates: boolean;
+            /** Max Courses */
+            max_courses?: number | null;
+        };
         /** ConsoleInstructorPermissionsOut */
         ConsoleInstructorPermissionsOut: {
             /** Can Publish Without Review */
@@ -23600,6 +23693,30 @@ export interface components {
             /** Website Url */
             website_url?: string | null;
         };
+        /** ConsoleInstructorAllocationOut */
+        ConsoleInstructorAllocationOut: {
+            /** Price Gbp Minor */
+            price_gbp_minor: number;
+            /** Allocation Pct */
+            allocation_pct: number;
+            /** Allocated Gbp Minor */
+            allocated_gbp_minor: number;
+            /** Commission Pct */
+            commission_pct: number;
+            /** Instructor Gbp Minor */
+            instructor_gbp_minor: number;
+            /** Platform Gbp Minor */
+            platform_gbp_minor: number;
+            /** Source */
+            source: string;
+            /** Rule Name */
+            rule_name: string | null;
+        };
+        /** ConsoleInstructorBulkCoursesIn */
+        ConsoleInstructorBulkCoursesIn: {
+            /** Assignments */
+            assignments: components["schemas"]["ConsoleInstructorCourseIn"][];
+        };
         /** ConsoleInstructorCourseIn */
         ConsoleInstructorCourseIn: {
             /**
@@ -23622,19 +23739,6 @@ export interface components {
              * @default 0
              */
             revenue_share_pct: number;
-        };
-        /** ConsoleInstructorPermissionsIn */
-        ConsoleInstructorPermissionsIn: {
-            /** Can Publish Without Review */
-            can_publish_without_review: boolean;
-            /** Can Create Coupons */
-            can_create_coupons: boolean;
-            /** Can Use Drm */
-            can_use_drm: boolean;
-            /** Can Issue Certificates */
-            can_issue_certificates: boolean;
-            /** Max Courses */
-            max_courses?: number | null;
         };
         /** ConsoleSettingDefOut */
         ConsoleSettingDefOut: {
@@ -24330,6 +24434,7 @@ export interface components {
             percent: number | null;
             /** Rounding */
             rounding: string;
+            /** Amount Minor */
             amount_minor?: number | null;
             /** Is Active */
             is_active: boolean;
@@ -24343,17 +24448,28 @@ export interface components {
              */
             created_at: string;
         };
+        /** ConsoleRuleIn */
         ConsoleRuleIn: {
+            /** Name */
             name: string;
+            /**
+             * Scope
+             * @default all
+             */
             scope: string;
+            /** Target Id */
             target_id?: string | null;
+            /** Action */
             action: string;
+            /** Tier Id */
             tier_id?: string | null;
+            /** Percent */
             percent?: number | null;
+            /** Amount Minor */
             amount_minor?: number | null;
+            /** Course Ids */
             course_ids?: string[];
         };
-        ConsoleRuleApplyIn: { preview_token: string; confirmed?: boolean };
         /** ConsoleRuleChangeOut */
         ConsoleRuleChangeOut: {
             /**
@@ -24371,8 +24487,14 @@ export interface components {
             to_tier: string;
             /** To Gbp Minor */
             to_gbp_minor: number;
-            currencies?: Record<string, unknown>[];
-            regional?: Record<string, unknown>[];
+            /** Currencies */
+            currencies?: {
+                [key: string]: unknown;
+            }[];
+            /** Regional */
+            regional?: {
+                [key: string]: unknown;
+            }[];
         };
         /** ConsoleRulePreviewOut */
         ConsoleRulePreviewOut: {
@@ -24380,7 +24502,18 @@ export interface components {
             changes: components["schemas"]["ConsoleRuleChangeOut"][];
             /** Unchanged */
             unchanged: number;
+            /** Preview Token */
             preview_token: string;
+        };
+        /** ConsoleRuleApplyIn */
+        ConsoleRuleApplyIn: {
+            /** Preview Token */
+            preview_token: string;
+            /**
+             * Confirmed
+             * @default false
+             */
+            confirmed: boolean;
         };
         /** ConsolePricingSettingOut */
         ConsolePricingSettingOut: {
@@ -24599,6 +24732,75 @@ export interface components {
             categories: components["schemas"]["ConsolePromoOptionOut"][];
             /** Plans */
             plans: components["schemas"]["ConsolePromoOptionOut"][];
+        };
+        /** ConsoleRecordingReferenceOut */
+        ConsoleRecordingReferenceOut: {
+            /** Name */
+            name: string;
+            /** Library Id */
+            library_id: string;
+            /** Collection Id */
+            collection_id: string;
+            /** Kind */
+            kind: string;
+        };
+        /** ConsoleRecordingSourceOut */
+        ConsoleRecordingSourceOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Course Id
+             * Format: uuid
+             */
+            course_id: string;
+            /** Title */
+            title: string;
+            /** Course Status */
+            course_status: string;
+            /** Presenter Name */
+            presenter_name: string;
+            /** Recording Year */
+            recording_year: number | null;
+            /** Suggested Year */
+            suggested_year: number | null;
+            /** Year Evidence */
+            year_evidence: string;
+            /** Files */
+            files: number;
+            /** Ready */
+            ready: number;
+            /** Notes */
+            notes: string[];
+            /** References */
+            references: components["schemas"]["ConsoleRecordingReferenceOut"][];
+            /** Cover Url */
+            cover_url: string;
+            /** Presenter Image Url */
+            presenter_image_url: string;
+            /** Reviewed At */
+            reviewed_at: string | null;
+        };
+        /** ConsoleRecordingSourcePageOut */
+        ConsoleRecordingSourcePageOut: {
+            /** Items */
+            items: components["schemas"]["ConsoleRecordingSourceOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /** ConsoleRecordingReviewIn */
+        ConsoleRecordingReviewIn: {
+            /** Presenter Name */
+            presenter_name: string;
+            /** Recording Year */
+            recording_year?: number | null;
+            /**
+             * Confirm
+             * @default false
+             */
+            confirm: boolean;
         };
         /** ConsoleAnalyticsOut */
         ConsoleAnalyticsOut: {
@@ -25698,214 +25900,6 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
-    apps_learning_api_certificate_preview: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                enrollment_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    apps_platform_console_pricing_course_price_detail: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                course_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ConsoleCoursePriceRowOut"];
-                };
-            };
-        };
-    };
-    apps_platform_console_dashboard_management: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ConsoleManagementOut"];
-                };
-            };
-        };
-    };
-    apps_platform_console_people_assign_instructor_courses: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                user_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ConsoleInstructorBulkCoursesIn"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ConsoleOkOut"];
-                };
-            };
-        };
-    };
-    apps_platform_console_people_instructor_assignment_preview: {
-        parameters: {
-            query: {
-                course_id: string;
-                revenue_share_pct?: number;
-            };
-            header?: never;
-            path: {
-                user_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ConsoleInstructorAllocationOut"];
-                };
-            };
-        };
-    };
-    apps_platform_console_enrolments_enrolment_detail: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                enrolment_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ConsoleEnrolmentRowOut"];
-                };
-            };
-        };
-    };
-    apps_platform_console_enrolments_enrolment_picker: {
-        parameters: {
-            query: {
-                kind: "students" | "courses";
-                q?: string;
-                cursor?: string | null;
-                limit?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ConsolePickerPageOut"];
-                };
-            };
-        };
-    };
-    apps_platform_console_packages_preview_package: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PackagePreviewIn"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PackageQuoteOut"];
-                };
-            };
-        };
-    };
-    apps_platform_console_pricing_preview_course_price: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ConsolePricingCoursePriceIn"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ConsolePricePreviewOut"][];
-                };
-            };
-        };
-    };
     core_api_health: {
         parameters: {
             query?: never;
@@ -26928,6 +26922,29 @@ export interface operations {
             };
         };
     };
+    apps_catalog_api_recording_source_image: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+                kind: "cover" | "presenter";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string;
+                };
+            };
+        };
+    };
     apps_catalog_api_related_courses: {
         parameters: {
             query?: {
@@ -27039,6 +27056,26 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["PlayerOut"];
                 };
+            };
+        };
+    };
+    apps_learning_api_certificate_preview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                enrollment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -38202,6 +38239,26 @@ export interface operations {
             };
         };
     };
+    apps_platform_console_dashboard_management: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleManagementOut"];
+                };
+            };
+        };
+    };
     apps_platform_console_dashboard_overview: {
         parameters: {
             query?: {
@@ -38264,6 +38321,31 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ConsoleHealthOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_enrolments_enrolment_picker: {
+        parameters: {
+            query: {
+                kind: "students" | "courses";
+                q?: string;
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsolePickerPageOut"];
                 };
             };
         };
@@ -38357,6 +38439,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ConsoleEnrolmentOptionsOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_enrolments_enrolment_detail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                enrolment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleEnrolmentRowOut"];
                 };
             };
         };
@@ -38562,6 +38666,30 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ConsoleOkOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_packages_preview_package: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PackagePreviewIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PackageQuoteOut"];
                 };
             };
         };
@@ -39697,6 +39825,57 @@ export interface operations {
             };
         };
     };
+    apps_platform_console_people_instructor_assignment_preview: {
+        parameters: {
+            query: {
+                course_id: string;
+                revenue_share_pct?: number;
+            };
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleInstructorAllocationOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_people_assign_instructor_courses: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsoleInstructorBulkCoursesIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleOkOut"];
+                };
+            };
+        };
+    };
     apps_platform_console_people_assign_instructor_course: {
         parameters: {
             query?: never;
@@ -40455,6 +40634,28 @@ export interface operations {
             };
         };
     };
+    apps_platform_console_pricing_course_price_detail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                course_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleCoursePriceRowOut"];
+                };
+            };
+        };
+    };
     apps_platform_console_pricing_set_course_price: {
         parameters: {
             query?: never;
@@ -40477,6 +40678,30 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ConsoleOkOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_pricing_preview_course_price: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsolePricingCoursePriceIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsolePricePreviewOut"][];
                 };
             };
         };
@@ -40653,7 +40878,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody: { content: { "application/json": components["schemas"]["ConsoleRuleApplyIn"] } };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsoleRuleApplyIn"];
+            };
+        };
         responses: {
             /** @description OK */
             200: {
@@ -40913,6 +41142,102 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ConsolePromoOptionsOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_recording_sources_recording_sources: {
+        parameters: {
+            query?: {
+                q?: string;
+                review?: "all" | "pending" | "reviewed";
+                after?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleRecordingSourcePageOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_recording_sources_recording_source: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleRecordingSourceOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_recording_sources_review_recording_source: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsoleRecordingReviewIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleOkOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_recording_sources_recording_source_image: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: string;
+                kind: "cover" | "presenter";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string;
                 };
             };
         };

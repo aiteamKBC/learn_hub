@@ -33,7 +33,9 @@ const TYPES = [
   { key: 'courses', label: 'Courses' },
   { key: 'subscriptions', label: 'Subscriptions' },
 ] as const
-const COLORS = ['var(--chart-1)', 'var(--chart-5)', 'var(--chart-2)', 'var(--chart-3)', 'var(--chart-4)']
+// Brand chart palette: orange → black → tan first (the approved scheme), then the muted
+// extensions only when a 4th/5th slice needs them.
+const COLORS = ['var(--chart-1)', 'var(--chart-5)', 'var(--chart-3)', 'var(--chart-2)', 'var(--chart-4)']
 const count = (n: number) => n.toLocaleString('en-GB')
 
 /** Filters live in the URL (so a report link can be shared); the panel edits a draft and
@@ -319,7 +321,7 @@ function TabBody({ tab, r, show }: { tab: Tab; r: ConsoleReport; show: (t: strin
         <div className="grid gap-4 lg:grid-cols-2">
           <Card className="min-w-0">
             <CardHeader title="New students" description="Sign-ups per day." />
-            <CardBody><AreaChart points={r.students_series} format={count} label="New students per day" color="var(--chart-2)" /></CardBody>
+            <CardBody><AreaChart points={r.students_series} format={count} label="New students per day" color="var(--chart-1)" /></CardBody>
           </Card>
           <Card className="min-w-0">
             <CardHeader title="Enrolments" description="New enrolments per day." />
@@ -351,8 +353,8 @@ function TabBody({ tab, r, show }: { tab: Tab; r: ConsoleReport; show: (t: strin
           <KpiCard label="Subscription revenue" kpi={r.subscription_revenue_gbp_minor} icon={<CreditCard />} tone="success" format={gbp} />
         </Kpis>
         <Card className="min-w-0">
-          <CardHeader title="Subscription revenue" description="Paid invoices by issue date. GBP amounts only where historical conversion is known." />
-          <CardBody><AreaChart points={r.subscription_series} format={gbp} label="Subscription revenue per day" color="var(--chart-2)" /></CardBody>
+          <CardHeader title="Subscription revenue" description="Payments per day, converted to pounds." />
+          <CardBody><AreaChart points={r.subscription_series} format={gbpShort} label="Subscription revenue per day" color="var(--chart-5)" /></CardBody>
         </Card>
         <Card><CardHeader title="Subscription status now" description="Current billing includes active, trialling and past-due records without a recorded expired period. Content-access eligibility is assessed separately." /><CardBody>
           {r.subscription_statuses.length ? <ul className="grid gap-2">{r.subscription_statuses.map((s) => <li key={s.key} className="flex justify-between"><span>{s.label}</span><span>{count(s.value)}</span></li>)}</ul> : <p>No subscriptions in this scope.</p>}

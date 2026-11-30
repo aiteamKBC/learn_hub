@@ -44,8 +44,10 @@ class CourseCard(Schema):
     total_duration_sec: int
     instructors: list[str]
     price: PriceOut | None  # None: not sold individually (e.g. company course)
-    # Personal availability only; corporate live offers are not personal products.
+    # Delivery from corporate offerings and reviewed recording sources.
     delivery: list[str] = []
+    recording_year: int | None = None
+    instructor_avatars: list[str] = []
 
 
 class CoursePage(Schema):

@@ -1,5 +1,26 @@
 # Build status
 
+## Recorded catalogue source review (2026-11-29)
+
+Prepared the first integration slice on `khaled-ashraf-changes`: read-only LMS/Bunny
+inventory imports as hidden drafts, a **Courses → LMS recordings** review tab, and
+approved lecturer photos/recording years in the public catalogue and course page.
+No lecturer login accounts are fabricated. Publication retains the existing lesson
+and pricing checks and additionally requires source review, an overview and recording
+lessons. Public images follow publication; source images remain staff-only beforehand.
+
+The isolated local preview imported 38 real draft editions (21 matched lecturer
+portraits, eight available source overviews); a repeat import skipped all 38 and
+preserved edits. No source system or shared database was written and no real course
+was approved, published or deployed. Personal-token unlocks and live/B2B scheduling
+are outside this slice. See [scope and import steps](milestones/recorded-catalog-source-review.md).
+
+Validation: 31 focused source/contract/RLS/query-budget tests passed; backend lint
+and format, frontend lint/build, and migration consistency passed. Browser verification
+covered pagination, search, real images, a pending save, public exclusion, and phone
+light/dark layouts. The wider 60-test run had eight failures also reproduced on
+unmodified `bc36163`; see the scope note for their existing fixture/access issues.
+
 ## B2C token pricing and wallet follow-up (2026-11-28)
 
 Completed the wallet/pricing follow-up on `enhance_diaa`, preserving the existing ledger,
@@ -1280,3 +1301,12 @@ company purchase restriction and existing financial/access safeguards. See
 [`b2c-post-merge-regressions.md`](b2c-post-merge-regressions.md) for the page-by-page
 report, policy impact and offline verification. No migration is required. No shared
 database, payment provider or live application endpoint was used for verification.
+
+## Main-preferred integration (2026-11-30)
+
+After reviewing the conflict tradeoffs, the user requested all incoming `main`
+changes. The merge retains main's recording-source features, UI changes and incoming
+conflict choices, with API/import/type compatibility repairs. This supersedes the
+B2C-only delivery filter and configured learner certificate preview from `72c575f`.
+See [main-merge-2026-11-30.md](main-merge-2026-11-30.md) for checks, known test failures
+and the unapplied `0010_recordingsource` migration requirement.

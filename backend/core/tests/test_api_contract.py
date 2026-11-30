@@ -57,6 +57,8 @@ TYPED_PREFIXES = (
 )  # fmt: skip
 NOT_JSON = {  # files and webhooks
     "/api/v1/learning/enrollments/{enrollment_id}/certificate-preview",
+    "/api/v1/catalog/courses/{slug}/source-images/{kind}",
+    "/api/v1/console/recording-sources/{source_id}/images/{kind}",
     "/api/v1/commerce/webhooks/stripe",
     "/api/v1/learning/certificates/{certificate_id}/pdf",
     "/api/v1/compliance/export.csv",

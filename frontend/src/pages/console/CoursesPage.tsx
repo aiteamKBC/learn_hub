@@ -18,6 +18,7 @@ import { useSetCourseTemplate, useCertTemplates } from '@/features/console/certi
 import { PriceForm } from './PricingPage'
 import { useCoursePrice, useSetCoursePrice } from '@/features/console/pricing'
 import { CourseInstalments } from '@/pages/console/CourseInstalments'
+import { RecordingSources } from '@/pages/console/RecordingSources'
 import {
   type BulkAction,
   type ConsoleCategory,
@@ -44,11 +45,11 @@ import { cn } from '@/lib/cn'
 import { duration, shortDate } from '@/lib/format'
 import { Link, useNavigate } from '@/lib/router'
 
-const TABS = ['all', 'platform', 'organization', 'instructor', 'categories', 'archived'] as const
+const TABS = ['all', 'recordings', 'company', 'instructor', 'categories', 'archived'] as const
 type PageTab = (typeof TABS)[number]
-const TAB_LABEL: Record<PageTab, string> = { all: 'All courses', platform: 'Platform-owned', organization: 'Company-private', instructor: 'Instructor courses', categories: 'Categories', archived: 'Archived courses' }
-const STATUS_LABEL: Record<string, string> = { published: 'Published', draft: 'Draft', unlisted: 'Unpublished', archived: 'Archived', pending: 'Pending approval', deleted: 'Deleted' }
-const OWNERSHIP: Record<string, string> = { platform: 'Platform-owned', instructor: 'Instructor course', organization: 'Company private' }
+const TAB_LABEL: Record<PageTab, string> = { all: 'All courses', recordings: 'LMS recordings', company: 'Company courses', instructor: 'Instructor courses', categories: 'Categories', archived: 'Archived courses' }
+const STATUS_LABEL: Record<string, string> = { published: 'Published', draft: 'Draft', unlisted: 'Unpublished', archived: 'Archived', pending: 'Pending approval' }
+const OWNERSHIP: Record<string, string> = { platform: 'Company course', instructor: 'Instructor course', organization: 'Company private' }
 
 function priceText(c: { is_free: boolean; price_gbp_minor?: number | null }) {
   return c.is_free ? 'Free' : c.price_gbp_minor ? gbp(c.price_gbp_minor) : '—'
@@ -247,7 +248,7 @@ function CourseDetailsDialog({ d, languages, open, onOpenChange }: { d: ConsoleC
     title: d.title,
     subtitle: d.subtitle,
     description: d.description,
-    thumbnail_url: d.thumbnail_url,
+    thumbnail_url: d.thumbnail_override_url,
     category_id: d.category_id ?? '',
     language: d.language,
     level: d.level as 'beginner' | 'intermediate' | 'advanced' | 'all',
@@ -262,7 +263,7 @@ function CourseDetailsDialog({ d, languages, open, onOpenChange }: { d: ConsoleC
       title: d.title,
       subtitle: d.subtitle,
       description: d.description,
-      thumbnail_url: d.thumbnail_url,
+      thumbnail_url: d.thumbnail_override_url,
       category_id: d.category_id ?? '',
       language: d.language,
       level: d.level as typeof form.level,
@@ -745,12 +746,12 @@ export function ConsoleCoursesPage() {
         <TabsList indicator={false} aria-label="Course lists" className="mb-1">
           {TABS.map((t) => (
             <TabsTrigger key={t} value={t} className="border-b-2 border-transparent data-[state=active]:border-primary">
-              {t === 'categories' ? <FolderTree /> : t === 'archived' ? <Archive /> : t === 'platform' ? <Star /> : t === 'instructor' ? <Users /> : <BookOpen />} {TAB_LABEL[t]}
+              {t === 'categories' ? <FolderTree /> : t === 'archived' ? <Archive /> : t === 'company' ? <Star /> : t === 'instructor' ? <Users /> : <BookOpen />} {TAB_LABEL[t]}
             </TabsTrigger>
           ))}
         </TabsList>
         {TABS.map((t) => (
-          <TabsContent key={t} value={t}>{t === 'categories' ? <Categories /> : <CourseList tab={t as CourseTab} />}</TabsContent>
+          <TabsContent key={t} value={t}>{t === 'categories' ? <Categories /> : t === 'recordings' ? <RecordingSources /> : <CourseList tab={t as CourseTab} />}</TabsContent>
         ))}
       </Tabs>
       <CompanyCourseDialog open={creating} onOpenChange={setCreating} />

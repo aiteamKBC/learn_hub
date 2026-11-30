@@ -314,12 +314,12 @@ function Issued({ selected, onSelect, onRevoke, onExpiry }: { selected: string; 
             <Table>
               <thead>
                 <tr>
-                  <Th>Certificate ID</Th>
-                  <Th>Learner</Th>
-                  <Th className="hidden md:table-cell">Course</Th>
-                  <Th className="hidden lg:table-cell">Issued</Th>
-                  <Th className="hidden lg:table-cell">Expires</Th>
-                  <Th>Status</Th>
+                  <Th className="text-primary font-semibold tracking-wide uppercase">Certificate ID</Th>
+                  <Th className="text-primary font-semibold tracking-wide uppercase">Learner</Th>
+                  <Th className="hidden text-primary font-semibold tracking-wide uppercase md:table-cell">Course</Th>
+                  <Th className="hidden text-primary font-semibold tracking-wide uppercase lg:table-cell">Issued</Th>
+                  <Th className="hidden text-primary font-semibold tracking-wide uppercase lg:table-cell">Expires</Th>
+                  <Th className="text-primary font-semibold tracking-wide uppercase">Status</Th>
                   <Th className="w-12"><span className="sr-only">Actions</span></Th>
                 </tr>
               </thead>

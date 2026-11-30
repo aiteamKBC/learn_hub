@@ -25,6 +25,8 @@ import { PageSpinner, RequireAuth, RequireCompanyMember, RequireGuest, RequireMa
 const named = <K extends string>(load: () => Promise<Record<K, React.ComponentType>>, name: K) =>
   lazy(() => load().then((m) => ({ default: m[name] })))
 const CoursesPage = named(() => import('@/pages/CoursesPage'), 'CoursesPage')
+// Same course browser, embedded in the learner workspace (keeps the sidebar, no Back button).
+const BrowseCoursesPage = lazy(() => import('@/pages/CoursesPage').then((m) => ({ default: () => <m.CoursesPage embedded /> })))
 const CoursePage = named(() => import('@/pages/CoursePage'), 'CoursePage')
 const MyLearningPage = named(() => import('@/pages/MyLearningPage'), 'MyLearningPage')
 const DesignPage = named(() => import('@/pages/DesignPage'), 'DesignPage')
@@ -254,6 +256,7 @@ export const router = createBrowserRouter([{ element: <SiteRoot />, children: [
         ),
         children: [
           { path: '/learn', element: page(<MyLearningPage />) },
+          { path: '/learn/browse', element: page(<BrowseCoursesPage />) },
           { path: '/learn/live', element: page(<LearnerLiveSessionsPage />), handle: { art: 'storyboard' } },
           { path: '/learn/certificates', element: page(<CertificatesPage />), handle: { art: 'guilloche' } },
           { path: '/learn/achievements', element: page(<AchievementsPage />), handle: { art: 'honeycomb' } },

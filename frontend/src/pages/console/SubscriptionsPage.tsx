@@ -40,7 +40,8 @@ import { InvoicesCard } from './SalesPage'
 
 const TABS = ['overview', 'plans', 'subscribers', 'payments', 'changes', 'revenue'] as const
 type Tab = (typeof TABS)[number]
-const COLORS = ['var(--chart-1)', 'var(--chart-5)', 'var(--chart-2)', 'var(--chart-3)', 'var(--chart-4)']
+// Brand chart palette: orange → black → tan first, then the muted extensions for extra slices.
+const COLORS = ['var(--chart-1)', 'var(--chart-5)', 'var(--chart-3)', 'var(--chart-2)', 'var(--chart-4)']
 const cycle = (i: string) => (i === 'year' ? 'Yearly' : 'Monthly')
 const gbpPrice = (p: ConsolePlan) => p.prices.find((x) => x.currency === 'GBP')
 const included = (p: ConsolePlan) => p.audience === 'personal'

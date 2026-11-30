@@ -14,6 +14,7 @@ import { BlurText } from '@/components/art/blur-text'
 import { HeroIntro } from '@/components/home/HeroIntro'
 import { PackageCard } from '@/components/PackageCard'
 import { Button } from '@/components/ui/button'
+import { Avatar } from '@/components/ui/avatar'
 import { CountUp } from '@/components/ui/count-up'
 import { CourseThumb } from '@/components/ui/course-thumb'
 import { Dialog, DialogContent } from '@/components/ui/dialog'
@@ -85,8 +86,10 @@ function Hero() {
           className={cn('absolute inset-0 hidden h-full w-full object-cover object-center transition-opacity duration-[650ms] ease-out lg:block', ready ? 'opacity-100' : 'opacity-0')}
         />
       </picture>
-      {/* Charcoal veil that deepens behind the copy and clears to the right so the artwork stays visible. */}
-      <div aria-hidden className="pointer-events-none absolute inset-0 hidden bg-[linear-gradient(90deg,rgba(31,38,46,0.86)_0%,rgba(31,38,46,0.6)_26%,rgba(31,38,46,0.12)_54%,transparent_76%)] lg:block" />
+      {/* Light charcoal veil only for text contrast: the artwork's own left is already a smooth
+          dark gradient matching the reference, so the veil stays gentle and clears early — just
+          enough for the white copy to read, without turning the left into a separate dark panel. */}
+      <div aria-hidden className="pointer-events-none absolute inset-0 hidden bg-[linear-gradient(90deg,rgba(31,38,46,0.52)_0%,rgba(31,38,46,0.32)_28%,rgba(31,38,46,0.08)_56%,transparent_72%)] lg:block" />
       <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 hidden h-1/3 bg-[linear-gradient(to_top,rgba(31,38,46,0.72),transparent)] lg:block" />
 
       <div className="absolute inset-0 z-10 hidden flex-col justify-center px-10 py-12 lg:flex lg:px-42 lg:py-16">
@@ -597,21 +600,13 @@ function initials(name: string) {
     .toUpperCase()
 }
 
-/** Instructor portrait photos — PLACEHOLDER imagery (see docs/NEEDS-USER.md). */
-const INSTRUCTOR_PHOTOS = [
-  'https://readdy.ai/api/search-image?query=Portrait%20of%20a%20confident%20woman%20in%20her%20forties%20with%20short%20natural%20hair%20wearing%20a%20dark%20navy%20blazer%2C%20warm%20cream%20studio%20background%2C%20soft%20editorial%20lighting%2C%20professional%20headshot%2C%20calm%20expression%2C%20premium%20corporate%20photography&width=600&height=750&seq=evidrise-faculty-01&orientation=portrait',
-  'https://readdy.ai/api/search-image?query=Portrait%20of%20a%20thoughtful%20man%20in%20his%20fifties%20with%20silver%20hair%20and%20glasses%20wearing%20a%20charcoal%20knit%20sweater%2C%20warm%20cream%20studio%20background%2C%20soft%20editorial%20lighting%2C%20professional%20headshot%2C%20premium%20corporate%20photography&width=600&height=750&seq=evidrise-faculty-02&orientation=portrait',
-  'https://readdy.ai/api/search-image?query=Portrait%20of%20a%20South%20Asian%20woman%20in%20her%20thirties%20with%20long%20dark%20hair%20wearing%20a%20sand%20colored%20blouse%2C%20warm%20cream%20studio%20background%2C%20soft%20editorial%20lighting%2C%20professional%20headshot%2C%20premium%20corporate%20photography&width=600&height=750&seq=evidrise-faculty-03&orientation=portrait',
-  'https://readdy.ai/api/search-image?query=Portrait%20of%20a%20Black%20man%20in%20his%20thirties%20with%20a%20short%20beard%20wearing%20a%20light%20cream%20shirt%2C%20warm%20beige%20studio%20background%2C%20soft%20editorial%20lighting%2C%20professional%20headshot%2C%20premium%20corporate%20photography&width=600&height=750&seq=evidrise-faculty-04&orientation=portrait',
-]
-
 type Faculty = { name: string; specialty: string; courses: number; learners: number; photo: string }
 
 function InstructorCard({ p }: { p: Faculty }) {
   return (
     <article data-card className="group">
       <div className="aspect-[4/5] w-full overflow-hidden rounded-2xl bg-surface-2 shadow-sm">
-        <img src={p.photo} alt={p.name} loading="lazy" decoding="async" className="h-full w-full object-cover object-top transition-transform duration-500 ease-out group-hover:scale-[1.03]" />
+        {p.photo ? <img src={p.photo} alt={p.name} loading="lazy" decoding="async" className="h-full w-full object-cover object-top transition-transform duration-500 ease-out group-hover:scale-[1.03]" /> : <div className="flex h-full items-center justify-center bg-primary-soft text-5xl font-semibold text-primary-soft-text" aria-label={p.name}>{initials(p.name)}</div>}
       </div>
       <h3 className="mt-4 text-center text-[15px] font-semibold tracking-tight text-text">{p.name}</h3>
       <p className="mt-1 text-center text-[12.5px] text-muted">{p.specialty}</p>
@@ -813,14 +808,15 @@ function Coverflow({
   )
 }
 
-/** Instructors, derived from the real course feed; portrait photos are placeholders. */
+/** Lecturer names and matched portraits come from the published catalogue. */
 function Instructors() {
   const { data, isLoading } = useCourses({ limit: 50 })
   const people: Faculty[] = (() => {
-    const map = new Map<string, { name: string; courses: number; learners: number; cats: Record<string, number> }>()
+    const map = new Map<string, { name: string; courses: number; learners: number; cats: Record<string, number>; photo: string }>()
     for (const c of data?.items ?? []) {
-      for (const name of c.instructors) {
-        const e = map.get(name) ?? { name, courses: 0, learners: 0, cats: {} }
+      for (const [index, name] of c.instructors.entries()) {
+        const e = map.get(name) ?? { name, courses: 0, learners: 0, cats: {}, photo: '' }
+        e.photo ||= c.instructor_avatars?.[index] ?? ''
         e.courses += 1
         e.learners += c.student_count ?? 0
         if (c.category) e.cats[c.category] = (e.cats[c.category] ?? 0) + 1
@@ -830,12 +826,12 @@ function Instructors() {
     return [...map.values()]
       .sort((a, b) => b.learners - a.learners || b.courses - a.courses)
       .slice(0, 5)
-      .map((p, i) => ({
+      .map(p => ({
         name: p.name,
         specialty: Object.entries(p.cats).sort((a, b) => b[1] - a[1])[0]?.[0] ?? 'Course instructor',
         courses: p.courses,
         learners: p.learners,
-        photo: INSTRUCTOR_PHOTOS[i % INSTRUCTOR_PHOTOS.length],
+        photo: p.photo,
       }))
   })()
 
@@ -1015,16 +1011,17 @@ function FeaturedCourseCard({ course }: { course: CourseCardData }) {
       </div>
       <div className="flex flex-1 flex-col gap-3 p-5">
         <div className="flex flex-wrap items-center gap-2 font-mono text-[10px] tracking-[0.14em] uppercase">
-          <span className="rounded-full bg-primary-soft px-2.5 py-1 text-primary-soft-text">{course.category}</span>
+          {course.category ? <span className="rounded-full bg-primary-soft px-2.5 py-1 text-primary-soft-text">{course.category}</span> : null}
           {course.level && course.level !== 'all' ? <span className="text-subtle">{course.level}</span> : null}
         </div>
         <h3 className="line-clamp-2 min-h-[2.6em] text-[16px] leading-snug font-semibold tracking-tight text-text group-hover:text-primary">{course.title}</h3>
         {instructor ? (
           <div className="flex items-center gap-2.5">
-            <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary-soft text-[10px] font-semibold text-primary-soft-text">{initials(instructor)}</span>
+            <Avatar name={instructor} src={course.instructor_avatars?.[0]} size="sm" />
             <span className="min-w-0 truncate text-[12.5px] text-muted">{course.instructors.join(', ')}</span>
           </div>
         ) : null}
+        {course.recording_year ? <p className="text-xs text-muted">{course.recording_year} recording</p> : null}
         <div className="mt-auto flex flex-wrap items-center gap-2.5 pt-2 text-[12px] text-muted">
           {course.rating_avg ? (
             <span className="flex items-center gap-1">
