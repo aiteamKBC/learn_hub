@@ -25,6 +25,7 @@ import { PageSpinner, RequireAuth, RequireCompanyMember, RequireGuest, RequireMa
 const named = <K extends string>(load: () => Promise<Record<K, React.ComponentType>>, name: K) =>
   lazy(() => load().then((m) => ({ default: m[name] })))
 const CoursesPage = named(() => import('@/pages/CoursesPage'), 'CoursesPage')
+const WorkspacesPage = named(() => import('@/pages/WorkspacesPage'), 'WorkspacesPage')
 // Same course browser, embedded in the learner workspace (keeps the sidebar, no Back button).
 const BrowseCoursesPage = lazy(() => import('@/pages/CoursesPage').then((m) => ({ default: () => <m.CoursesPage embedded /> })))
 const CoursePage = named(() => import('@/pages/CoursePage'), 'CoursePage')
@@ -231,6 +232,7 @@ export const router = createBrowserRouter([{ element: <SiteRoot />, children: [
     children: [
       { path: '/', element: <HomePage /> },
       { path: '/courses', element: page(<CoursesPage />) },
+      { path: '/workspaces', element: page(<WorkspacesPage />) },
       { path: '/courses/:slug', element: page(<CoursePage />) },
       { path: '/design', element: page(<DesignPage />) },
       { path: '/about', element: page(<InfoPage />) },

@@ -17,6 +17,8 @@ def env_list(name: str, default: str = "") -> list[str]:
 
 SECRET_KEY = os.getenv("DJANGO_SECRET_KEY", "insecure-dev-key")
 DEBUG = os.getenv("DJANGO_DEBUG", "0") == "1"
+WORKSPACE_PREVIEW_ENABLED = os.getenv("LEARNHUB_WORKSPACE_PREVIEW", "0") == "1"
+WORKSPACE_PREVIEW_SECRET = os.getenv("LEARNHUB_WORKSPACE_PREVIEW_SECRET", "")
 ALLOWED_HOSTS = env_list("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1")
 
 # One Django app per Postgres schema (see docs/STRUCTURE.md).
@@ -133,6 +135,7 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "core.workspace_preview.WorkspacePreviewSessionMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "allauth.account.middleware.AccountMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",

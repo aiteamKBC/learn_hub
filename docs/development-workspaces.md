@@ -1,0 +1,73 @@
+# Temporary development workspaces
+
+The **Workspace** control opens the existing learner, company, instructor and platform
+areas using fixed demo identities. `/workspaces` lists the nine implemented workspaces:
+personal learner, company learner, company admin, instructor, platform admin, HR,
+executive, head of department and line manager.
+
+Switching creates a normal Django session and reloads the page after clearing the
+selected company and staff preview context. API permissions, company membership and
+Postgres RLS continue to apply. The company route guard also recognises the existing
+HR, executive and scoped management responsibilities; this does not grant API access.
+
+## Local development
+
+The existing `config.settings.dev` actor mode is enabled by default. Open
+`/workspaces` and choose a prepared role. Set `LEARNHUB_DEV_WORKSPACES=0` to return
+to normal login locally. Never expose a DEBUG development server as a public service.
+
+## Private server preview
+
+Production remains in `config.settings.prod`, with DEBUG disabled. Preview is off by
+default. To enable it explicitly on the current test installation, configure:
+
+```dotenv
+LEARNHUB_WORKSPACE_PREVIEW=1
+LEARNHUB_WORKSPACE_PREVIEW_SECRET=<random private value, at least 50 characters>
+MAIL_MODE=console
+```
+
+Production startup refuses preview with a missing/short access secret, outbound mail,
+or live Stripe credentials. The access secret belongs only in the backend's private
+environment. It must never appear in VITE variables, repository files or shared logs.
+
+An authorised operator supplies a private link in this format:
+
+```text
+https://learnhub.abcsolutions.ai/workspaces#workspace-access=<private-value>
+```
+
+The browser removes the fragment before activation and sends it by a CSRF-protected
+POST. The server issues a signed, Secure, HttpOnly, SameSite=Strict cookie valid for
+eight hours. Anonymous visitors without that grant cannot enumerate or switch accounts.
+Normal login stays available outside the private preview session.
+
+The role API accepts only fixed actor keys. It verifies the actual account, approved
+instructor profile, active demo-company membership and responsibility before switching.
+It never accepts arbitrary emails, user IDs, role claims or staff flags from the browser.
+Missing or inconsistent demo identities are disabled in the picker.
+
+## Prepare demo accounts
+
+`prepare_workspace_preview` is a dry run unless `--apply` is supplied. Inspect the
+target database fingerprint first, then pass that exact fingerprint to apply. The
+command creates missing allowlisted demo accounts with unusable passwords, their
+verified example-domain addresses, and the dedicated demo-company memberships needed
+by these roles. It retains existing accounts and data, and refuses inconsistent roles.
+It creates no purchases, enrolments or courses and sends no email.
+
+```powershell
+python manage.py prepare_workspace_preview
+python manage.py prepare_workspace_preview --apply --expected-database <verified-fingerprint>
+```
+
+Do not run database tests or seeds against the shared server database. Feature tests
+must use an isolated local or preview database with integrations disabled.
+
+## Restore normal login
+
+Set `LEARNHUB_WORKSPACE_PREVIEW=0` and restart the LearnHub services through the
+deployment procedure. Workspace-created sessions are invalidated on their next request.
+Rotating the private access secret also revokes existing preview grants and sessions.
+**Exit workspace preview** clears the current grant and session immediately. Existing
+ordinary login accounts and their permissions are unchanged.

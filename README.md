@@ -58,6 +58,9 @@ Always run migrations on the `dev` branch first, then `production`.
 
 ## Built-in safeguards
 
+For the temporary role picker used during development, see
+[Development workspaces](docs/development-workspaces.md).
+
 | Area | What is in place |
 |---|---|
 | Security | Production settings refuse to start if unsafe; HTTPS, HSTS, secure cookies; Argon2 passwords; session + CSRF auth; login rate limit; global API rate limits; RLS tenant isolation; webhook HMAC checks; 5 MB request limit; no API docs in production |
