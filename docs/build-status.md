@@ -1,5 +1,20 @@
 # Build status
 
+## Workspace entry before private activation (2026-11-30)
+
+Workspace preview now shows **Workspace** instead of **Log in** in both shared
+headers as soon as the server enables preview. Previously a fresh browser saw the
+normal login button until it opened the private activation link. Login/signup routes,
+protected visitor routes and the embedded auth card now point to the workspace picker
+while preview is enabled, retaining the requested destination where supplied.
+
+The locked entry does not enumerate accounts or grant session access. Switching still
+requires the existing private grant and uses the nine allowlisted demo identities,
+normal API permissions and RLS. Disabling preview restores the ordinary login UI.
+There are no backend, dependency, migration or shared course/enrolment changes.
+
+Validation: frontend lint and TypeScript/production build passed.
+
 ## Recorded catalogue source review (2026-11-29)
 
 Prepared the first integration slice on `khaled-ashraf-changes`: read-only LMS/Bunny

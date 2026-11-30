@@ -20,14 +20,14 @@ export function PageSpinner() {
   )
 }
 
-/** Signed-in only; visitors go to log in and come back afterwards. */
+/** Signed-in only; visitors choose a preview workspace or log in, then return. */
 export function RequireAuth({ children }: { children: ReactNode }) {
   const { data: me, isLoading, isFetching } = useMe()
   const { pathname, search } = useLocation()
   // a cached "visitor" answer may be refreshing right after sign-in: wait for it
   const preview = useWorkspacePreview()
   if (isLoading || preview.loading || (!me && isFetching)) return <PageSpinner />
-  if (!me && preview.unlocked) return <Navigate to={`/workspaces?next=${encodeURIComponent(pathname + search)}`} replace />
+  if (!me && preview.enabled) return <Navigate to={`/workspaces?next=${encodeURIComponent(pathname + search)}`} replace />
   if (!me) return <Navigate to={`/login?next=${encodeURIComponent(pathname + search)}`} replace />
   return children
 }
@@ -35,9 +35,10 @@ export function RequireAuth({ children }: { children: ReactNode }) {
 /** Visitor-only pages such as log in. Signed-in people return to the public home. */
 export function RequireGuest({ children }: { children: ReactNode }) {
   const { data: me, isLoading, isFetching } = useMe()
+  const { search } = useLocation()
   const preview = useWorkspacePreview()
   if (isLoading || preview.loading || (!me && isFetching)) return <PageSpinner />
-  if (preview.unlocked) return <Navigate to="/workspaces" replace />
+  if (preview.enabled) return <Navigate to={`/workspaces${search}`} replace />
   return me ? <Navigate to="/" replace /> : children
 }
 

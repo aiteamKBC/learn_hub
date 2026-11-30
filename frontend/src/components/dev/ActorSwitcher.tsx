@@ -10,6 +10,7 @@ import { usePublicSettings } from '@/features/platform/api'
 import { announceSignOut, announceWorkspaceChange } from '@/features/identity/auth'
 import { cn } from '@/lib/cn'
 import { safeNext } from '@/lib/next'
+import { Link } from '@/lib/router'
 import { toast } from '@/lib/toast'
 import { setCurrentOrgId, setStaffOrgWorkspace } from '@/lib/workspace'
 
@@ -38,7 +39,7 @@ export function useWorkspacePreview() {
   const { settings, isLoading } = usePublicSettings()
   const enabled = settings['workspace.preview_enabled']
   const status = useQuery({ queryKey: STATUS, queryFn: ({ signal }) => call<PreviewStatus>('status', { signal }), enabled, retry: false, retryOnMount: false, staleTime: 15_000 })
-  return { enabled: enabled && !status.isError, unlocked: enabled && !status.isError && !!status.data?.unlocked, actor: status.data?.actor ?? null, loading: isLoading || (enabled && status.isLoading) }
+  return { enabled, unlocked: enabled && !status.isError && !!status.data?.unlocked, actor: status.data?.actor ?? null, loading: isLoading || (enabled && status.isLoading) }
 }
 
 export function useWorkspaceActors() {
@@ -79,7 +80,9 @@ export function ActorSwitcher({ className }: { className?: string }) {
   const actors = useWorkspaceActors()
   const [busy, setBusy] = useState(false)
   const navigate = useNavigate()
-  if (!preview.enabled || !preview.unlocked) return null
+  if (!preview.enabled) return null
+  const triggerClassName = cn('inline-flex h-9 max-w-64 items-center gap-2 rounded-full border border-primary/50 bg-primary-soft px-3 text-[13px] font-semibold text-primary-soft-text transition-colors hover:bg-primary/15', className)
+  if (!preview.unlocked) return <Link to="/workspaces" className={triggerClassName} aria-label="Open workspaces"><Layers3 className="size-4 shrink-0" /><span>Workspace</span></Link>
   const current = actors.data?.find((actor) => actor.key === preview.actor)
   const select = (key: string) => {
     setBusy(true)
@@ -87,7 +90,7 @@ export function ActorSwitcher({ className }: { className?: string }) {
   }
   return (
     <Menu>
-      <MenuTrigger className={cn('inline-flex h-9 max-w-64 items-center gap-2 rounded-full border border-primary/50 bg-primary-soft px-3 text-[13px] font-semibold text-primary-soft-text transition-colors hover:bg-primary/15', className)} aria-label="Switch workspace">
+      <MenuTrigger className={triggerClassName} aria-label="Switch workspace">
         <Layers3 className="size-4 shrink-0" /><span>Workspace</span>
         {current ? <span className="hidden truncate border-l border-primary/30 pl-2 sm:inline">{current.label}</span> : null}
       </MenuTrigger>
