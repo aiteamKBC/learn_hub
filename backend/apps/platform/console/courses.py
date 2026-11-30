@@ -192,6 +192,7 @@ class ConsoleCategoryOut(Schema):
     name: str
     slug: str
     icon: str
+    description: str | None
     parent_id: UUID | None
     sort_order: int
     is_active: bool
@@ -201,12 +202,14 @@ class ConsoleCategoryOut(Schema):
 class ConsoleCategoryIn(Schema):
     name: str = Field(..., min_length=2, max_length=120)
     icon: str = Field("", max_length=48)
+    description: str = Field("", max_length=240)
     parent_id: UUID | None = None
 
 
 class ConsoleCategoryPatch(Schema):
     name: str | None = Field(None, min_length=2, max_length=120)
     icon: str | None = Field(None, max_length=48)
+    description: str | None = Field(None, max_length=240)
     is_active: bool | None = None
 
 
@@ -511,7 +514,17 @@ def categories(request):
     return list(
         Category.objects.annotate(course_count=Count("courses", filter=Q(courses__deleted_at__isnull=True)))
         .order_by("parent_id", "sort_order", "name")
-        .values("id", "name", "slug", "icon", "parent_id", "sort_order", "is_active", "course_count")
+        .values(
+            "id",
+            "name",
+            "slug",
+            "icon",
+            "description",
+            "parent_id",
+            "sort_order",
+            "is_active",
+            "course_count",
+        )
     )
 
 
@@ -520,7 +533,9 @@ def create_category(request, body: ConsoleCategoryIn):
     staff(request)
     if body.parent_id:
         get_object_or_404(Category, pk=body.parent_id)
-    cat = catalog.create_category(name=body.name, icon=body.icon, parent_id=body.parent_id)
+    cat = catalog.create_category(
+        name=body.name, icon=body.icon, description=body.description, parent_id=body.parent_id
+    )
     audit_request(request, "category.create", "category", cat.id, {"name": cat.name})
     return {"id": cat.id}
 

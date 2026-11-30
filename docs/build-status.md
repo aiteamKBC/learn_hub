@@ -1,5 +1,33 @@
 # Build status
 
+## Workspace recovery, intro stalls and editable category cards (2026-11-30)
+
+The locked workspace page now explains per-browser access and accepts the private
+activation link/key directly. Activation reloads the picker with the accepted cookie,
+and expired switches return to activation. Account listing/switching still requires
+the private grant; the nine identities, API permissions and RLS are unchanged.
+
+The homepage preloads the same local WebM used by the intro, removing the unrelated
+external preload. A playback-progress watchdog releases the page after six seconds
+without progress, including stalls after playback starts; normal full playback,
+Skip/Escape and reduced motion remain supported.
+
+Console > Course management > Categories now edits each card's description alongside
+its name/icon, with a shared live preview of the homepage card. Home page layout links
+directly to this editor. Editing, visibility and ordering invalidate the public category
+cache in both API and browser. Category links retain their slugs when renamed.
+
+Migration `catalog.0011_category_description` adds one nullable column without
+rewriting existing copy: NULL retains the existing default tagline until edited, while
+an explicitly saved empty description hides it. No existing category is renamed or
+reordered by deployment. Focused regressions run only against isolated local Postgres.
+An existing console subscription test was aligned with the already implemented personal
+unlimited-plan eligibility rule; no subscription or purchase behaviour was changed.
+
+Validation: all 26 isolated category/console/workspace/API-contract tests and six
+frontend activation/playback recovery checks passed. Frontend lint and TypeScript/
+production build, full backend Ruff lint/format, migration drift and diff checks passed.
+
 ## Workspace entry before private activation (2026-11-30)
 
 Workspace preview now shows **Workspace** instead of **Log in** in both shared

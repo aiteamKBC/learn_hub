@@ -3,7 +3,7 @@ import { BuyBundle } from '@/features/corporate/BasketDialog'
 import { useIsOrgAdmin } from '@/features/org/api'
 import { useMe } from '@/features/identity/auth'
 import { DeliveryTabs } from '@/features/catalog/DeliveryTabs'
-import { ArrowRight, ArrowUpRight, Briefcase, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, Clock, Code2, HeartPulse, Megaphone, Package, Palette, PlayCircle, Server, ShieldCheck, Sparkles, Star, type LucideIcon } from 'lucide-react'
+import { ArrowRight, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, Clock, Package, PlayCircle, Star } from 'lucide-react'
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react'
 
 import { Navigate, useLocation } from 'react-router-dom'
@@ -12,6 +12,7 @@ import heroEagle from '@/assets/brand/hero-eagle-leadership.png'
 import heroSectionMobile from '@/assets/brand/section-dashboard.png'
 import { BlurText } from '@/components/art/blur-text'
 import { HeroIntro } from '@/components/home/HeroIntro'
+import { CategoryCard } from '@/components/catalog/CategoryCard'
 import { PackageCard } from '@/components/PackageCard'
 import { Button } from '@/components/ui/button'
 import { Avatar } from '@/components/ui/avatar'
@@ -30,8 +31,6 @@ import { duration, money } from '@/lib/format'
 import { reducedMotion } from '@/lib/motion'
 import { scrollToAnchor } from '@/lib/smooth-scroll'
 import { Link } from '@/lib/router'
-
-const categoryIcons: Record<string, LucideIcon> = { code: Code2, briefcase: Briefcase, palette: Palette, server: Server, 'shield-check': ShieldCheck, 'heart-pulse': HeartPulse, megaphone: Megaphone }
 
 /**
  * Shared section eyebrow: the bordered "pill" badge with a star, used for every
@@ -182,34 +181,7 @@ function Hero() {
   )
 }
 
-const categoryNotes: Record<string, string> = {
-  development: 'Build and ship real software',
-  business: 'Skills that move the needle',
-  design: 'Craft that users notice',
-  'it-software': 'Systems that stay up',
-  'health-safety': 'Keep your workplace safe',
-  'care-compliance': 'Training that keeps you compliant',
-  marketing: 'Reach the right people',
-}
-
 type Category = NonNullable<ReturnType<typeof useCategories>['data']>[number]
-
-/** One category card: icon, name and a one-line note, linking to its filtered catalogue. */
-function CategoryCard({ c }: { c: Category }) {
-  const Icon = categoryIcons[c.icon] ?? Sparkles
-  return (
-    <Link to={`/courses?category=${c.slug}`} className="group relative flex h-full flex-col rounded-2xl border border-border bg-gradient-to-br from-surface to-primary-soft/40 p-6 shadow-sm transition-all duration-300 ease-out hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md motion-reduce:transition-none motion-reduce:hover:translate-y-0">
-      <span className="flex size-11 items-center justify-center rounded-xl bg-primary-soft text-primary-soft-text">
-        <Icon className="size-5" />
-      </span>
-      <h3 className="mt-6 text-lg font-semibold tracking-tight text-text">{c.name}</h3>
-      <div className="mt-1.5 flex items-end justify-between gap-2">
-        <p className="text-sm text-muted">{categoryNotes[c.slug] ?? 'Explore this track'}</p>
-        <ArrowUpRight className="size-4 shrink-0 text-subtle transition-all group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-primary" />
-      </div>
-    </Link>
-  )
-}
 
 /**
  * Horizontal category carousel: a scroll-snap track (three cards on desktop, two on tablet,
