@@ -20,7 +20,7 @@ export const categoryDescription = (category: Pick<Category, 'slug' | 'descripti
 export function CategoryCard({ c, preview = false }: { c: Category; preview?: boolean }) {
   const Icon = CATEGORY_ICONS[c.icon] ?? Sparkles
   const description = categoryDescription(c)
-  const className = 'group relative flex h-full flex-col rounded-2xl border border-border bg-gradient-to-br from-surface to-primary-soft/40 p-6 shadow-sm transition-all duration-300 ease-out hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md motion-reduce:transition-none motion-reduce:hover:translate-y-0'
+  const className = 'group relative flex flex-col rounded-2xl border border-border bg-gradient-to-br from-surface to-primary-soft/40 p-6 shadow-sm transition-all duration-300 ease-out hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md motion-reduce:transition-none motion-reduce:hover:translate-y-0' + (preview ? '' : ' h-full')
   const content = <>
     <span className="flex size-11 items-center justify-center rounded-xl bg-primary-soft text-primary-soft-text"><Icon className="size-5" /></span>
     <h3 className="mt-6 break-words text-lg font-semibold tracking-tight text-text">{c.name}</h3>
