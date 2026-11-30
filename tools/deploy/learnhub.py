@@ -403,6 +403,29 @@ def status(path, https=True):
         return error.code, b""
 
 
+def verify_workspace_access(values):
+    """A private preview may exist, but an anonymous visitor must stay locked."""
+    if values.get("LEARNHUB_WORKSPACE_PREVIEW") != "1":
+        require(
+            status("/api/v1/dev/actors")[0] == 404,
+            "Development actor switcher must be unavailable",
+        )
+        return
+    require(
+        status("/api/v1/dev/actors")[0] == 403,
+        "Private workspace accounts must be inaccessible anonymously",
+    )
+    code, body = status("/api/v1/dev/status")
+    try:
+        state = json.loads(body)
+    except (ValueError, UnicodeDecodeError):
+        state = None
+    require(
+        code == 200 and state == {"enabled": True, "unlocked": False, "actor": None},
+        "Private workspace preview must be enabled and locked anonymously",
+    )
+
+
 def verify_services():
     for unit in UNITS:
         require(
@@ -538,10 +561,7 @@ def apply(release):
             status("/api/v1/health", https=False)[0] in [301, 302, 307, 308],
             "HTTP must redirect to HTTPS",
         )
-        require(
-            status("/api/v1/dev/actors")[0] == 404,
-            "Development actor switcher must be unavailable",
-        )
+        verify_workspace_access(dotenv_values(release / "candidate.env", interpolate=False))
         require(status("/api/docs")[0] == 404, "Development API docs must be unavailable")
         require(status("/login")[0] == 200, "Login route failed")
         code, index = status("/")
