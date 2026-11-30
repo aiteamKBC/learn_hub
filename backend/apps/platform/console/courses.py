@@ -6,6 +6,7 @@ from datetime import datetime, timedelta
 from typing import Literal
 from uuid import UUID
 
+from django.db import transaction
 from django.db.models import Count, Q, Sum
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
@@ -112,6 +113,7 @@ class ConsoleCoursePerformanceOut(Schema):
 
 
 class ConsoleCourseDetailOut(ConsoleCourseRowOut):
+    thumbnail_override_url: str
     subtitle: str
     description: str
     level: str
@@ -238,6 +240,7 @@ def _filtered(tab: str, status: str, category: UUID | None, q: str):
 
 def _rows(courses: list[Course]) -> list[dict]:
     """Table rows for one page: prices, enrolments and review state in 3 grouped queries."""
+    from apps.catalog import recordings
     from apps.commerce.models import CoursePrice
     from apps.learning.models import Enrollment
 
@@ -253,14 +256,17 @@ def _rows(courses: list[Course]) -> list[dict]:
         )
     )
     out = []
+    sources = recordings.sources_for(courses)
     for c in courses:
         p = prices.get(c.id)
+        source = sources.get(c.id)
         owner = (
             "Platform"
             if c.ownership == "platform"
             else (c.created_by.full_name or c.created_by.email.split("@")[0])
         )
-        out.append({"id": c.id, "title": c.title, "slug": c.slug, "thumbnail_url": c.thumbnail_url,
+        out.append({"id": c.id, "title": c.title, "slug": c.slug,
+                    "thumbnail_url": c.thumbnail_url or (recordings.image_url(source, "cover", console=True) if source else ""),
                     "ownership": c.ownership, "owner_name": owner, "category_id": c.category_id,
                     "category": c.category.name if c.category else None,
                     "price_gbp_minor": p.tier.gbp_minor if p and p.tier else None, "is_free": bool(p and p.is_free),
@@ -278,10 +284,14 @@ def courses(request, tab: str = "all", status: str = "", category: UUID | None =
     if tab not in TABS or (status and status not in STATUSES):
         raise ServiceError("bad_filter", "Unknown filter.")
     limit = clamp(limit, 100)
-    live = Course.objects.filter(deleted_at__isnull=True)
-    k = live.aggregate(total=Count("id"), published=Count("id", filter=Q(status="published")),
-                       drafts=Count("id", filter=Q(status="draft")),
-                       archived=Count("id", filter=Q(status="archived")))  # fmt: skip
+    k = Course.objects.aggregate(
+        total=Count("id", filter=Q(deleted_at__isnull=True)),
+        published=Count("id", filter=Q(deleted_at__isnull=True, status="published")),
+        drafts=Count("id", filter=Q(deleted_at__isnull=True, status="draft")),
+        archived=Count(
+            "id", filter=Q(status="archived", deleted_at__isnull=True) | Q(deleted_at__isnull=False)
+        ),
+    )
     k["pending"] = CourseVersion.objects.filter(status="in_review", course__deleted_at__isnull=True).count()
     qs = _filtered(tab, status, category, q).distinct()
     after = keyset.decode(cursor, 1)
@@ -337,7 +347,8 @@ def course_detail(request, course_id: UUID):
              for link in CourseInstructor.objects.filter(course=c).select_related("user").order_by("position")]  # fmt: skip
     total = enrol["total"] or 0
     return {
-        **row, "subtitle": c.subtitle, "description": c.description, "level": c.level, "language": c.language,
+        **row, "thumbnail_override_url": c.thumbnail_url,
+        "subtitle": c.subtitle, "description": c.description, "level": c.level, "language": c.language,
         "access_days": c.access_days, "in_business": c.in_business,
         "outcomes": c.outcomes, "requirements": c.requirements, "target_audience": c.target_audience,
         "cpd_hours": float(c.cpd_hours) if c.cpd_hours is not None else None,
@@ -373,6 +384,7 @@ def update_course(request, course_id: UUID, body: ConsoleCoursePatch):
 
 
 @router.put("/courses/{course_id}/price", response=ConsoleOkOut)
+@transaction.atomic
 def set_price(request, course_id: UUID, body: ConsoleCoursePriceIn):
     staff(request)
     from apps.commerce.models import CoursePrice, PriceTier
@@ -383,6 +395,7 @@ def set_price(request, course_id: UUID, body: ConsoleCoursePriceIn):
     tier = None if body.free else get_object_or_404(PriceTier, pk=body.tier_id, is_active=True)
     old = CoursePrice.objects.filter(course=c).values("is_free", "tier_id").first()
     CoursePrice.objects.update_or_create(course=c, defaults={"is_free": body.free, "tier": tier})
+    Course.objects.filter(pk=c.pk).update(is_free=body.free, updated_at=timezone.now())
     audit_request(request, "course.price", "course", c.id,
                   {"from": {k: str(v) for k, v in (old or {}).items()}, "free": body.free, "tier": str(tier.id) if tier else None})  # fmt: skip
     return {"ok": True}

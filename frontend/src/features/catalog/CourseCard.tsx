@@ -46,6 +46,7 @@ export function CourseCard({ course }: { course: CourseCardData }) {
         <div className="flex flex-1 flex-col px-1 pt-3 pb-1">
           <h3 data-morph="title" className="line-clamp-2 text-[15px] leading-snug font-semibold tracking-tight text-text group-hover:text-primary">{course.title}</h3>
           <p className="mt-1 truncate text-[13px] text-muted">{course.instructors.join(', ')}</p>
+          {course.recording_year ? <p className="mt-1 text-xs text-muted">{course.recording_year} recording</p> : null}
           <div className="mt-2">
             <Rating value={course.rating_avg} count={course.rating_count} />
           </div>

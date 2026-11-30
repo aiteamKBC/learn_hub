@@ -41,7 +41,7 @@ function RowCard({ r, open, onToggle }: { r: AuditRow; open: boolean; onToggle: 
       <button type="button" className="grid w-full gap-1 p-3 text-left" aria-expanded={open} onClick={onToggle}>
         <span className="flex items-center gap-2 text-sm font-medium">
           <span className="min-w-0 flex-1 truncate">{actionLabel(r.action)}</span>
-          <ChevronDown className={cn('size-4 shrink-0 text-muted transition-transform duration-200', open && 'rotate-180')} />
+          <ChevronDown className={cn('size-4 shrink-0 text-primary/80 transition-transform duration-200', open && 'rotate-180')} />
         </span>
         <span className="text-xs text-muted">
           {r.actor_name ?? 'System'}{r.company ? ` · ${r.company}` : ''} · {when(r.created_at)}
@@ -124,11 +124,11 @@ export function ConsoleAuditPage() {
               <Table>
                 <thead>
                   <tr>
-                    <Th>When</Th>
-                    <Th>Who</Th>
-                    <Th>Action</Th>
-                    <Th className="hidden lg:table-cell">Company</Th>
-                    <Th className="hidden xl:table-cell">Target</Th>
+                    <Th className="text-primary font-semibold tracking-wide uppercase">When</Th>
+                    <Th className="text-primary font-semibold tracking-wide uppercase">Who</Th>
+                    <Th className="text-primary font-semibold tracking-wide uppercase">Action</Th>
+                    <Th className="hidden text-primary font-semibold tracking-wide uppercase lg:table-cell">Company</Th>
+                    <Th className="hidden text-primary font-semibold tracking-wide uppercase xl:table-cell">Target</Th>
                     <Th><span className="sr-only">Detail</span></Th>
                   </tr>
                 </thead>
@@ -142,7 +142,7 @@ export function ConsoleAuditPage() {
                         <Td className="hidden max-w-[12rem] truncate lg:table-cell">{r.company ?? <span className="text-muted">Platform</span>}</Td>
                         <Td className="hidden max-w-[14rem] truncate font-mono text-xs text-muted xl:table-cell">{r.target_type}</Td>
                         <Td className="text-right">
-                          <button type="button" className="rounded p-1 text-muted hover:text-text" aria-expanded={open === r.id} aria-label="Show detail" onClick={(e) => (e.stopPropagation(), setOpen(open === r.id ? null : r.id))}>
+                          <button type="button" className="rounded p-1 text-primary/80 hover:text-primary" aria-expanded={open === r.id} aria-label="Show detail" onClick={(e) => (e.stopPropagation(), setOpen(open === r.id ? null : r.id))}>
                             <ChevronDown className={cn('size-4 transition-transform duration-200', open === r.id && 'rotate-180')} />
                           </button>
                         </Td>

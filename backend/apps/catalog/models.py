@@ -25,7 +25,7 @@ from django.conf import settings
 from django.contrib.postgres.fields import ArrayField
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
-from django.db.models import Q
+from django.db.models import F, Q
 
 from core.db import table
 from core.models import BaseModel
@@ -205,6 +205,40 @@ class CourseInstructor(BaseModel):
     class Meta:
         db_table = table(SCHEMA, "course_instructors")
         constraints = [models.UniqueConstraint(fields=["course", "user"], name="uq_course_instructor")]
+
+
+class RecordingSource(BaseModel):
+    """A reviewed external recording edition, independent of login accounts.
+
+    Import creates a draft listing only. Images are small, validated marketing
+    assets; source identifiers and review notes never enter the public schemas.
+    No learner records, playback URLs or integration credentials are stored here.
+    """
+
+    course = models.OneToOneField(Course, on_delete=models.CASCADE, related_name="recording_source")
+    source_key = models.CharField(max_length=80, unique=True)
+    module_id = models.CharField(max_length=240, blank=True)
+    presenter_name = models.CharField(max_length=160, blank=True)
+    recording_year = models.PositiveSmallIntegerField(null=True, blank=True)
+    suggested_year = models.PositiveSmallIntegerField(null=True, blank=True)
+    year_evidence = models.CharField(max_length=24, blank=True)
+    file_count = models.PositiveIntegerField(default=0)
+    ready_count = models.PositiveIntegerField(default=0)
+    flags = models.JSONField(default=list)
+    references = models.JSONField(default=list)
+    cover_image = models.BinaryField(default=bytes)
+    cover_mime = models.CharField(max_length=24, blank=True)
+    presenter_image = models.BinaryField(default=bytes)
+    presenter_mime = models.CharField(max_length=24, blank=True)
+    reviewed_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        db_table = table(SCHEMA, "recording_sources")
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(ready_count__lte=F("file_count")), name="ck_recording_ready_count"
+            ),
+        ]
 
 
 # ---------------------------------------------------------------- versions

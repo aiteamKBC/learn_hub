@@ -105,7 +105,7 @@ function Filters({ params, set }: { params: URLSearchParams; set: Setter }) {
 }
 
 /** The page's own search: course names only. Results update as you type. */
-function CourseSearch({ initial, onSearch, onType }: { initial: string; onSearch: (q: string) => void; onType: (q: string | null) => void }) {
+function CourseSearch({ initial, onSearch }: { initial: string; onSearch: (q: string) => void }) {
   const [v, setV] = useState(initial)
   const term = useDebounced(v.trim(), 400)
   const first = useRef(true)
@@ -113,7 +113,6 @@ function CourseSearch({ initial, onSearch, onType }: { initial: string; onSearch
   useEffect(() => {
     if (initial !== term) {
       setV(initial)
-      onType(null) // the URL search leads again
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the URL search changes
   }, [initial])
@@ -127,14 +126,14 @@ function CourseSearch({ initial, onSearch, onType }: { initial: string; onSearch
       <Search aria-hidden className="pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2 text-muted transition-colors group-focus-within:text-primary" />
       <input
         value={v}
-        onChange={(e) => (setV(e.target.value), onType(e.target.value))}
+        onChange={(e) => setV(e.target.value)}
         placeholder="Search course names"
         aria-label="Search course names"
         autoComplete="off"
         className="h-11 w-full rounded-full border border-border bg-surface pr-10 pl-11 text-sm text-text shadow-sm transition-[box-shadow,border-color] duration-200 outline-none placeholder:text-subtle focus:border-primary focus:ring-4 focus:ring-primary/15"
       />
       {v ? (
-        <button type="button" aria-label="Clear search" onClick={() => (setV(''), onType(''), onSearch(''))} className="absolute top-1/2 right-3 flex size-6 -translate-y-1/2 items-center justify-center rounded-full text-muted transition-colors hover:bg-surface-2 hover:text-text">
+        <button type="button" aria-label="Clear search" onClick={() => (setV(''), onSearch(''))} className="absolute top-1/2 right-3 flex size-6 -translate-y-1/2 items-center justify-center rounded-full text-muted transition-colors hover:bg-surface-2 hover:text-text">
           <X className="size-3.5" />
         </button>
       ) : null}
@@ -142,7 +141,9 @@ function CourseSearch({ initial, onSearch, onType }: { initial: string; onSearch
   )
 }
 
-export function CoursesPage() {
+/** `embedded`: rendered inside the learner workspace (keeps the sidebar, no page-level
+ * backdrop and no Back button). Standalone (the public /courses) keeps both. */
+export function CoursesPage({ embedded = false }: { embedded?: boolean } = {}) {
   const [params, setParams] = useSearchParams()
   const navigate = useNavigate()
   const location = useLocation()
@@ -166,17 +167,8 @@ export function CoursesPage() {
   }
   const feed = useCourseFeed(filters)
   const { data: cats } = useCategories()
-  const serverItems = feed.data?.pages.flatMap((p) => p.items) ?? []
-  // Instant search: the same list without the search text (cached by React Query). When it
-  // is complete (one page), course-name matches are filtered right here on each key press,
-  // so results change at once instead of waiting for the server round trip.
-  const base = useCourseFeed({ ...filters, q: undefined, search_in: undefined })
-  const baseItems = base.data?.pages.flatMap((p) => p.items) ?? []
-  const [typed, setTyped] = useState<string | null>(null)
-  const instant = !!base.data && !base.hasNextPage && (typed != null || filters.search_in === 'courses')
-  const needle = (typed ?? filters.q ?? '').trim().toLowerCase()
-  const items = instant ? (needle ? baseItems.filter((c) => c.title.toLowerCase().includes(needle)) : baseItems) : serverItems
-  const total = instant ? items.length : feed.data?.pages[0]?.total
+  const items = feed.data?.pages.flatMap((p) => p.items) ?? []
+  const total = feed.data?.pages[0]?.total
 
   const set: Setter = (key, value) => {
     const next = new URLSearchParams(params)
@@ -194,6 +186,7 @@ export function CoursesPage() {
     filters.price && ['price', filters.price === 'free' ? 'Free' : 'Paid'],
   ].filter(Boolean) as [string, string][]
   const active = chips.filter(([k]) => k !== 'q').length
+  const hasDesktopChips = chips.some(([k]) => k !== 'category')
 
   // load the next page when the end of the list comes into view
   const sentinel = useRef<HTMLDivElement>(null)
@@ -206,10 +199,11 @@ export function CoursesPage() {
   }, [feed])
 
   return (
-    <div className="relative isolate">
-      {/* Fixed to the viewport so the artwork also sits behind the frosted header. */}
-      <DashboardBackdrop className="animate-fade-in fixed inset-0 -z-10" />
-      <div className="relative mx-auto max-w-7xl px-4 py-8 sm:px-6">
+    <div className={cn('relative', !embedded && 'isolate')}>
+      {/* Standalone only: fixed artwork behind the frosted header. Embedded in the learner
+          workspace, the layout already provides the backdrop. */}
+      {embedded ? null : <DashboardBackdrop className="animate-fade-in fixed inset-0 -z-10" />}
+      <div className={embedded ? 'relative' : 'relative mx-auto max-w-7xl px-4 py-8 sm:px-6'}>
         <DeliveryTabs className="mb-5" value={filters.delivery ?? ''} onChange={(v) => set('delivery', v || undefined)} />
         <div className="flex flex-col items-stretch gap-4 animate-reveal sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
           <div>
@@ -241,16 +235,18 @@ export function CoursesPage() {
                 </Button>
               ))}
             </div>
-            <Button variant="secondary" size="sm" className="order-1 h-9 gap-1 px-2 text-xs min-[390px]:px-2.5 sm:order-3" onClick={goBack}>
-              <ArrowLeft /> Back
-            </Button>
+            {embedded ? null : (
+              <Button variant="secondary" size="sm" className="order-1 h-9 gap-1 px-2 text-xs min-[390px]:px-2.5 sm:order-3" onClick={goBack}>
+                <ArrowLeft /> Back
+              </Button>
+            )}
             <Button variant="secondary" size="sm" className="order-2 h-9 gap-1 px-2 text-xs min-[390px]:px-2.5 sm:order-4 lg:hidden" onClick={() => setDrawer(true)}>
               <SlidersHorizontal /> Filters {active ? <Badge tone="primary">{active}</Badge> : null}
             </Button>
           </div>
         </div>
 
-        <CourseSearch initial={filters.search_in === 'courses' ? (filters.q ?? '') : ''} onType={setTyped} onSearch={(v) => set('q', v || undefined)} />
+        <CourseSearch initial={filters.search_in === 'courses' ? (filters.q ?? '') : ''} onSearch={(v) => set('q', v || undefined)} />
 
         <div className="mt-6 lg:grid lg:grid-cols-[248px_1fr] lg:gap-8">
           <aside className="hidden lg:block" aria-label="Filters">
@@ -269,9 +265,9 @@ export function CoursesPage() {
 
           <div className="min-w-0">
             {chips.length ? (
-              <div className="mb-4 flex flex-wrap gap-1.5">
+              <div className={cn('mb-4 flex flex-wrap gap-1.5', !hasDesktopChips && 'lg:hidden')}>
                 {chips.map(([k, label]) => (
-                  <button key={k} type="button" onClick={() => set(k)} className="inline-flex h-8 items-center gap-1.5 rounded-full border border-primary/30 bg-primary-soft pr-2 pl-3 text-[13px] font-medium text-primary-soft-text transition-colors hover:bg-primary-soft/70" aria-label={`Remove filter ${label}`}>
+                  <button key={k} type="button" onClick={() => set(k)} className={cn('inline-flex h-8 items-center gap-1.5 rounded-full border border-primary/30 bg-primary-soft pr-2 pl-3 text-[13px] font-medium text-primary-soft-text transition-colors hover:bg-primary-soft/70', k === 'category' && 'lg:hidden')} aria-label={`Remove filter ${label}`}>
                     {label} <X className="size-3.5" />
                   </button>
                 ))}
@@ -281,7 +277,7 @@ export function CoursesPage() {
             <div className={cn('transition-opacity duration-200', feed.isFetching && !feed.isFetchingNextPage && !feed.isLoading && 'opacity-60')}>
               {feed.error ? (
                 <ErrorState message={(feed.error as Error).message} onRetry={() => void feed.refetch()} />
-              ) : (instant ? base.isLoading || base.isPlaceholderData : feed.isLoading || feed.isPlaceholderData) ? (
+              ) : feed.isLoading || feed.isPlaceholderData ? (
                 <div className={view === 'grid' ? 'grid grid-cols-1 gap-4 min-[480px]:grid-cols-2 xl:grid-cols-3' : 'grid gap-3'}>
                   {Array.from({ length: 6 }, (_, i) => (view === 'grid' ? <CourseCardSkeleton key={i} /> : <Skeleton key={i} className="h-36 rounded-lg" />))}
                 </div>

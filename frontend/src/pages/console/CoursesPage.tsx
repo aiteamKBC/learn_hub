@@ -16,6 +16,7 @@ import { Table, Td, Th, Tr } from '@/components/ui/table'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useSetCourseTemplate, useCertTemplates } from '@/features/console/certificates'
 import { CourseInstalments } from '@/pages/console/CourseInstalments'
+import { RecordingSources } from '@/pages/console/RecordingSources'
 import {
   type BulkAction,
   type ConsoleCategory,
@@ -43,9 +44,9 @@ import { cn } from '@/lib/cn'
 import { duration, shortDate } from '@/lib/format'
 import { Link, useNavigate } from '@/lib/router'
 
-const TABS = ['all', 'company', 'instructor', 'categories', 'archived'] as const
+const TABS = ['all', 'recordings', 'company', 'instructor', 'categories', 'archived'] as const
 type PageTab = (typeof TABS)[number]
-const TAB_LABEL: Record<PageTab, string> = { all: 'All courses', company: 'Company courses', instructor: 'Instructor courses', categories: 'Categories', archived: 'Archived courses' }
+const TAB_LABEL: Record<PageTab, string> = { all: 'All courses', recordings: 'LMS recordings', company: 'Company courses', instructor: 'Instructor courses', categories: 'Categories', archived: 'Archived courses' }
 const STATUS_LABEL: Record<string, string> = { published: 'Published', draft: 'Draft', unlisted: 'Unpublished', archived: 'Archived', pending: 'Pending approval' }
 const OWNERSHIP: Record<string, string> = { platform: 'Company course', instructor: 'Instructor course', organization: 'Company private' }
 
@@ -254,7 +255,7 @@ function CourseDetailsDialog({ d, languages, open, onOpenChange }: { d: ConsoleC
     title: d.title,
     subtitle: d.subtitle,
     description: d.description,
-    thumbnail_url: d.thumbnail_url,
+    thumbnail_url: d.thumbnail_override_url,
     category_id: d.category_id ?? '',
     language: d.language,
     level: d.level as 'beginner' | 'intermediate' | 'advanced' | 'all',
@@ -269,7 +270,7 @@ function CourseDetailsDialog({ d, languages, open, onOpenChange }: { d: ConsoleC
       title: d.title,
       subtitle: d.subtitle,
       description: d.description,
-      thumbnail_url: d.thumbnail_url,
+      thumbnail_url: d.thumbnail_override_url,
       category_id: d.category_id ?? '',
       language: d.language,
       level: d.level as typeof form.level,
@@ -550,7 +551,11 @@ function CourseList({ tab }: { tab: CourseTab }) {
         ) : !list.data ? (
           <div className="grid gap-2 p-5">{Array.from({ length: 6 }, (_, i) => <Skeleton key={i} className="h-12" />)}</div>
         ) : rows.length === 0 ? (
-          <EmptyState icon={<BookOpen />} title="No courses match" body="Try another filter or search." />
+          <EmptyState
+            icon={<BookOpen />}
+            title={tab === 'archived' ? (term || status || category ? 'No archived courses match' : 'No archived courses yet') : 'No courses match'}
+            body={tab === 'archived' && !term && !status && !category ? 'Archived or deleted courses will appear here.' : 'Try another filter or search.'}
+          />
         ) : (
           <>
             {/* phone: cards */}
@@ -729,15 +734,15 @@ export function ConsoleCoursesPage() {
         }
       />
       <Tabs value={tab} onValueChange={(v) => setTab(v as PageTab)}>
-        <TabsList aria-label="Course lists" className="mb-1">
+        <TabsList indicator={false} aria-label="Course lists" className="mb-1">
           {TABS.map((t) => (
-            <TabsTrigger key={t} value={t}>
+            <TabsTrigger key={t} value={t} className="border-b-2 border-transparent data-[state=active]:border-primary">
               {t === 'categories' ? <FolderTree /> : t === 'archived' ? <Archive /> : t === 'company' ? <Star /> : t === 'instructor' ? <Users /> : <BookOpen />} {TAB_LABEL[t]}
             </TabsTrigger>
           ))}
         </TabsList>
         {TABS.map((t) => (
-          <TabsContent key={t} value={t}>{t === 'categories' ? <Categories /> : <CourseList tab={t as CourseTab} />}</TabsContent>
+          <TabsContent key={t} value={t}>{t === 'categories' ? <Categories /> : t === 'recordings' ? <RecordingSources /> : <CourseList tab={t as CourseTab} />}</TabsContent>
         ))}
       </Tabs>
       <CompanyCourseDialog open={creating} onOpenChange={setCreating} />

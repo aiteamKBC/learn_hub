@@ -33,6 +33,7 @@ from . import (  # noqa: F401 - each module adds its routes to the shared router
     platform_settings,
     pricing,
     promotions,
+    recording_sources,
     reports,
     sales,
     search,

@@ -17,13 +17,14 @@ export function WishlistHeart(props: Parameters<typeof Heart_>[0]) {
   return <Heart_ {...props} />
 }
 
-function Heart_({ courseId, slug, title, className, size = 'icon', initialSaved }: {
+function Heart_({ courseId, slug, title, className, size = 'icon', initialSaved, label }: {
   courseId: string
   slug: string
   title: string
   className?: string
   size?: 'icon' | 'icon-sm'
   initialSaved?: boolean
+  label?: string
 }) {
   const { data: me, isLoading: meLoading } = useMe()
   const wishlist = useWishlist()
@@ -31,9 +32,10 @@ function Heart_({ courseId, slug, title, className, size = 'icon', initialSaved 
   const remove = useRemoveWishlist()
   const navigate = useNavigate()
   const [preview, setPreview] = useState<boolean | null>(null)
+  const [committedPreview, setCommittedPreview] = useState<boolean | null>(null)
   const desired = useRef<boolean | null>(null)
   const syncing = useRef(false)
-  const saved = preview ?? (wishlist.data?.items.some((item) => item.id === courseId) ?? (me ? initialSaved ?? false : false))
+  const saved = preview ?? committedPreview ?? (wishlist.data?.items.some((item) => item.id === courseId) ?? (me ? initialSaved ?? false : false))
 
   const sync = async (initial: boolean) => {
     if (syncing.current) return
@@ -47,7 +49,7 @@ function Heart_({ courseId, slug, title, className, size = 'icon', initialSaved 
         const result = await (target ? save.mutateAsync(courseId) : remove.mutateAsync(courseId))
         committed = result.in_wishlist
       }
-      toast.success(committed ? 'Saved to your wishlist' : 'Removed from your wishlist')
+      setCommittedPreview(committed)
     } catch (error) {
       desired.current = committed
       toast.error((error as Error).message)
@@ -88,6 +90,7 @@ function Heart_({ courseId, slug, title, className, size = 'icon', initialSaved 
       onClick={press}
     >
       <Heart className={cn('size-5', saved && 'animate-pop fill-danger text-danger')} />
+      {label ? <span>{saved ? 'Saved' : label}</span> : null}
     </Button>
   )
 }

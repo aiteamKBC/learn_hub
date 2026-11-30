@@ -32,7 +32,9 @@ const TYPES = [
   { key: 'courses', label: 'Courses' },
   { key: 'subscriptions', label: 'Subscriptions' },
 ] as const
-const COLORS = ['var(--chart-1)', 'var(--chart-5)', 'var(--chart-2)', 'var(--chart-3)', 'var(--chart-4)']
+// Brand chart palette: orange → black → tan first (the approved scheme), then the muted
+// extensions only when a 4th/5th slice needs them.
+const COLORS = ['var(--chart-1)', 'var(--chart-5)', 'var(--chart-3)', 'var(--chart-2)', 'var(--chart-4)']
 const count = (n: number) => n.toLocaleString('en-GB')
 
 /** Filters live in the URL (so a report link can be shared); the panel edits a draft and
@@ -302,7 +304,7 @@ function TabBody({ tab, r, show }: { tab: Tab; r: ConsoleReport; show: (t: strin
         <div className="grid gap-4 lg:grid-cols-2">
           <Card className="min-w-0">
             <CardHeader title="New students" description="Sign-ups per day." />
-            <CardBody><AreaChart points={r.students_series} format={count} label="New students per day" color="var(--chart-2)" /></CardBody>
+            <CardBody><AreaChart points={r.students_series} format={count} label="New students per day" color="var(--chart-1)" /></CardBody>
           </Card>
           <Card className="min-w-0">
             <CardHeader title="Enrolments" description="New enrolments per day." />
@@ -333,7 +335,7 @@ function TabBody({ tab, r, show }: { tab: Tab; r: ConsoleReport; show: (t: strin
         </Kpis>
         <Card className="min-w-0">
           <CardHeader title="Subscription revenue" description="Payments per day, converted to pounds." />
-          <CardBody><AreaChart points={r.subscription_series} format={gbpShort} label="Subscription revenue per day" color="var(--chart-2)" /></CardBody>
+          <CardBody><AreaChart points={r.subscription_series} format={gbpShort} label="Subscription revenue per day" color="var(--chart-5)" /></CardBody>
         </Card>
         <Card className="min-w-0">
           <CardHeader title="By plan" action={<Link to="/console/subscriptions?tab=plans" className="text-[13px] font-medium text-primary hover:underline">Manage plans</Link>} />

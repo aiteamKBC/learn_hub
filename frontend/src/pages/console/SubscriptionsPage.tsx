@@ -40,7 +40,8 @@ import { InvoicesCard } from './SalesPage'
 
 const TABS = ['overview', 'plans', 'subscribers', 'payments', 'changes', 'revenue'] as const
 type Tab = (typeof TABS)[number]
-const COLORS = ['var(--chart-1)', 'var(--chart-5)', 'var(--chart-2)', 'var(--chart-3)', 'var(--chart-4)']
+// Brand chart palette: orange → black → tan first, then the muted extensions for extra slices.
+const COLORS = ['var(--chart-1)', 'var(--chart-5)', 'var(--chart-3)', 'var(--chart-2)', 'var(--chart-4)']
 const cycle = (i: string) => (i === 'year' ? 'Yearly' : 'Monthly')
 const gbpPrice = (p: ConsolePlan) => p.prices.find((x) => x.currency === 'GBP')
 const included = (p: ConsolePlan) => p.audience === 'personal'
@@ -554,7 +555,7 @@ function OverviewTiles() {
       </section>
       <div className="grid gap-4 lg:grid-cols-12">
         <Card className="lg:col-span-7">
-          <CardHeader title="Subscription revenue" description="Paid subscription invoices, in pounds per day." />
+          <CardHeader title="Subscription revenue" description="Paid subscription invoices, converted to pounds per day for reporting." />
           <CardBody>{!d ? <Skeleton className="h-[220px]" /> : <AreaChart points={d.series} format={gbpShort} label="Subscription revenue per day" />}</CardBody>
         </Card>
         <Card className="lg:col-span-5">
@@ -591,7 +592,7 @@ function RevenueTab() {
         <CardBody>{!d ? <Skeleton className="h-[260px]" /> : <AreaChart points={d.series} format={gbpShort} label="Subscription revenue per day" height={260} />}</CardBody>
       </Card>
       <Card className="lg:col-span-4">
-        <CardHeader title="Revenue by plan" description="In this period, in pounds." />
+        <CardHeader title="Revenue by plan" description="Paid invoices in this period, converted to pounds for reporting." />
         <CardBody>{!d ? <Skeleton className="h-[200px]" /> : <BarList rows={d.by_plan.map((p) => ({ label: p.name, value: p.revenue_gbp_minor, hint: `${p.active} active` }))} format={gbp} />}</CardBody>
       </Card>
     </div>

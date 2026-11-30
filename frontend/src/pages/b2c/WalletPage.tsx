@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { AlertTriangle, Coins, Gift, Plus, ReceiptText, RefreshCw } from 'lucide-react'
+import { AlertTriangle, Coins, FileText, Gift, GraduationCap, PlayCircle, Plus, ReceiptText, RefreshCw } from 'lucide-react'
 
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -23,7 +23,7 @@ export function WalletPage() {
     <>
       <PageHeader
         title="Your token wallet"
-        description="Spend tokens to unlock lectures, materials or whole courses. Prices are set by LearnHub and shown before you confirm."
+        description="View your token balance and history. New token unlocks for courses, lectures and materials are temporarily unavailable. Existing access rights are unchanged."
         actions={
           <div className="flex gap-2">
             <Button variant="ghost" size="icon" onClick={refresh} aria-label="Refresh wallet">
@@ -53,14 +53,14 @@ export function WalletPage() {
                 value={<CountUp value={balance.data?.balance ?? 0} />}
                 icon={<Coins />}
                 tone="primary"
-                hint="tokens ready to spend"
+                hint="tokens in your wallet"
               />
               <StatCard
                 label="Expiring within 7 days"
                 value={<CountUp value={balance.data?.expiring_within_7_days ?? 0} />}
                 icon={<AlertTriangle />}
                 tone={balance.data?.expiring_within_7_days ? 'warning' : 'info'}
-                hint={balance.data?.expiring_within_7_days ? 'use these first' : 'nothing expiring soon'}
+                hint={balance.data?.expiring_within_7_days ? 'check grant expiry dates below' : 'nothing expiring soon'}
               />
             </div>
 
@@ -70,11 +70,13 @@ export function WalletPage() {
                   <AlertTriangle className="mt-0.5 size-4 shrink-0 text-warning" />
                   <p>
                     <strong>{count(balance.data.expiring_within_7_days)}</strong> {balance.data.expiring_within_7_days === 1 ? 'token expires' : 'tokens expire'} within 7 days. Tokens are
-                    spent oldest-expiring first, so unlock something soon to make the most of them.
+                    subject to their existing expiry dates. New content unlocks with tokens are temporarily unavailable.
                   </p>
                 </CardBody>
               </Card>
             ) : null}
+
+            <TokenUseGuide />
 
             <Tabs defaultValue="grants" className="mt-8">
               <TabsList>
@@ -98,6 +100,28 @@ export function WalletPage() {
   )
 }
 
+function TokenUseGuide() {
+  const uses = [
+    { Icon: PlayCircle, title: 'Unlock a lecture', body: 'Open an individual lesson when you only need one topic.' },
+    { Icon: FileText, title: 'Get learning materials', body: 'Use tokens for eligible downloads, templates and resources.' },
+    { Icon: GraduationCap, title: 'Unlock a full course', body: 'Pay the displayed token price once and start learning.' },
+  ]
+  return (
+    <section className="mt-6">
+      <div className="mb-3 flex items-end justify-between gap-3"><div><h2 className="text-lg font-bold tracking-tight">How to use your tokens</h2><p className="mt-0.5 text-sm text-muted">Every unlock shows its token price before you confirm.</p></div><Badge tone="outline">Example uses</Badge></div>
+      <div className="grid gap-3 sm:grid-cols-3">
+        {uses.map(({ Icon, title, body }) => (
+          <Card key={title} className="rounded-2xl p-4">
+            <span className="flex size-10 items-center justify-center rounded-xl bg-primary-soft text-primary"><Icon className="size-5" /></span>
+            <h3 className="mt-3 text-sm font-bold">{title}</h3>
+            <p className="mt-1 text-xs leading-relaxed text-muted">{body}</p>
+          </Card>
+        ))}
+      </div>
+    </section>
+  )
+}
+
 const GRANT_SOURCE_LABEL: Record<string, string> = {
   purchase: 'Purchased',
   topup: 'Top-up',
@@ -115,7 +139,7 @@ function GrantsTab() {
       <EmptyState
         icon={<Gift />}
         title="No token grants yet"
-        body="Buy a token pack or top up a custom amount, and your grants will appear here."
+        body="Your token grants will appear here. Buying tokens does not currently enable new course, lecture or material unlocks."
         action={
           <Button asChild>
             <Link to="/wallet/buy">

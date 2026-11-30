@@ -17,7 +17,7 @@ export function BottomNav() {
   const company = !!useMe().data?.memberships.length // company accounts have no wishlist
   const shown = company ? items.filter((i) => i.to !== '/wishlist') : items
   return (
-    <nav aria-label="Main" className="vt-bottom-nav fixed inset-x-0 bottom-0 z-40 border-t border-border bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
+    <nav aria-label="Main" className="vt-bottom-nav fixed inset-x-0 bottom-0 z-40 border-t border-border bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
       <ul className={cn('grid', shown.length === 5 ? 'grid-cols-5' : 'grid-cols-4')}>
         {shown.map(({ to, label, Icon, end }) => (
           <li key={to}>

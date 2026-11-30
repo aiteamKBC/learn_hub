@@ -24,6 +24,12 @@ jobs:
       - run: pip install -r requirements-dev.txt
       - run: ruff check .
       - run: ruff format --check .
+      - name: Deployment updater checks (no services or database)
+        run: |
+          ruff check --config pyproject.toml ../tools/deploy
+          ruff format --config pyproject.toml --check ../tools/deploy
+          python -m unittest discover -s ../tools/deploy -p test_learnhub.py
+          bash -n ../tools/deploy/deploy-learnhub.sh
       - run: python manage.py check
       - name: Production settings refuse unsafe config
         run: |
