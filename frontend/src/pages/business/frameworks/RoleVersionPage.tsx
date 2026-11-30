@@ -7,7 +7,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardBody, CardHeader } from '@/components/ui/card'
 import { Dialog, DialogContent } from '@/components/ui/dialog'
-import { Field, Input, Label, NativeSelect, Textarea } from '@/components/ui/input'
+import { Field, FieldRow, Input, Label, NativeSelect, Textarea } from '@/components/ui/input'
 import { EmptyState, ErrorState, PageHeader } from '@/components/ui/misc'
 import { Skeleton } from '@/components/ui/skeleton'
 import {
@@ -83,10 +83,10 @@ function DraftForm({ version, onDirtyChange }: { version: Version; onDirtyChange
     >
       <Field label="Job description">{(p) => <Textarea {...p} value={form.job_description} onChange={(e) => setForm((f) => ({ ...f, job_description: e.target.value }))} />}</Field>
       <Field label="Person specification">{(p) => <Textarea {...p} value={form.person_spec} onChange={(e) => setForm((f) => ({ ...f, person_spec: e.target.value }))} />}</Field>
-      <div className="grid gap-4 sm:grid-cols-3">
-        <Field label="Required CPD hours">{(p) => <Input {...p} type="number" min={0} value={form.required_hours} onChange={(e) => setForm((f) => ({ ...f, required_hours: e.target.value }))} />}</Field>
-        <Field label="Recommended hours" hint="Optional.">{(p) => <Input {...p} type="number" min={0} value={form.recommended_hours} onChange={(e) => setForm((f) => ({ ...f, recommended_hours: e.target.value }))} />}</Field>
-        <Field label="CPD period">
+      <FieldRow className="sm:grid-cols-3">
+        <Field subgrid label="Required CPD hours">{(p) => <Input {...p} type="number" min={0} value={form.required_hours} onChange={(e) => setForm((f) => ({ ...f, required_hours: e.target.value }))} />}</Field>
+        <Field subgrid label="Recommended hours" hint="Optional.">{(p) => <Input {...p} type="number" min={0} value={form.recommended_hours} onChange={(e) => setForm((f) => ({ ...f, recommended_hours: e.target.value }))} />}</Field>
+        <Field subgrid label="CPD period">
           {(p) => (
             <NativeSelect {...p} value={form.cpd_period} onChange={(e) => setForm((f) => ({ ...f, cpd_period: e.target.value }))}>
               <option value="year">Per year</option>
@@ -95,7 +95,7 @@ function DraftForm({ version, onDirtyChange }: { version: Version; onDirtyChange
             </NativeSelect>
           )}
         </Field>
-      </div>
+      </FieldRow>
       <QualPicker label="Required qualifications" ids={form.required_qualification_ids} all={active} onToggle={(id, on) => toggle('required_qualification_ids', id, on)} />
       <QualPicker label="Recommended qualifications" ids={form.recommended_qualification_ids} all={active} onToggle={(id, on) => toggle('recommended_qualification_ids', id, on)} />
       <div className="flex justify-end">
@@ -154,9 +154,9 @@ function RequirementForm({ versionId, onDone }: { versionId: string; onDone: () 
         </Field>
       </div>
       <Field label="What is required">{(p) => <Textarea {...p} required value={form.text} onChange={(e) => setForm((f) => ({ ...f, text: e.target.value }))} placeholder="Describe the requirement." />}</Field>
-      <div className="grid gap-4 sm:grid-cols-3">
-        <Field label="Level">{(p) => <Input {...p} type="number" min={1} max={5} value={form.level} onChange={(e) => setForm((f) => ({ ...f, level: e.target.value }))} />}</Field>
-        <Field label="Priority">
+      <FieldRow className="sm:grid-cols-3">
+        <Field subgrid label="Level">{(p) => <Input {...p} type="number" min={1} max={5} value={form.level} onChange={(e) => setForm((f) => ({ ...f, level: e.target.value }))} />}</Field>
+        <Field subgrid label="Priority">
           {(p) => (
             <NativeSelect {...p} value={form.priority} onChange={(e) => setForm((f) => ({ ...f, priority: e.target.value }))}>
               {PRIORITY_OPTIONS.map((o) => (
@@ -167,8 +167,8 @@ function RequirementForm({ versionId, onDone }: { versionId: string; onDone: () 
             </NativeSelect>
           )}
         </Field>
-        <Field label="Weight">{(p) => <Input {...p} type="number" min={1} max={10} value={form.weight} onChange={(e) => setForm((f) => ({ ...f, weight: e.target.value }))} />}</Field>
-      </div>
+        <Field subgrid label="Weight">{(p) => <Input {...p} type="number" min={1} max={10} value={form.weight} onChange={(e) => setForm((f) => ({ ...f, weight: e.target.value }))} />}</Field>
+      </FieldRow>
       <div className="mt-2 flex justify-end">
         <Button type="submit" loading={add.isPending} disabled={!form.text.trim()}>
           <Plus /> Add requirement

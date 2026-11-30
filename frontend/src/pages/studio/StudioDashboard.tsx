@@ -72,8 +72,10 @@ function EarningsChart({ rows }: { rows: StudioRevenue['by_month'] }) {
                 <div className="group flex h-full min-w-0 flex-1 flex-col items-center justify-end">
                   <div
                     className={cn(
-                      'w-full max-w-10 rounded-t bg-primary transition-[height,opacity] duration-700 ease-out',
-                      isLast ? 'shadow-sm shadow-primary/25' : 'opacity-80 group-hover:opacity-100',
+                      'w-full max-w-10 rounded-t transition-[height,opacity] duration-700 ease-out',
+                      // rotate the house chart palette (orange, dark, tan) across the months
+                      i % 3 === 0 ? 'bg-primary' : i % 3 === 1 ? 'bg-chart-5' : 'bg-chart-3',
+                      isLast ? 'shadow-sm' : 'opacity-85 group-hover:opacity-100',
                     )}
                     style={{ height: `${(v / top) * 100 * k}%`, minHeight: v ? 4 : 0 }}
                   />

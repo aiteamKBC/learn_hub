@@ -19,10 +19,22 @@ const FADE_MS = 200
 // Set back to false for the one-time, motion-respecting launch behaviour.
 const PREVIEW_ALWAYS = true
 
+// HOLD ON MOBILE (per the user's request): the intro is paused on phones/tablets (below the
+// lg breakpoint, 1024px — the same split the hero uses) and plays on desktop only. To let it
+// play on mobile again, set this back to false.
+const HOLD_ON_MOBILE = true
+
+/** True on phones/tablets (viewport below the lg breakpoint used by the hero). */
+function isMobileViewport() {
+  return typeof window !== 'undefined' && window.matchMedia('(max-width: 1023px)').matches
+}
+
 /** A short, one-time brand intro shown only before the public homepage. */
 export function HeroIntro() {
   const { data: me, isLoading } = useMe()
   if (isLoading) return null
+  // Held back on mobile until the user asks to turn it on; desktop is unchanged.
+  if (HOLD_ON_MOBILE && isMobileViewport()) return null
   return <HeroIntroMedia viewerId={me?.id ?? 'guest'} />
 }
 

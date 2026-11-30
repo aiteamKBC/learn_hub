@@ -196,7 +196,7 @@ export function MyLiveTrainingPage() {
           <h2 id="live-h" className="text-lg font-semibold">
             Live training
           </h2>
-          <div role="tablist" aria-label="Live training sessions" className="grid max-w-xl grid-cols-3 rounded-2xl border border-border bg-surface p-1 shadow-sm">
+          <div role="tablist" aria-label="Live training sessions" className="inline-flex w-fit items-center gap-1 justify-self-start rounded-2xl border border-border bg-surface p-1 shadow-sm">
             {([
               ['upcoming', 'Upcoming'],
               ['past', 'Past'],
@@ -208,7 +208,7 @@ export function MyLiveTrainingPage() {
                 role="tab"
                 aria-selected={liveTab === value}
                 onClick={() => setLiveTab(value)}
-                className={`flex h-10 items-center justify-center gap-2 rounded-xl px-3 text-sm font-semibold transition-colors ${liveTab === value ? 'bg-primary-soft text-primary-soft-text shadow-sm' : 'text-muted hover:bg-surface-2 hover:text-text'}`}
+                className={`flex h-10 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold transition-colors ${liveTab === value ? 'bg-primary-soft text-primary-soft-text shadow-sm' : 'text-muted hover:bg-surface-2 hover:text-text'}`}
               >
                 {label}
                 <span className={`flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[11px] tabular ${liveTab === value ? 'bg-surface text-primary' : 'bg-surface-2 text-muted'}`}>{liveCounts[value]}</span>

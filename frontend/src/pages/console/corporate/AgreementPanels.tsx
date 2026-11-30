@@ -8,7 +8,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardHeader } from '@/components/ui/card'
 import { Dialog, DialogContent } from '@/components/ui/dialog'
-import { Field, Input, NativeSelect } from '@/components/ui/input'
+import { Field, FieldRow, Input, NativeSelect } from '@/components/ui/input'
 import { Progress } from '@/components/ui/progress'
 import { Table, Td, Th, Tr } from '@/components/ui/table'
 import { useCompanies, useCompany } from '@/features/console/companies'
@@ -339,9 +339,9 @@ export function InstalmentPlanForm({ onClose }: { onClose: () => void }) {
           <p className="rounded-md border border-border bg-surface/50 p-3 text-sm text-muted">
             This creates a recorded-course purchase and its payment schedule. It does not email an invoice yet. After creating it, open the purchase to choose which seats each instalment covers and send the invoices.
           </p>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Search companies" hint="Typing filters the company menu. Choose the company in the field beside it.">{(f) => <Input {...f} value={cq} onChange={(e) => setCq(e.target.value)} placeholder="Type a company name" />}</Field>
-            <Field label="Company">
+          <FieldRow>
+            <Field subgrid label="Search companies" hint="Typing filters the company menu. Choose the company in the field beside it.">{(f) => <Input {...f} value={cq} onChange={(e) => setCq(e.target.value)} placeholder="Type a company name" />}</Field>
+            <Field subgrid label="Company">
               {(f) => (
                 <NativeSelect {...f} value={orgId} onChange={(e) => (setOrgId(e.target.value), setBuyerId(''))} required>
                   <option value="">Choose…</option>
@@ -353,9 +353,9 @@ export function InstalmentPlanForm({ onClose }: { onClose: () => void }) {
                 </NativeSelect>
               )}
             </Field>
-          </div>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Invoices go to (company admin)">
+          </FieldRow>
+          <FieldRow>
+            <Field subgrid label="Invoices go to (company admin)">
               {(f) => (
                 <NativeSelect {...f} value={buyerId} onChange={(e) => setBuyerId(e.target.value)} required disabled={!company.data}>
                   <option value="">Choose…</option>
@@ -367,7 +367,7 @@ export function InstalmentPlanForm({ onClose }: { onClose: () => void }) {
                 </NativeSelect>
               )}
             </Field>
-            <Field label="Package">
+            <Field subgrid label="Package">
               {(f) => (
                 <NativeSelect {...f} value={offeringId} onChange={(e) => setOfferingId(e.target.value)} required>
                   <option value="">Choose…</option>
@@ -381,12 +381,12 @@ export function InstalmentPlanForm({ onClose }: { onClose: () => void }) {
                 </NativeSelect>
               )}
             </Field>
-          </div>
-          <div className="grid gap-4 sm:grid-cols-3">
-            <Field label="Seats">{(f) => <Input {...f} type="number" min={1} value={quantity} onChange={(e) => setQuantity(parseInt(e.target.value, 10) || 0)} />}</Field>
-            <Field label="Price per seat (£)">{(f) => <Input {...f} inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} placeholder="0.00" />}</Field>
-            <Field label="Programme length (months)">{(f) => <Input {...f} inputMode="numeric" value={length} onChange={(e) => setLength(e.target.value)} placeholder="Package default" />}</Field>
-          </div>
+          </FieldRow>
+          <FieldRow className="sm:grid-cols-3">
+            <Field subgrid label="Seats">{(f) => <Input {...f} type="number" min={1} value={quantity} onChange={(e) => setQuantity(parseInt(e.target.value, 10) || 0)} />}</Field>
+            <Field subgrid label="Price per seat (£)">{(f) => <Input {...f} inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} placeholder="0.00" />}</Field>
+            <Field subgrid label="Programme length (months)">{(f) => <Input {...f} inputMode="numeric" value={length} onChange={(e) => setLength(e.target.value)} placeholder="Package default" />}</Field>
+          </FieldRow>
           <fieldset className="grid gap-2">
             <legend className="mb-1 flex w-full items-center justify-between text-sm font-medium">
               Instalments
@@ -479,18 +479,18 @@ export function StageInstalmentPlanForm({ onClose }: { onClose: () => void }) {
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent title="New staged recorded agreement" description="The company commits to the full recorded-course price. Each fixed payment instalment opens the course stages you map to it after confirmation." className="sm:max-w-3xl">
         <form onSubmit={save} className="grid gap-4">
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Search companies">{(p) => <Input {...p} value={cq} onChange={(e) => setCq(e.target.value)} placeholder="Type a company name" />}</Field>
-            <Field label="Company">{(p) => <NativeSelect {...p} value={orgId} onChange={(e) => (setOrgId(e.target.value), setBuyerId(''))} required><option value="">Choose…</option>{companies.data?.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</NativeSelect>}</Field>
-          </div>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Company billing contact">{(p) => <NativeSelect {...p} value={buyerId} onChange={(e) => setBuyerId(e.target.value)} required disabled={!company.data}><option value="">Choose…</option>{company.data?.admins.map((a) => <option key={a.user_id} value={a.user_id}>{a.name || a.email}</option>)}</NativeSelect>}</Field>
-            <Field label="Recorded course">{(p) => <NativeSelect {...p} value={offeringId} onChange={(e) => setOfferingId(e.target.value)} required><option value="">Choose…</option>{offerings.data?.filter((o) => o.is_active && o.delivery_type === 'recorded' && o.instalments_enabled).map((o) => <option key={o.id} value={o.id}>{o.course_title} · {gbp(o.gbp_minor)} per seat</option>)}</NativeSelect>}</Field>
-          </div>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Seats">{(p) => <Input {...p} type="number" min={1} value={quantity} onChange={(e) => setQuantity(parseInt(e.target.value, 10) || 0)} />}</Field>
-            <Field label="Price per seat (£)">{(p) => <Input {...p} inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} placeholder="Enter agreed price" />}</Field>
-          </div>
+          <FieldRow>
+            <Field subgrid label="Search companies">{(p) => <Input {...p} value={cq} onChange={(e) => setCq(e.target.value)} placeholder="Type a company name" />}</Field>
+            <Field subgrid label="Company">{(p) => <NativeSelect {...p} value={orgId} onChange={(e) => (setOrgId(e.target.value), setBuyerId(''))} required><option value="">Choose…</option>{companies.data?.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</NativeSelect>}</Field>
+          </FieldRow>
+          <FieldRow>
+            <Field subgrid label="Company billing contact">{(p) => <NativeSelect {...p} value={buyerId} onChange={(e) => setBuyerId(e.target.value)} required disabled={!company.data}><option value="">Choose…</option>{company.data?.admins.map((a) => <option key={a.user_id} value={a.user_id}>{a.name || a.email}</option>)}</NativeSelect>}</Field>
+            <Field subgrid label="Recorded course">{(p) => <NativeSelect {...p} value={offeringId} onChange={(e) => setOfferingId(e.target.value)} required><option value="">Choose…</option>{offerings.data?.filter((o) => o.is_active && o.delivery_type === 'recorded' && o.instalments_enabled).map((o) => <option key={o.id} value={o.id}>{o.course_title} · {gbp(o.gbp_minor)} per seat</option>)}</NativeSelect>}</Field>
+          </FieldRow>
+          <FieldRow>
+            <Field subgrid label="Seats">{(p) => <Input {...p} type="number" min={1} value={quantity} onChange={(e) => setQuantity(parseInt(e.target.value, 10) || 0)} />}</Field>
+            <Field subgrid label="Price per seat (£)">{(p) => <Input {...p} inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} placeholder="Enter agreed price" />}</Field>
+          </FieldRow>
           <fieldset className="grid gap-3">
             <legend className="flex w-full items-center justify-between text-sm font-medium">Fixed payment schedule <Button type="button" size="sm" variant="ghost" onClick={split} disabled={!total}>Split evenly</Button></legend>
             {rows.map((row, rowN) => (

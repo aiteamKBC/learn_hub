@@ -4,7 +4,7 @@ import { type FormEvent, useEffect, useMemo, useState } from 'react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardBody, CardHeader } from '@/components/ui/card'
-import { Field, Input, NativeSelect } from '@/components/ui/input'
+import { Field, FieldRow, Input, NativeSelect } from '@/components/ui/input'
 import { EmptyState, ErrorState, PageHeader } from '@/components/ui/misc'
 import { Progress } from '@/components/ui/progress'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -193,18 +193,18 @@ export function TrainingPlansPage() {
               {showAddItem ? (
                 <Card className="mb-4">
                   <CardHeader title="Add learning to plan" description="Add a LearnHub course or planned external learning for this person." />
-                  <CardBody><form className="grid gap-4" onSubmit={submitPlanItem}><div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                    <Field label="Learning type">{(props) => <NativeSelect {...props} value={itemKind} onChange={(event) => setItemKind(event.target.value as 'course' | 'external')}><option value="course">LearnHub course</option><option value="external">External learning</option></NativeSelect>}</Field>
-                    {itemKind === 'course' ? <Field label="Course">{(props) => <NativeSelect {...props} required value={courseId} onChange={(event) => setCourseId(event.target.value)}><option value="">Choose a course</option>{(library.data ?? []).map((course) => <option key={course.id} value={course.id}>{course.title}</option>)}</NativeSelect>}</Field> : <Field label="Activity title">{(props) => <Input {...props} required value={externalTitle} onChange={(event) => setExternalTitle(event.target.value)} placeholder="For example: Site safety workshop" />}</Field>}
-                    {itemKind === 'external' ? <Field label="Provider">{(props) => <Input {...props} value={provider} onChange={(event) => setProvider(event.target.value)} placeholder="Provider or organisation" />}</Field> : null}
-                    {itemKind === 'external' ? <Field label="Link">{(props) => <Input {...props} type="url" value={externalUrl} onChange={(event) => setExternalUrl(event.target.value)} placeholder="https://" />}</Field> : null}
-                    <Field label="Purpose">{(props) => <NativeSelect {...props} value={itemPurpose} onChange={(event) => setItemPurpose(event.target.value)}><option value="self_directed">Self-directed</option><option value="corrective">Corrective</option><option value="preventive">Preventive</option></NativeSelect>}</Field>
-                    <Field label="Added because">{(props) => <NativeSelect {...props} value={itemSource} onChange={(event) => setItemSource(event.target.value)}><option value="manager">Manager assigned</option><option value="career_path">Career pathway</option><option value="competency_gap">Competency gap</option><option value="external">External learning</option></NativeSelect>}</Field>
-                    <Field label="Assigned owner">{(props) => <NativeSelect {...props} value={itemOwner} onChange={(event) => setItemOwner(event.target.value)}><option value="">No owner</option>{personOptions.map((person) => <option key={person.member_id} value={person.member_id}>{person.name}</option>)}</NativeSelect>}</Field>
-                    <Field label="Due date">{(props) => <Input {...props} type="date" value={dueAt} onChange={(event) => setDueAt(event.target.value)} />}</Field>
-                    <Field label="Estimated hours">{(props) => <Input {...props} type="number" min="0.25" step="0.25" value={estimatedHours} onChange={(event) => setEstimatedHours(event.target.value)} placeholder="e.g. 2" />}</Field>
-                    <Field label="Reason or source detail">{(props) => <Input {...props} value={sourceDetail} onChange={(event) => setSourceDetail(event.target.value)} placeholder="Why this learning is on the plan" />}</Field>
-                  </div><div className="flex justify-end gap-2"><Button type="button" variant="ghost" onClick={() => setShowAddItem(false)}>Cancel</Button><Button type="submit" loading={addPlanItem.isPending} disabled={itemKind === 'course' ? !courseId : !externalTitle.trim()}>Add to plan</Button></div></form></CardBody>
+                  <CardBody><form className="grid gap-4" onSubmit={submitPlanItem}><FieldRow className="sm:grid-cols-2 lg:grid-cols-3">
+                    <Field subgrid label="Learning type">{(props) => <NativeSelect {...props} value={itemKind} onChange={(event) => setItemKind(event.target.value as 'course' | 'external')}><option value="course">LearnHub course</option><option value="external">External learning</option></NativeSelect>}</Field>
+                    {itemKind === 'course' ? <Field subgrid label="Course">{(props) => <NativeSelect {...props} required value={courseId} onChange={(event) => setCourseId(event.target.value)}><option value="">Choose a course</option>{(library.data ?? []).map((course) => <option key={course.id} value={course.id}>{course.title}</option>)}</NativeSelect>}</Field> : <Field subgrid label="Activity title">{(props) => <Input {...props} required value={externalTitle} onChange={(event) => setExternalTitle(event.target.value)} placeholder="For example: Site safety workshop" />}</Field>}
+                    {itemKind === 'external' ? <Field subgrid label="Provider">{(props) => <Input {...props} value={provider} onChange={(event) => setProvider(event.target.value)} placeholder="Provider or organisation" />}</Field> : null}
+                    {itemKind === 'external' ? <Field subgrid label="Link">{(props) => <Input {...props} type="url" value={externalUrl} onChange={(event) => setExternalUrl(event.target.value)} placeholder="https://" />}</Field> : null}
+                    <Field subgrid label="Purpose">{(props) => <NativeSelect {...props} value={itemPurpose} onChange={(event) => setItemPurpose(event.target.value)}><option value="self_directed">Self-directed</option><option value="corrective">Corrective</option><option value="preventive">Preventive</option></NativeSelect>}</Field>
+                    <Field subgrid label="Added because">{(props) => <NativeSelect {...props} value={itemSource} onChange={(event) => setItemSource(event.target.value)}><option value="manager">Manager assigned</option><option value="career_path">Career pathway</option><option value="competency_gap">Competency gap</option><option value="external">External learning</option></NativeSelect>}</Field>
+                    <Field subgrid label="Assigned owner">{(props) => <NativeSelect {...props} value={itemOwner} onChange={(event) => setItemOwner(event.target.value)}><option value="">No owner</option>{personOptions.map((person) => <option key={person.member_id} value={person.member_id}>{person.name}</option>)}</NativeSelect>}</Field>
+                    <Field subgrid label="Due date">{(props) => <Input {...props} type="date" value={dueAt} onChange={(event) => setDueAt(event.target.value)} />}</Field>
+                    <Field subgrid label="Estimated hours">{(props) => <Input {...props} type="number" min="0.25" step="0.25" value={estimatedHours} onChange={(event) => setEstimatedHours(event.target.value)} placeholder="e.g. 2" />}</Field>
+                    <Field subgrid label="Reason or source detail">{(props) => <Input {...props} value={sourceDetail} onChange={(event) => setSourceDetail(event.target.value)} placeholder="Why this learning is on the plan" />}</Field>
+                  </FieldRow><div className="flex justify-end gap-2"><Button type="button" variant="ghost" onClick={() => setShowAddItem(false)}>Cancel</Button><Button type="submit" loading={addPlanItem.isPending} disabled={itemKind === 'course' ? !courseId : !externalTitle.trim()}>Add to plan</Button></div></form></CardBody>
                 </Card>
               ) : null}
 

@@ -4,7 +4,7 @@ import { toast } from '@/lib/toast'
 
 import { Button } from '@/components/ui/button'
 import { Card, CardBody, CardHeader } from '@/components/ui/card'
-import { Field, Label, NativeSelect, Textarea } from '@/components/ui/input'
+import { Field, FieldRow, Label, NativeSelect, Textarea } from '@/components/ui/input'
 import { EmptyState, ErrorState, PageHeader } from '@/components/ui/misc'
 import { Skeleton } from '@/components/ui/skeleton'
 import { shortDate } from '@/lib/format'
@@ -67,8 +67,8 @@ function SurveyForm({ onDone }: { onDone: () => void }) {
           </Field>
         ))}
       </div>
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="How likely are you to stay?">
+      <FieldRow>
+        <Field subgrid label="How likely are you to stay?">
           {(p) => (
             <NativeSelect {...p} value={stay} onChange={(e) => setStay(e.target.value)}>
               {INTENT.map((o) => (
@@ -79,7 +79,7 @@ function SurveyForm({ onDone }: { onDone: () => void }) {
             </NativeSelect>
           )}
         </Field>
-        <Field label="Job satisfaction">
+        <Field subgrid label="Job satisfaction">
           {(p) => (
             <NativeSelect {...p} value={satisfaction} onChange={(e) => setSatisfaction(e.target.value)}>
               {SATISFACTION.map((o) => (
@@ -90,7 +90,7 @@ function SurveyForm({ onDone }: { onDone: () => void }) {
             </NativeSelect>
           )}
         </Field>
-      </div>
+      </FieldRow>
       <div className="grid gap-1.5">
         <Label htmlFor="wb-note">Anything you want to add</Label>
         <Textarea id="wb-note" maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Optional. What is going well, and what would help." />

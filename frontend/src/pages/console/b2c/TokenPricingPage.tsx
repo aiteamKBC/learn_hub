@@ -633,12 +633,7 @@ function PackDialog({ initial, trigger, onClose }: { initial?: PackBody & { id?:
           <Field label="Name">{(p) => <Input {...p} value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Starter pack" />}</Field>
           <Field label="Tokens">{(p) => <Input {...p} type="number" min="1" value={tokens} onChange={(e) => setTokens(e.target.value)} />}</Field>
           <Field label="Price (GBP)" hint="GBP is the base price. Other currencies use the configured exchange rates.">
-            {(p) => (
-              <div className="relative">
-                <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted">£</span>
-                <Input {...p} className="pl-8" type="number" min="0.01" step="0.01" inputMode="decimal" value={priceGbp} onChange={(e) => setPriceGbp(e.target.value)} placeholder="e.g. 10.00" />
-              </div>
-            )}
+            {(p) => <Input {...p} type="number" min="0.01" step="0.01" inputMode="decimal" value={priceGbp} onChange={(e) => setPriceGbp(e.target.value)} placeholder="e.g. 10.00" />}
           </Field>
           <div className="grid grid-cols-2 gap-4">
             <Field label="Sort order">{(p) => <Input {...p} type="number" value={order} onChange={(e) => setOrder(e.target.value)} />}</Field>

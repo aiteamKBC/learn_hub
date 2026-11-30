@@ -4,7 +4,7 @@ import { toast } from '@/lib/toast'
 
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
-import { Field, Input, NativeSelect } from '@/components/ui/input'
+import { Field, FieldRow, Input, NativeSelect } from '@/components/ui/input'
 import { Switch } from '@/components/ui/switch'
 import { useCurrencies } from '@/features/commerce/api'
 import {
@@ -118,15 +118,15 @@ export function CourseInstalments({ courseId }: { courseId: string }) {
           <div><h3 className="font-semibold">Fixed course instalments</h3><p className="mt-1 text-sm text-muted">A separate fixed total, divided evenly across monthly instalments. Payment collection and automatic retries will be connected by a later payment integration; this never creates a subscription.</p></div>
           <label className="flex items-center gap-2 text-sm">Available to learners <Switch checked={enabled} onCheckedChange={setEnabled} /></label>
         </div>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <Field label="Separate instalment total" hint="The total is split evenly. The final payment absorbs any minor-unit remainder.">{(p) => <Input {...p} type="number" min="0.01" step="any" value={total} onChange={(e) => setTotal(e.target.value)} />}</Field>
-          <Field label="Currency">{(p) => <NativeSelect {...p} value={currency} onChange={(e) => setCurrency(e.target.value)}>{allCurrencies.map((c) => <option key={c.code} value={c.code}>{c.code}</option>)}</NativeSelect>}</Field>
-          <Field label="Number of monthly payments">{(p) => <Input {...p} type="number" min="1" max="120" value={count} onChange={(e) => setCount(e.target.value)} />}</Field>
-          <Field label="Schedule start date">{(p) => <Input {...p} type="date" value={start} onChange={(e) => setStart(e.target.value)} />}</Field>
-          <Field label="Early-payment stage release">{(p) => <NativeSelect {...p} value={earlyRelease} onChange={(e) => setEarlyRelease(e.target.value as 'immediate' | 'scheduled')}><option value="immediate">Release mapped stages as soon as paid</option><option value="scheduled">Wait until each stage release date</option></NativeSelect>}</Field>
-          <Field label="Retry count for future integration" hint="Required before enabling. No retry count is assumed.">{(p) => <Input {...p} type="number" min="0" max="30" value={retryCount} onChange={(e) => setRetryCount(e.target.value)} />}</Field>
-          <Field label="Days between retries" hint="Used when automatic payment integration is connected.">{(p) => <Input {...p} type="number" min="1" max="365" value={retryInterval} onChange={(e) => setRetryInterval(e.target.value)} />}</Field>
-        </div>
+        <FieldRow className="gap-3">
+          <Field subgrid label="Separate instalment total" hint="The total is split evenly. The final payment absorbs any minor-unit remainder.">{(p) => <Input {...p} type="number" min="0.01" step="any" value={total} onChange={(e) => setTotal(e.target.value)} />}</Field>
+          <Field subgrid label="Currency">{(p) => <NativeSelect {...p} value={currency} onChange={(e) => setCurrency(e.target.value)}>{allCurrencies.map((c) => <option key={c.code} value={c.code}>{c.code}</option>)}</NativeSelect>}</Field>
+          <Field subgrid label="Number of monthly payments">{(p) => <Input {...p} type="number" min="1" max="120" value={count} onChange={(e) => setCount(e.target.value)} />}</Field>
+          <Field subgrid label="Schedule start date">{(p) => <Input {...p} type="date" value={start} onChange={(e) => setStart(e.target.value)} />}</Field>
+          <Field subgrid label="Early-payment stage release">{(p) => <NativeSelect {...p} value={earlyRelease} onChange={(e) => setEarlyRelease(e.target.value as 'immediate' | 'scheduled')}><option value="immediate">Release mapped stages as soon as paid</option><option value="scheduled">Wait until each stage release date</option></NativeSelect>}</Field>
+          <Field subgrid label="Retry count for future integration" hint="Required before enabling. No retry count is assumed.">{(p) => <Input {...p} type="number" min="0" max="30" value={retryCount} onChange={(e) => setRetryCount(e.target.value)} />}</Field>
+          <Field subgrid label="Days between retries" hint="Used when automatic payment integration is connected.">{(p) => <Input {...p} type="number" min="1" max="365" value={retryInterval} onChange={(e) => setRetryInterval(e.target.value)} />}</Field>
+        </FieldRow>
         {total && count && allCurrencies.find((c) => c.code === currency) ? <p className="text-xs text-muted">Fixed total: {money(inputToMinor(total, allCurrencies.find((c) => c.code === currency)!.exponent) ?? 0, currency, allCurrencies.find((c) => c.code === currency)!.exponent)} · {count} monthly payments.</p> : null}
       </Card>
 

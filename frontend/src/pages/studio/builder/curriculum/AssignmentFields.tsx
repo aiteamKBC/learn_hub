@@ -2,7 +2,7 @@ import { Plus, Trash2 } from 'lucide-react'
 import { useId } from 'react'
 
 import { Button } from '@/components/ui/button'
-import { Field, Input, Label } from '@/components/ui/input'
+import { Field, FieldRow, Input, Label } from '@/components/ui/input'
 import { Checkbox, Switch } from '@/components/ui/switch'
 import type { AssignmentPatch, StudioAssignment } from '@/features/studio/api'
 
@@ -81,11 +81,11 @@ export function AssignmentFields({ value: d, onChange, errors, readOnly }: { val
         <RichText id={`${uid}-ins`} label="Instructions" value={d.instructions} onChange={(instructions) => set({ instructions })} placeholder="What should learners do, and what does a good answer include?" readOnly={readOnly} />
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-3">
-        <Field label="Maximum score" error={errors.max_score}>{(p) => <Input {...p} type="number" min={1} max={1000} value={d.max_score} disabled={readOnly} onChange={(e) => set({ max_score: e.target.value })} />}</Field>
-        <Field label="Pass mark" error={errors.pass_score}>{(p) => <Input {...p} type="number" min={0} max={1000} value={d.pass_score} disabled={readOnly} onChange={(e) => set({ pass_score: e.target.value })} />}</Field>
-        <Field label="Resubmissions allowed" error={errors.max_resubmissions}>{(p) => <Input {...p} type="number" min={0} max={10} value={d.max_resubmissions} disabled={readOnly} onChange={(e) => set({ max_resubmissions: e.target.value })} />}</Field>
-      </div>
+      <FieldRow className="sm:grid-cols-3">
+        <Field subgrid label="Maximum score" error={errors.max_score}>{(p) => <Input {...p} type="number" min={1} max={1000} value={d.max_score} disabled={readOnly} onChange={(e) => set({ max_score: e.target.value })} />}</Field>
+        <Field subgrid label="Pass mark" error={errors.pass_score}>{(p) => <Input {...p} type="number" min={0} max={1000} value={d.pass_score} disabled={readOnly} onChange={(e) => set({ pass_score: e.target.value })} />}</Field>
+        <Field subgrid label="Resubmissions allowed" error={errors.max_resubmissions}>{(p) => <Input {...p} type="number" min={0} max={10} value={d.max_resubmissions} disabled={readOnly} onChange={(e) => set({ max_resubmissions: e.target.value })} />}</Field>
+      </FieldRow>
 
       <fieldset className="grid gap-2" aria-describedby={errors.submission_types ? `${uid}-types-err` : undefined}>
         <legend className="mb-1 text-sm font-medium">Learners hand in</legend>

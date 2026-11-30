@@ -4,6 +4,8 @@ import { type ChangeEvent, Children, forwardRef, type InputHTMLAttributes, isVal
 
 import { cn } from '@/lib/cn'
 
+import { DatePicker, type DateMode } from './date-picker'
+
 // One curve language across the app: single-line controls (inputs + selects) are fully
 // rounded, so the radius scales with the control's height and every field matches the
 // droplists. Multi-line controls (Textarea) override this to a softer corner below.
@@ -30,7 +32,30 @@ export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputE
     const searchLabel = String(props['aria-label'] ?? props.placeholder ?? '')
     const isSearch = props.type === 'search' || /^search\b/i.test(searchLabel)
     const isNumber = props.type === 'number'
+    // date / time / datetime-local get our own branded picker (same value strings in and
+    // out), so dates read the same in light and dark mode everywhere, with no call-site change.
+    const pickerMode: DateMode | null =
+      props.type === 'date' ? 'date' : props.type === 'time' ? 'time' : props.type === 'datetime-local' ? 'datetime' : null
     const [elRef, setRef] = useMergedRef(ref)
+
+    if (pickerMode) {
+      return (
+        <DatePicker
+          mode={pickerMode}
+          value={typeof props.value === 'string' ? props.value : undefined}
+          onChange={props.onChange}
+          disabled={props.disabled}
+          required={props.required}
+          id={props.id}
+          min={typeof props.min === 'string' ? props.min : undefined}
+          max={typeof props.max === 'string' ? props.max : undefined}
+          placeholder={props.placeholder}
+          className={className}
+          aria-describedby={props['aria-describedby']}
+          aria-invalid={props['aria-invalid'] === true}
+        />
+      )
+    }
 
     // Step the native value, then fire a real input event so controlled (React state) fields
     // update exactly as if the user had typed. stepUp/stepDown respect min/max/step.
@@ -50,14 +75,18 @@ export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputE
             <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-subtle [&_svg]:size-4">{icon}</span>
           ) : null}
           <input ref={setRef} className={cn(field, 'h-10 pr-9', icon && 'pl-9', className)} {...props} />
-          <div className="absolute inset-y-0 right-2.5 flex flex-col justify-center gap-0.5">
+          {/* Stepper: the two arrows sit as one tight pair, vertically centred in the field
+              (up arrow's base meets the down arrow's base), so they read as a single control
+              rather than one floating at the top and one at the bottom. Keyboard users step
+              with the arrow keys on the input itself, so these stay out of the tab order. */}
+          <div className="absolute inset-y-0 right-1.5 flex flex-col items-center justify-center">
             <button
               type="button"
               tabIndex={-1}
               aria-hidden
               disabled={props.disabled}
               onClick={() => step(1)}
-              className="flex h-3.5 w-4 items-center justify-center rounded text-primary transition-colors hover:text-primary/70 disabled:opacity-40"
+              className="flex h-[13px] w-6 items-end justify-center rounded-t text-primary transition-colors hover:bg-primary-soft disabled:opacity-40"
             >
               <ChevronUp className="size-3.5" strokeWidth={2.5} />
             </button>
@@ -67,7 +96,7 @@ export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputE
               aria-hidden
               disabled={props.disabled}
               onClick={() => step(-1)}
-              className="flex h-3.5 w-4 items-center justify-center rounded text-primary transition-colors hover:text-primary/70 disabled:opacity-40"
+              className="flex h-[13px] w-6 items-start justify-center rounded-b text-primary transition-colors hover:bg-primary-soft disabled:opacity-40"
             >
               <ChevronDown className="size-3.5" strokeWidth={2.5} />
             </button>
@@ -163,7 +192,7 @@ export function NativeSelect({
           sideOffset={6}
           className="z-50 max-h-[min(22rem,var(--radix-select-content-available-height))] min-w-[var(--radix-select-trigger-width)] origin-[var(--radix-select-content-transform-origin)] overflow-hidden rounded-2xl border border-border bg-surface p-1.5 shadow-lg data-[state=closed]:animate-menu-out data-[state=open]:animate-menu-in"
         >
-          <RSelect.ScrollUpButton className="flex h-6 cursor-default items-center justify-center text-muted">
+          <RSelect.ScrollUpButton className="flex h-6 cursor-default items-center justify-center text-primary">
             <ChevronUp className="size-4" />
           </RSelect.ScrollUpButton>
           <RSelect.Viewport>
@@ -194,22 +223,40 @@ export function Label({ className, ...props }: LabelHTMLAttributes<HTMLLabelElem
   return <label className={cn('text-sm font-medium text-text', className)} {...props} />
 }
 
-/** Label + control + hint/error, wired with ids for screen readers. */
+/**
+ * A row of Fields whose labels, controls and hint/error lines line up exactly across the
+ * columns. A CSS subgrid shares the three rows (label / control / hint) between the
+ * columns, so a hint or error under one field can never push its neighbour's control out
+ * of line — both controls keep the same top, height and bottom. Stacks on phones.
+ * Each child Field must be given `subgrid`.
+ */
+export function FieldRow({ children, className }: { children: ReactNode; className?: string }) {
+  return (
+    <div className={cn('grid gap-4 sm:grid-cols-2 sm:gap-x-4 sm:gap-y-1.5 sm:[grid-template-rows:auto_auto_auto]', className)}>
+      {children}
+    </div>
+  )
+}
+
+/** Label + control + hint/error, wired with ids for screen readers. Pass `subgrid` when
+ * the field sits inside a FieldRow, so it spans the shared label/control/hint rows. */
 export function Field({
   label,
   hint,
   error,
   children,
+  subgrid,
 }: {
   label: string
   hint?: string
   error?: string
+  subgrid?: boolean
   children: (props: { id: string; 'aria-describedby'?: string; 'aria-invalid'?: boolean }) => ReactNode
 }) {
   const id = useId()
   const describedBy = error || hint ? `${id}-desc` : undefined
   return (
-    <div className="grid gap-1.5">
+    <div className={cn('grid gap-1.5', subgrid && 'sm:row-span-3 sm:grid-rows-subgrid')}>
       <Label htmlFor={id}>{label}</Label>
       {children({ id, 'aria-describedby': describedBy, 'aria-invalid': error ? true : undefined })}
       {error ? (

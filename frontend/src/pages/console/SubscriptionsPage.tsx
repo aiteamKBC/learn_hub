@@ -5,7 +5,7 @@ import { toast } from '@/lib/toast'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardBody, CardHeader } from '@/components/ui/card'
-import { Field, Input, NativeSelect, Textarea } from '@/components/ui/input'
+import { Field, FieldRow, Input, NativeSelect, Textarea } from '@/components/ui/input'
 import { EmptyState, ErrorState, PageHeader } from '@/components/ui/misc'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Checkbox } from '@/components/ui/switch'
@@ -374,11 +374,11 @@ function PlanForm({ plan, onDone }: { plan: ConsolePlan | null; onDone: (id?: st
           <Field label="Billing cycle">{(p) => <NativeSelect {...p} value={v.interval} onChange={set('interval')}><option value="month">Monthly</option><option value="year">Yearly</option></NativeSelect>}</Field>
         </div>
       ) : null}
-      <div className="grid gap-3 sm:grid-cols-3">
-        <Field label="Renewal">{(p) => <NativeSelect {...p} value={v.renewal} onChange={set('renewal')}><option value="automatic">Automatic</option><option value="manual">Manual</option></NativeSelect>}</Field>
-        <Field label="Free trial (days)">{(p) => <Input {...p} inputMode="numeric" value={v.trial_days} onChange={set('trial_days')} />}</Field>
-        <Field label="Minimum seats">{(p) => <Input {...p} inputMode="numeric" value={v.min_seats} onChange={set('min_seats')} />}</Field>
-      </div>
+      <FieldRow className="gap-3 sm:grid-cols-3">
+        <Field subgrid label="Renewal">{(p) => <NativeSelect {...p} value={v.renewal} onChange={set('renewal')}><option value="automatic">Automatic</option><option value="manual">Manual</option></NativeSelect>}</Field>
+        <Field subgrid label="Free trial (days)">{(p) => <Input {...p} inputMode="numeric" value={v.trial_days} onChange={set('trial_days')} />}</Field>
+        <Field subgrid label="Minimum seats">{(p) => <Input {...p} inputMode="numeric" value={v.min_seats} onChange={set('min_seats')} />}</Field>
+      </FieldRow>
       {v.audience === 'team' ? (
         <Field label="Included Live seats per billing period" hint="Leave blank if Live training is not included. Included bookings use this cap until the subscription renews; unused seats do not carry forward.">
           {(p) => <Input {...p} inputMode="numeric" min={1} value={v.live_seat_cap} onChange={set('live_seat_cap')} />}

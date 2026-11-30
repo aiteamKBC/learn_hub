@@ -7,7 +7,7 @@ import { Backdrop } from '@/components/art/backdrops'
 import { DashboardBackdrop } from '@/components/art/dashboard-backdrop'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent } from '@/components/ui/dialog'
-import { LogoMark } from '@/components/ui/logo'
+import { Logo } from '@/components/ui/logo'
 import { Menu, MenuContent, MenuItem, MenuTrigger } from '@/components/ui/menu'
 import { EmptyState, ErrorState } from '@/components/ui/misc'
 import { Progress } from '@/components/ui/progress'
@@ -46,29 +46,24 @@ function resumeKey(p: Player) {
 
 function PlayerTopNav({ player, doneCount, total, onOpenContents }: { player?: Player; doneCount: number; total: number; onOpenContents: () => void }) {
   return (
-    <header className="sticky top-0 z-50 border-b border-border/70 bg-surface/95 backdrop-blur-xl">
-      <div className="mx-auto flex min-h-[72px] max-w-[1600px] items-center gap-3 px-4 py-2 sm:px-6 lg:gap-4 lg:px-14">
-        <Link to="/" aria-label="EvidRise home" className="flex shrink-0 items-center gap-2">
-          <LogoMark className="h-9" />
-          <span className="hidden text-[27px] font-extrabold tracking-[-0.04em] text-[#0b1632] sm:inline">Evid<span className="text-primary">Rise</span></span>
+    <header className="sticky top-0 z-50 border-b border-white/10 bg-[#262D35] text-white">
+      <div className="flex min-h-[72px] items-center gap-3 px-4 py-2 sm:px-6 lg:gap-4 lg:px-10">
+        <Link to="/" aria-label="Evidrise home" className="flex shrink-0 items-center">
+          <Logo />
         </Link>
-        <span aria-hidden className="hidden h-8 w-px bg-border sm:block" />
-        <Button variant="secondary" size="icon" asChild className="shrink-0 rounded-full">
+        <span aria-hidden className="hidden h-8 w-px bg-white/15 sm:block" />
+        <Button variant="secondary" size="icon" asChild className="shrink-0 rounded-full border border-white/20 bg-white/10 text-white hover:bg-white/20">
           <Link to="/learn" aria-label="Back to my learning"><ArrowLeft /></Link>
         </Button>
-        {player ? <h1 className="min-w-0 truncate text-base font-bold sm:text-lg lg:text-xl">{player.title}</h1> : <Skeleton className="h-6 w-40" />}
-        <span aria-hidden className="hidden h-7 w-px bg-border xl:block" />
-        <p className="hidden min-w-0 flex-1 truncate text-sm font-medium xl:block">
-          {player?.title.toLowerCase().includes('manual handling') ? 'Learn safe and effective manual handling practices in the workplace.' : `Build practical knowledge and confidence throughout ${player?.title ?? 'this course'}.`}
-        </p>
+        {player ? <h1 className="min-w-0 flex-1 truncate text-base font-bold sm:text-lg lg:text-xl">{player.title}</h1> : <Skeleton className="h-6 w-40 bg-white/15" />}
         {player ? (
           <div className="ml-auto hidden shrink-0 items-center gap-4 md:flex">
             <span className="whitespace-nowrap text-sm font-semibold tabular">{Math.round(player.progress_pct)}% complete</span>
-            <Progress value={player.progress_pct} label="Course progress" className="h-2.5 w-32 lg:w-44" />
-            <span className="whitespace-nowrap text-sm font-medium tabular">{doneCount} of {total} lessons</span>
+            <Progress value={player.progress_pct} label="Course progress" className="h-2.5 w-32 bg-white/15 lg:w-44" />
+            <span className="whitespace-nowrap text-sm font-medium text-white/70 tabular">{doneCount} of {total} lessons</span>
           </div>
         ) : null}
-        <Button variant="ghost" size="icon" className="ml-auto shrink-0 rounded-full md:hidden" aria-label="Course content" onClick={onOpenContents}>
+        <Button variant="ghost" size="icon" className="ml-auto shrink-0 rounded-full text-white hover:bg-white/10 hover:text-white md:hidden" aria-label="Course content" onClick={onOpenContents}>
           <ListTree />
         </Button>
       </div>
@@ -137,7 +132,7 @@ export function PlayerPage() {
           <ErrorState message={error.message} onRetry={() => void (lookup.refetch(), player.refetch())} />
         </div>
       ) : (
-        <div className="mx-auto grid w-full max-w-[1600px] gap-7 px-0 py-5 sm:px-6 lg:grid-cols-[minmax(0,2.05fr)_minmax(360px,0.95fr)] lg:px-14">
+        <div className="mx-auto grid w-full max-w-[1500px] items-start gap-7 px-0 pt-8 pb-12 sm:px-6 lg:grid-cols-[minmax(0,2.05fr)_minmax(360px,0.95fr)] lg:px-10">
           <main id="main" className="min-w-0">
             <div className="w-full overflow-hidden sm:rounded-2xl">
               {locked && p ? (
@@ -218,7 +213,7 @@ export function PlayerPage() {
           </main>
 
           <aside className="hidden lg:block">
-            <div className="sticky top-[146px] overflow-hidden rounded-2xl border border-border bg-surface shadow-sm">
+            <div className="sticky top-[88px] overflow-hidden rounded-2xl border border-border bg-surface shadow-sm">
               <div className="flex items-center justify-between px-6 py-5">
                 <h2 className="text-xl font-bold tracking-tight">Course content</h2>
                 <Button variant="ghost" size="icon-sm" className="rounded-full" aria-label={sidebar ? 'Collapse course content' : 'Expand course content'} aria-expanded={sidebar} onClick={() => setSidebar((value) => !value)}>

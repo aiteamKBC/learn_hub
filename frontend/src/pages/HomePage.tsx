@@ -4,7 +4,6 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useLocation } from 'react-router-dom'
 
 import heroEagle from '@/assets/brand/hero-eagle-leadership.png'
-import heroSectionMobile from '@/assets/brand/section-dashboard.png'
 import { BlurText } from '@/components/art/blur-text'
 import { HeroIntro } from '@/components/home/HeroIntro'
 import { Button } from '@/components/ui/button'
@@ -33,6 +32,18 @@ function SectionEyebrow({ children, className }: { children: ReactNode; classNam
 
 /** Evidrise-style full-bleed hero. Custom LearnHub artwork supplied by the user. */
 const HERO_SRC = heroEagle
+/**
+ * Hero copy — ONE source of truth shared by the desktop and mobile hero. The two blocks
+ * differ only in layout and sizing (web is a full-bleed overlay; mobile stacks copy over the
+ * artwork), never in content, so any text edit here shows on both automatically.
+ */
+const HERO_COPY = {
+  eyebrow: 'Professional learning',
+  titleTop: 'Professional learning,',
+  titleBottom: 'built for real work.',
+  blurb: 'Explore Level 4 and Level 6 programmes in marketing, project management and project controls.',
+  meta: '4 programmes · 2 subject areas · Levels 4 & 6',
+}
 const TRANSPARENT_PIXEL = 'data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs='
 const NOTEWORTHY_BG =
   'https://readdy.ai/api/search-image?query=Abstract%20layered%20paper%20ridges%20in%20warm%20sand%20cream%20and%20soft%20clay%20tones%20flowing%20like%20rolling%20dunes%2C%20gentle%20side%20light%20creating%20calm%20shadows%2C%20minimal%20editorial%20art%20direction%20with%20airy%20negative%20space%20and%20smooth%20gradient%20transitions&width=1600&height=900&seq=newnoteworthy-bg-2026-c3&orientation=landscape'
@@ -75,12 +86,12 @@ function Hero() {
 
       <div className="absolute inset-0 z-10 hidden flex-col justify-center px-10 py-12 lg:flex lg:px-42 lg:py-16">
         <div className="stagger w-full max-w-[620px]">
-          <SectionEyebrow className="text-white">Professional learning</SectionEyebrow>
+          <SectionEyebrow className="text-white">{HERO_COPY.eyebrow}</SectionEyebrow>
           <h1 className="mt-4 text-[clamp(44px,5.4vw,60px)] leading-[1.1] font-bold tracking-tight text-white">
-            <BlurText text="Professional learning," className="block" />
-            <BlurText text="built for real work." delay={0.35} className="block font-semibold text-primary" />
+            <BlurText text={HERO_COPY.titleTop} className="block" />
+            <BlurText text={HERO_COPY.titleBottom} delay={0.35} className="block font-semibold text-primary" />
           </h1>
-          <p className="mt-5 max-w-[440px] text-[15px] leading-relaxed text-white/80">Explore Level 4 and Level 6 programmes in marketing, project management and project controls.</p>
+          <p className="mt-5 max-w-[440px] text-[15px] leading-relaxed text-white/80">{HERO_COPY.blurb}</p>
           <div className="mt-8 flex flex-wrap items-center gap-2.5">
             <StarBorder>
               <Button size="lg" className="min-w-[9.5rem] rounded-full" asChild>
@@ -91,25 +102,25 @@ function Hero() {
               <PlayCircle className="size-4 text-primary" /> Watch video
             </Button>
           </div>
-          <p className="mt-5 font-mono text-[9.5px] tracking-[0.2em] text-white/55 uppercase">4 programmes · 2 subject areas · Levels 4 &amp; 6</p>
+          <p className="mt-5 font-mono text-[9.5px] tracking-[0.2em] text-white/55 uppercase">{HERO_COPY.meta}</p>
         </div>
       </div>
 
-      {/* Mobile + tablet (below lg): ONE continuous charcoal scene — no seam, no overlay.
-          The wrapper owns a single background matched to the artwork's own dark top
-          (#1a222b, sampled from section.png) so the copy area and the illustration share
-          the exact same tone and there is no visible boundary between them. The artwork is
-          cropped to its lower portion (object-bottom) so the eagle sits just beneath the
-          buttons with no dead gap, and no element below introduces its own opaque background. */}
-      <div className="relative flex flex-col bg-[#1a222b] lg:hidden">
-        <div className="flex flex-col items-center px-5 pt-8 text-center sm:px-6">
+      {/* Mobile + tablet (below lg): the SAME charcoal eagle-leadership scene as the desktop
+          hero, fitted to the phone. The copy sits above the artwork, which is shown whole
+          (never cropped) at full width so nothing is lost. The wrapper background equals the
+          artwork's own dark charcoal (#1f262e, same as the desktop section) and a short top
+          mask-fade melts the image's top edge into it, so the copy area and the illustration
+          read as one continuous scene with no visible box or seam. */}
+      <div className="relative flex flex-col bg-[#1f262e] lg:hidden">
+        <div className="flex flex-col items-center px-5 pt-20 text-center sm:px-6 sm:pt-24">
           <div className="stagger flex w-full max-w-md flex-col items-center">
-            <SectionEyebrow className="text-white">Professional learning</SectionEyebrow>
+            <SectionEyebrow className="text-white">{HERO_COPY.eyebrow}</SectionEyebrow>
             <h1 className="mt-4 text-[clamp(30px,7.5vw,44px)] leading-[1.12] font-bold tracking-tight text-white">
-              <BlurText text="Professional learning," className="block" />
-              <BlurText text="built for real work." delay={0.35} className="block font-semibold text-primary" />
+              <BlurText text={HERO_COPY.titleTop} className="block" />
+              <BlurText text={HERO_COPY.titleBottom} delay={0.35} className="block font-semibold text-primary" />
             </h1>
-            <p className="mt-4 max-w-sm text-[13.5px] leading-relaxed text-white/80">Explore Level 4 and Level 6 programmes in marketing, project management and project controls.</p>
+            <p className="mt-4 max-w-sm text-[13.5px] leading-relaxed text-white/80">{HERO_COPY.blurb}</p>
             <div className="mt-7 flex w-full max-w-xs flex-col gap-3">
               <Button size="lg" className="w-full rounded-full" asChild>
                 <Link to="/courses">View courses</Link>
@@ -118,27 +129,15 @@ function Hero() {
                 <PlayCircle className="size-4 text-primary" /> Watch video
               </Button>
             </div>
+            {/* Same supporting stat line the desktop hero shows, so mobile loses no content. */}
+            <p className="mt-6 font-mono text-[10px] tracking-[0.2em] text-white/55 uppercase">{HERO_COPY.meta}</p>
           </div>
         </div>
-        {/* aspect-[941/905] crops the image to its lower region (a little dark headroom above
-            the eagle, then the eagle onward); object-bottom anchors it. The wrapper bg equals
-            the image's dark, and a short top mask-fade (24px) melts the crop edge into it so any
-            faint tone drift at the top-right of the artwork can't read as a seam. The fade sits
-            in the dark headroom above the eagle, so the bird/laptop stay fully opaque. */}
-        <div className="relative mt-1 w-full overflow-hidden aspect-[941/905] [mask-image:linear-gradient(to_bottom,transparent_0,#000_24px)] [-webkit-mask-image:linear-gradient(to_bottom,transparent_0,#000_24px)]">
-          <picture>
-            {/* Desktop receives only the tiny fallback instead of this 1.5 MB phone image. */}
-            <source media="(max-width: 1023px)" srcSet={heroSectionMobile} />
-            <img
-              src={TRANSPARENT_PIXEL}
-              width={941}
-              height={1672}
-              alt=""
-              fetchPriority="high"
-              decoding="async"
-              className="absolute inset-0 h-full w-full object-cover object-bottom"
-            />
-          </picture>
+        {/* The desktop eagle-leadership artwork (HERO_SRC), shown whole at phone width — the
+            landscape image keeps its natural aspect, so the eagle and laptop are never cut off.
+            A short top mask-fade blends the image's dark top edge into the matching wrapper. */}
+        <div className="relative mt-3 w-full overflow-hidden [mask-image:linear-gradient(to_bottom,transparent_0,#000_40px)] [-webkit-mask-image:linear-gradient(to_bottom,transparent_0,#000_40px)]">
+          <img src={HERO_SRC} width={1672} height={941} alt="" fetchPriority="high" decoding="async" className="block w-full" />
         </div>
       </div>
 

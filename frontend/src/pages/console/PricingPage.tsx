@@ -5,7 +5,7 @@ import { toast } from '@/lib/toast'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardHeader } from '@/components/ui/card'
-import { Field, Input, NativeSelect } from '@/components/ui/input'
+import { Field, FieldRow, Input, NativeSelect } from '@/components/ui/input'
 import { EmptyState, ErrorState, PageHeader, StatCard } from '@/components/ui/misc'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Checkbox, Switch } from '@/components/ui/switch'
@@ -625,17 +625,17 @@ function RegionalForm({ onDone }: { onDone: () => void }) {
       ) : (
         <Field label="Price tier">{(p) => <TierSelect {...p} allowFree={false} value={tier} onChange={setTier} />}</Field>
       )}
-      <div className="grid gap-4 sm:grid-cols-3">
-        <Field label="Country code" hint="Two letters, like US.">{(p) => <Input {...p} value={country} onChange={(e) => setCountry(e.target.value.toUpperCase().slice(0, 2))} maxLength={2} autoComplete="off" />}</Field>
-        <Field label="Currency">
+      <FieldRow className="sm:grid-cols-3">
+        <Field subgrid label="Country code" hint="Two letters, like US.">{(p) => <Input {...p} value={country} onChange={(e) => setCountry(e.target.value.toUpperCase().slice(0, 2))} maxLength={2} autoComplete="off" />}</Field>
+        <Field subgrid label="Currency">
           {(p) => (
             <NativeSelect {...p} value={currency} onChange={(e) => setCurrency(e.target.value)}>
               {active.map((c) => <option key={c.code} value={c.code}>{c.code}</option>)}
             </NativeSelect>
           )}
         </Field>
-        <Field label="Price">{(p) => <Input {...p} value={amount} onChange={(e) => setAmount(e.target.value)} inputMode="decimal" />}</Field>
-      </div>
+        <Field subgrid label="Price">{(p) => <Input {...p} value={amount} onChange={(e) => setAmount(e.target.value)} inputMode="decimal" />}</Field>
+      </FieldRow>
       <div className="flex justify-end"><Button type="submit" loading={create.isPending} disabled={!ok}>Save regional price</Button></div>
     </form>
   )

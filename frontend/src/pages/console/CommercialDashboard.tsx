@@ -126,6 +126,10 @@ function monthlyRevenue(series: ConsoleReport['revenue_series']) {
   return [...months].slice(-6)
 }
 
+// Bars rotate through the house chart palette (orange, dark, tan) so every chart on the
+// site reads as one family.
+const BAR_FILL = ['bg-primary', 'bg-chart-5', 'bg-chart-3']
+
 function RevenueBars({ report }: { report: ConsoleReport }) {
   const rows = monthlyRevenue(report.revenue_series)
   const max = Math.max(1, ...rows.map(([, value]) => value))
@@ -135,7 +139,7 @@ function RevenueBars({ report }: { report: ConsoleReport }) {
       <CardBody className="pt-3">
         <div className="relative flex h-52 items-end justify-around gap-2 border-b border-l border-border px-3">
           {[25, 50, 75, 100].map((value) => <span key={value} className="absolute inset-x-0 border-t border-dashed border-border" style={{ bottom: `${value}%` }} />)}
-          {rows.map(([month, value]) => <div key={month} className="relative z-10 flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-2"><span className="w-full max-w-10 rounded-t bg-primary transition-[height] duration-500" style={{ height: `${Math.max(3, (value / max) * 100)}%` }} title={`${month}: ${gbp(value)}`} /><span className="text-[8px] text-subtle">{month}</span></div>)}
+          {rows.map(([month, value], i) => <div key={month} className="relative z-10 flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-2"><span className={`w-full max-w-10 rounded-t ${BAR_FILL[i % 3]} transition-[height] duration-500`} style={{ height: `${Math.max(3, (value / max) * 100)}%` }} title={`${month}: ${gbp(value)}`} /><span className="text-[8px] text-subtle">{month}</span></div>)}
         </div>
         <p className="mt-3 text-[10px] text-muted">Selected-period total: <span className="font-semibold text-text">{gbp(report.revenue_gbp_minor.value)}</span></p>
       </CardBody>

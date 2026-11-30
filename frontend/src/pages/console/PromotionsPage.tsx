@@ -5,7 +5,7 @@ import { toast } from '@/lib/toast'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardBody, CardHeader } from '@/components/ui/card'
-import { Field, Input, NativeSelect, Textarea } from '@/components/ui/input'
+import { Field, FieldRow, Input, NativeSelect, Textarea } from '@/components/ui/input'
 import { EmptyState, ErrorState, PageHeader, StatCard } from '@/components/ui/misc'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Checkbox } from '@/components/ui/switch'
@@ -220,19 +220,23 @@ function PromotionForm({ promo, initialKind, onDone }: { promo: ConsolePromotion
   }
   return (
     <form className="grid gap-5" onSubmit={submit} noValidate>
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Name">{(p) => <Input {...p} value={v.name} onChange={set('name')} maxLength={120} placeholder="Summer learning campaign" />}</Field>
-        <Field label="Type">
-          {(p) => (
-            <NativeSelect {...p} value={v.kind} onChange={set('kind')} disabled={!!promo}>
-              {Object.entries(KIND_LABEL).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
-            </NativeSelect>
-          )}
-        </Field>
-        <Field label={v.kind === 'promo_code' ? 'Code' : 'Code (optional)'} hint={v.kind === 'promo_code' ? 'Buyers type this at checkout.' : 'Leave empty to apply it without a code.'} error={errors.code}>
-          {(p) => <Input {...p} value={v.code} onChange={(e) => setV({ ...v, code: e.target.value.toUpperCase().replace(/\s/g, '') })} maxLength={40} className="font-mono" autoComplete="off" />}
-        </Field>
-        <Field label="Discount (%)" error={errors.percent}>{(p) => <Input {...p} type="number" min={1} max={95} value={v.percent} onChange={set('percent')} inputMode="numeric" />}</Field>
+      <div className="grid gap-4">
+        <FieldRow>
+          <Field subgrid label="Name">{(p) => <Input {...p} value={v.name} onChange={set('name')} maxLength={120} placeholder="Summer learning campaign" />}</Field>
+          <Field subgrid label="Type">
+            {(p) => (
+              <NativeSelect {...p} value={v.kind} onChange={set('kind')} disabled={!!promo}>
+                {Object.entries(KIND_LABEL).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+              </NativeSelect>
+            )}
+          </Field>
+        </FieldRow>
+        <FieldRow>
+          <Field subgrid label={v.kind === 'promo_code' ? 'Code' : 'Code (optional)'} hint={v.kind === 'promo_code' ? 'Buyers type this at checkout.' : 'Leave empty to apply it without a code.'} error={errors.code}>
+            {(p) => <Input {...p} value={v.code} onChange={(e) => setV({ ...v, code: e.target.value.toUpperCase().replace(/\s/g, '') })} maxLength={40} className="font-mono" autoComplete="off" />}
+          </Field>
+          <Field subgrid label="Discount (%)" error={errors.percent}>{(p) => <Input {...p} type="number" min={1} max={95} value={v.percent} onChange={set('percent')} inputMode="numeric" />}</Field>
+        </FieldRow>
       </div>
       <Field label="Description (optional)">{(p) => <Textarea {...p} value={v.description} onChange={set('description')} maxLength={500} rows={2} />}</Field>
 
@@ -263,13 +267,19 @@ function PromotionForm({ promo, initialKind, onDone }: { promo: ConsolePromotion
 
       <section aria-labelledby="promo-limits" className="grid gap-3">
         <h3 id="promo-limits" className="text-sm font-semibold">Schedule and limits</h3>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Starts">{(p) => <Input {...p} type="datetime-local" value={v.starts} onChange={set('starts')} />}</Field>
-          <Field label="Ends" error={errors.ends}>{(p) => <Input {...p} type="datetime-local" value={v.ends} onChange={set('ends')} />}</Field>
-          <Field label="Total uses (optional)" hint="Empty means no limit.">{(p) => <Input {...p} type="number" min={1} value={v.max} onChange={set('max')} inputMode="numeric" />}</Field>
-          <Field label="Uses per person (optional)" hint="Empty means no limit.">{(p) => <Input {...p} type="number" min={1} value={v.perUser} onChange={set('perUser')} inputMode="numeric" />}</Field>
+        <div className="grid gap-4">
+          <FieldRow>
+            <Field subgrid label="Starts">{(p) => <Input {...p} type="datetime-local" value={v.starts} onChange={set('starts')} />}</Field>
+            <Field subgrid label="Ends" error={errors.ends}>{(p) => <Input {...p} type="datetime-local" value={v.ends} onChange={set('ends')} />}</Field>
+          </FieldRow>
+          <FieldRow>
+            <Field subgrid label="Total uses (optional)" hint="Empty means no limit.">{(p) => <Input {...p} type="number" min={1} value={v.max} onChange={set('max')} inputMode="numeric" />}</Field>
+            <Field subgrid label="Uses per person (optional)" hint="Empty means no limit.">{(p) => <Input {...p} type="number" min={1} value={v.perUser} onChange={set('perUser')} inputMode="numeric" />}</Field>
+          </FieldRow>
           {v.kind !== 'subscription' ? (
-            <Field label="Minimum order in pounds (optional)" error={errors.minOrder}>{(p) => <Input {...p} value={v.minOrder} onChange={set('minOrder')} inputMode="decimal" placeholder="0.00" />}</Field>
+            <FieldRow>
+              <Field subgrid label="Minimum order in pounds (optional)" error={errors.minOrder}>{(p) => <Input {...p} value={v.minOrder} onChange={set('minOrder')} inputMode="decimal" placeholder="0.00" />}</Field>
+            </FieldRow>
           ) : null}
         </div>
       </section>

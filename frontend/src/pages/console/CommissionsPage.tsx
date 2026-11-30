@@ -406,15 +406,17 @@ function InstructorCommissions({ compact, onBack }: { compact?: boolean; onBack?
             <Table>
               <thead>
                 <tr>
-                  <Th>Instructor</Th>
+                  <Th className="w-full">Instructor</Th>
                   <Th className="text-right">Courses</Th>
-                  <Th className="text-right">Individual commission</Th>
-                  <Th className="text-right">Subscription share</Th>
-                  <Th className="text-right">Total earnings</Th>
+                  <Th className="text-right">{compact ? 'Commission' : 'Individual commission'}</Th>
+                  {compact ? null : <Th className="text-right">Subscription share</Th>}
+                  <Th className="text-right">{compact ? 'Earnings' : 'Total earnings'}</Th>
                   <Th>Status</Th>
-                  <Th className="text-right">
-                    <span className="sr-only">Actions</span>
-                  </Th>
+                  {compact ? null : (
+                    <Th className="text-right">
+                      <span className="sr-only">Actions</span>
+                    </Th>
+                  )}
                 </tr>
               </thead>
               <tbody className="stagger">
@@ -437,16 +439,18 @@ function InstructorCommissions({ compact, onBack }: { compact?: boolean; onBack?
                         </>
                       )}
                     </Td>
-                    <Td className="text-right tabular">{r.pool_share_pct === null ? '—' : `${r.pool_share_pct}%`}</Td>
+                    {compact ? null : <Td className="text-right tabular">{r.pool_share_pct === null ? '—' : `${r.pool_share_pct}%`}</Td>}
                     <Td className="text-right tabular">{gbp(r.earnings_gbp_minor)}</Td>
                     <Td>
                       <StatusPill status={r.status} label={personStatus(r.status)} />
                     </Td>
-                    <Td className="text-right">
-                      <Button size="sm" variant="ghost" onClick={() => setEditing(r)} aria-label={`Set commission for ${r.name}`}>
-                        <Percent /> Set rate
-                      </Button>
-                    </Td>
+                    {compact ? null : (
+                      <Td className="text-right">
+                        <Button size="sm" variant="ghost" onClick={() => setEditing(r)} aria-label={`Set commission for ${r.name}`}>
+                          <Percent /> Set rate
+                        </Button>
+                      </Td>
+                    )}
                   </Tr>
                 ))}
               </tbody>

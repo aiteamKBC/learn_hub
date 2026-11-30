@@ -1,5 +1,5 @@
 import { Mail, Menu as MenuIcon, Search } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
 
 import { AuthTabs } from '@/components/home/GetStarted'
@@ -79,14 +79,20 @@ export function PublicLayout() {
   }, [isHome])
   // Transparent over the home hero at the top; solid once scrolled or on any other page.
   const overlay = isHome && !scrolled
-  // On the home page, smooth-scroll to a section. From another page, navigate home
+  // Holds the cancel fn of the section scroll currently in flight. scrollToAnchor keeps
+  // re-aiming for ~1s (so async sections that grow can't shove the target away). If a new
+  // nav item is clicked meanwhile, we must stop the previous one first — otherwise its
+  // pending re-aim fires and yanks you back to the old section (the "sometimes it doesn't
+  // work" bug when clicking links in quick succession).
+  const scrollCancel = useRef<(() => void) | null>(null)
+  // On the home page, jump to a section at once. From another page, navigate home
   // (client-side) and let HomePage scroll to the section on mount — no full reload.
   const goSection = (id: string) => {
+    scrollCancel.current?.()
     if (isHome) {
-      // Jump straight to the section (immediate = true): a nav click lands at once, no
-      // laggy smooth scroll. scrollToAnchor still re-aims as async sections above settle,
-      // so we land on the right one, and bails out if the user scrolls.
-      scrollToAnchor(id, true)
+      // immediate = true lands instantly; the re-aim keeps us on the right section as the
+      // async sections below settle, and bails out the moment the user scrolls.
+      scrollCancel.current = scrollToAnchor(id, true)
       window.history.replaceState(null, '', `/#${id}`)
     } else {
       navigate(`/#${id}`)
@@ -121,6 +127,7 @@ export function PublicLayout() {
             className={cn('shrink-0', hasLearnerSidebar && 'lg:hidden')}
             onClick={(e) => {
               e.preventDefault()
+              scrollCancel.current?.()
               if (isHome) {
                 // The bird jumps straight back to the hero (top) with no delay.
                 scrollToTopInstant()

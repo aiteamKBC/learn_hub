@@ -16,7 +16,7 @@ export const PasswordInput = forwardRef<HTMLInputElement, Omit<InputHTMLAttribut
         onClick={() => setShown((s) => !s)}
         aria-label={shown ? 'Hide password' : 'Show password'}
         aria-pressed={shown}
-        className="absolute inset-y-0 right-0 flex w-10 items-center justify-center rounded-r-md text-muted transition-colors duration-150 hover:text-text focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-primary/20 [&_svg]:size-4"
+        className="absolute inset-y-0 right-0 flex w-10 items-center justify-center rounded-r-md text-primary transition-colors duration-150 hover:text-primary/70 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-primary/20 [&_svg]:size-4"
       >
         {shown ? <EyeOff /> : <Eye />}
       </button>

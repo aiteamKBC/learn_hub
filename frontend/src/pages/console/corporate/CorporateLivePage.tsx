@@ -6,7 +6,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardHeader } from '@/components/ui/card'
 import { Dialog, DialogClose, DialogContent } from '@/components/ui/dialog'
-import { Field, Input, NativeSelect, Textarea } from '@/components/ui/input'
+import { Field, FieldRow, Input, NativeSelect, Textarea } from '@/components/ui/input'
 import { PageHeader } from '@/components/ui/misc'
 import { Table, Td, Th, Tr } from '@/components/ui/table'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
@@ -169,9 +169,9 @@ function RequestReply({ r }: { r: CnRequest }) {
   const update = useCnUpdateRequest()
   useEffect(() => setReply(r.admin_reply), [r.admin_reply])
   return (
-    <div className="grid min-w-56 gap-1.5">
-      <Textarea aria-label={`Reply to ${r.org_name}`} value={reply} onChange={(e) => setReply(e.target.value.slice(0, 2000))} rows={2} placeholder="Write a reply the employer can see" maxLength={2000} />
-      <Button size="sm" variant="secondary" className="justify-self-start" disabled={reply === r.admin_reply} loading={update.isPending} onClick={() => update.mutate({ id: r.id, admin_reply: reply }, { onSuccess: () => toast.success('Reply saved for the employer'), onError: err })}>
+    <div className="grid w-72 gap-2.5 py-3">
+      <Textarea aria-label={`Reply to ${r.org_name}`} value={reply} onChange={(e) => setReply(e.target.value.slice(0, 2000))} rows={2} placeholder="Write a reply the employer can see" maxLength={2000} className="min-h-18 leading-normal" />
+      <Button size="sm" variant="primary" className="justify-self-start" disabled={reply === r.admin_reply} loading={update.isPending} onClick={() => update.mutate({ id: r.id, admin_reply: reply }, { onSuccess: () => toast.success('Reply saved for the employer'), onError: err })}>
         Save reply
       </Button>
     </div>
@@ -297,12 +297,14 @@ function Sessions({ c }: { c: CnCohort }) {
         )}
       </QueryBlock>
       {OPEN_COHORT.includes(c.status) ? (
-        <form onSubmit={save} className="grid gap-2 sm:grid-cols-2">
-          <Field label="Starts">{(p) => <Input {...p} type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)} required />}</Field>
-          <Field label="Length (minutes)">{(p) => <Input {...p} type="number" min={15} value={mins} onChange={(e) => setMins(parseInt(e.target.value, 10) || 0)} required />}</Field>
-          <Field label="Title (optional)">{(p) => <Input {...p} value={title} onChange={(e) => setTitle(e.target.value)} />}</Field>
-          <Field label="Place (in person)">{(p) => <Input {...p} value={location} onChange={(e) => setLocation(e.target.value)} />}</Field>
-          <Button type="submit" variant="secondary" loading={add.isPending} disabled={!when || mins < 15} className="sm:col-span-2 sm:justify-self-start">
+        <form onSubmit={save} className="grid gap-2">
+          <FieldRow className="gap-2">
+            <Field subgrid label="Starts">{(p) => <Input {...p} type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)} required />}</Field>
+            <Field subgrid label="Length (minutes)">{(p) => <Input {...p} type="number" min={15} value={mins} onChange={(e) => setMins(parseInt(e.target.value, 10) || 0)} required />}</Field>
+            <Field subgrid label="Title (optional)">{(p) => <Input {...p} value={title} onChange={(e) => setTitle(e.target.value)} />}</Field>
+            <Field subgrid label="Place (in person)">{(p) => <Input {...p} value={location} onChange={(e) => setLocation(e.target.value)} />}</Field>
+          </FieldRow>
+          <Button type="submit" variant="secondary" loading={add.isPending} disabled={!when || mins < 15} className="sm:justify-self-start">
             <CalendarPlus /> Add session {next}
           </Button>
         </form>
@@ -448,8 +450,8 @@ function NewGroup({ onClose }: { onClose: () => void }) {
               </NativeSelect>
             )}
           </Field>
-          <div className="grid gap-4 sm:grid-cols-3">
-            <Field label="Format">
+          <FieldRow className="sm:grid-cols-3">
+            <Field subgrid label="Format">
               {(p) => (
                 <NativeSelect {...p} value={mode} onChange={(e) => setMode(e.target.value)}>
                   {Object.entries(MODE_LABEL).map(([k, v]) => (
@@ -460,13 +462,13 @@ function NewGroup({ onClose }: { onClose: () => void }) {
                 </NativeSelect>
               )}
             </Field>
-            <Field label="Fewest people">{(p) => <Input {...p} type="number" min={1} value={min} onChange={(e) => setMin(parseInt(e.target.value, 10) || 0)} />}</Field>
-            <Field label="Most people">{(p) => <Input {...p} type="number" min={1} value={max} onChange={(e) => setMax(parseInt(e.target.value, 10) || 0)} />}</Field>
-          </div>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Intake (optional)">{(p) => <Input {...p} value={intake} onChange={(e) => setIntake(e.target.value)} maxLength={50} />}</Field>
-            <Field label="Name (optional)">{(p) => <Input {...p} value={title} onChange={(e) => setTitle(e.target.value)} maxLength={200} />}</Field>
-          </div>
+            <Field subgrid label="Fewest people">{(p) => <Input {...p} type="number" min={1} value={min} onChange={(e) => setMin(parseInt(e.target.value, 10) || 0)} />}</Field>
+            <Field subgrid label="Most people">{(p) => <Input {...p} type="number" min={1} value={max} onChange={(e) => setMax(parseInt(e.target.value, 10) || 0)} />}</Field>
+          </FieldRow>
+          <FieldRow>
+            <Field subgrid label="Intake (optional)">{(p) => <Input {...p} value={intake} onChange={(e) => setIntake(e.target.value)} maxLength={50} />}</Field>
+            <Field subgrid label="Name (optional)">{(p) => <Input {...p} value={title} onChange={(e) => setTitle(e.target.value)} maxLength={200} />}</Field>
+          </FieldRow>
           <Field label="Notes (staff only)">{(p) => <Textarea {...p} value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} />}</Field>
           <div className="flex justify-end gap-2">
             <Button type="button" variant="secondary" onClick={onClose}>

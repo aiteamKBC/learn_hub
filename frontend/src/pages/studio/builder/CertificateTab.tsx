@@ -6,7 +6,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Dialog, DialogContent } from '@/components/ui/dialog'
-import { Field, Input, NativeSelect } from '@/components/ui/input'
+import { Field, FieldRow, Input, NativeSelect } from '@/components/ui/input'
 import { ErrorState } from '@/components/ui/misc'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Switch } from '@/components/ui/switch'
@@ -179,8 +179,8 @@ function TemplateDialog({ template, open, onOpenChange }: { template: StudioCert
         >
           <div className="grid content-start gap-3">
             <Field label="Template name">{(p) => <Input {...p} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} minLength={3} maxLength={120} required />}</Field>
-            <div className="grid gap-3 sm:grid-cols-3">
-              <Field label="Style">
+            <FieldRow className="gap-3 sm:grid-cols-3">
+              <Field subgrid label="Style">
                 {(p) => (
                   <NativeSelect {...p} value={layout.style} onChange={(e) => L('style', e.target.value)}>
                     <option value="classic">Classic</option>
@@ -189,9 +189,9 @@ function TemplateDialog({ template, open, onOpenChange }: { template: StudioCert
                   </NativeSelect>
                 )}
               </Field>
-              <Field label="Main colour">{(p) => <Input {...p} type="color" value={layout.primary} onChange={(e) => L('primary', e.target.value.toUpperCase())} className="h-10 p-1" />}</Field>
-              <Field label="Accent colour">{(p) => <Input {...p} type="color" value={layout.accent} onChange={(e) => L('accent', e.target.value.toUpperCase())} className="h-10 p-1" />}</Field>
-            </div>
+              <Field subgrid label="Main colour">{(p) => <Input {...p} type="color" value={layout.primary} onChange={(e) => L('primary', e.target.value.toUpperCase())} className="h-10 p-1" />}</Field>
+              <Field subgrid label="Accent colour">{(p) => <Input {...p} type="color" value={layout.accent} onChange={(e) => L('accent', e.target.value.toUpperCase())} className="h-10 p-1" />}</Field>
+            </FieldRow>
             <Field label="Heading">{(p) => <Input {...p} value={layout.heading} maxLength={60} onChange={(e) => L('heading', e.target.value)} required />}</Field>
             <div className="grid gap-3 sm:grid-cols-2">
               <Field label="Line before the name">{(p) => <Input {...p} value={layout.intro} maxLength={80} onChange={(e) => L('intro', e.target.value)} required />}</Field>
