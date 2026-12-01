@@ -1295,3 +1295,20 @@ A final timed-out native attempt is committed before a refused retake is raised.
 Previously the attempt-limit error could roll back the saved timeout result.
 Both allowed-retake and exhausted-limit regressions pass, along with all 30 final
 mirror/native tests and lint/format. No source, schema or API-contract changes.
+
+
+Live production check caught a scheduled ECS handover: login-api scales to zero
+at night while night-api serves the same target groups. The latter lacked the five
+export references and returned export_disabled/503. Only those existing pinned
+references were added to night-api:11. Its image, roles, business settings, routing,
+desired counts and scaling policies were preserved. The night rollout and full HTTPS
+contract/media boundaries pass. Automatic beat sync recovered its expired checkpoint
+with 3 requests/3,448 bytes and no duplicate content; the error cleared. Future source
+CI already restarts current service task definitions, preserving both variants.
+
+The verified app release is PR35/457f4017, main CI46732397525. Production services,
+separate DB/RLS, all migrations, four hidden materials/two versions and no real grants
+or attempts pass. Publication additionally permits only supported Recorded materials;
+Live/Mix/Review remain blocked until their workflows exist, including for complete
+static content. Focused publication positive/negative and archive/edit checks pass.
+See docs/lms-integration/SOURCE-NIGHT-20261201.json and PRODUCTION-20261201.json.

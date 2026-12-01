@@ -13,9 +13,9 @@
     ],
     "deploy_run": 46719005374,
     "deploy_result": "success",
-    "task_definition": "lms-staging-login-api:32",
-    "running": 3,
-    "desired": 3,
+    "task_definition": "lms-staging-night-api:11",
+    "running": 6,
+    "desired": 6,
     "pending": 0,
     "database_writes": false,
     "new_tables": false,
@@ -23,7 +23,11 @@
     "student_accounts_created": 0,
     "scope": "4 explicitly allowlisted source modules, not the whole source catalogue",
     "credential_expires_at": "2026-12-08T17:03:30.691733+00:00",
-    "credential_expiry_is_not_student_entitlement_expiry": true
+    "credential_expiry_is_not_student_entitlement_expiry": true,
+    "active_service": "night-api",
+    "daytime_task_definition": "lms-staging-login-api:32",
+    "autoscaling_unchanged": true,
+    "night_handover_evidence": "SOURCE-NIGHT-20261201.json"
   },
   "destination": {
     "url": "https://learnhub.abcsolutions.ai",
@@ -32,9 +36,11 @@
       30,
       31,
       32,
-      33
+      33,
+      34,
+      35
     ],
-    "verified_app_release": "874df58e6d168514917a196f14e12776982284de",
+    "verified_app_release": "457f4017e7a7f9562b7bfb01123345e6cba63e80",
     "final_player_hardening": "Included in PR 32; its required main CI and operator deployment receipt identify the release",
     "database": "separate Evidrise database",
     "migrations_applied": [
@@ -54,7 +60,7 @@
     "learner_tables_force_rls": true,
     "default_student_course_expiry": null,
     "final_player_hardening_pr": "https://github.com/aiteamKBC/learn_hub/pull/32",
-    "main_ci_run": 46729063674,
+    "main_ci_run": 46732397525,
     "player_hardening_deployed": true,
     "bound_enrolment_routing_deployed": true
   },
@@ -358,7 +364,13 @@
       "count": 30,
       "includes": "Bound enrolment routes, private quiz images and persistence of the final timed-out attempt when retake is refused"
     },
-    "real_pilot_after_quiz_image_guard": "PASS: no unsupported question/pair images in the actual imported pilot"
+    "real_pilot_after_quiz_image_guard": "PASS: no unsupported question/pair images in the actual imported pilot",
+    "publication_delivery_gate": {
+      "result": "PASS",
+      "supported": "Recorded",
+      "blocked": "Live/Mix/Review pending their own supported learning workflows",
+      "includes_archive_edit_regression": true
+    }
   },
   "not_completed": [
     "Legacy subject-quiz adapter and evidence/assignment/tutor review workflows",
@@ -384,41 +396,91 @@
     "content_versions": 2,
     "recorded_components": 90,
     "recorded_weeks": 18,
+    "current_readiness_rechecked": true,
     "real_learner_grants": 0,
     "production_test_learner_attempts": 0,
     "sync_enabled": true,
     "sync_schedule_seconds": 300,
-    "last_sync_at": "2026-12-01T19:40:27.057607+00:00",
+    "last_sync_at": "2026-12-01T20:10:36.596368+00:00",
     "last_sync_error": "",
     "latest_sync_metrics": {
       "retries": 0,
-      "requests": 2,
+      "requests": 3,
       "new_courses": 0,
       "new_revisions": 0,
-      "response_bytes": 1138,
+      "response_bytes": 3448,
       "content_modules": 0,
-      "inventory_items": 0
+      "inventory_items": 4
     },
     "services": {
       "lmsdemo-gunicorn": "active",
       "lmsdemo-celery": "active",
       "lmsdemo-celerybeat": "active"
     },
-    "release": "874df58e6d168514917a196f14e12776982284de",
+    "release": "457f4017e7a7f9562b7bfb01123345e6cba63e80",
     "https_statuses": {
       "/": 200,
       "/api/v1/health": 200,
       "/api/v1/ready": 200,
       "/api/v1/learning/lms": 401,
       "/api/v1/console/lms-sources": 401
-    },
-    "source_release": "1245b3c6ca6911cfa3afdf46d927e7c990c2b775",
-    "source_deploy_run": 46719005374,
-    "destination_main_ci_run": 46729063674,
-    "destination_release_pr": 33,
+    }
+  },
+  "deployed_night_https": {
+    "result": "PASS",
+    "transport": "deployed HTTPS",
     "source_tables_created": false,
-    "source_learner_writes": false,
-    "no_new_migrations_after_pr29": true,
-    "acceptance_scope": "Scoped native Recorded content, local entitlement and ordinary bound-enrolment routing. Other roadmap kits remain explicitly incomplete."
+    "source_business_writes": false,
+    "capabilities": {
+      "inventory": true,
+      "content": true,
+      "quizzes": true,
+      "media": true,
+      "legacy": false,
+      "writes": false
+    },
+    "native_engine": "apprentice-native-v1:68562297f1522ce5aae12e243df6cca7495a98c95f9e287ef1b3fc52592be1fe",
+    "modules": 4,
+    "pilot": {
+      "weeks": 18,
+      "components": 90,
+      "quizzes": 18
+    },
+    "media": [
+      {
+        "component_kind": "video",
+        "asset_kind": "video",
+        "short_lived": true
+      },
+      {
+        "component_kind": "reading",
+        "asset_kind": "reading",
+        "short_lived": true,
+        "status": 206,
+        "validated_bytes": 128
+      },
+      {
+        "component_kind": "reading",
+        "asset_kind": "reading",
+        "short_lived": true,
+        "status": 206,
+        "validated_bytes": 128
+      },
+      {
+        "component_kind": "reading",
+        "asset_kind": "reading",
+        "short_lived": true,
+        "status": 206,
+        "validated_bytes": 128
+      }
+    ],
+    "scope_denied": 403,
+    "invalid_token_denied": 401,
+    "post_denied": 403,
+    "metrics": {
+      "requests": 14,
+      "response_bytes": 894743,
+      "retries": 0
+    }
   }
 }

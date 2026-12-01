@@ -319,7 +319,7 @@ def lms_publication(request, source_id: UUID, data: ConsoleLmsPublishIn):
             or row.archived_at
             or not revision.supported
             or inspect_content({"payload": revision.payload})
-            or row.delivery_kind == "review"
+            or row.delivery_kind != "recorded"
         ):
             raise ServiceError(
                 "not_ready", "Resolve the source content and delivery review before publication.", status=409
