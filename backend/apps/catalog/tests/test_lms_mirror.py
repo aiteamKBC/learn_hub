@@ -698,3 +698,27 @@ class LmsMirrorTests(SchemaTransactionTestCase):
             self.assertEqual(first.status, "graded")
             self.assertTrue(first.result["timed_out"])
             self.assertEqual(LmsAttempt.objects.filter(access=access).count(), 1)
+
+    def test_live_and_mix_publication_require_their_own_workflows(self):
+        row, _ = self.ready()
+        self.alice.is_staff = True
+        self.alice.save(update_fields=["is_staff"])
+        self.client.force_login(self.alice)
+        url = f"/api/v1/console/lms-sources/{row.pk}"
+        for kind in ("live", "mix", "review"):
+            changed = self.client.patch(
+                url, data=json.dumps({"delivery_kind": kind}), content_type="application/json"
+            )
+            self.assertEqual(changed.status_code, 200)
+            result = self.client.post(
+                url + "/publication", data=json.dumps({"visible": True}), content_type="application/json"
+            )
+            self.assertEqual(result.status_code, 409)
+        self.client.patch(
+            url, data=json.dumps({"delivery_kind": "recorded"}), content_type="application/json"
+        )
+        result = self.client.post(
+            url + "/publication", data=json.dumps({"visible": True}), content_type="application/json"
+        )
+        self.assertEqual(result.status_code, 200)
+        self.assertTrue(result.json()["is_public"])
