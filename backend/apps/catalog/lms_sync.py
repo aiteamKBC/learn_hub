@@ -7,7 +7,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from core.errors import ServiceError
-from core.lms_content import media_supported, playback_policy
+from core.lms_content import media_supported, playback_policy, quiz_images_supported
 
 from .lms_models import LmsConnection, LmsContentRevision, LmsCourse, LmsSyncRun
 from .lms_source import ApprenticeSource, SourceConfig, SourceError
@@ -53,7 +53,7 @@ def inspect_content(bundle):
     if any(w.get("module_catalogue_id") != module_id for w in payload["weeks"]):
         raise SourceError("wrong_module_parent")
     quizzes = {str(q["id"]): q for q in payload["quizzes"]}
-    from apps.learning.lms_grading import NATIVE_ENGINE
+    from apps.learning.lms_grading import NATIVE_ENGINE, _scrub_answer_key
 
     if len(quizzes) != len(payload["quizzes"]):
         raise SourceError("duplicate_quiz")
@@ -100,6 +100,12 @@ def inspect_content(bundle):
                 isinstance(values.get("attemptsAllowed"), int) and values["attemptsAllowed"] > 0
             ):
                 errors.append(f"attempt_policy_review:{key}")
+            else:
+                # Private question/pair images need their own scoped asset grants.
+                # Do not approve a quiz that would render broken or unscoped images.
+                safe = _scrub_answer_key(quiz)
+                if not quiz_images_supported(safe["questions"]):
+                    errors.append(f"quiz_image_grant_required:{key}")
     if not components:
         errors.append("empty_curriculum")
     return errors

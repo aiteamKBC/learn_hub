@@ -9,6 +9,8 @@ def media_supported(uri):
         parts = urlsplit(uri)
     except (TypeError, ValueError):
         return False
+    if parts.scheme not in {"", "https"} or parts.username or parts.password:
+        return False
     host = parts.hostname or ""
     if parts.path.startswith("/curriculum_api/curriculum/uploads/"):
         return host in {"", "lms.kentbusinesscollege.org", "lms.kentbusinesscollege.net"}
@@ -19,6 +21,32 @@ def media_supported(uri):
             host in {"kentbusinesscollege.org", "www.kentbusinesscollege.org"}
             and parts.path.startswith("/wp-content/uploads/")
         )
+    )
+
+
+def public_quiz_image(uri):
+    """Quiz images have no private grant endpoint; accept known public files only."""
+    try:
+        parts = urlsplit(uri)
+    except (TypeError, ValueError):
+        return False
+    if parts.scheme != "https" or parts.username or parts.password:
+        return False
+    return (
+        parts.hostname in {"kentbusinesscollege.org", "www.kentbusinesscollege.org"}
+        and parts.path.startswith("/wp-content/uploads/")
+    ) or (
+        parts.hostname in {"lms.kentbusinesscollege.org", "lms.kentbusinesscollege.net"}
+        and parts.path.startswith("/static/")
+    )
+
+
+def quiz_images_supported(questions):
+    return all(
+        public_quiz_image(uri)
+        for question in questions
+        for uri in [question.get("imageUrl"), *[a.get("imageUrl") for a in question["answers"]]]
+        if uri
     )
 
 
