@@ -1289,3 +1289,9 @@ question/pair asset grants exist. Attempt creation and safe question output repe
 that gate for older approved snapshots. Known public quiz images still render;
 non-HTTPS or credential-bearing media references fail readiness. The actual pilot
 remains ready and all 29 final mirror/native tests pass. No source or schema change.
+
+
+A final timed-out native attempt is committed before a refused retake is raised.
+Previously the attempt-limit error could roll back the saved timeout result.
+Both allowed-retake and exhausted-limit regressions pass, along with all 30 final
+mirror/native tests and lint/format. No source, schema or API-contract changes.

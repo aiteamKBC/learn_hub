@@ -439,8 +439,17 @@ def _expire_attempt(attempt):
     return False
 
 
-@transaction.atomic
 def start_attempt(*, user, access_id, component_id):
+    result = _start_attempt(user=user, access_id=access_id, component_id=component_id)
+    if isinstance(result, ServiceError):
+        # Save a timed-out result before refusing a retake. Raising inside the
+        # transaction would roll that result back when the attempt limit is hit.
+        raise result
+    return result
+
+
+@transaction.atomic
+def _start_attempt(*, user, access_id, component_id):
     access = access_for(user, access_id, lock=True)
     component = component_for(access, component_id)
     if component["type"] != "quiz":
@@ -454,16 +463,16 @@ def start_attempt(*, user, access_id, component_id):
             return current
     history = LmsAttempt.objects.filter(access=access, component_id=component_id)
     if not quiz.get("retake_after_pass") and history.filter(status="graded", result__passed=True).exists():
-        raise ServiceError("already_passed", "You have already passed this quiz.", status=409)
+        return ServiceError("already_passed", "You have already passed this quiz.", status=409)
     count = history.count()
     if quiz.get("limit_attempts"):
         allowed = component["settings"].get("attemptsAllowed")
         if not isinstance(allowed, int) or allowed < 1:
-            raise ServiceError(
+            return ServiceError(
                 "attempt_policy_unavailable", "The source attempt limit needs review.", status=409
             )
         if count >= allowed:
-            raise ServiceError("attempt_limit", "You have used the available attempts.", status=409)
+            return ServiceError("attempt_limit", "You have used the available attempts.", status=409)
     snapshot = deepcopy(quiz)
     return LmsAttempt.objects.create(
         user=user,

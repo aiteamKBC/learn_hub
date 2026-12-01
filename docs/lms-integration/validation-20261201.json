@@ -355,8 +355,8 @@
     },
     "final_mirror_native_tests": {
       "result": "PASS",
-      "count": 29,
-      "includes": "Bound enrolment routes and private quiz-image readiness/attempt guard"
+      "count": 30,
+      "includes": "Bound enrolment routes, private quiz images and persistence of the final timed-out attempt when retake is refused"
     },
     "real_pilot_after_quiz_image_guard": "PASS: no unsupported question/pair images in the actual imported pilot"
   },
