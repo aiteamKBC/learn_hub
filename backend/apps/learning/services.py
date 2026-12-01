@@ -25,7 +25,17 @@ TIME_LIMIT_GRACE = timedelta(seconds=30)  # network delay allowance on timed qui
 
 # ---------------------------------------------------------------- enrolment
 @transaction.atomic
-def enrol(*, user, course, source: str, org_id=None, source_ref=None, access_expires_at=None) -> Enrollment:
+def enrol(
+    *,
+    user,
+    course,
+    source: str,
+    org_id=None,
+    source_ref=None,
+    access_expires_at=None,
+    lms_binding=None,
+    use_course_access_days=True,
+) -> Enrollment:
     """Idempotent: returns the existing enrolment for this user, course and space."""
     if course.live_version_id is None:
         raise ServiceError("not_published", "This course is not published yet.")
@@ -35,12 +45,27 @@ def enrol(*, user, course, source: str, org_id=None, source_ref=None, access_exp
         .first()
     )
     if existing:
+        if lms_binding is not None and existing.status in {
+            Enrollment.Status.REVOKED,
+            Enrollment.Status.EXPIRED,
+        }:
+            from .lms_models import LmsAccess
+
+            LmsAccess.objects.filter(enrollment=existing, status="active").update(
+                status="revoked", revoked_at=timezone.now()
+            )
+            Enrollment.objects.filter(pk=existing.pk).update(
+                status=Enrollment.Status.SUPERSEDED, updated_at=timezone.now()
+            )
+            existing = None
+    if existing:
         from .lms_services import bind_enrollment
 
-        bind_enrollment(existing)
+        bind_enrollment(existing, purchase_item=lms_binding)
         return existing
     if (
         access_expires_at is None
+        and use_course_access_days
         and course.access_days
         and source
         in (
@@ -60,7 +85,7 @@ def enrol(*, user, course, source: str, org_id=None, source_ref=None, access_exp
     )
     from .lms_services import bind_enrollment
 
-    bind_enrollment(enrollment)
+    bind_enrollment(enrollment, purchase_item=lms_binding)
     return enrollment
 
 

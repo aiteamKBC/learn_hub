@@ -4,7 +4,7 @@ import math
 from urllib.parse import urlsplit
 
 
-def media_supported(uri):
+def media_supported(uri, kind=None):
     try:
         parts = urlsplit(uri)
     except (TypeError, ValueError):
@@ -12,6 +12,19 @@ def media_supported(uri):
     if parts.scheme not in {"", "https"} or parts.username or parts.password:
         return False
     host = parts.hostname or ""
+    if kind == "image" and public_quiz_image(uri):
+        return True
+    if kind == "external_link" and parts.scheme == "https":
+        return True
+    embeds = {
+        "drive_embed": "drive.google.com",
+        "spotify_embed": "open.spotify.com",
+        "soundcloud_embed": "w.soundcloud.com",
+    }
+    if kind in embeds:
+        return parts.scheme == "https" and host == embeds[kind]
+    if kind == "vimeo_embed":
+        return parts.scheme == "https" and host in {"vimeo.com", "player.vimeo.com"}
     if parts.path.startswith("/curriculum_api/curriculum/uploads/"):
         return host in {"", "lms.kentbusinesscollege.org", "lms.kentbusinesscollege.net"}
     return (

@@ -1,4 +1,4 @@
-"""The complete LMS mirror belongs to Evidrise; no cross-database foreign keys."""
+"""Local catalogue references and presentation; curriculum remains in the LMS."""
 
 from django.db import models
 from django.db.models import Q
@@ -42,7 +42,7 @@ class LmsCourse(BaseModel):
     published_revision = models.ForeignKey(
         "LmsContentRevision", on_delete=models.PROTECT, null=True, blank=True, related_name="+"
     )
-    # Marketing belongs to Evidrise. Sync never writes any fields below this line.
+    # Marketing belongs to Evidrise. Initial suggestions never override manual edits.
     course = models.ForeignKey(
         "catalog.Course", on_delete=models.PROTECT, null=True, blank=True, related_name="lms_deliveries"
     )
@@ -60,6 +60,9 @@ class LmsCourse(BaseModel):
     lecturer_image_url = models.URLField(blank=True, max_length=500)
     group_label = models.CharField(max_length=160, blank=True)
     manual_fields = models.JSONField(default=list)
+    mapping_info = models.JSONField(default=dict)
+    featured = models.BooleanField(default=False)
+    sort_order = models.PositiveIntegerField(default=0)
     delivery_kind = models.CharField(max_length=16, choices=DeliveryKind.choices, default=DeliveryKind.REVIEW)
     is_public = models.BooleanField(default=False)
     archived_at = models.DateTimeField(null=True, blank=True)
@@ -77,7 +80,7 @@ class LmsCourse(BaseModel):
 class LmsContentRevision(BaseModel):
     source_course = models.ForeignKey(LmsCourse, on_delete=models.PROTECT, related_name="revisions")
     fingerprint = models.CharField(max_length=128)
-    # Immutable private snapshot. Never serialise this column to a learner/public API.
+    # v2 stores only a source descriptor. Older immutable versions remain historical.
     payload = models.JSONField(default=dict)
     source_as_of = models.DateTimeField()
     readiness_errors = models.JSONField(default=list)

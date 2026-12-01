@@ -5,11 +5,17 @@ import type { components } from '@/api/schema'
 export type LmsSourceRow = components['schemas']['ConsoleLmsRowOut']
 export type LmsSourceDetail = components['schemas']['ConsoleLmsDetailOut']
 
-export function useLmsSources() {
-  return useInfiniteQuery({ queryKey: ['console', 'lms-sources'],
+export function useLmsSources(filters: { q?: string; state?: string; delivery?: string } = {}) {
+  return useInfiniteQuery({ queryKey: ['console', 'lms-sources', filters],
     initialPageParam: undefined as string | undefined,
-    queryFn: ({ pageParam }) => unwrap(api.GET('/api/v1/console/lms-sources', { params: { query: { cursor: pageParam } } })),
-    getNextPageParam: page => page.next_cursor ?? undefined })
+    queryFn: ({ pageParam }) => unwrap(api.GET('/api/v1/console/lms-sources', { params: { query: { ...filters, cursor: pageParam } } })),
+    getNextPageParam: page => page.next_cursor ?? undefined,
+    refetchInterval: query => query.state.data?.pages[0]?.synchronising ? 2000 : false })
+}
+
+export function useLmsActivityPreview(id: string, component: string, enabled: boolean) {
+  return useQuery({ queryKey: ['console', 'lms-preview-activity', id, component], enabled,
+    queryFn: () => unwrap(api.GET('/api/v1/console/lms-sources/{source_id}/preview/{component_id}', { params: { path: { source_id: id, component_id: component } } })) })
 }
 
 export function useLmsSource(id: string) {
@@ -27,7 +33,7 @@ export function useLmsPreview(id: string, revision: string | null) {
 function useChanged() {
   const client = useQueryClient()
   return () => {
-    for (const key of [['console', 'lms-sources'], ['console', 'lms-source'], ['lms-library'], ['courses'], ['course'], ['catalogue'], ['catalog-stats']]) void client.invalidateQueries({ queryKey: key })
+    for (const key of [['console', 'lms-sources'], ['console', 'lms-source'], ['console', 'lms-preview'], ['console', 'courses'], ['console', 'programmes'], ['programmes'], ['categories'], ['lms-library'], ['courses'], ['course'], ['catalogue'], ['catalog-stats']]) void client.invalidateQueries({ queryKey: key })
   }
 }
 

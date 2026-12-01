@@ -13,7 +13,7 @@ export const useLmsAsset = (id: string, component: string, asset: string) => use
 export function useLmsProgress(id: string, component: string) {
   const client = useQueryClient()
   return useMutation({ mutationFn: (body: components['schemas']['LmsProgressIn']) => unwrap(api.POST('/api/v1/learning/lms/{access_id}/components/{component_id}/progress', { params: { path: { access_id: id, component_id: component } }, body })),
-    onSuccess: (_data, body) => { if (body.complete) { void client.invalidateQueries({ queryKey: ['lms-player', id] }); void client.invalidateQueries({ queryKey: ['lms-activity', id, component] }) } } })
+    onSuccess: (_data, body) => { if (body.complete) { void client.invalidateQueries({ queryKey: ['lms-player', id] }); void client.invalidateQueries({ queryKey: ['lms-activity', id, component] }); void client.invalidateQueries({ queryKey: ['my-courses'] }) } } })
 }
 
 export function useLmsStartQuiz(id: string, component: string) {
@@ -23,5 +23,5 @@ export function useLmsStartQuiz(id: string, component: string) {
 export function useLmsSubmitQuiz(id: string) {
   const client = useQueryClient()
   return useMutation({ mutationFn: ({ attempt, answers }: { attempt: string; answers: Record<string, unknown> }) => unwrap(api.POST('/api/v1/learning/lms/{access_id}/attempts/{attempt_id}', { params: { path: { access_id: id, attempt_id: attempt } }, body: { answers } })),
-    onSuccess: () => { void client.invalidateQueries({ queryKey: ['lms-player', id] }); void client.invalidateQueries({ queryKey: ['lms-activity', id] }); void client.invalidateQueries({ queryKey: ['lms-attempts', id] }) } })
+    onSuccess: () => { void client.invalidateQueries({ queryKey: ['lms-player', id] }); void client.invalidateQueries({ queryKey: ['lms-activity', id] }); void client.invalidateQueries({ queryKey: ['lms-attempts', id] }); void client.invalidateQueries({ queryKey: ['my-courses'] }) } })
 }

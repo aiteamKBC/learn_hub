@@ -3,6 +3,11 @@
 import json
 
 from allauth.account.models import EmailAddress
+from django.conf import settings
+from django.middleware.csrf import _get_new_csrf_string
+from django.test import Client
+from django.utils import timezone
+
 from apps.catalog.lms_models import LmsConnection, LmsContentRevision, LmsCourse
 from apps.catalog.models import Course, CourseVersion
 from apps.catalog.tests.test_lms_mirror import bundle
@@ -10,10 +15,6 @@ from apps.identity.models import User
 from apps.learning import lms_services
 from apps.learning.models import Enrollment
 from core.tenancy import tenant_context
-from django.conf import settings
-from django.middleware.csrf import _get_new_csrf_string
-from django.test import Client
-from django.utils import timezone
 
 
 def main(real=False):
@@ -54,29 +55,19 @@ def main(real=False):
             access.progress.all().delete()
             access.attempts.all().delete()
         content = access.revision.payload
-        reading = next(
-            item for item in content["components"] if item["type"] == "reading"
-        )
+        reading = next(item for item in content["components"] if item["type"] == "reading")
         video = next(item for item in content["components"] if item["type"] == "video")
-        quiz_component = next(
-            item for item in content["components"] if item["type"] == "quiz"
-        )
+        quiz_component = next(item for item in content["components"] if item["type"] == "quiz")
         quiz = next(
             quiz
             for quiz in content["quizzes"]
             if str(quiz["id"]) == str(quiz_component["settings"]["linkedQuizId"])
         )
-        assert all(
-            question["type"] == "single_choice" for question in quiz["questions"]
-        )
+        assert all(question["type"] == "single_choice" for question in quiz["questions"])
         answers = [
             {
                 "question_id": question["id"],
-                "text": next(
-                    answer["text"]
-                    for answer in question["answers"]
-                    if answer["isCorrect"]
-                ),
+                "text": next(answer["text"] for answer in question["answers"] if answer["isCorrect"]),
             }
             for question in quiz["questions"]
         ]

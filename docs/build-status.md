@@ -1312,3 +1312,14 @@ or attempts pass. Publication additionally permits only supported Recorded mater
 Live/Mix/Review remain blocked until their workflows exist, including for complete
 static content. Focused publication positive/negative and archive/edit checks pass.
 See docs/lms-integration/SOURCE-NIGHT-20261201.json and PRODUCTION-20261201.json.
+
+
+## 2026-12-02 — Authoritative LMS catalogue and learner flow
+
+Supersedes the pilot mirror architecture at the user's explicit request. The deployed source v2 read-only adapter discovers all 399 source records (272 active, 36 legacy) and serves outlines/activities/media on demand. Evidrise stores descriptors and marketing/mappings/prices/local learner history, with no second persisted curriculum. Source PRs897/899 and41 source contract tests passed; deployed HTTPS validated PDF206, access boundaries and248-byte unchanged discovery. No source business database or learner writes.
+
+Initial editable catalogue/programme/category associations use explicit source identity and reference matches; actual missing products/programmes start hidden. Staff can edit/unlink, choose price and home placement, preview source activities, publish/hide and keep student rights. A local commercial release contains no lessons. Orders reserve source identity and access terms before payment, and fulfilment creates one local source right; remapping during payment does not substitute content. Background refresh is coalesced. Offline marketing editing and unused-pilot retirement protect learner/order history.
+
+Validation:91 focused integration/commerce/subscription/API/RLS/query tests passed, plus3 source-authoring/legacy guards. Real browser acceptance used synthetic actors only in verified local Postgres: admin edit/price/publication, featured home, free checkout, My learning, real source PDF,10-question native quiz100%, cross-student404, desktop/mobile/dark. Mobile content sizing and a home-page skeleton nesting error were corrected. TypeScript/lint/production build passed. Earlier full-suite baseline failures remain documented; this is not a whole-suite green claim.
+
+Additive migrations: catalog0015_lms_catalogue_mapping; commerce0014_lms_order_binding; learning0009_lms_entitlement_scope. Production application/deployment receipts are recorded separately after the pinned green release. Live/Mix, evidence/review, partial purchase and certificate/OTJ acceptance remain explicit unfinished kit work, blocked by readiness. Stopped Bunny changes and all private tooling/profiles/env files are excluded.

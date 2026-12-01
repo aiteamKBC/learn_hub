@@ -1,14 +1,19 @@
-"""Review/manage the local LMS mirror. Only the explicit sync action calls LMS."""
+"""Manage local catalogue references and read current source content for review."""
 
 import os
 from datetime import datetime
+from urllib.parse import quote
 from uuid import UUID
 
+from django.conf import settings
+from django.core.cache import cache
 from django.db import transaction
+from django.db.models import Q
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from ninja import Schema
 
+from apps.catalog.lms_live import inspect_outline, is_live, live_enabled
 from apps.catalog.lms_models import LmsConnection, LmsContentRevision, LmsCourse
 from apps.catalog.lms_source import SourceError
 from apps.catalog.lms_sync import inspect_content, sync_source
@@ -41,6 +46,11 @@ class ConsoleLmsRowOut(Schema):
     course_id: UUID | None
     programme_id: UUID | None
     category_id: UUID | None
+    content_storage: str
+    mapping_method: str
+    source_programme: str
+    featured: bool
+    sort_order: int
 
 
 class ConsoleLmsPageOut(Schema):
@@ -50,6 +60,8 @@ class ConsoleLmsPageOut(Schema):
     configured: bool
     last_success_at: str | None
     last_error_code: str
+    total: int
+    synchronising: bool
 
 
 class ConsoleLmsDetailOut(ConsoleLmsRowOut):
@@ -59,6 +71,7 @@ class ConsoleLmsDetailOut(ConsoleLmsRowOut):
     lecturer_image_url: str
     group_label: str
     manual_fields: list[str]
+    reference_id: str
 
 
 class ConsoleLmsPatchIn(Schema):
@@ -73,11 +86,14 @@ class ConsoleLmsPatchIn(Schema):
     course_id: UUID | None = None
     programme_id: UUID | None = None
     category_id: UUID | None = None
+    featured: bool | None = None
+    sort_order: int | None = None
 
 
 class ConsoleLmsSyncIn(Schema):
     module_ids: list[str] = []
     full: bool = False
+    background: bool = True
 
 
 class ConsoleLmsSyncOut(Schema):
@@ -88,6 +104,7 @@ class ConsoleLmsSyncOut(Schema):
     requests: int
     response_bytes: int
     retries: int
+    queued: bool = False
 
 
 class ConsoleLmsPublishIn(Schema):
@@ -160,21 +177,45 @@ def _row(row):
         "course_id": row.course_id,
         "programme_id": row.programme_id,
         "category_id": row.category_id,
+        "content_storage": "source"
+        if rev and rev.fingerprint == "lms-authoritative-content-v2"
+        else "historical",
+        "mapping_method": row.mapping_info.get("method", "manual"),
+        "source_programme": row.mapping_info.get("source_programme", ""),
+        "featured": row.featured,
+        "sort_order": row.sort_order,
     }
 
 
 @router.get("/lms-sources", response=ConsoleLmsPageOut)
-def lms_list(request, cursor: UUID | None = None):
+def lms_list(request, cursor: UUID | None = None, q: str = "", state: str = "", delivery: str = ""):
     staff(request)
     query = (
         LmsCourse.objects.select_related("latest_revision")
         .defer("latest_revision__payload", "source_metadata")
         .order_by("id")
     )
+    if q:
+        query = query.filter(
+            Q(source_title__icontains=q[:160])
+            | Q(title__icontains=q[:160])
+            | Q(group_label__icontains=q[:160])
+        )
+    if state == "active":
+        query = query.filter(source_present=True, archived_at__isnull=True)
+    elif state == "published":
+        query = query.filter(is_public=True, source_present=True, archived_at__isnull=True)
+    elif state == "archived":
+        query = query.filter(Q(archived_at__isnull=False) | Q(source_present=False))
+    if delivery:
+        query = query.filter(delivery_kind=delivery)
+    total = query.count()
     if cursor:
         query = query.filter(id__gt=cursor)
     rows = list(query[:101])
     connection = LmsConnection.objects.filter(source_id=os.getenv("LMS_SOURCE_ID", "")).first()
+    from apps.catalog.lms_jobs import request_key
+
     return {
         "items": [_row(row) for row in rows[:100]],
         "next_cursor": str(rows[99].pk) if len(rows) > 100 else None,
@@ -184,6 +225,16 @@ def lms_list(request, cursor: UUID | None = None):
         if connection and connection.last_success_at
         else None,
         "last_error_code": connection.last_error_code if connection else "",
+        "total": total,
+        "synchronising": bool(
+            cache.get(request_key(os.getenv("LMS_SOURCE_ID", "")))
+            or (
+                connection
+                and connection.sync_lease
+                and connection.lease_expires_at
+                and connection.lease_expires_at > timezone.now()
+            )
+        ),
     }
 
 
@@ -193,6 +244,14 @@ def lms_sync(request, data: ConsoleLmsSyncIn):
     if len(data.module_ids) > 10:
         raise ServiceError("invalid_scope", "Synchronise at most ten selected materials.")
     try:
+        if live_enabled() and data.background and not settings.DEBUG:
+            from apps.catalog.lms_jobs import request_catalogue_sync
+
+            result = request_catalogue_sync(request.user)
+            audit_request(
+                request, "lms_source.refresh_requested", "lms_connection", os.getenv("LMS_SOURCE_ID", ""), {}
+            )
+            return result
         result = sync_source(content_module_ids=data.module_ids, full=data.full)
         audit_request(
             request,
@@ -205,7 +264,7 @@ def lms_sync(request, data: ConsoleLmsSyncIn):
     except SourceError as exc:
         raise ServiceError(
             exc.code,
-            "The source could not complete synchronisation. The last completed local copy is preserved.",
+            "The source could not complete the refresh. Your catalogue and saved learner records are preserved.",
             status=502,
         ) from None
 
@@ -219,8 +278,17 @@ def lms_detail(request, source_id: UUID):
         ),
         pk=source_id,
     )
+    fields = _row(row)
+    if row.latest_revision and is_live(row.latest_revision) and row.source_present:
+        try:
+            fields["readiness_errors"] = inspect_outline(
+                lms_services.content_outline(row, row.latest_revision)
+            )
+        except ServiceError:
+            fields["readiness_errors"] = ["source_temporarily_unavailable"]
     return {
-        **_row(row),
+        **fields,
+        "reference_id": row.mapping_info.get("reference_id", ""),
         **{
             key: getattr(row, key)
             for key in (
@@ -242,7 +310,7 @@ def lms_preview(request, source_id: UUID, revision_id: UUID | None = None, curso
     revision = get_object_or_404(
         LmsContentRevision, pk=revision_id or row.latest_revision_id, source_course=row
     )
-    content = revision.payload
+    content = lms_services.content_outline(row, revision)
     weeks = {week["id"]: week for week in content["weeks"]}
     quizzes = {str(quiz["id"]): quiz for quiz in content["quizzes"]}
     components = content["components"]
@@ -264,11 +332,77 @@ def lms_preview(request, source_id: UUID, revision_id: UUID | None = None, curso
                 "asset_count": len(item.get("assets", [])),
                 "question_count": len(
                     quizzes.get(str(item["settings"].get("linkedQuizId")), {}).get("questions", [])
-                ),
+                )
+                or int((item.get("quiz_summary") or {}).get("question_count") or 0),
             }
             for item in components[:20]
         ],
     }
+
+
+class ConsoleLmsActivityPreviewOut(Schema):
+    id: str
+    title: str
+    body: str
+    kind: str
+    asset_count: int
+    question_count: int
+
+
+@router.get("/lms-sources/{source_id}/preview/{component_id}", response=ConsoleLmsActivityPreviewOut)
+def lms_activity_preview(request, source_id: UUID, component_id: str):
+    staff(request)
+    row = get_object_or_404(LmsCourse, pk=source_id)
+    from types import SimpleNamespace
+
+    item = lms_services.component_for(
+        SimpleNamespace(source_course=row, revision=row.latest_revision), component_id
+    )
+    return {
+        "id": item["id"],
+        "title": html.plain(item["title"]),
+        "body": lms_services.activity_body(
+            item,
+            image_url=lambda asset_id: (
+                f"/api/v1/console/lms-sources/{row.pk}/preview/{quote(component_id, safe='')}/images/{asset_id}"
+            ),
+        ),
+        "kind": item["type"],
+        "asset_count": len(item.get("assets", [])),
+        "question_count": len((item.get("quiz") or {}).get("questions", [])),
+    }
+
+
+@router.get(
+    "/lms-sources/{source_id}/preview/{component_id}/images/{asset_id}", response={200: bytes, 302: None}
+)
+def lms_preview_image(request, source_id: UUID, component_id: str, asset_id: str):
+    from types import SimpleNamespace
+
+    from django.http import HttpResponseRedirect
+
+    from apps.catalog.lms_live import LiveSource
+    from apps.catalog.lms_source import SourceConfig
+
+    staff(request)
+    row = get_object_or_404(LmsCourse.objects.select_related("connection", "latest_revision"), pk=source_id)
+    if not row.latest_revision or not is_live(row.latest_revision):
+        raise ServiceError("not_found", "This picture is unavailable.", status=404)
+    item = lms_services.component_for(
+        SimpleNamespace(source_course=row, revision=row.latest_revision), component_id
+    )
+    if not any(a["id"] == asset_id and a["kind"] == "image" for a in item.get("assets", [])):
+        raise ServiceError("not_found", "This picture is not part of the activity.", status=404)
+    config = SourceConfig.from_env()
+    if config.source_id != row.connection.source_id:
+        raise ServiceError("wrong_source", "The source configuration needs review.", status=503)
+    try:
+        with LiveSource(config) as source:
+            return HttpResponseRedirect(source.media(row.external_id, component_id, asset_id)["url"])
+    except SourceError:
+        raise ServiceError(
+            "media_unavailable", "This picture is temporarily unavailable.", status=503
+        ) from None
 
 
 @router.patch("/lms-sources/{source_id}", response=ConsoleLmsRowOut)
@@ -276,7 +410,13 @@ def lms_preview(request, source_id: UUID, revision_id: UUID | None = None, curso
 def lms_patch(request, source_id: UUID, data: ConsoleLmsPatchIn):
     staff(request)
     row = get_object_or_404(LmsCourse.objects.select_for_update(), pk=source_id)
+    old_programme_id, old_course_id = row.programme_id, row.course_id
     changes = data.model_dump(exclude_unset=True)
+    if "course_id" in changes and changes["course_id"] != row.course_id and row.is_public:
+        from apps.catalog.lms_publishing import hide_listing
+
+        hide_listing(row)
+        row.is_public = False
     limits = {
         "title": 160,
         "caption": 240,
@@ -293,6 +433,10 @@ def lms_patch(request, source_id: UUID, data: ConsoleLmsPatchIn):
             value = html.clean(value) if field == "overview" else html.plain(value)
         if field == "delivery_kind" and value not in LmsCourse.DeliveryKind.values:
             raise ServiceError("invalid_delivery", "Choose a valid delivery type.")
+        if field == "featured" and value is None:
+            raise ServiceError("invalid_field", "Choose whether to feature this course.")
+        if field == "sort_order" and (value is None or not 0 <= value <= 100000):
+            raise ServiceError("invalid_field", "Choose a display order between 0 and 100000.")
         if field in {"course_id", "programme_id", "category_id"} and value is not None:
             model = row._meta.get_field(field[:-3]).remote_field.model
             related = get_object_or_404(model, pk=value)
@@ -300,7 +444,10 @@ def lms_patch(request, source_id: UUID, data: ConsoleLmsPatchIn):
                 raise ServiceError("unavailable_mapping", "Choose an active catalogue item.")
         setattr(row, field, value)
     row.manual_fields = sorted(set(row.manual_fields) | set(changes))
-    row.save(update_fields=[*changes, "manual_fields", "updated_at"])
+    from apps.catalog.lms_registry import apply_placement
+
+    apply_placement(row, old_programme_id=old_programme_id, old_course_id=old_course_id)
+    row.save(update_fields=[*changes, "manual_fields", "mapping_info", "is_public", "updated_at"])
     audit_request(request, "lms_source.updated", "lms_course", row.pk, {"fields": sorted(changes)})
     return _row(row)
 
@@ -314,19 +461,32 @@ def lms_publication(request, source_id: UUID, data: ConsoleLmsPublishIn):
         revision = get_object_or_404(
             LmsContentRevision, pk=data.revision_id or row.latest_revision_id, source_course=row
         )
+        errors = (
+            inspect_outline(lms_services.content_outline(row, revision, refresh=True))
+            if is_live(revision)
+            else inspect_content({"payload": revision.payload})
+        )
         if (
             not row.source_present
             or row.archived_at
             or not revision.supported
-            or inspect_content({"payload": revision.payload})
+            or errors
             or row.delivery_kind != "recorded"
         ):
             raise ServiceError(
                 "not_ready", "Resolve the source content and delivery review before publication.", status=409
             )
         row.published_revision = revision
+        if is_live(revision):
+            from apps.catalog.lms_publishing import publish_listing
+
+            publish_listing(row, actor=request.user)
     row.is_public = data.visible
     row.save(update_fields=["published_revision", "is_public", "updated_at"])
+    if not data.visible:
+        from apps.catalog.lms_publishing import hide_listing
+
+        hide_listing(row)
     audit_request(
         request,
         "lms_source.publication",
@@ -345,6 +505,9 @@ def lms_archive(request, source_id: UUID, data: ConsoleLmsArchiveIn):
     row.archived_at = timezone.now() if data.archived else None
     row.is_public = False
     row.save(update_fields=["archived_at", "is_public", "updated_at"])
+    from apps.catalog.lms_publishing import hide_listing
+
+    hide_listing(row)
     audit_request(request, "lms_source.archive", "lms_course", row.pk, {"archived": data.archived})
     return _row(row)
 

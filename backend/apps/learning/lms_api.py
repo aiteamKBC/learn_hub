@@ -4,6 +4,7 @@ from datetime import datetime
 from uuid import UUID
 
 from ninja import Schema
+from redis.exceptions import RedisError
 
 from apps.catalog.lms_source import SourceError
 from core.errors import ServiceError
@@ -32,6 +33,10 @@ class LmsPlayerOut(Schema):
     version_id: UUID
     source_course_id: UUID
     weeks: list[LmsWeekOut]
+    resume_component_id: str | None
+    completed_count: int
+    component_count: int
+    progress_pct: float
 
 
 class LmsAssetRefOut(Schema):
@@ -69,6 +74,7 @@ class LmsQuizAnswerOut(Schema):
     label: str | None = None
     leftKey: str | None = None
     imageUrl: str | None = None
+    imageAssetId: str | None = None
 
 
 class LmsQuizQuestionOut(Schema):
@@ -77,6 +83,7 @@ class LmsQuizQuestionOut(Schema):
     type: str
     points: float
     imageUrl: str = ""
+    imageAssetId: str | None = None
     answers: list[LmsQuizAnswerOut]
     rightOptions: list[str] = []
     answerCount: int = 0
@@ -112,6 +119,7 @@ class LmsLibraryRowOut(Schema):
     id: UUID
     title: str
     version_id: UUID
+    enrollment_id: UUID | None
 
 
 class LmsLibraryOut(Schema):
@@ -146,6 +154,7 @@ def register(router):
                     "id": access.pk,
                     "title": access.source_course.title or access.source_course.source_title,
                     "version_id": access.revision_id,
+                    "enrollment_id": access.enrollment_id,
                 }
             )
         return {"items": items, "next_cursor": str(page[99].pk) if len(page) > 100 else None}
@@ -198,9 +207,21 @@ def register(router):
             raise ServiceError("not_found", "This asset is not part of the activity.", status=404)
         try:
             return service.authorised_media(request.user, access, component_id, asset)
-        except SourceError:
+        except (SourceError, RedisError, OSError):
             raise ServiceError(
                 "media_unavailable",
                 "This file is temporarily unavailable. Your saved progress is preserved.",
                 status=503,
             ) from None
+
+    @router.get(
+        "/lms/{access_id}/components/{component_id}/images/{asset_id}", response={200: bytes, 302: None}
+    )
+    def lms_image(request, access_id: UUID, component_id: str, asset_id: str):
+        from django.http import HttpResponseRedirect
+
+        access = service.access_for(request.user, access_id)
+        component = service.component_for(access, component_id)
+        if not any(a["id"] == asset_id and a["kind"] == "image" for a in component.get("assets", [])):
+            raise ServiceError("not_found", "This picture is not part of the activity.", status=404)
+        return HttpResponseRedirect(lms_media(request, access_id, component_id, asset_id)["url"])

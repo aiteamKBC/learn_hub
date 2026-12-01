@@ -458,6 +458,13 @@ class Order(MixedTenantModel):
 class OrderItem(MixedTenantModel):
     order = models.ForeignKey(Order, on_delete=models.CASCADE, related_name="items")
     course = models.ForeignKey("catalog.Course", on_delete=models.PROTECT, related_name="+")
+    lms_source_course = models.ForeignKey(
+        "catalog.LmsCourse", on_delete=models.PROTECT, null=True, blank=True, related_name="+"
+    )
+    lms_source_revision = models.ForeignKey(
+        "catalog.LmsContentRevision", on_delete=models.PROTECT, null=True, blank=True, related_name="+"
+    )
+    lms_scope = models.JSONField(default=dict)
     list_minor = models.PositiveIntegerField()
     discount_minor = models.PositiveIntegerField(default=0)
     tax_minor = models.PositiveIntegerField(default=0)
