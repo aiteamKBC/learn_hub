@@ -17,6 +17,27 @@ const fetchCourse = (id: string) => unwrap(api.GET('/api/v1/console/courses/{cou
 export type ConsoleCourseDetail = Awaited<ReturnType<typeof fetchCourse>>
 const fetchCategories = () => unwrap(api.GET('/api/v1/console/categories'))
 export type ConsoleCategory = Awaited<ReturnType<typeof fetchCategories>>[number]
+const fetchCategoryArchive = () => unwrap(api.GET('/api/v1/console/categories/archive'))
+export type ArchivedCategory = Awaited<ReturnType<typeof fetchCategoryArchive>>[number]
+
+export function useCategoryArchive() {
+  return useQuery({ queryKey: ['console', 'categories', 'archive'], queryFn: fetchCategoryArchive })
+}
+
+export function useArchiveCategory() {
+  const done = useCoursesChanged()
+  return useMutation({ mutationFn: (id: string) => unwrap(api.POST('/api/v1/console/categories/{category_id}/archive', { params: { path: { category_id: id } } })), onSuccess: done })
+}
+
+export function useRestoreCategory() {
+  const done = useCoursesChanged()
+  return useMutation({ mutationFn: (id: string) => unwrap(api.POST('/api/v1/console/categories/{category_id}/restore', { params: { path: { category_id: id } } })), onSuccess: done })
+}
+
+export function useDeleteArchivedCategory() {
+  const done = useCoursesChanged()
+  return useMutation({ mutationFn: (id: string) => unwrap(api.DELETE('/api/v1/console/categories/{category_id}', { params: { path: { category_id: id } } })), onSuccess: done })
+}
 
 export type BulkAction = 'publish' | 'unpublish' | 'archive' | 'duplicate' | 'category' | 'delete'
 export type StatusAction = 'publish' | 'unpublish' | 'archive' | 'relist'

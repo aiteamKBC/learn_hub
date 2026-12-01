@@ -13,6 +13,7 @@ from django.utils import timezone
 from ninja import Field, Schema
 
 from apps.catalog import certificates
+from apps.catalog import selectors as catalog_selectors
 from apps.catalog import services as catalog
 from apps.catalog.models import Category, Course, CourseInstructor, CourseVersion
 from core import cursor as keyset
@@ -204,6 +205,15 @@ class ConsoleCategoryIn(Schema):
     icon: str = Field("", max_length=48)
     description: str = Field("", max_length=240)
     parent_id: UUID | None = None
+
+
+class ConsoleArchivedCategoryOut(ConsoleCategoryOut):
+    archived_at: datetime
+    parent_name: str | None
+    can_delete: bool
+    delete_blocked_reason: str
+    can_restore: bool
+    restore_blocked_reason: str
 
 
 class ConsoleCategoryPatch(Schema):
@@ -512,7 +522,8 @@ def create_company_course(request, body: ConsoleCompanyCourseIn):
 def categories(request):
     staff(request)
     return list(
-        Category.objects.annotate(course_count=Count("courses", filter=Q(courses__deleted_at__isnull=True)))
+        Category.objects.filter(archived_at__isnull=True, deleted_at__isnull=True)
+        .annotate(course_count=Count("courses", filter=Q(courses__deleted_at__isnull=True)))
         .order_by("parent_id", "sort_order", "name")
         .values(
             "id",
@@ -526,6 +537,36 @@ def categories(request):
             "course_count",
         )
     )
+
+
+@router.get("/categories/archive", response=list[ConsoleArchivedCategoryOut])
+def category_archive(request):
+    staff(request)
+    return list(catalog_selectors.archived_categories())
+
+
+@router.post("/categories/{uuid:category_id}/archive", response=ConsoleOkOut)
+def archive_category(request, category_id: UUID):
+    staff(request)
+    category = catalog.archive_category(category=get_object_or_404(Category, pk=category_id))
+    audit_request(request, "category.archive", "category", category.id, {"name": category.name})
+    return {"ok": True}
+
+
+@router.post("/categories/{uuid:category_id}/restore", response=ConsoleOkOut)
+def restore_category(request, category_id: UUID):
+    staff(request)
+    category = catalog.restore_category(category=get_object_or_404(Category, pk=category_id))
+    audit_request(request, "category.restore", "category", category.id, {"name": category.name})
+    return {"ok": True}
+
+
+@router.delete("/categories/{uuid:category_id}", response=ConsoleOkOut)
+def delete_category(request, category_id: UUID):
+    staff(request)
+    category = catalog.delete_archived_category(category=get_object_or_404(Category, pk=category_id))
+    audit_request(request, "category.delete", "category", category.id, {"name": category.name})
+    return {"ok": True}
 
 
 @router.post("/categories", response=ConsoleIdOut)

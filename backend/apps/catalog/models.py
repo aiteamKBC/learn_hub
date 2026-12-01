@@ -58,6 +58,8 @@ class Category(BaseModel):
     description = models.CharField(max_length=240, blank=True, null=True)  # noqa: DJ001
     sort_order = models.PositiveIntegerField(default=0)
     is_active = models.BooleanField(default=True)
+    archived_at = models.DateTimeField(null=True, blank=True)
+    deleted_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         db_table = table(SCHEMA, "categories")

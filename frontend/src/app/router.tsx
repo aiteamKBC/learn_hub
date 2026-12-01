@@ -26,6 +26,7 @@ const named = <K extends string>(load: () => Promise<Record<K, React.ComponentTy
   lazy(() => load().then((m) => ({ default: m[name] })))
 const CoursesPage = named(() => import('@/pages/CoursesPage'), 'CoursesPage')
 const WorkspacesPage = named(() => import('@/pages/WorkspacesPage'), 'WorkspacesPage')
+const CategoryArchivePage = named(() => import('@/pages/console/CategoryArchivePage'), 'CategoryArchivePage')
 // Same course browser, embedded in the learner workspace (keeps the sidebar, no Back button).
 const BrowseCoursesPage = lazy(() => import('@/pages/CoursesPage').then((m) => ({ default: () => <m.CoursesPage embedded /> })))
 const CoursePage = named(() => import('@/pages/CoursePage'), 'CoursePage')
@@ -365,6 +366,7 @@ export const router = createBrowserRouter([{ element: <SiteRoot />, children: [
     children: [
       { index: true, element: page(<ConsoleDashboardPage />) },
       { path: 'courses', element: page(<ConsoleCoursesPage />), handle: { art: 'mosaic' } },
+      { path: 'categories/archive', element: page(<CategoryArchivePage />), handle: { art: 'mosaic' } },
       { path: 'instructors', element: page(<ConsoleInstructorsPage />), handle: { art: 'orgchart' } },
       { path: 'students', element: page(<ConsoleStudentsPage />), handle: { art: 'orgchart' } },
       { path: 'enrolments', element: page(<ConsoleEnrolmentsPage />), handle: { art: 'orgchart' } },

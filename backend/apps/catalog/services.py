@@ -86,6 +86,9 @@ def create_course(
 ) -> Course:
     if (ownership == Course.Ownership.ORGANIZATION) != (owner_org_id is not None):
         raise ServiceError("ownership", "Company-private courses need an owner company, and only they do.")
+    category_id = fields.get("category_id") or getattr(fields.get("category"), "pk", None)
+    if category_id:
+        _category_for_use(category_id)
     course = Course.objects.create(
         title=title,
         slug=slug,
@@ -496,6 +499,8 @@ LANGUAGES = {"en": "English (UK)", "ar": "Arabic", "fr": "French", "de": "German
 @authored
 def update_course(*, course: Course, **changes) -> Course:
     """Landing-page details. Text is sanitised; the slug never changes once published."""
+    if changes.get("category_id") and str(changes["category_id"]) != str(course.category_id):
+        _category_for_use(changes["category_id"])
     for field, limit in COURSE_TEXT.items():
         if field in changes:
             value = html.plain(changes.pop(field), limit).strip()
@@ -783,6 +788,8 @@ def staff_delete(*, course: Course) -> Course:
 
 @authored
 def staff_set_category(*, course_ids: list, category_id) -> int:
+    if category_id:
+        _category_for_use(category_id)
     return Course.objects.filter(pk__in=course_ids, deleted_at__isnull=True).update(
         category_id=category_id, updated_at=timezone.now()
     )
@@ -822,6 +829,17 @@ def duplicate(*, course: Course) -> Course:
 
 
 # ---------------------------------------------------------------- categories (console)
+def _category_for_use(category_id) -> Category:
+    category = (
+        Category.objects.select_for_update()
+        .filter(pk=category_id, archived_at__isnull=True, deleted_at__isnull=True)
+        .first()
+    )
+    if category is None:
+        raise ServiceError("category_unavailable", "Restore this category before using it.")
+    return category
+
+
 def _category_fields(name: str, icon: str) -> tuple[str, str]:
     name = html.plain(name, 120).strip()
     if len(name) < 2:
@@ -832,13 +850,18 @@ def _category_fields(name: str, icon: str) -> tuple[str, str]:
     return name, icon
 
 
+@transaction.atomic
 def create_category(*, name: str, icon: str = "", description: str = "", parent_id=None) -> Category:
     import secrets
 
     from django.utils.text import slugify
 
     name, icon = _category_fields(name, icon)
-    last = Category.objects.filter(parent_id=parent_id).aggregate(m=Max("sort_order"))["m"]
+    if parent_id:
+        _category_for_use(parent_id)
+    last = Category.objects.filter(
+        parent_id=parent_id, archived_at__isnull=True, deleted_at__isnull=True
+    ).aggregate(m=Max("sort_order"))["m"]
     slug = slugify(name)[:70] or "category"
     if Category.objects.filter(slug=slug).exists():
         slug = f"{slug}-{secrets.token_hex(2)}"
@@ -852,9 +875,11 @@ def create_category(*, name: str, icon: str = "", description: str = "", parent_
     )
 
 
+@transaction.atomic
 def update_category(*, category: Category, name: str | None = None, icon: str | None = None,
                     description: str | None = None,
                     is_active: bool | None = None) -> Category:  # fmt: skip
+    category = _category_for_use(category.pk)
     if name is not None or icon is not None:
         category.name, category.icon = _category_fields(name if name is not None else category.name,
                                                         icon if icon is not None else category.icon)  # fmt: skip
@@ -866,13 +891,15 @@ def update_category(*, category: Category, name: str | None = None, icon: str | 
     return category
 
 
+@transaction.atomic
 def reorder_categories(*, ids: list) -> None:
     """A new order for one level of categories (top level, or one parent's children)."""
     ids = [str(i) for i in ids]
-    parents = set(Category.objects.filter(pk__in=ids).values_list("parent_id", flat=True))
+    current = Category.objects.filter(archived_at__isnull=True, deleted_at__isnull=True)
+    parents = set(current.filter(pk__in=ids).values_list("parent_id", flat=True))
     if len(parents) != 1 or len(ids) != len(set(ids)):
         raise ServiceError("bad_order", "Send the categories of one level, each once.")
-    siblings = {str(i) for i in Category.objects.filter(parent_id=parents.pop()).values_list("id", flat=True)}
+    siblings = {str(i) for i in current.filter(parent_id=parents.pop()).values_list("id", flat=True)}
     if set(ids) != siblings:
         raise ServiceError("bad_order", "Send every category of that level exactly once.")
     with connection.cursor() as cur:
@@ -884,3 +911,51 @@ def reorder_categories(*, ids: list) -> None:
     from .cache import bump
 
     bump()
+
+
+@transaction.atomic
+def archive_category(*, category: Category) -> Category:
+    category = Category.objects.select_for_update().get(pk=category.pk)
+    if category.deleted_at:
+        raise ServiceError("not_found", "Category not found.", status=404)
+    if category.archived_at:
+        return category
+    if category.children.filter(archived_at__isnull=True, deleted_at__isnull=True).exists():
+        raise ServiceError("category_has_children", "Archive its subcategories first.")
+    category.archived_at = timezone.now()
+    category.save(update_fields=["archived_at", "updated_at"])
+    return category
+
+
+@transaction.atomic
+def restore_category(*, category: Category) -> Category:
+    category = Category.objects.select_for_update().get(pk=category.pk)
+    if category.deleted_at:
+        raise ServiceError("not_found", "Category not found.", status=404)
+    if not category.archived_at:
+        raise ServiceError("category_not_archived", "This category is not in the archive.")
+    if category.parent_id:
+        _category_for_use(category.parent_id)
+    last = Category.objects.filter(
+        parent_id=category.parent_id, archived_at__isnull=True, deleted_at__isnull=True
+    ).aggregate(m=Max("sort_order"))["m"]
+    category.archived_at = None
+    category.sort_order = (last or 0) + 1
+    category.save(update_fields=["archived_at", "sort_order", "updated_at"])
+    return category
+
+
+@transaction.atomic
+def delete_archived_category(*, category: Category) -> Category:
+    category = Category.objects.select_for_update().get(pk=category.pk)
+    if category.deleted_at:
+        raise ServiceError("not_found", "Category not found.", status=404)
+    if not category.archived_at:
+        raise ServiceError("category_not_archived", "Archive the category before deleting it.")
+    if Course.objects.filter(category=category).exists():
+        raise ServiceError("category_has_courses", "Move its courses to another category before deleting.")
+    if category.children.filter(deleted_at__isnull=True).exists():
+        raise ServiceError("category_has_children", "Delete or move its subcategories first.")
+    category.deleted_at = timezone.now()
+    category.save(update_fields=["deleted_at", "updated_at"])
+    return category
