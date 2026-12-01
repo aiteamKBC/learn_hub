@@ -1222,28 +1222,47 @@ with existing repository warnings.
 
 ## Apprentice content integration (2026-12-01)
 
-LMS remains a read-only source: no new source models, tables, migrations or student
-writes. Source PRs 886, 887 and 891 are merged. The latest main deployment and
-post-deployment HTTPS acceptance are still being completed.
+LMS is a read-only source. Source PRs 886/887/891/893 are merged and deployed as
+1245b3c6 (workflow 46719005374, login-api:32 healthy 3/3). No source models, tables,
+migrations, student accounts or learner writes. The actual deployed HTTPS contract,
+scope rejection and PDF range bytes pass. Independent read-only SQL uses its own
+JSON adapter context so Django's global text loaders cannot break content export.
 
-Evidrise owns seven new mirror/rights/history tables. Additive migrations catalog
-0014 and learning 0007/0008 are applied to the verified project database using its
-owner role; learner tables FORCE RLS. Existing application data is unchanged.
-Atomic delta sync, explicit tombstones, leases, immutable content versions and
-manual display fields are implemented. Real read-only source copies succeeded
-locally and repeated sync produced no duplicate courses or versions.
+Evidrise owns seven mirror/rights/history tables. Additive catalog 0014 and learning
+0007/0008 migrations are applied to its verified separate database; learner tables
+FORCE RLS. Deployed import from the VPS: four hidden materials, two content versions,
+7 requests/1,058,499 bytes; repeat 2 requests/1,138 bytes and zero new versions/content.
+Scheduled read sync is enabled. No new users, real grants, sales or publications.
 
-Console > Courses > LMS content manages local source review, catalogue mappings,
-display fields, publication and archive/restore. Approved mappings can overlay
-existing public course cards/details. My learning links to the local versioned
-player. Native quizzes are graded locally with the source engine hash; rights,
-progress, attempts and results never go back to LMS. Full-course enrolment can
-bind one approved Recorded delivery; partial-stage/token/subscription access is
-excluded from automatic whole-curriculum grants.
+Console LMS content manages preview, display fields, explicit catalogue mappings,
+approval/hide/archive/restore and existing-learner grant/revoke. Rights pin a local
+content version. All progress and native quiz attempts/results stay local. Full
+ordinary enrolments can bind one approved Recorded delivery. Staff sync is audited;
+static sync precedes dynamic detail routes so staff guards run on every method.
 
-Source boundary tests, local mirror/RLS/API checks, native grading fixtures,
-frontend type-check/lint/build and isolated desktop/mobile browser acceptance
-passed during implementation. Final checks and production acceptance are pending.
-Assignments/evidence, legacy adapters, partial purchases and Live/Mix are not
-complete and fail readiness. Roadmap, evidence and precise remaining gates are in
-docs/lms-integration/. Unrelated stopped Bunny work is preserved and excluded.
+The real Recorded curriculum has 18 chapters/90 activities, 18 quizzes/180 single-choice
+questions. Local synthetic learner acceptance passes real PDF rendering, YouTube,
+native grading, all 90 activity DTOs/completions and all 18 quizzes at 100%. All 18 primary
+PDFs return actual PDF bytes. Desktop/mobile/dark browser checks pass with no app
+exceptions, 5xx or overflow. Test records are local only, without certificates/OTJ.
+
+Player hardening selects one media resource at a time, shows it before long text,
+deduplicates source summaries and preserves notes up to 20,000 characters. Public pinned YouTube needs no
+LMS request; private grants are briefly cached/coalesced with rights rechecked before
+and after access. Unrelated snapshots are deferred on library/admin-list reads.
+
+Validation: 30 source tests, 47 focused destination regressions, query-growth and release
+migration-state checks PASS; frontend types/lint/build PASS with existing bundle/GSAP
+warnings. The full 683 tests are NOT GREEN: 10 failures, 73 errors, 1 skip versus the recorded
+652-test baseline with 8 failures, 73 errors and 1 skip. No new errors; three added non-staff sync subtests
+failed due route ordering, were fixed and pass in the focused all-console guard.
+One older pricing failure did not recur; remaining failures/errors match baseline.
+Both catalogue query assertions use 11 queries against an old budget of 8. Do not claim
+the full suite passes. Evidence, source/runtime identifiers and scope are recorded
+in docs/lms-integration/validation-20261201.json.
+
+Legacy/evidence/tutor review, partial/token/subscription purchases, complete legacy
+player/checkout/certificate routing, Live/Mix and automated Programme/category placement
+remain incomplete. Readiness blocks unsupported content. Source service credential
+expires 8 December 2026 at 19:03 Cairo and needs operational renewal; learner rights have no
+new default expiry. Local branches and stopped Bunny work remain preserved/excluded.

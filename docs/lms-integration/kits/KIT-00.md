@@ -1,3 +1,5 @@
+> Historical checkpoint: the HOLD and review-only permission scope below describe the initial discovery. The user subsequently authorised implementation and deployment. Deployed HTTPS and separate-project import now PASS; see [ROADMAP](../ROADMAP.md) and [current evidence](../validation-20261201.json). No source database tables were added.
+
 # Kit 00 — اكتشاف Apprentice LMS وعقد الربط مع Evidrise
 
 التاريخ: 2026-12-01. المسؤول عن المراجعة والاختبارات والبوابة: Codex.

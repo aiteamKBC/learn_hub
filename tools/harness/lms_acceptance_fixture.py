@@ -1,16 +1,16 @@
 """Synthetic browser fixtures. Refuse every database except isolated local Postgres."""
 
 import json
-import sys
-from django.conf import settings
-from django.test import Client
-from django.middleware.csrf import _get_new_csrf_string
+
 from allauth.account.models import EmailAddress
-from apps.identity.models import User
-from apps.catalog.lms_models import LmsConnection, LmsCourse, LmsContentRevision
+from apps.catalog.lms_models import LmsConnection, LmsContentRevision, LmsCourse
 from apps.catalog.tests.test_lms_mirror import bundle
+from apps.identity.models import User
 from apps.learning import lms_services
 from core.tenancy import tenant_context
+from django.conf import settings
+from django.middleware.csrf import _get_new_csrf_string
+from django.test import Client
 
 
 def main(real=False):

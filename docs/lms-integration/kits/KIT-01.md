@@ -1,26 +1,27 @@
-# Kit 01 — عقد القراءة
+# Kit 01 — عقد القراءة المنشور
 
-المصدر الفعلي `https://lms.kentbusinesscollege.org` على AWS، وليس مسار VPS القديم.
-الكود مدمج في [PR 886](https://github.com/aiteamKBC/LMS_v2/pull/886)،
-[PR 887](https://github.com/aiteamKBC/LMS_v2/pull/887)،
-و[PR 891](https://github.com/aiteamKBC/LMS_v2/pull/891).
-النسخة الأخيرة `1776137a7dbc202a0c6c09d4b202433471bcd0ca`.
+المصدر `https://lms.kentbusinesscollege.org` على AWS. الإصدار `1245b3c6ca6911cfa3afdf46d927e7c990c2b775` منشور
+بنجاح في [workflow 46719005374](https://github.com/aiteamKBC/LMS_v2/actions/runs/46719005374).
+PRs [886](https://github.com/aiteamKBC/LMS_v2/pull/886)،
+[887](https://github.com/aiteamKBC/LMS_v2/pull/887)،
+[891](https://github.com/aiteamKBC/LMS_v2/pull/891)،
+[893](https://github.com/aiteamKBC/LMS_v2/pull/893) مدمجة.
 
-المسار `/login_api/content-export/v1/` يدعم GET فقط:
-`capabilities`, `snapshot`, `changes`, `modules/{id}/content`, `modules/{id}/media`.
-الخدمة تحتاج bearer مؤقتًا، يُحفظ hash فقط في المصدر، ومحددة بأربع مواد للاختبار.
-لا models أو migrations أو جداول جديدة في الـLMS. SQL على اتصال مستقل READ ONLY،
-بمهلة وحدود للصفحات والحجم. لا authoring bootstrap ولا استيراد لحسابات الطلاب.
+`/login_api/content-export/v1/` يدعم GET لـcapabilities/snapshot/changes
+ومحتوى/وسائط المادة. لا models أو migrations أو جداول في LMS. كل SQL على اتصال
+مستقل READ ONLY بمهلة وحجم محدود. لا authoring bootstrap أو حساب طالب وسيط.
+المصدر يحفظ hash لرمز خدمة مؤقت ونطاقه أربع مواد. Cookies معزولة والردود private/no-store.
 
-المحتوى مقيد بإصدار. تغيير أي صفحة يُبطل السحب كله. الحذف صريح، بما فيه السجل
-المحذوف فعليًا عند إعادة bootstrap. المؤشر موقّع بمفتاح خادم المصدر. طلبات الخدمة
-تُعزل عن cookies قبل middleware الجلسة؛ الردود private/no-store.
+المؤشرات موقعة ومحددة بالإصدار؛ تغيير المحتوى أثناء السحب يبطل السحب كله. الحذف صريح
+حتى بعد إعادة bootstrap. hash محرك native جزء من النسخة. مفاتيح الإجابات للباكند فقط.
+استقلال JSON adapters عن إعداد Django العالمي أصلح فشل المحتوى المنشور دون تغيير
+سلوك التطبيق القديم أو بياناته. لا يُستورد تطبيق المصدر في اختبارات SQL الحقيقية.
 
-الـQuiz يحمل hash لمحرك التصحيح native. لا يصل مفتاح الإجابات للمتصفح.
-روابط الوسائط تُمنح بعد اختيار مورد مسموح من نفس النشاط؛ المورد له ID مشتق من
-المرجع نفسه، حتى لا تتبدل وسائط نسخة طالب قديمة صامتًا. الروابط الخاصة موقعة لخمس
-دقائق. المصادر الخاصة غير المدعومة تفشل صراحة. aliases المكررة تُدمج وأنواع المرفقات محفوظة.
+تصريح الوسائط يُطابق المادة والنشاط والمورد؛ ID مشتق من هوية المرجع. الاستبدال لا
+يفتح ملفًا جديدًا لنسخة قديمة صامتًا. private links خمس دقائق، وأنواع الملفات محفوظة.
+YouTube العام المثبت في نسخة الطالب يُقرأ محليًا؛ بقية التصاريح تطلب من المصدر عند الحاجة.
 
-التحقق: 29 اختبار مصدر PASS، وقراءة فعلية READ ONLY لثلاث عينات ولكورس Recorded آخر.
-هذا الدليل المحلي لا يغني عن تحقق HTTPS المنشور. يجري النشر المتسلسل من main عبر
-workflow المصدر؛ لا نغيّر image tags أو نتجاوز CI يدويًا.
+30 اختبار مصدر PASS. تحقق HTTPS المنشور PASS: أربع مواد؛ كورس 18 فصلًا/90 نشاطًا،
+18 quiz، hash مطابق، ملفات PDF فعلية HTTP 206 وmagic صحيحة، نطاق خارج المسموح 403،
+رمز خاطئ 401، وPOST مرفوض. 14 طلبًا/894,771 byte/صفر retries في هذا الفحص.
+runtime: login-api:32، ثلاث مهام سليمة، لا pending. إعدادات الأعمال AWSCURRENT محفوظة.

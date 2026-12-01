@@ -1,7 +1,6 @@
 {
   "source_repository": "aiteamKBC/LMS_v2",
   "base_main_commit": "7f4e447d7a10b8d632a032b51377e3bd88611531",
-  "observed_deployed_commit": "c9068c3f06efba9c0850777a761791a4c09cf387",
   "files": [
     {
       "path": "backend/config/urls.py",
@@ -55,8 +54,13 @@
     }
   ],
   "patch_sha256": "f42da30c721d4a0ac1034372b8a643448b1f2209f5a65367c03884a167dbe663",
-  "published": false,
+  "published": true,
   "source_business_writes": false,
   "migration_required": false,
-  "contract_scope": "Read-only curriculum, native quiz definitions and scoped media grants. No LMS tables, migrations, learner writes or source business mutations."
+  "contract_scope": "Read-only curriculum, native quiz definitions and scoped media grants. No LMS tables, migrations, learner writes or source business mutations.",
+  "initial_observed_deployed_commit": "c9068c3f06efba9c0850777a761791a4c09cf387",
+  "current_deployed_commit": "1245b3c6ca6911cfa3afdf46d927e7c990c2b775",
+  "source_pr": 893,
+  "deployment_run": 46719005374,
+  "patch_description": "Historical incremental patch against base_main_commit; full published package lives in source repository"
 }

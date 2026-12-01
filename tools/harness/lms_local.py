@@ -12,7 +12,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "backend"))
 os.chdir(ROOT / "backend")
-from dotenv import dotenv_values  # noqa: E402
+from dotenv import dotenv_values
 
 local_values = dotenv_values(ROOT / "backend/.env", interpolate=False)
 source_media = os.environ.get("LMS_TEST_ALLOW_SOURCE_MEDIA") == "1"
@@ -74,11 +74,11 @@ def isolated_dns(host, *args, **kwargs):
 
 
 socket.getaddrinfo = isolated_dns
-import django  # noqa: E402
+import django
 
 django.setup()
-from django.conf import settings  # noqa: E402
-from django.core.management import execute_from_command_line  # noqa: E402
+from django.conf import settings
+from django.core.management import execute_from_command_line
 
 settings.PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
 settings.CSRF_TRUSTED_ORIGINS = ["http://127.0.0.1:5187"]

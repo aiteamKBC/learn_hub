@@ -11,11 +11,17 @@ const fixtureRun=spawnSync(process.env.LMS_TEST_PYTHON ?? path.join(root,process
 if(fixtureRun.status!==0)throw new Error('Isolated browser fixture failed: '+fixtureRun.stderr.slice(-800))
 const fixture=JSON.parse(fixtureRun.stdout.trim())
 const base='http://127.0.0.1:5187'
+let healthy=false
+for(let attempt=0;attempt<100;attempt++){
+  try{const response=await fetch(base+'/api/v1/platform/banner');if(response.ok){healthy=true;break}}catch{}
+  await new Promise(resolve=>setTimeout(resolve,200))
+}
+if(!healthy)throw new Error('The isolated local backend is not ready')
 const profile=path.join(out,'profile-'+Date.now())
 await mkdir(profile,{recursive:true})
 const browser=spawn('C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',['--headless=new','--disable-gpu','--no-first-run','--no-default-browser-check','--disable-background-networking','--disable-sync','--disable-extensions','--remote-debugging-address=127.0.0.1','--remote-debugging-port=0','--user-data-dir='+profile,'about:blank'],{windowsHide:true,stdio:'ignore'})
 const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms))
-const pending=new Map(),errors=[],badResponses=[]
+const pending=new Map(),errors=[],badResponses=[],progressResponses=new Set(),pdfResponses=[]
 let socket,sequence=0,send,session
 const assert=(value,message)=>{if(!value)throw new Error(message)}
 try{
@@ -26,6 +32,8 @@ try{
  await new Promise((resolve,reject)=>{socket.onopen=resolve;socket.onerror=reject})
  socket.onmessage=event=>{const message=JSON.parse(event.data);if(message.id){const task=pending.get(message.id);if(task){pending.delete(message.id);message.error?task.reject(new Error(message.error.message)):task.resolve(message.result)}}
  if(message.method==='Runtime.exceptionThrown')errors.push(message.params.exceptionDetails.exception?.description?.split('\n')[0]??message.params.exceptionDetails.text)
+ if(message.method==='Network.responseReceived'&&message.params.response.url.startsWith(base+'/api/')&&message.params.response.status===200&&message.params.response.url.endsWith('/progress'))progressResponses.add(new URL(message.params.response.url).pathname)
+ if(message.method==='Network.responseReceived'&&message.params.response.mimeType==='application/pdf')pdfResponses.push(message.params.response.status)
  if(message.method==='Network.responseReceived'&&message.params.response.url.startsWith(base+'/api/')&&message.params.response.status>=500)badResponses.push({path:new URL(message.params.response.url).pathname,status:message.params.response.status})}
  send=(method,params={},sessionId)=>new Promise((resolve,reject)=>{const id=++sequence;const timer=setTimeout(()=>{pending.delete(id);reject(new Error('Timed out: '+method))},25000);pending.set(id,{resolve:value=>{clearTimeout(timer);resolve(value)},reject:error=>{clearTimeout(timer);reject(error)}});socket.send(JSON.stringify({id,method,params,...(sessionId?{sessionId}:{})}))})
  const target=await send('Target.createTarget',{url:'about:blank'})
@@ -43,7 +51,10 @@ try{
  if(real){
    await auth('learner');await navigate('/learn/materials/'+fixture.access_id+'?activity='+fixture.reading)
    await until("document.body.textContent.includes('Your notes or reflection') && !!document.querySelector('iframe[title=\"Learning resource\"]')",'Real reading/PDF did not load')
-   await overflow();await shot('real-reading-desktop')
+   for(let attempt=0;attempt<100 && !pdfResponses.length;attempt++)await pause(100)
+   assert(pdfResponses.some(status=>status===200||status===206),'The source PDF did not load in the reading frame')
+   await pause(1200);await overflow();await shot('real-reading-desktop')
+   await run("(()=>{const input=document.querySelector('textarea');Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(input,'Local acceptance review of the source reading.');input.dispatchEvent(new Event('input',{bubbles:true}));return true})()")
    await click('Complete activity');await until("document.body.textContent.includes('Activity completed')",'Real reading completion failed');await dismiss()
    await navigate('/learn/materials/'+fixture.access_id+'?activity='+fixture.quiz)
    await until("document.body.textContent.includes('Start quiz')",'Real quiz activity did not load')
@@ -52,10 +63,16 @@ try{
    await click('Submit answers');await until("document.body.textContent.includes('Quiz submitted') && document.body.textContent.includes('100%')",'Real native score did not match the source key');await dismiss();await shot('real-quiz-desktop')
    await navigate('/learn/materials/'+fixture.access_id+'?activity='+fixture.video)
    await until("!!document.querySelector('iframe[src*=youtube]')",'Real source video embed did not load')
-   await pause(2500);assert(!await run("document.body.textContent.includes('This video is temporarily unavailable')"),'Source video was unavailable')
+   await pause(1200)
+   const videoPoint=await run("(()=>{const frame=document.querySelector('iframe[src*=youtube]');frame.scrollIntoView({block:'center'});const r=frame.getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2}})()")
+   await send('Input.dispatchMouseEvent',{type:'mouseMoved',...videoPoint},session)
+   await send('Input.dispatchMouseEvent',{type:'mousePressed',button:'left',clickCount:1,...videoPoint},session)
+   await send('Input.dispatchMouseEvent',{type:'mouseReleased',button:'left',clickCount:1,...videoPoint},session)
+   await pause(17000);assert(!await run("document.body.textContent.includes('This video is temporarily unavailable')"),'Source video was unavailable')
+   assert(progressResponses.has('/api/v1/learning/lms/'+fixture.access_id+'/components/'+fixture.video+'/progress'),'Real video did not persist a playback heartbeat')
    await send('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true},session)
    await overflow();await shot('real-video-mobile')
-   assert(errors.length===0,'Browser exception during real content acceptance');assert(badResponses.length===0,'Server failure during real content acceptance')
+   assert(errors.length===0,'Browser exception during real content acceptance: '+JSON.stringify(errors));assert(badResponses.length===0,'Server failure during real content acceptance: '+JSON.stringify(badResponses))
    const result={result:'PASS',source_curriculum:'MOD-KBC-ALWI-CONSULTANCY',real_pdf:true,real_quiz_questions:fixture.answers.length,grade_pct:100,real_video_embed:true,local_synthetic_learner_only:true,source_learner_writes:false,no_page_overflow:true,server_errors:badResponses,browser_errors:errors}
    await writeFile(path.join(out,'real-result.json'),JSON.stringify(result,null,2));console.log(JSON.stringify(result))
  }else{
@@ -93,7 +110,10 @@ try{
  await run("document.documentElement.classList.add('dark'); true");await shot('staff-mobile-dark')
  await run("document.documentElement.classList.remove('dark'); true")
  console.log('Staff edit and phone layout passed')
- await auth('learner');await navigate('/learn/materials/'+fixture.access_id)
+ await auth('learner');await navigate('/learn')
+ await until("document.body.textContent.includes('Your learning materials')",'Assigned local learning material did not appear in My learning')
+ assert(!await run("document.body.textContent.includes('No courses yet')"),'Assigned learner was shown an incorrect empty state')
+ await navigate('/learn/materials/'+fixture.access_id)
  await until("document.body.textContent.includes('Original lesson')",'Local reading did not load')
  await overflow();await shot('learner-mobile')
  console.log('Learner local reading loaded')

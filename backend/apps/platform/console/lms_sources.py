@@ -166,7 +166,11 @@ def _row(row):
 @router.get("/lms-sources", response=ConsoleLmsPageOut)
 def lms_list(request, cursor: UUID | None = None):
     staff(request)
-    query = LmsCourse.objects.select_related("latest_revision").order_by("id")
+    query = (
+        LmsCourse.objects.select_related("latest_revision")
+        .defer("latest_revision__payload", "source_metadata")
+        .order_by("id")
+    )
     if cursor:
         query = query.filter(id__gt=cursor)
     rows = list(query[:101])
@@ -189,7 +193,15 @@ def lms_sync(request, data: ConsoleLmsSyncIn):
     if len(data.module_ids) > 10:
         raise ServiceError("invalid_scope", "Synchronise at most ten selected materials.")
     try:
-        return sync_source(content_module_ids=data.module_ids, full=data.full)
+        result = sync_source(content_module_ids=data.module_ids, full=data.full)
+        audit_request(
+            request,
+            "lms_source.synchronised",
+            "lms_connection",
+            os.getenv("LMS_SOURCE_ID", ""),
+            {"content_modules": result["content_modules"], "inventory_items": result["inventory_items"]},
+        )
+        return result
     except SourceError as exc:
         raise ServiceError(
             exc.code,
@@ -201,7 +213,12 @@ def lms_sync(request, data: ConsoleLmsSyncIn):
 @router.get("/lms-sources/{source_id}", response=ConsoleLmsDetailOut)
 def lms_detail(request, source_id: UUID):
     staff(request)
-    row = get_object_or_404(LmsCourse.objects.select_related("latest_revision"), pk=source_id)
+    row = get_object_or_404(
+        LmsCourse.objects.select_related("latest_revision").defer(
+            "latest_revision__payload", "source_metadata"
+        ),
+        pk=source_id,
+    )
     return {
         **_row(row),
         **{

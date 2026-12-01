@@ -1,26 +1,37 @@
-# استئناف الربط
+# استئناف الربط وتشغيله
 
-اقرأ [ROADMAP](ROADMAP.md) للحالة الحالية؛ تقرير Kit 00 تاريخي.
-الاتجاه من LMS إلى Evidrise فقط. المستخدم أجاز التنفيذ والإعدادات والنشر.
-لا تسأله مجددًا عن نفس التفويض. لا تُنشئ جداول في LMS ولا حسابات لطلاب Evidrise فيه.
+اقرأ [ROADMAP](ROADMAP.md) و[الأدلة الحالية](validation-20261201.json).
+المستخدم أجاز التنفيذ والإعدادات والنشر. اتجاه القراءة LMS → Evidrise فقط.
+لا جداول LMS ولا حسابات طلبة فيه؛ لا تطلب نفس التفويض مجددًا.
 
-المصدر AWS eu-west-2، cluster `lms-staging-cluster`؛ package `content_export` على
-main في commit `1776137a7dbc202a0c6c09d4b202433471bcd0ca`. PRs 886/887/891 مدمجة.
-انتظر workflow المصدر المتسلسل ولا تتدخل أثناء rolling deployment. runtime الخدمة
-يضيف خمسة مراجع secrets للـlogin-api فقط؛ إعدادات AWSCURRENT التجارية محفوظة.
+المصدر AWS eu-west-2، `lms-staging-cluster`، إصدار `1245b3c6ca6911cfa3afdf46d927e7c990c2b775`، workflow 46719005374
+ناجح. login-api:32، ثلاث مهام سليمة وصفر pending. لا حاجة لإعادة إنشاء taskdef أو تعديل
+AWSCURRENT. لا image pin/bypass CI. لا deploy لنسخة تجاوزها main.
 
-Evidrise على `/var/www/lms-demo` في السيرفر المعتمد. migrations المحلية الثلاث
-مطبقة في قاعدة مشروعه المنفصلة. كود المرآة والحقوق واللاعب والإدارة يحتاج النشر
-والقبول HTTPS النهائي. إعدادات الربط في .env فقط؛ لا تطبعها. نطاق الخدمة أربع مواد.
+Evidrise على `/var/www/lms-demo` في السيرفر المعتمد؛ النشر `bash /root/deploy-learnhub.sh`
+بعد نجاح CI لـmain المحدد. الخدمات lmsdemo-gunicorn/celery/celerybeat، migrations الثلاث
+مطبقة في قاعدة المشروع المنفصلة. آخر إصدار منشور مثبت في evidence؛ آخر تعديلات المشغّل
+تتبع [PR 32](https://github.com/aiteamKBC/learn_hub/pull/32) وCI. الإعدادات الحالية enabled محليًا وعلى السيرفر، والمزامنة مجدولة.
+لا تطبع .env أو رموز الخدمة أو signed links. الرمز الحالي ينتهي 2026-12-08 الساعة 19:03 Cairo؛
+جدده قبلها عبر secret version محدد للخدمة مع الحفاظ على إعدادات الأعمال.
 
-أوامر التشغيل: `check_lms_source --configuration`, `check_lms_source --inventory`,
-`sync_lms_source --module <source ID>`. كل المستورد مخفي. الجدولة تتطلب enabled في
-الإعدادات وLmsConnection معًا؛ لا تفتح نشر مواد أو منح حقوق حقيقية تلقائيًا.
+القبول المنشور للمصدر وللاستيراد نجح؛ 4 مواد كلها مخفية، نسختا محتوى، وصفر حقوق لطلبة حقيقيين.
+لا تعِد تشغيل first-import helper لمجرد قراءة الحالة؛ يحفظ دليله الأصلي. راقب
+LmsConnection.last_success_at/last_error_code وLmsSyncRun.metrics دون snapshot/PII.
+أوامر الصيانة: `check_lms_source --configuration`، `--inventory`،
+`sync_lms_source --module <source ID>`. لا تنشر مادة أو تمنح حقًا حقيقيًا أثناء الفحص.
 
-الفرعان المحليان محفوظان. لا تنشر BunnySource* أو bunny_collections.py أو ملفات
-tmp/output/logs أو .env. لا reset/clean/stash أو تبديل فرع. لا تجمع اختبارات DB
-متوازية على نفس test database. runner المحلي يقفل الشبكة على Postgres المحلي؛
-full suite لها قاعدة منفصلة `test_lms_full_20261201`.
+47 focused regressions و30 source tests PASS؛ الفحص الشامل 683 اختبارًا ليس أخضر: نفس 73 خطأ
+في baseline، وحالات فشل مسار المزامنة الثلاث الجديدة أُصلحت وتحقق كل console routes نجح.
+لا تُعد الفحص الشامل أو فحوص 18 PDF أو المنهج الكامل دون تغيير يبرر التكرار.
+أي اختبار طالب بمستخدم synthetic محلي فقط، لا shared Neon. harness tools/harness/lms_local.py
+يغلق الشبكة؛ opt-in source media يسمح فقط خدمة المصدر مع بقاء حساب الاختبار محليًا.
 
-المتبقي: إنهاء النشر والقبول الحقيقي، توثيق baseline الفحص الشامل، ومعاينة إدارة كاملة،
-ثم الأدلة/legacy وربط التوكن/المراحل وLive/Mix بحسب readiness، من غير ادعاء أنها مكتملة.
+الفرعان المحليان محفوظان؛ لا switch/reset/clean/stash/worktree ولا نشر wholesale.
+اعزل BunnySource* وbunny_collections.py وملفات milestone غير المتعلقة وtmp/logs/output/.env.
+Git API ينشر من main نظيف؛ catalog/models.py يُركب من base مع Lms imports فقط.
+لا تجمع اختبارات DB متوازية على نفس test database. GitHub/plugin 403 يُعالج عبر gh الموثق.
+
+المتبقي من الخطة: legacy/evidence/tutor review، رحلات البيع الجزئية/token/subscription،
+توصيل المشغّل القديم/الشهادات، حقوق Live/Mix حسب الجروب والتاريخ، وتوزيع Programme/Category،
+والتعميم/الضغط/المراقبة. readiness تحجب غير المدعوم. لا تدعِ أن كل الكيتات مكتملة.

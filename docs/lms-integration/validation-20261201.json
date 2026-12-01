@@ -1,210 +1,357 @@
 {
-  "date": "2026-12-01",
+  "checkpoint": "2026-12-01",
   "timezone": "Africa/Cairo",
-  "kit_gate": "HOLD",
-  "scope": "Prepared curriculum inventory only; no content import or live HTTPS deployment acceptance.",
+  "result": "PASS: scoped native Recorded integration; not completion of every roadmap kit",
   "source": {
     "url": "https://lms.kentbusinesscollege.org",
-    "aws_account": "824892928722",
-    "aws_region": "eu-west-2",
-    "task_definition": "arn:aws:ecs:eu-west-2:824892928722:task-definition/lms-staging-curriculum-api:34",
-    "running_image_digests": [
-      "sha256:805d5169ff8ea56526f4c167290c6fee455856468295010a604977135de6a8a0"
+    "commit": "1245b3c6ca6911cfa3afdf46d927e7c990c2b775",
+    "prs": [
+      886,
+      887,
+      891,
+      893
     ],
-    "observed_image_commit": "c9068c3f06efba9c0850777a761791a4c09cf387",
-    "patch_base_main": "14677013488061c9bb72eb5fad70d91d2cd810bd",
-    "database_row_counts_including_archived": {
-      "modules": 363,
-      "weeks": 5988,
-      "components": 68594,
-      "live_sessions": 114,
-      "live_session_occurrences": 1272,
-      "live_session_artifacts": 659,
-      "quizzes": 6075,
-      "quiz_questions": 100686,
-      "quiz_answers": 384612
-    },
-    "samples_by_schedule": [
-      {
-        "module_catalogue_id": "MOD-20260829115529638580",
-        "programme_id": "PROG-20260827123438706373",
-        "cohort_id": "COHORT-20260827124106895676",
-        "group_id": "GROUP-20260829111825942369",
-        "weeks": 11,
-        "components": 57,
-        "first_start": "2026-08-06 08:00:00",
-        "last_end": "2026-10-23 10:00:00",
-        "past": 31,
-        "future": 0,
-        "schedule_class": "ended"
-      },
-      {
-        "module_catalogue_id": "MOD-20260916132543446957B40D238B7516",
-        "programme_id": "PROG-PCP-L6",
-        "cohort_id": "COHORT-20260916132930775309040E3582FB69",
-        "group_id": "GROUP-20260916133211259140317E31913672",
-        "weeks": 17,
-        "components": 1073,
-        "first_start": "2026-09-18 08:00:00",
-        "last_end": "2026-12-18 11:00:00",
-        "past": 10,
-        "future": 3,
-        "schedule_class": "ongoing"
-      },
-      {
-        "module_catalogue_id": "MOD-20261001110057418256848067C3F46B",
-        "programme_id": "PROG-PCP-L6",
-        "cohort_id": "COHORT-20260912111441822802",
-        "group_id": "GROUP-2026100110425434687520181B1A2448",
-        "weeks": 16,
-        "components": 1753,
-        "first_start": null,
-        "last_end": null,
-        "past": null,
-        "future": null,
-        "schedule_class": "unscheduled"
-      }
-    ]
+    "deploy_run": 46719005374,
+    "deploy_result": "success",
+    "task_definition": "lms-staging-login-api:32",
+    "running": 3,
+    "desired": 3,
+    "pending": 0,
+    "database_writes": false,
+    "new_tables": false,
+    "new_migrations": false,
+    "student_accounts_created": 0,
+    "scope": "4 explicitly allowlisted source modules, not the whole source catalogue",
+    "credential_expires_at": "2026-12-08T17:03:30.691733+00:00",
+    "credential_expiry_is_not_student_entitlement_expiry": true
   },
-  "unit_suites": [
-    {
-      "suite": "lms-source-export",
-      "command": "E:\\LMS_v2\\backend\\.venv\\Scripts\\python.exe -m unittest content_export.test_inventory_no_db",
-      "result": "PASS",
-      "test_count": 15
-    },
-    {
-      "suite": "lms-source-client",
-      "command": "E:\\learn_hub\\backend\\.venv\\Scripts\\python.exe -m unittest apps.catalog.tests.test_lms_source",
-      "result": "PASS",
-      "test_count": 12
-    }
-  ],
-  "total_unit_tests": 27,
-  "live_sql_local_transport": {
-    "result": "PASS",
-    "transport": "local in-process HTTP; source SQL is live read-only",
-    "elapsed_seconds": 9.92,
-    "module_count": 3,
-    "modules": [
-      {
-        "id": "MOD-20260829115529638580",
-        "weeks": 11,
-        "components": 57,
-        "types": [
-          "assignment",
-          "live_session",
-          "podcast",
-          "powerpoint",
-          "quiz",
-          "reading",
-          "video"
-        ]
-      },
-      {
-        "id": "MOD-20260916132543446957B40D238B7516",
-        "weeks": 17,
-        "components": 1073,
-        "types": [
-          "assignment",
-          "live_session",
-          "podcast",
-          "powerpoint",
-          "quiz",
-          "reading",
-          "recording_placeholder",
-          "video"
-        ]
-      },
-      {
-        "id": "MOD-20261001110057418256848067C3F46B",
-        "weeks": 16,
-        "components": 1753,
-        "types": [
-          "assignment",
-          "live_session",
-          "podcast",
-          "powerpoint",
-          "quiz",
-          "reading",
-          "video"
-        ]
-      }
+  "destination": {
+    "url": "https://learnhub.abcsolutions.ai",
+    "released_prs": [
+      29,
+      30,
+      31
     ],
+    "verified_app_release": "45c0015c26489bce75cc8f7d676041c2866b56e3",
+    "final_player_hardening": "Included in PR 32; its required main CI and operator deployment receipt identify the release",
+    "database": "separate Evidrise database",
+    "migrations_applied": [
+      "catalog.0014_lms_local_mirror",
+      "learning.0007_lms_local_rights",
+      "learning.0008_lms_playback_coverage"
+    ],
+    "tables": [
+      "catalog.lms_connections",
+      "catalog.lms_courses",
+      "catalog.lms_content_revisions",
+      "catalog.lms_sync_runs",
+      "learning.lms_access",
+      "learning.lms_progress",
+      "learning.lms_attempts"
+    ],
+    "learner_tables_force_rls": true,
+    "default_student_course_expiry": null,
+    "final_player_hardening_pr": "https://github.com/aiteamKBC/learn_hub/pull/32"
+  },
+  "deployed_source_https": {
+    "result": "PASS",
+    "transport": "deployed HTTPS",
+    "source_tables_created": false,
+    "source_business_writes": false,
     "capabilities": {
       "inventory": true,
-      "content": false,
-      "quizzes": false,
-      "media": false,
+      "content": true,
+      "quizzes": true,
+      "media": true,
       "legacy": false,
       "writes": false
     },
-    "delta_items": 0,
-    "metrics": {
-      "requests": 5,
-      "response_bytes": 4556,
-      "retries": 0
+    "native_engine": "apprentice-native-v1:68562297f1522ce5aae12e243df6cca7495a98c95f9e287ef1b3fc52592be1fe",
+    "modules": 4,
+    "pilot": {
+      "weeks": 18,
+      "components": 90,
+      "quizzes": 18
     },
-    "connections": 4,
-    "select_statements": 12,
-    "read_only_verified": true,
-    "calls": [
+    "media": [
       {
-        "operation": "capabilities",
-        "status": 200,
-        "bytes": 339
+        "component_kind": "video",
+        "asset_kind": "video",
+        "short_lived": true
       },
       {
-        "operation": "snapshot",
-        "status": 200,
-        "bytes": 1137
+        "component_kind": "reading",
+        "asset_kind": "reading",
+        "short_lived": true,
+        "status": 206,
+        "validated_bytes": 128
       },
       {
-        "operation": "snapshot",
-        "status": 200,
-        "bytes": 1204
+        "component_kind": "reading",
+        "asset_kind": "reading",
+        "short_lived": true,
+        "status": 206,
+        "validated_bytes": 128
       },
       {
-        "operation": "snapshot",
-        "status": 200,
-        "bytes": 1269
+        "component_kind": "reading",
+        "asset_kind": "reading",
+        "short_lived": true,
+        "status": 206,
+        "validated_bytes": 128
+      }
+    ],
+    "scope_denied": 403,
+    "invalid_token_denied": 401,
+    "post_denied": 403,
+    "metrics": {
+      "requests": 14,
+      "response_bytes": 894771,
+      "retries": 0
+    }
+  },
+  "production_mirror": {
+    "result": "PASS",
+    "transport": "Evidrise server to deployed LMS HTTPS",
+    "source_business_writes": false,
+    "first_sync": {
+      "requests": 7,
+      "response_bytes": 1058499,
+      "retries": 0,
+      "new_courses": 4,
+      "new_revisions": 2,
+      "inventory_items": 4,
+      "content_modules": 2
+    },
+    "repeat_sync": {
+      "requests": 2,
+      "response_bytes": 1138,
+      "retries": 0,
+      "new_courses": 0,
+      "new_revisions": 0,
+      "inventory_items": 0,
+      "content_modules": 0
+    },
+    "new_users": 0,
+    "real_learner_grants": 0,
+    "all_materials_hidden": true,
+    "scheduled_read_sync_enabled": true,
+    "courses": [
+      {
+        "external_id": "MOD-20260829115529638580",
+        "components": 57,
+        "weeks": 11,
+        "ready": false
       },
       {
-        "operation": "changes",
-        "status": 200,
-        "bytes": 607
+        "external_id": "MOD-20260916132543446957B40D238B7516",
+        "components": 0,
+        "weeks": 0,
+        "ready": false
       },
       {
-        "operation": "snapshot",
-        "status": 401,
-        "bytes": 35
+        "external_id": "MOD-20261001110057418256848067C3F46B",
+        "components": 0,
+        "weeks": 0,
+        "ready": false
+      },
+      {
+        "external_id": "MOD-KBC-ALWI-CONSULTANCY",
+        "components": 90,
+        "weeks": 18,
+        "ready": true
       }
     ]
   },
-  "configuration": {
-    "source_local_enabled": false,
-    "destination_local_enabled": false,
-    "destination_server_enabled": false,
-    "local_existing_values_preserved": true,
-    "server_existing_values_preserved": true,
-    "source_aws_modified": false,
-    "production_services_restarted": false
+  "browser_synthetic_local": {
+    "result": "PASS",
+    "staff_edit": true,
+    "staff_grant_and_revoke": true,
+    "local_reading": true,
+    "local_progress": true,
+    "native_quiz_grade": 100,
+    "other_learner_status": 404,
+    "desktop_and_mobile": true,
+    "no_page_overflow": true,
+    "browser_errors": [],
+    "server_errors": []
+  },
+  "browser_real_curriculum_local": {
+    "result": "PASS",
+    "source_curriculum": "MOD-KBC-ALWI-CONSULTANCY",
+    "real_pdf": true,
+    "real_quiz_questions": 10,
+    "grade_pct": 100,
+    "real_video_embed": true,
+    "local_synthetic_learner_only": true,
+    "source_learner_writes": false,
+    "no_page_overflow": true,
+    "server_errors": [],
+    "browser_errors": []
+  },
+  "complete_real_curriculum_local": {
+    "result": "PASS",
+    "dataset": "real source curriculum, local synthetic learner only",
+    "activities_read": 90,
+    "activities_completed": 90,
+    "native_quizzes_passed": 18,
+    "all_native_scores": 100,
+    "lms_learner_writes": 0,
+    "production_learner_writes": 0,
+    "certificates_issued": 0,
+    "otj_credit_issued": 0
+  },
+  "primary_pdf_checks": {
+    "result": "PASS",
+    "primary_reading_pdfs": 18,
+    "bounded_reads": true,
+    "files": [
+      {
+        "component_id": "COMP-KBC-ALWI-CH01-READING",
+        "status": 206,
+        "validated_bytes": 32
+      },
+      {
+        "component_id": "COMP-KBC-ALWI-CH02-READING",
+        "status": 206,
+        "validated_bytes": 32
+      },
+      {
+        "component_id": "COMP-KBC-ALWI-CH03-READING",
+        "status": 206,
+        "validated_bytes": 32
+      },
+      {
+        "component_id": "COMP-KBC-ALWI-CH04-READING",
+        "status": 206,
+        "validated_bytes": 32
+      },
+      {
+        "component_id": "COMP-KBC-ALWI-CH05-READING",
+        "status": 206,
+        "validated_bytes": 32
+      },
+      {
+        "component_id": "COMP-KBC-ALWI-CH06-READING",
+        "status": 206,
+        "validated_bytes": 32
+      },
+      {
+        "component_id": "COMP-KBC-ALWI-CH07-READING",
+        "status": 206,
+        "validated_bytes": 32
+      },
+      {
+        "component_id": "COMP-KBC-ALWI-CH08-READING",
+        "status": 206,
+        "validated_bytes": 32
+      },
+      {
+        "component_id": "COMP-KBC-ALWI-CH09-READING",
+        "status": 206,
+        "validated_bytes": 32
+      },
+      {
+        "component_id": "COMP-KBC-ALWI-CH10-READING",
+        "status": 206,
+        "validated_bytes": 32
+      },
+      {
+        "component_id": "COMP-KBC-ALWI-CH11-READING",
+        "status": 206,
+        "validated_bytes": 32
+      },
+      {
+        "component_id": "COMP-KBC-ALWI-CH12-READING",
+        "status": 206,
+        "validated_bytes": 32
+      },
+      {
+        "component_id": "COMP-KBC-ALWI-CH13-READING",
+        "status": 206,
+        "validated_bytes": 32
+      },
+      {
+        "component_id": "COMP-KBC-ALWI-CH14-READING",
+        "status": 206,
+        "validated_bytes": 32
+      },
+      {
+        "component_id": "COMP-KBC-ALWI-CH15-READING",
+        "status": 206,
+        "validated_bytes": 32
+      },
+      {
+        "component_id": "COMP-KBC-ALWI-CH16-READING",
+        "status": 206,
+        "validated_bytes": 32
+      },
+      {
+        "component_id": "COMP-KBC-ALWI-CH17-READING",
+        "status": 206,
+        "validated_bytes": 32
+      },
+      {
+        "component_id": "COMP-KBC-ALWI-CH18-READING",
+        "status": 206,
+        "validated_bytes": 32
+      }
+    ],
+    "source_business_writes": false,
+    "metrics": {
+      "requests": 20,
+      "response_bytes": 916208,
+      "retries": 0
+    }
   },
   "checks": {
-    "ruff": "PASS",
-    "format": "PASS",
-    "configuration_command": "PASS",
-    "teams_baseline": "NOT REQUIRED: no listed Teams files or their shared dependencies changed",
-    "live_teams": "NOT RUN",
-    "frontend": "NOT REQUIRED: no frontend changes",
-    "full_application_suite": "NOT RUN",
-    "migration_required": false
+    "source_boundary_tests": {
+      "result": "PASS",
+      "count": 30
+    },
+    "focused_destination_regressions": {
+      "result": "PASS",
+      "count": 47
+    },
+    "reading_presentation": {
+      "result": "PASS",
+      "count": 1
+    },
+    "catalogue_query_growth": {
+      "result": "PASS",
+      "count": 1
+    },
+    "release_migration_state": "PASS with unrelated stopped Bunny declarations excluded",
+    "frontend_types_lint_build": "PASS; existing chunk-size and GSAP import warnings remain",
+    "full_backend_suite": {
+      "result": "NOT GREEN",
+      "tests": 683,
+      "failures": 10,
+      "errors": 73,
+      "skipped": 1,
+      "recorded_previous_suite": {
+        "tests": 652,
+        "failures": 8,
+        "errors": 73,
+        "skipped": 1
+      },
+      "new_errors": [],
+      "new_failure_subtests": "3 non-staff POST sync cases caused by static/dynamic URL order; fixed and all-console access tests pass in the 47 focused regressions",
+      "remaining_baseline": "Other failures/errors also appear in the recorded baseline. One previous pricing failure did not recur. No claim that the complete suite passes.",
+      "query_budget": "Both recorded runs use 11 catalogue queries against an older budget of 8. A focused check separately guards against row-dependent growth."
+    }
   },
-  "remaining": [
-    "Explicit source PR/merge/deploy instruction required by LMS_v2 AGENTS.md:95; nothing published.",
-    "Deploy reviewed source inventory API and wire its five scoped settings into AWS login-api runtime.",
-    "Run real HTTPS contract/authentication/denial/failure checks from local and Evidrise server.",
-    "Complete content/quiz/media/legacy contract before Kit 02; capabilities currently false.",
-    "No future-only live schedule sample found; no Recorded/Live/Mix readiness inferred."
-  ]
+  "not_completed": [
+    "Legacy subject-quiz adapter and evidence/assignment/tutor review workflows",
+    "Partial-stage, token and subscription component entitlements",
+    "Complete legacy player/checkout/certificate journey for mirrored materials",
+    "Live scheduling/join/replay and Mix group/date entitlements",
+    "Automatic Programme/category placement, broad catalogue activation and concurrent-load/operational rollout"
+  ],
+  "historical_discovery_evidence": "validation-discovery-20261201.json",
+  "security": {
+    "environment_contents_published": false,
+    "signed_urls_published": false,
+    "answer_keys_published": false
+  }
 }

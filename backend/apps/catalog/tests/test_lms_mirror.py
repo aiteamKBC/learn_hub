@@ -584,3 +584,51 @@ class LmsMirrorTests(SchemaTransactionTestCase):
                     user=self.bob, source_course=row, grant_key="private-mapping-personal-denied"
                 )
         self.assertEqual(error.exception.code, "company_enrolment_required")
+
+    def test_public_video_is_read_from_the_pinned_copy_without_an_lms_call(self):
+        body = bundle()
+        body["payload"]["components"][0]["assets"] = [
+            {"id": "video", "kind": "video", "uri": "https://youtu.be/synthetic"}
+        ]
+        row, access = self.ready(body)
+        self.client.force_login(self.alice)
+        with patch("apps.catalog.lms_source.ApprenticeSource") as source:
+            response = self.client.get(f"/api/v1/learning/lms/{access.pk}/components/c1/assets/video")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["url"], "https://youtu.be/synthetic")
+        source.assert_not_called()
+
+    def test_repeated_source_summaries_are_not_repeated_in_the_reading_body(self):
+        component = bundle()["payload"]["components"][0]
+        component["description"] = "Shared introduction"
+        component["settings"] = {
+            "shortDescription": "Shared introduction",
+            "readingContent": "<p>Shared introduction</p><p>Full chapter</p>",
+            "reflectionPrompt": "A unique reflection",
+        }
+        body = lms_services.activity_body(component)
+        self.assertEqual(body.count("Shared introduction"), 1)
+        self.assertIn("Full chapter", body)
+        self.assertIn("A unique reflection", body)
+
+    def test_private_grant_cache_reuses_source_request_but_still_checks_revocation(self):
+        body = bundle()
+        body["payload"]["components"][0]["assets"] = [
+            {"id": "file", "kind": "reading", "uri": "/curriculum_api/curriculum/uploads/synthetic.pdf"}
+        ]
+        row, access = self.ready(body)
+        self.client.force_login(self.alice)
+        url = f"/api/v1/learning/lms/{access.pk}/components/c1/assets/file"
+        result = {
+            "url": "https://files.example.test/synthetic.pdf?read=synthetic",
+            "kind": "reading",
+            "expires_at": (timezone.now() + timedelta(minutes=5)).isoformat(),
+        }
+        with patch("apps.catalog.lms_source.ApprenticeSource") as source:
+            source.return_value.__enter__.return_value.media.return_value = result
+            self.assertEqual(self.client.get(url).status_code, 200)
+            self.assertEqual(self.client.get(url).status_code, 200)
+            self.assertEqual(source.return_value.__enter__.return_value.media.call_count, 1)
+            with tenant_context(staff=True):
+                lms_services.revoke(access)
+            self.assertEqual(self.client.get(url).status_code, 403)
