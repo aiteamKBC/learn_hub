@@ -18,6 +18,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useSetCourseTemplate, useCertTemplates } from '@/features/console/certificates'
 import { CourseInstalments } from '@/pages/console/CourseInstalments'
 import { RecordingSources } from '@/pages/console/RecordingSources'
+import { CoverField } from '@/features/catalogue/CoverField'
+import { RichText } from '@/pages/studio/builder/curriculum/RichText'
 import {
   type BulkAction,
   type ConsoleCategory,
@@ -647,15 +649,20 @@ function CategoryDialog({ cat, open, onOpenChange, parents }: { cat?: ConsoleCat
   const [name, setName] = useState(cat?.name ?? '')
   const [icon, setIcon] = useState(cat?.icon ?? '')
   const [description, setDescription] = useState(cat ? categoryDescription(cat) : '')
+  const [overview, setOverview] = useState(cat?.overview ?? '')
+  const [image, setImage] = useState(cat?.image_url ?? '')
   const [parent, setParent] = useState('')
   useEffect(() => (setName(cat?.name ?? ''), setIcon(cat?.icon ?? ''), setDescription(cat ? categoryDescription(cat) : ''), setParent('')), [cat, open])
+  useEffect(() => { setOverview(cat?.overview ?? ''); setImage(cat?.image_url ?? '') }, [cat, open])
   const done = (msg: string) => ({ onSuccess: () => (toast.success(msg), onOpenChange(false)), onError: (e: Error) => toast.error(e.message) })
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent title={cat ? 'Edit category' : 'Add category'}>
-        <form className="grid gap-4" onSubmit={(e) => (e.preventDefault(), cat ? update.mutate({ id: cat.id, name: name.trim(), icon: icon.trim(), description: description.trim() }, done('Category saved')) : create.mutate({ name: name.trim(), icon: icon.trim(), description: description.trim(), parent_id: parent || null }, done('Category added')))}>
+        <form className="grid gap-4" onSubmit={(e) => (e.preventDefault(), cat ? update.mutate({ id: cat.id, name: name.trim(), icon: icon.trim(), description: description.trim(), overview, image_url: image }, done('Category saved')) : create.mutate({ name: name.trim(), icon: icon.trim(), description: description.trim(), overview, image_url: image, parent_id: parent || null }, done('Category added')))}>
           <Field label="Name">{(p) => <Input {...p} value={name} onChange={(e) => setName(e.target.value)} minLength={2} maxLength={120} required />}</Field>
           <Field label="Card description" hint="Shown under the name in Browse by category. Leave blank to hide it.">{(p) => <Textarea {...p} value={description} onChange={(e) => setDescription(e.target.value)} maxLength={240} rows={2} />}</Field>
+          <CoverField value={image} onChange={setImage} />
+          <div><p className="mb-2 text-sm font-medium">Category page description</p><RichText id="category-page-overview" label="Category page description" value={overview} onChange={setOverview} /></div>
           <Field label="Card icon">{(p) => <NativeSelect {...p} value={icon} onChange={(e) => setIcon(e.target.value)}><option value="">Sparkles</option>{Object.keys(CATEGORY_ICONS).map((key) => <option key={key} value={key}>{key.replaceAll('-', ' ')}</option>)}{icon && !CATEGORY_ICONS[icon] ? <option value={icon}>{icon}</option> : null}</NativeSelect>}</Field>
           {!cat ? (
             <Field label="Inside">
@@ -667,7 +674,7 @@ function CategoryDialog({ cat, open, onOpenChange, parents }: { cat?: ConsoleCat
               )}
             </Field>
           ) : null}
-          <div><p className="mb-2 text-xs font-semibold text-muted">Card preview</p><CategoryCard c={{ name: name || 'Category name', description, icon, slug: cat?.slug ?? '' }} preview /></div>
+          <div><p className="mb-2 text-xs font-semibold text-muted">Card preview</p><CategoryCard c={{ name: name || 'Category name', description, icon, slug: cat?.slug ?? '', image_url: image }} preview /></div>
           <div className="flex flex-wrap justify-end gap-2">
             <Button type="button" variant="secondary" onClick={() => onOpenChange(false)}>Cancel</Button>
             <Button type="submit" loading={create.isPending || update.isPending}>{cat ? 'Save' : 'Add category'}</Button>
@@ -742,6 +749,7 @@ export function ConsoleCoursesPage() {
         actions={
           <>
             <Button onClick={() => setCreating(true)}><Plus /> Create company course</Button>
+            <Button asChild variant="secondary"><Link to="/console/catalogue"><BookOpen /> Programmes & modules</Link></Button>
             <Button asChild variant="secondary"><Link to="/console/reports?tab=courses"><BarChart3 /> Course reports</Link></Button>
           </>
         }

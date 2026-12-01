@@ -1,5 +1,31 @@
 # Build status
 
+## Public KBC programmes and information-only modules (2026-12-01)
+
+Added three editable learning areas, seven programmes and 37 real KBC course/module
+information entries, with 32 ordered relationships. PCP retains one programme and three
+pathways; Marketing Technology Executive shares Marketing Technology, while the two
+Social Media entries remain separate as requested. Source URLs/checksums are retained.
+
+Home/category/programme/course pages and filters use the typed API. Console > Programmes
+& modules edits titles, captions, descriptions, covers, publication, module relationships
+and order; Course management > Categories edits the homepage cards. Uploaded public
+covers are size/type bounded, stripped of metadata and served as cached WebP. The ten
+approved book-style covers use the exact brand **Evidrise**; individual Bunny/live course
+artwork is deferred. Prompt recipes and the reusable template are saved in the repository.
+
+New listings are browse-only drafts with no live version, price, lecturer or enrolment.
+Their overview, actual outline and related programmes are public; checkout and learning
+remain blocked. The fingerprint/actor-guarded, atomic import skips existing source rows
+and every admin edit. KBC catalogue activation does not mutate the old course records.
+Migration 0013 is additive; it creates three global catalogue tables and seven columns.
+
+Validation so far: 39 isolated focused catalogue/archive/console/API/RLS/query-budget
+tests passed; complete local source import and all public details/covers passed, including
+admin edit reflection and unchanged old course/enrolment data. Frontend lint/build,
+backend lint and migration drift passed. Full-suite/visual/deployment checks are pending;
+the separately approved 17 old courses and six categories are not yet archived by this work.
+
 ## Workspace recovery, intro stalls and editable category cards (2026-11-30)
 
 The locked workspace page now explains per-browser access and accepts the private
