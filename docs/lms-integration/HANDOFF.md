@@ -11,7 +11,7 @@ AWSCURRENT. لا image pin/bypass CI. لا deploy لنسخة تجاوزها main
 Evidrise على `/var/www/lms-demo` في السيرفر المعتمد؛ النشر `bash /root/deploy-learnhub.sh`
 بعد نجاح CI لـmain المحدد. الخدمات lmsdemo-gunicorn/celery/celerybeat، migrations الثلاث
 مطبقة في قاعدة المشروع المنفصلة. آخر إصدار منشور مثبت في evidence؛ آخر تعديلات المشغّل
-تتبع PR التالي وCI. الإعدادات الحالية enabled محليًا وعلى السيرفر، والمزامنة مجدولة.
+تتبع [PR 32](https://github.com/aiteamKBC/learn_hub/pull/32) وCI. الإعدادات الحالية enabled محليًا وعلى السيرفر، والمزامنة مجدولة.
 لا تطبع .env أو رموز الخدمة أو signed links. الرمز الحالي ينتهي 2026-12-08 الساعة 19:03 Cairo؛
 جدده قبلها عبر secret version محدد للخدمة مع الحفاظ على إعدادات الأعمال.
 

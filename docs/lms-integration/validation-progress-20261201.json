@@ -33,7 +33,7 @@
       31
     ],
     "verified_app_release": "45c0015c26489bce75cc8f7d676041c2866b56e3",
-    "final_player_hardening": "Prepared for the next reviewed release; see PR checks for its deployed SHA",
+    "final_player_hardening": "Included in PR 32; its required main CI and operator deployment receipt identify the release",
     "database": "separate Evidrise database",
     "migrations_applied": [
       "catalog.0014_lms_local_mirror",
@@ -50,7 +50,8 @@
       "learning.lms_attempts"
     ],
     "learner_tables_force_rls": true,
-    "default_student_course_expiry": null
+    "default_student_course_expiry": null,
+    "final_player_hardening_pr": "https://github.com/aiteamKBC/learn_hub/pull/32"
   },
   "deployed_source_https": {
     "result": "PASS",
