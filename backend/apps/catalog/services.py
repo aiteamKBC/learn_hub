@@ -837,7 +837,7 @@ def _category_fields(name: str, icon: str) -> tuple[str, str]:
     return name, icon
 
 
-def create_category(*, name: str, icon: str = "", parent_id=None) -> Category:
+def create_category(*, name: str, icon: str = "", description: str = "", parent_id=None) -> Category:
     import secrets
 
     from django.utils.text import slugify
@@ -848,17 +848,25 @@ def create_category(*, name: str, icon: str = "", parent_id=None) -> Category:
     if Category.objects.filter(slug=slug).exists():
         slug = f"{slug}-{secrets.token_hex(2)}"
     return Category.objects.create(
-        name=name, icon=icon, parent_id=parent_id, slug=slug, sort_order=(last or 0) + 1
+        name=name,
+        icon=icon,
+        description=html.plain(description, 240).strip(),
+        parent_id=parent_id,
+        slug=slug,
+        sort_order=(last or 0) + 1,
     )
 
 
 def update_category(*, category: Category, name: str | None = None, icon: str | None = None,
+                    description: str | None = None,
                     is_active: bool | None = None) -> Category:  # fmt: skip
     if name is not None or icon is not None:
         category.name, category.icon = _category_fields(name if name is not None else category.name,
                                                         icon if icon is not None else category.icon)  # fmt: skip
     if is_active is not None:
         category.is_active = is_active
+    if description is not None:
+        category.description = html.plain(description, 240).strip()
     category.save()
     return category
 
@@ -878,3 +886,6 @@ def reorder_categories(*, ids: list) -> None:
             "FROM unnest(%s::uuid[]) WITH ORDINALITY AS o(id, pos) WHERE t.id = o.id",
             [ids],
         )
+    from .cache import bump
+
+    bump()

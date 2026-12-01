@@ -1,5 +1,53 @@
 # Build status
 
+## Workspace recovery, intro stalls and editable category cards (2026-11-30)
+
+The locked workspace page now explains per-browser access and accepts the private
+activation link/key directly. Activation reloads the picker with the accepted cookie,
+and expired switches return to activation. Account listing/switching still requires
+the private grant; role permissions and RLS are unchanged.
+
+Live verification also found missing demo roles and an incompatible existing teacher
+blocking transactional preparation. The instructor now uses a dedicated workspace
+identity with a unique profile slug. Existing teachers retain their approval state;
+an additional isolated regression verifies this and the workspace suite passed again.
+
+The homepage preloads the same local WebM used by the intro, removing the unrelated
+external preload. A playback-progress watchdog releases the page after six seconds
+without progress, including stalls after playback starts; normal full playback,
+Skip/Escape and reduced motion remain supported.
+
+Console > Course management > Categories now edits each card's description alongside
+its name/icon, with a shared live preview of the homepage card. Home page layout links
+directly to this editor. Editing, visibility and ordering invalidate the public category
+cache in both API and browser. Category links retain their slugs when renamed.
+
+Migration `catalog.0011_category_description` adds one nullable column without
+rewriting existing copy: NULL retains the existing default tagline until edited, while
+an explicitly saved empty description hides it. No existing category is renamed or
+reordered by deployment. Focused regressions run only against isolated local Postgres.
+An existing console subscription test was aligned with the already implemented personal
+unlimited-plan eligibility rule; no subscription or purchase behaviour was changed.
+
+Validation: all 26 isolated category/console/workspace/API-contract tests and six
+frontend activation/playback recovery checks passed. Frontend lint and TypeScript/
+production build, full backend Ruff lint/format, migration drift and diff checks passed.
+
+## Workspace entry before private activation (2026-11-30)
+
+Workspace preview now shows **Workspace** instead of **Log in** in both shared
+headers as soon as the server enables preview. Previously a fresh browser saw the
+normal login button until it opened the private activation link. Login/signup routes,
+protected visitor routes and the embedded auth card now point to the workspace picker
+while preview is enabled, retaining the requested destination where supplied.
+
+The locked entry does not enumerate accounts or grant session access. Switching still
+requires the existing private grant and uses the nine allowlisted demo identities,
+normal API permissions and RLS. Disabling preview restores the ordinary login UI.
+There are no backend, dependency, migration or shared course/enrolment changes.
+
+Validation: frontend lint and TypeScript/production build passed.
+
 ## Recorded catalogue source review (2026-11-29)
 
 Prepared the first integration slice on `khaled-ashraf-changes`: read-only LMS/Bunny

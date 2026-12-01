@@ -221,14 +221,18 @@ class ConsoleCoursesTest(SchemaTransactionTestCase):
             )
         self.assertEqual(Course.objects.get(pk=self.py.id).status, "published")
 
-    def test_course_page_plan_access_follows_the_plans_courses(self):
+    def test_course_page_unlimited_plan_access_follows_catalogue_eligibility(self):
         def access(slug):
             return self.client.get(f"/api/v1/catalog/courses/{slug}").json()["viewer"]["plan_access"]
 
         with tenant_context(staff=True):
             Course.objects.filter(pk__in=[self.py.id, self.git.id]).update(in_subscription=True)
             plan = Plan.objects.create(
-                code="personal-m", name="Personal", audience="personal", interval="month"
+                code="personal-m",
+                name="Personal",
+                audience="personal",
+                kind="unlimited_b2c",
+                interval="month",
             )
         self.client.force_login(self.sara)
         self.assertFalse(access("py"))  # no plan yet
@@ -240,11 +244,14 @@ class ConsoleCoursesTest(SchemaTransactionTestCase):
                 status="active",
                 current_period_end=timezone.now() + timedelta(days=30),
             )
-        # a plan with no course list covers every course marked "in subscription"
+        # Personal unlimited plans cover every eligible in-subscription course.
         self.assertTrue(access("py"))
         self.assertTrue(access("git"))
-        # once the plan lists its courses, only those are covered
+        # PlanCourse is team-plan configuration, not a restriction on B2C unlimited.
         with tenant_context(staff=True):
             PlanCourse.objects.create(plan=plan, course=self.git)
-        self.assertFalse(access("py"))
+        self.assertTrue(access("py"))
         self.assertTrue(access("git"))
+        with tenant_context(staff=True):
+            Course.objects.filter(pk=self.git.id).update(in_subscription=False)
+        self.assertFalse(access("git"))

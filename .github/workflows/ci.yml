@@ -52,6 +52,8 @@ jobs:
           node-version: 22
       - run: npm install   # switch to `npm ci` once package-lock.json is committed
       - run: npx --yes oxlint
+      - name: Workspace activation and intro recovery
+        run: node --experimental-vm-modules --test ../tools/harness/home_recovery_checks.cjs
       - run: npm run build
 
   secrets:

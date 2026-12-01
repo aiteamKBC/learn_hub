@@ -11,6 +11,7 @@ class CategoryOut(Schema):
     slug: str
     name: str
     icon: str
+    description: str | None
 
 
 class PriceOut(Schema):

@@ -45,6 +45,7 @@ function useCoursesChanged() {
     void qc.invalidateQueries({ queryKey: ['console', 'categories'] })
     void qc.invalidateQueries({ queryKey: ['console', 'approvals'] })
     void qc.invalidateQueries({ queryKey: ['console', 'dashboard'] })
+    void qc.invalidateQueries({ queryKey: ['categories'] })
     for (const key of [['courses'], ['course'], ['catalog-stats'], ['console', 'recording-sources'], ['console', 'recording-source']]) void qc.invalidateQueries({ queryKey: key })
   }
 }
@@ -162,7 +163,7 @@ export function useCreateCompanyCourse() {
 export function useCreateCategory() {
   const done = useCoursesChanged()
   return useMutation({
-    mutationFn: (b: { name: string; icon?: string; parent_id?: string | null }) => unwrap(api.POST('/api/v1/console/categories', { body: { name: b.name, icon: b.icon ?? '', parent_id: b.parent_id ?? null } })),
+    mutationFn: (b: { name: string; icon?: string; description?: string; parent_id?: string | null }) => unwrap(api.POST('/api/v1/console/categories', { body: { name: b.name, icon: b.icon ?? '', description: b.description ?? '', parent_id: b.parent_id ?? null } })),
     onSuccess: done,
   })
 }
@@ -170,7 +171,7 @@ export function useCreateCategory() {
 export function useUpdateCategory() {
   const done = useCoursesChanged()
   return useMutation({
-    mutationFn: ({ id, ...body }: { id: string; name?: string; icon?: string; is_active?: boolean }) => unwrap(api.PATCH('/api/v1/console/categories/{category_id}', { params: { path: { category_id: id } }, body })),
+    mutationFn: ({ id, ...body }: { id: string; name?: string; icon?: string; description?: string; is_active?: boolean }) => unwrap(api.PATCH('/api/v1/console/categories/{category_id}', { params: { path: { category_id: id } }, body })),
     onSuccess: done,
   })
 }
@@ -187,6 +188,7 @@ export function useReorderCategories() {
     onSettled: () => {
       void qc.invalidateQueries({ queryKey: ['console', 'categories'] })
       void qc.invalidateQueries({ queryKey: ['catalog'] })
+      void qc.invalidateQueries({ queryKey: ['categories'] })
     },
   })
 }

@@ -4,6 +4,7 @@ import { Navigate, useParams, useSearchParams } from 'react-router-dom'
 import { toast } from '@/lib/toast'
 
 import { ApiError } from '@/api/client'
+import { ActorSwitcher } from '@/components/dev/ActorSwitcher'
 import { Backdrop } from '@/components/art/backdrops'
 import { DashboardBackdrop } from '@/components/art/dashboard-backdrop'
 import { Button } from '@/components/ui/button'
@@ -79,6 +80,7 @@ function PlayerTopNav({ player, doneCount, total, onOpenContents }: { player?: P
             {player.certificate_id ? <MenuItem asChild><a href={certificatePdfUrl(player.certificate_id)}>Download certificate</a></MenuItem> : null}
           </MenuContent></Menu> : null}
         </div>
+        <ActorSwitcher className="ml-auto shrink-0" />
         <Button variant="ghost" size="icon" className="ml-auto shrink-0 rounded-full md:hidden" aria-label="Course content" onClick={onOpenContents}>
           <ListTree />
         </Button>

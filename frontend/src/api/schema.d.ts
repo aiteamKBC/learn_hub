@@ -10636,46 +10636,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/dev/actors": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Actors
-         * @description The test actors and whether each demo account exists in this database.
-         */
-        get: operations["core_dev_switch_actors"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/dev/switch": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Switch
-         * @description Sign in as one of the test actors (replaces the current session).
-         */
-        post: operations["core_dev_switch_switch"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -11280,6 +11240,8 @@ export interface components {
             name: string;
             /** Icon */
             icon: string;
+            /** Description */
+            description: string | null;
         };
         /**
          * CatalogStatsOut
@@ -21977,6 +21939,8 @@ export interface components {
             slug: string;
             /** Icon */
             icon: string;
+            /** Description */
+            description: string | null;
             /** Parent Id */
             parent_id: string | null;
             /** Sort Order */
@@ -21995,6 +21959,11 @@ export interface components {
              * @default
              */
             icon: string;
+            /**
+             * Description
+             * @default
+             */
+            description: string;
             /** Parent Id */
             parent_id?: string | null;
         };
@@ -22004,6 +21973,8 @@ export interface components {
             name?: string | null;
             /** Icon */
             icon?: string | null;
+            /** Description */
+            description?: string | null;
             /** Is Active */
             is_active?: boolean | null;
         };
@@ -25870,26 +25841,6 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
-        };
-        /** DevActorOut */
-        DevActorOut: {
-            /** Key */
-            key: string;
-            /** Label */
-            label: string;
-            /** Email */
-            email: string;
-            /** Org Name */
-            org_name: string | null;
-            /** Home */
-            home: string;
-            /** Available */
-            available: boolean;
-        };
-        /** DevSwitchIn */
-        DevSwitchIn: {
-            /** Actor */
-            actor: string;
         };
     };
     responses: never;
@@ -42209,50 +42160,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ConsoleWalletLedgerOut"][];
-                };
-            };
-        };
-    };
-    core_dev_switch_actors: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DevActorOut"][];
-                };
-            };
-        };
-    };
-    core_dev_switch_switch: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["DevSwitchIn"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DevActorOut"];
                 };
             };
         };

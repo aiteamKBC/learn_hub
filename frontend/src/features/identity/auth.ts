@@ -11,7 +11,10 @@ import { forgetInvite } from '@/lib/next'
 const BASE = '/_allauth/browser/v1'
 const AUTH_CHANNEL = 'learnhub-auth'
 const SIGNED_OUT_EVENT = 'signed-out'
+const WORKSPACE_CHANGED_EVENT = 'workspace-changed'
 const AUTH_STORAGE_KEY = 'learnhub:auth-event'
+// Distinguishes tabs for cache refresh messages; this is not an access credential.
+const AUTH_TAB_ID = `${Date.now()}:${Math.random()}`
 
 type AllauthResponse = {
   status: number
@@ -85,17 +88,22 @@ export function useAuthSessionSync() {
   const qc = useQueryClient()
 
   useEffect(() => {
-    const signedOutElsewhere = () => {
+    let redirecting = false
+    const reloadSession = (path: string) => {
+      if (redirecting) return
+      redirecting = true
       forgetInvite()
       qc.clear()
-      window.location.assign('/')
+      window.location.assign(path)
     }
     const channel = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel(AUTH_CHANNEL)
-    const onMessage = (event: MessageEvent<string>) => {
-      if (event.data === SIGNED_OUT_EVENT) signedOutElsewhere()
+    const onMessage = (event: MessageEvent<string | { type: string; source: string }>) => {
+      if (event.data === SIGNED_OUT_EVENT) reloadSession('/')
+      if (typeof event.data === 'object' && event.data?.type === WORKSPACE_CHANGED_EVENT && event.data.source !== AUTH_TAB_ID) reloadSession('/workspaces')
     }
     const onStorage = (event: StorageEvent) => {
-      if (event.key === AUTH_STORAGE_KEY && event.newValue === SIGNED_OUT_EVENT) signedOutElsewhere()
+      if (event.key === AUTH_STORAGE_KEY && event.newValue === SIGNED_OUT_EVENT) reloadSession('/')
+      if (event.key === AUTH_STORAGE_KEY && event.newValue === WORKSPACE_CHANGED_EVENT) reloadSession('/workspaces')
     }
     channel?.addEventListener('message', onMessage)
     window.addEventListener('storage', onStorage)
@@ -107,7 +115,7 @@ export function useAuthSessionSync() {
   }, [qc])
 }
 
-function announceSignOut() {
+export function announceSignOut() {
   if (typeof BroadcastChannel !== 'undefined') {
     const channel = new BroadcastChannel(AUTH_CHANNEL)
     channel.postMessage(SIGNED_OUT_EVENT)
@@ -119,6 +127,21 @@ function announceSignOut() {
     localStorage.removeItem(AUTH_STORAGE_KEY)
   } catch {
     // Storage can be disabled; BroadcastChannel above is still enough in modern browsers.
+  }
+}
+
+/** Other tabs share the session cookie and must drop the previous role's cached data. */
+export function announceWorkspaceChange() {
+  if (typeof BroadcastChannel !== 'undefined') {
+    const channel = new BroadcastChannel(AUTH_CHANNEL)
+    channel.postMessage({ type: WORKSPACE_CHANGED_EVENT, source: AUTH_TAB_ID })
+    channel.close()
+  }
+  try {
+    localStorage.setItem(AUTH_STORAGE_KEY, WORKSPACE_CHANGED_EVENT)
+    localStorage.removeItem(AUTH_STORAGE_KEY)
+  } catch {
+    // BroadcastChannel still covers browsers with unavailable storage.
   }
 }
 
