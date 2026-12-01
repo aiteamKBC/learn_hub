@@ -106,6 +106,20 @@ class AuthoritativeLmsTests(SchemaTransactionTestCase):
         self.assertEqual(caught.exception.code, "source_curriculum")
         self.assertFalse(row.course.versions.exists())
 
+    def test_management_refresh_uses_a_scoped_staff_context(self):
+        from io import StringIO
+
+        from django.core.management import call_command
+
+        output = StringIO()
+        with (
+            patch("apps.catalog.lms_live.live_enabled", return_value=True),
+            patch("apps.catalog.lms_registry.LiveSource", return_value=RegistrySource([metadata()])),
+        ):
+            call_command("sync_lms_source", stdout=output)
+        self.assertEqual(json.loads(output.getvalue())["inventory_items"], 1)
+        self.assertEqual(Course.objects.count(), 1)
+
     def test_explicit_source_identity_reuses_product_and_programme_membership(self):
         self.sync([metadata(), metadata("m2", group_id="other-group")])
         self.assertEqual(Course.objects.count(), 1)
