@@ -17,6 +17,13 @@ export function useLmsSource(id: string) {
     queryFn: () => unwrap(api.GET('/api/v1/console/lms-sources/{source_id}', { params: { path: { source_id: id } } })) })
 }
 
+export function useLmsPreview(id: string, revision: string | null) {
+  return useInfiniteQuery({ queryKey: ['console', 'lms-preview', id, revision], enabled: !!revision,
+    initialPageParam: undefined as string | undefined,
+    queryFn: ({ pageParam }) => unwrap(api.GET('/api/v1/console/lms-sources/{source_id}/preview', { params: { path: { source_id: id }, query: { revision_id: revision || undefined, cursor: pageParam } } })),
+    getNextPageParam: page => page.next_cursor ?? undefined })
+}
+
 function useChanged() {
   const client = useQueryClient()
   return () => {

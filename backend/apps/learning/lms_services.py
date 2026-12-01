@@ -169,6 +169,22 @@ def player(access):
 
 def component_content(access, component_id):
     component = component_for(access, component_id)
+    progress = LmsProgress.objects.filter(
+        access=access, revision=access.revision, component_id=component_id
+    ).first()
+    return {
+        "id": component["id"],
+        "title": html.plain(component["title"]),
+        "kind": component["type"],
+        "body": activity_body(component),
+        "assets": [{"id": a["id"], "kind": a["kind"]} for a in component.get("assets", [])],
+        "position_sec": progress.position_sec if progress else 0,
+        "completed": bool(progress and progress.completed_at),
+        "response": progress.response if progress else "",
+    }
+
+
+def activity_body(component):
     values = component["settings"]
     fields = (
         "shortDescription",
@@ -186,19 +202,7 @@ def component_content(access, component_id):
     bodies = [
         html.clean(str(values[k])) for k in fields if isinstance(values.get(k), str) and values[k].strip()
     ]
-    progress = LmsProgress.objects.filter(
-        access=access, revision=access.revision, component_id=component_id
-    ).first()
-    return {
-        "id": component["id"],
-        "title": html.plain(component["title"]),
-        "kind": component["type"],
-        "body": html.clean(component.get("description") or "") + "\n".join(bodies),
-        "assets": [{"id": a["id"], "kind": a["kind"]} for a in component.get("assets", [])],
-        "position_sec": progress.position_sec if progress else 0,
-        "completed": bool(progress and progress.completed_at),
-        "response": progress.response if progress else "",
-    }
+    return html.clean(component.get("description") or "") + "\n".join(bodies)
 
 
 @transaction.atomic

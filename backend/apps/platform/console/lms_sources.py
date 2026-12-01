@@ -110,6 +110,22 @@ class ConsoleLmsArchiveIn(Schema):
     archived: bool
 
 
+class ConsoleLmsPreviewItemOut(Schema):
+    id: str
+    title: str
+    week_title: str
+    kind: str
+    body: str
+    asset_count: int
+    question_count: int
+
+
+class ConsoleLmsPreviewOut(Schema):
+    revision_id: UUID
+    items: list[ConsoleLmsPreviewItemOut]
+    next_cursor: str | None
+
+
 def _row(row):
     rev = row.latest_revision
     return {
@@ -187,6 +203,42 @@ def lms_sync(request, data: ConsoleLmsSyncIn):
             "The source could not complete synchronisation. The last completed local copy is preserved.",
             status=502,
         ) from None
+
+
+@router.get("/lms-sources/{source_id}/preview", response=ConsoleLmsPreviewOut)
+def lms_preview(request, source_id: UUID, revision_id: UUID | None = None, cursor: str | None = None):
+    staff(request)
+    row = get_object_or_404(LmsCourse, pk=source_id)
+    revision = get_object_or_404(
+        LmsContentRevision, pk=revision_id or row.latest_revision_id, source_course=row
+    )
+    content = revision.payload
+    weeks = {week["id"]: week for week in content["weeks"]}
+    quizzes = {str(quiz["id"]): quiz for quiz in content["quizzes"]}
+    components = content["components"]
+    if cursor:
+        index = next((i for i, item in enumerate(components) if item["id"] == cursor), None)
+        if index is None:
+            raise ServiceError("invalid_cursor", "This preview page is unavailable.")
+        components = components[index + 1 :]
+    return {
+        "revision_id": revision.pk,
+        "next_cursor": components[19]["id"] if len(components) > 20 else None,
+        "items": [
+            {
+                "id": item["id"],
+                "title": html.plain(item["title"]),
+                "week_title": html.plain(weeks[item["week_id"]]["title"]),
+                "kind": item["type"],
+                "body": lms_services.activity_body(item),
+                "asset_count": len(item.get("assets", [])),
+                "question_count": len(
+                    quizzes.get(str(item["settings"].get("linkedQuizId")), {}).get("questions", [])
+                ),
+            }
+            for item in components[:20]
+        ],
+    }
 
 
 @router.patch("/lms-sources/{source_id}", response=ConsoleLmsRowOut)

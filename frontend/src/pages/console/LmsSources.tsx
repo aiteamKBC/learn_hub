@@ -10,7 +10,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Table, Td, Th, Tr } from '@/components/ui/table'
 import { useConsoleCategories, useConsoleCourses } from '@/features/console/courses'
 import { useConsoleProgrammes } from '@/features/catalogue/api'
-import { type LmsSourceDetail, useLmsArchive, useLmsPatch, useLmsPublication, useLmsSource, useLmsSources, useLmsSync } from '@/features/console/lms-sources'
+import { type LmsSourceDetail, useLmsArchive, useLmsPatch, useLmsPreview, useLmsPublication, useLmsSource, useLmsSources, useLmsSync } from '@/features/console/lms-sources'
 import { toast } from '@/lib/toast'
 
 const ISSUE_LABELS: Record<string, string> = {
@@ -38,6 +38,7 @@ function EditSource({ source }: { source: LmsSourceDetail }) {
   const [lecturerImage, setLecturerImage] = useState(source.lecturer_image_url)
   const courses = useConsoleCourses({ tab: 'all', q: courseSearch })
   const archive = useLmsArchive(source.id)
+  const preview = useLmsPreview(source.id, source.latest_revision_id)
   const categories = useConsoleCategories()
   const programmes = useConsoleProgrammes()
   const save = useLmsPatch(source.id)
@@ -63,6 +64,7 @@ function EditSource({ source }: { source: LmsSourceDetail }) {
     {issues.length ? <div className="rounded-lg border border-warning/30 bg-warning/5 p-4"><h3 className="font-medium">Content needs attention</h3><ul className="mt-2 list-disc space-y-2 pl-5 text-sm text-muted">{issues.map(code => <li key={code}>{ISSUE_LABELS[code] ?? 'An activity needs review before learning can be enabled.'}</li>)}</ul></div> : <p className="flex items-center gap-2 text-sm text-success"><CheckCircle2 className="size-4" /> The imported content passed its readiness checks.</p>}
     <Button variant="secondary" disabled={publication.isPending || (!source.is_public && (issues.length > 0 || kind === 'review' || !source.source_present))} onClick={() => publication.mutate({ visible: !source.is_public, revision_id: source.latest_revision_id }, { onSuccess: () => toast.success(source.is_public ? 'Material hidden' : 'Material approved'), onError: error => toast.error(error.message) })}>{source.is_public ? <EyeOff /> : <Eye />}{source.is_public ? 'Hide material' : 'Approve reviewed material'}</Button>
     <Button variant="ghost" loading={archive.isPending} onClick={() => archive.mutate(!source.archived, { onSuccess: () => toast.success(source.archived ? 'Material restored and hidden' : 'Material archived'), onError: error => toast.error(error.message) })}>{source.archived ? 'Restore material' : 'Archive material'}</Button>
+    {source.has_content ? <details className="rounded-lg border border-border p-4"><summary className="cursor-pointer text-sm font-medium">Review imported activities</summary><div className="mt-4 grid gap-3">{preview.error ? <ErrorState message={preview.error.message} onRetry={() => void preview.refetch()} /> : !preview.data ? <Skeleton className="h-20" /> : preview.data.pages.flatMap(page => page.items).map(item => <details key={item.id} className="rounded-lg bg-surface-2 p-3"><summary className="cursor-pointer text-sm">{item.week_title} · {item.title}</summary><p className="mt-2 text-xs text-muted">{item.kind} · {item.asset_count} files · {item.question_count} questions</p>{item.body ? <div className="prose mt-3 max-w-none break-words text-sm dark:prose-invert" dangerouslySetInnerHTML={{ __html: item.body }} /> : null}</details>)}{preview.hasNextPage ? <Button variant="secondary" size="sm" loading={preview.isFetchingNextPage} onClick={() => void preview.fetchNextPage()}>Review more activities</Button> : null}</div></details> : null}
     <details className="rounded-lg border border-border p-4 text-xs text-muted"><summary className="cursor-pointer font-medium">Source reference</summary><p className="mt-3 break-all">{source.external_id}</p><p className="mt-2">Source title: {source.source_title}</p></details>
   </div>
 }

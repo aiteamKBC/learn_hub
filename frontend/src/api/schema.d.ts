@@ -8396,6 +8396,126 @@ export interface paths {
         patch: operations["apps_platform_console_enrolments_update_enrolment"];
         trace?: never;
     };
+    "/api/v1/console/lms-sources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lms List */
+        get: operations["apps_platform_console_lms_sources_lms_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/lms-sources/{source_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lms Detail */
+        get: operations["apps_platform_console_lms_sources_lms_detail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Lms Patch */
+        patch: operations["apps_platform_console_lms_sources_lms_patch"];
+        trace?: never;
+    };
+    "/api/v1/console/lms-sources/sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Lms Sync */
+        post: operations["apps_platform_console_lms_sources_lms_sync"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/lms-sources/{source_id}/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lms Preview */
+        get: operations["apps_platform_console_lms_sources_lms_preview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/lms-sources/{source_id}/publication": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Lms Publication */
+        post: operations["apps_platform_console_lms_sources_lms_publication"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/lms-sources/{source_id}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Lms Archive */
+        post: operations["apps_platform_console_lms_sources_lms_archive"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/lms-sources/{source_id}/grants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Lms Grant */
+        post: operations["apps_platform_console_lms_sources_lms_grant"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/console/moderation/summary": {
         parameters: {
             query?: never;
@@ -10848,109 +10968,6 @@ export interface paths {
         get: operations["apps_platform_console_wallet_wallet_ledger"];
         put?: never;
         post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/console/lms-sources": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Lms List */
-        get: operations["apps_platform_console_lms_sources_lms_list"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/console/lms-sources/{source_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Lms Detail */
-        get: operations["apps_platform_console_lms_sources_lms_detail"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /** Lms Patch */
-        patch: operations["apps_platform_console_lms_sources_lms_patch"];
-        trace?: never;
-    };
-    "/api/v1/console/lms-sources/sync": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Lms Sync */
-        post: operations["apps_platform_console_lms_sources_lms_sync"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/console/lms-sources/{source_id}/publication": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Lms Publication */
-        post: operations["apps_platform_console_lms_sources_lms_publication"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/console/lms-sources/{source_id}/archive": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Lms Archive */
-        post: operations["apps_platform_console_lms_sources_lms_archive"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/console/lms-sources/{source_id}/grants": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Lms Grant */
-        post: operations["apps_platform_console_lms_sources_lms_grant"];
         delete?: never;
         options?: never;
         head?: never;
@@ -23166,6 +23183,248 @@ export interface components {
             /** Progress Pct */
             progress_pct: number;
         };
+        /** ConsoleLmsPageOut */
+        ConsoleLmsPageOut: {
+            /** Items */
+            items: components["schemas"]["ConsoleLmsRowOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+            /** Source Id */
+            source_id: string;
+            /** Configured */
+            configured: boolean;
+            /** Last Success At */
+            last_success_at: string | null;
+            /** Last Error Code */
+            last_error_code: string;
+        };
+        /** ConsoleLmsRowOut */
+        ConsoleLmsRowOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** External Id */
+            external_id: string;
+            /** Source Title */
+            source_title: string;
+            /** Title */
+            title: string;
+            /** Caption */
+            caption: string;
+            /** Source Present */
+            source_present: boolean;
+            /** Is Public */
+            is_public: boolean;
+            /** Archived */
+            archived: boolean;
+            /** Delivery Kind */
+            delivery_kind: string;
+            /** Has Content */
+            has_content: boolean;
+            /** Week Count */
+            week_count: number;
+            /** Component Count */
+            component_count: number;
+            /** Readiness Errors */
+            readiness_errors: string[];
+            /** Latest Revision Id */
+            latest_revision_id: string | null;
+            /** Published Revision Id */
+            published_revision_id: string | null;
+            /** Course Id */
+            course_id: string | null;
+            /** Programme Id */
+            programme_id: string | null;
+            /** Category Id */
+            category_id: string | null;
+        };
+        /** ConsoleLmsDetailOut */
+        ConsoleLmsDetailOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** External Id */
+            external_id: string;
+            /** Source Title */
+            source_title: string;
+            /** Title */
+            title: string;
+            /** Caption */
+            caption: string;
+            /** Source Present */
+            source_present: boolean;
+            /** Is Public */
+            is_public: boolean;
+            /** Archived */
+            archived: boolean;
+            /** Delivery Kind */
+            delivery_kind: string;
+            /** Has Content */
+            has_content: boolean;
+            /** Week Count */
+            week_count: number;
+            /** Component Count */
+            component_count: number;
+            /** Readiness Errors */
+            readiness_errors: string[];
+            /** Latest Revision Id */
+            latest_revision_id: string | null;
+            /** Published Revision Id */
+            published_revision_id: string | null;
+            /** Course Id */
+            course_id: string | null;
+            /** Programme Id */
+            programme_id: string | null;
+            /** Category Id */
+            category_id: string | null;
+            /** Overview */
+            overview: string;
+            /** Image Url */
+            image_url: string;
+            /** Lecturer Name */
+            lecturer_name: string;
+            /** Lecturer Image Url */
+            lecturer_image_url: string;
+            /** Group Label */
+            group_label: string;
+            /** Manual Fields */
+            manual_fields: string[];
+        };
+        /** ConsoleLmsPatchIn */
+        ConsoleLmsPatchIn: {
+            /** Title */
+            title?: string | null;
+            /** Caption */
+            caption?: string | null;
+            /** Overview */
+            overview?: string | null;
+            /** Image Url */
+            image_url?: string | null;
+            /** Lecturer Name */
+            lecturer_name?: string | null;
+            /** Lecturer Image Url */
+            lecturer_image_url?: string | null;
+            /** Group Label */
+            group_label?: string | null;
+            /** Delivery Kind */
+            delivery_kind?: string | null;
+            /** Course Id */
+            course_id?: string | null;
+            /** Programme Id */
+            programme_id?: string | null;
+            /** Category Id */
+            category_id?: string | null;
+        };
+        /** ConsoleLmsSyncOut */
+        ConsoleLmsSyncOut: {
+            /** New Courses */
+            new_courses: number;
+            /** New Revisions */
+            new_revisions: number;
+            /** Inventory Items */
+            inventory_items: number;
+            /** Content Modules */
+            content_modules: number;
+            /** Requests */
+            requests: number;
+            /** Response Bytes */
+            response_bytes: number;
+            /** Retries */
+            retries: number;
+        };
+        /** ConsoleLmsSyncIn */
+        ConsoleLmsSyncIn: {
+            /**
+             * Module Ids
+             * @default []
+             */
+            module_ids: string[];
+            /**
+             * Full
+             * @default false
+             */
+            full: boolean;
+        };
+        /** ConsoleLmsPreviewItemOut */
+        ConsoleLmsPreviewItemOut: {
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
+            /** Week Title */
+            week_title: string;
+            /** Kind */
+            kind: string;
+            /** Body */
+            body: string;
+            /** Asset Count */
+            asset_count: number;
+            /** Question Count */
+            question_count: number;
+        };
+        /** ConsoleLmsPreviewOut */
+        ConsoleLmsPreviewOut: {
+            /**
+             * Revision Id
+             * Format: uuid
+             */
+            revision_id: string;
+            /** Items */
+            items: components["schemas"]["ConsoleLmsPreviewItemOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /** ConsoleLmsPublishIn */
+        ConsoleLmsPublishIn: {
+            /** Visible */
+            visible: boolean;
+            /** Revision Id */
+            revision_id?: string | null;
+        };
+        /** ConsoleLmsArchiveIn */
+        ConsoleLmsArchiveIn: {
+            /** Archived */
+            archived: boolean;
+        };
+        /** ConsoleLmsGrantOut */
+        ConsoleLmsGrantOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+            /**
+             * Source Course Id
+             * Format: uuid
+             */
+            source_course_id: string;
+            /**
+             * Revision Id
+             * Format: uuid
+             */
+            revision_id: string;
+            /** Status */
+            status: string;
+        };
+        /** ConsoleLmsGrantIn */
+        ConsoleLmsGrantIn: {
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+            /** Grant Key */
+            grant_key: string;
+        };
         /** ConsoleModSummaryOut */
         ConsoleModSummaryOut: {
             /** Open Reports */
@@ -26639,219 +26898,6 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
-        };
-        /** ConsoleLmsPageOut */
-        ConsoleLmsPageOut: {
-            /** Items */
-            items: components["schemas"]["ConsoleLmsRowOut"][];
-            /** Next Cursor */
-            next_cursor: string | null;
-            /** Source Id */
-            source_id: string;
-            /** Configured */
-            configured: boolean;
-            /** Last Success At */
-            last_success_at: string | null;
-            /** Last Error Code */
-            last_error_code: string;
-        };
-        /** ConsoleLmsRowOut */
-        ConsoleLmsRowOut: {
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /** External Id */
-            external_id: string;
-            /** Source Title */
-            source_title: string;
-            /** Title */
-            title: string;
-            /** Caption */
-            caption: string;
-            /** Source Present */
-            source_present: boolean;
-            /** Is Public */
-            is_public: boolean;
-            /** Archived */
-            archived: boolean;
-            /** Delivery Kind */
-            delivery_kind: string;
-            /** Has Content */
-            has_content: boolean;
-            /** Week Count */
-            week_count: number;
-            /** Component Count */
-            component_count: number;
-            /** Readiness Errors */
-            readiness_errors: string[];
-            /** Latest Revision Id */
-            latest_revision_id: string | null;
-            /** Published Revision Id */
-            published_revision_id: string | null;
-            /** Course Id */
-            course_id: string | null;
-            /** Programme Id */
-            programme_id: string | null;
-            /** Category Id */
-            category_id: string | null;
-        };
-        /** ConsoleLmsDetailOut */
-        ConsoleLmsDetailOut: {
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /** External Id */
-            external_id: string;
-            /** Source Title */
-            source_title: string;
-            /** Title */
-            title: string;
-            /** Caption */
-            caption: string;
-            /** Source Present */
-            source_present: boolean;
-            /** Is Public */
-            is_public: boolean;
-            /** Archived */
-            archived: boolean;
-            /** Delivery Kind */
-            delivery_kind: string;
-            /** Has Content */
-            has_content: boolean;
-            /** Week Count */
-            week_count: number;
-            /** Component Count */
-            component_count: number;
-            /** Readiness Errors */
-            readiness_errors: string[];
-            /** Latest Revision Id */
-            latest_revision_id: string | null;
-            /** Published Revision Id */
-            published_revision_id: string | null;
-            /** Course Id */
-            course_id: string | null;
-            /** Programme Id */
-            programme_id: string | null;
-            /** Category Id */
-            category_id: string | null;
-            /** Overview */
-            overview: string;
-            /** Image Url */
-            image_url: string;
-            /** Lecturer Name */
-            lecturer_name: string;
-            /** Lecturer Image Url */
-            lecturer_image_url: string;
-            /** Group Label */
-            group_label: string;
-            /** Manual Fields */
-            manual_fields: string[];
-        };
-        /** ConsoleLmsPatchIn */
-        ConsoleLmsPatchIn: {
-            /** Title */
-            title?: string | null;
-            /** Caption */
-            caption?: string | null;
-            /** Overview */
-            overview?: string | null;
-            /** Image Url */
-            image_url?: string | null;
-            /** Lecturer Name */
-            lecturer_name?: string | null;
-            /** Lecturer Image Url */
-            lecturer_image_url?: string | null;
-            /** Group Label */
-            group_label?: string | null;
-            /** Delivery Kind */
-            delivery_kind?: string | null;
-            /** Course Id */
-            course_id?: string | null;
-            /** Programme Id */
-            programme_id?: string | null;
-            /** Category Id */
-            category_id?: string | null;
-        };
-        /** ConsoleLmsSyncOut */
-        ConsoleLmsSyncOut: {
-            /** New Courses */
-            new_courses: number;
-            /** New Revisions */
-            new_revisions: number;
-            /** Inventory Items */
-            inventory_items: number;
-            /** Content Modules */
-            content_modules: number;
-            /** Requests */
-            requests: number;
-            /** Response Bytes */
-            response_bytes: number;
-            /** Retries */
-            retries: number;
-        };
-        /** ConsoleLmsSyncIn */
-        ConsoleLmsSyncIn: {
-            /**
-             * Module Ids
-             * @default []
-             */
-            module_ids: string[];
-            /**
-             * Full
-             * @default false
-             */
-            full: boolean;
-        };
-        /** ConsoleLmsPublishIn */
-        ConsoleLmsPublishIn: {
-            /** Visible */
-            visible: boolean;
-            /** Revision Id */
-            revision_id?: string | null;
-        };
-        /** ConsoleLmsArchiveIn */
-        ConsoleLmsArchiveIn: {
-            /** Archived */
-            archived: boolean;
-        };
-        /** ConsoleLmsGrantOut */
-        ConsoleLmsGrantOut: {
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /**
-             * User Id
-             * Format: uuid
-             */
-            user_id: string;
-            /**
-             * Source Course Id
-             * Format: uuid
-             */
-            source_course_id: string;
-            /**
-             * Revision Id
-             * Format: uuid
-             */
-            revision_id: string;
-            /** Status */
-            status: string;
-        };
-        /** ConsoleLmsGrantIn */
-        ConsoleLmsGrantIn: {
-            /**
-             * User Id
-             * Format: uuid
-             */
-            user_id: string;
-            /** Grant Key */
-            grant_key: string;
         };
     };
     responses: never;
@@ -39714,6 +39760,203 @@ export interface operations {
             };
         };
     };
+    apps_platform_console_lms_sources_lms_list: {
+        parameters: {
+            query?: {
+                cursor?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleLmsPageOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_lms_sources_lms_detail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleLmsDetailOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_lms_sources_lms_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsoleLmsPatchIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleLmsRowOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_lms_sources_lms_sync: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsoleLmsSyncIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleLmsSyncOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_lms_sources_lms_preview: {
+        parameters: {
+            query?: {
+                revision_id?: string | null;
+                cursor?: string | null;
+            };
+            header?: never;
+            path: {
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleLmsPreviewOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_lms_sources_lms_publication: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsoleLmsPublishIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleLmsRowOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_lms_sources_lms_archive: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsoleLmsArchiveIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleLmsRowOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_lms_sources_lms_grant: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsoleLmsGrantIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleLmsGrantOut"];
+                };
+            };
+        };
+    };
     apps_platform_console_moderation_summary: {
         parameters: {
             query?: never;
@@ -43538,178 +43781,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ConsoleWalletLedgerOut"][];
-                };
-            };
-        };
-    };
-    apps_platform_console_lms_sources_lms_list: {
-        parameters: {
-            query?: {
-                cursor?: string | null;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ConsoleLmsPageOut"];
-                };
-            };
-        };
-    };
-    apps_platform_console_lms_sources_lms_detail: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                source_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ConsoleLmsDetailOut"];
-                };
-            };
-        };
-    };
-    apps_platform_console_lms_sources_lms_patch: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                source_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ConsoleLmsPatchIn"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ConsoleLmsRowOut"];
-                };
-            };
-        };
-    };
-    apps_platform_console_lms_sources_lms_sync: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ConsoleLmsSyncIn"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ConsoleLmsSyncOut"];
-                };
-            };
-        };
-    };
-    apps_platform_console_lms_sources_lms_publication: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                source_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ConsoleLmsPublishIn"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ConsoleLmsRowOut"];
-                };
-            };
-        };
-    };
-    apps_platform_console_lms_sources_lms_archive: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                source_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ConsoleLmsArchiveIn"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ConsoleLmsRowOut"];
-                };
-            };
-        };
-    };
-    apps_platform_console_lms_sources_lms_grant: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                source_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ConsoleLmsGrantIn"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ConsoleLmsGrantOut"];
                 };
             };
         };
