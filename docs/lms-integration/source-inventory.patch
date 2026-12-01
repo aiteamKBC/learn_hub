@@ -1,0 +1,121 @@
+--- a/backend/content_export/content.py
++++ b/backend/content_export/content.py
+@@ -149,6 +149,7 @@
+ 
+ def assets_for(values, kind):
+     found = []
++    seen = set()
+     candidates = [(field, values.get(field)) for field in ASSET_FIELDS]
+     for field in ("componentFiles", "sourceFiles", "lessonMaterialLinks"):
+         entries = values.get(field)
+@@ -162,12 +163,29 @@
+                         break
+     for field, value in candidates:
+         uri = canonical_url(value)
+-        if uri:
++        if uri and uri not in seen:
++            seen.add(uri)
++            extension = urlsplit(uri).path.rsplit(".", 1)[-1].lower()
++            asset_kind = (
++                "reading"
++                if extension == "pdf"
++                else "powerpoint"
++                if extension in {"ppt", "pptx"}
++                else "document"
++                if extension in {"doc", "docx", "xls", "xlsx"}
++                else "podcast"
++                if extension in {"mp3", "m4a", "wav", "ogg"}
++                else "video"
++                if extension in {"mp4", "webm", "mov"}
++                else kind
++            )
+             found.append(
+                 {
+-                    "id": hashlib.sha256(field.encode()).hexdigest()[:24],
++                    "id": hashlib.sha256((field + "\0" + uri).encode()).hexdigest()[
++                        :24
++                    ],
+                     "field": field,
+-                    "kind": kind,
++                    "kind": asset_kind,
+                     "uri": uri,
+                 }
+             )
+@@ -467,6 +485,12 @@
+             },
+             signing_settings,
+         )
++    elif host in {
++        "kentbusinesscollege.org",
++        "www.kentbusinesscollege.org",
++    } and parts.path.startswith("/wp-content/uploads/"):
++        # Public college resources are already approved curriculum assets.
++        pass
+     elif host not in {
+         "youtube.com",
+         "www.youtube.com",
+--- a/backend/content_export/selectors.py
++++ b/backend/content_export/selectors.py
+@@ -138,6 +138,7 @@
+                 quizzes.get(key),
+                 schedules.get(key),
+                 engine,
++                "asset-identity-v3",
+             ]
+         )
+         items.append(
+--- a/backend/content_export/test_content_no_db.py
++++ b/backend/content_export/test_content_no_db.py
+@@ -86,6 +86,52 @@
+         self.assertEqual(len(received), 3)
+         self.assertEqual(page["record_count"], 3)
+ 
++    def test_media_identity_is_bound_to_the_resource_not_just_the_field(self):
++        original = assets_for(
++            {"videoUrl": "https://www.youtube.com/watch?v=original"}, "video"
++        )
++        updated = assets_for(
++            {"videoUrl": "https://www.youtube.com/watch?v=replacement"}, "video"
++        )
++        self.assertNotEqual(original[0]["id"], updated[0]["id"])
++        with patch("content_export.content.component_assets", return_value=updated):
++            with self.assertRaises(ExportError) as error:
++                media_grant(CONFIG, "m1", "c1", original[0]["id"])
++        self.assertEqual(error.exception.status, 404)
++
++    def test_duplicate_resource_aliases_are_not_rendered_repeatedly(self):
++        assets = assets_for(
++            {
++                "videoUrl": "https://youtu.be/lesson",
++                "source_url": "https://youtu.be/lesson",
++                "uploadedFileUrl": "/curriculum_api/curriculum/uploads/slides.pdf",
++            },
++            "video",
++        )
++        self.assertEqual(len(assets), 2)
++        self.assertEqual([asset["kind"] for asset in assets], ["video", "reading"])
++
++    def test_only_public_college_uploads_are_allowed_without_a_signer(self):
++        for path, allowed in [
++            ("/wp-content/uploads/lesson.pdf", True),
++            ("/private/lesson.pdf", False),
++        ]:
++            assets = [
++                {
++                    "id": "a1",
++                    "kind": "reading",
++                    "uri": "https://kentbusinesscollege.org" + path,
++                }
++            ]
++            with patch("content_export.content.component_assets", return_value=assets):
++                if allowed:
++                    self.assertEqual(
++                        media_grant(CONFIG, "m1", "c1", "a1")["kind"], "reading"
++                    )
++                else:
++                    with self.assertRaises(ExportError):
++                        media_grant(CONFIG, "m1", "c1", "a1")
++
+     def test_edit_between_pages_never_yields_a_mixed_snapshot(self):
+         with patch("content_export.content.load_content", return_value=bundle()):
+             page = content_page(CONFIG, "m1", 1)

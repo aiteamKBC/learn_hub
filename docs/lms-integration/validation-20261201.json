@@ -1,0 +1,210 @@
+{
+  "date": "2026-12-01",
+  "timezone": "Africa/Cairo",
+  "kit_gate": "HOLD",
+  "scope": "Prepared curriculum inventory only; no content import or live HTTPS deployment acceptance.",
+  "source": {
+    "url": "https://lms.kentbusinesscollege.org",
+    "aws_account": "824892928722",
+    "aws_region": "eu-west-2",
+    "task_definition": "arn:aws:ecs:eu-west-2:824892928722:task-definition/lms-staging-curriculum-api:34",
+    "running_image_digests": [
+      "sha256:805d5169ff8ea56526f4c167290c6fee455856468295010a604977135de6a8a0"
+    ],
+    "observed_image_commit": "c9068c3f06efba9c0850777a761791a4c09cf387",
+    "patch_base_main": "14677013488061c9bb72eb5fad70d91d2cd810bd",
+    "database_row_counts_including_archived": {
+      "modules": 363,
+      "weeks": 5988,
+      "components": 68594,
+      "live_sessions": 114,
+      "live_session_occurrences": 1272,
+      "live_session_artifacts": 659,
+      "quizzes": 6075,
+      "quiz_questions": 100686,
+      "quiz_answers": 384612
+    },
+    "samples_by_schedule": [
+      {
+        "module_catalogue_id": "MOD-20260829115529638580",
+        "programme_id": "PROG-20260827123438706373",
+        "cohort_id": "COHORT-20260827124106895676",
+        "group_id": "GROUP-20260829111825942369",
+        "weeks": 11,
+        "components": 57,
+        "first_start": "2026-08-06 08:00:00",
+        "last_end": "2026-10-23 10:00:00",
+        "past": 31,
+        "future": 0,
+        "schedule_class": "ended"
+      },
+      {
+        "module_catalogue_id": "MOD-20260916132543446957B40D238B7516",
+        "programme_id": "PROG-PCP-L6",
+        "cohort_id": "COHORT-20260916132930775309040E3582FB69",
+        "group_id": "GROUP-20260916133211259140317E31913672",
+        "weeks": 17,
+        "components": 1073,
+        "first_start": "2026-09-18 08:00:00",
+        "last_end": "2026-12-18 11:00:00",
+        "past": 10,
+        "future": 3,
+        "schedule_class": "ongoing"
+      },
+      {
+        "module_catalogue_id": "MOD-20261001110057418256848067C3F46B",
+        "programme_id": "PROG-PCP-L6",
+        "cohort_id": "COHORT-20260912111441822802",
+        "group_id": "GROUP-2026100110425434687520181B1A2448",
+        "weeks": 16,
+        "components": 1753,
+        "first_start": null,
+        "last_end": null,
+        "past": null,
+        "future": null,
+        "schedule_class": "unscheduled"
+      }
+    ]
+  },
+  "unit_suites": [
+    {
+      "suite": "lms-source-export",
+      "command": "E:\\LMS_v2\\backend\\.venv\\Scripts\\python.exe -m unittest content_export.test_inventory_no_db",
+      "result": "PASS",
+      "test_count": 15
+    },
+    {
+      "suite": "lms-source-client",
+      "command": "E:\\learn_hub\\backend\\.venv\\Scripts\\python.exe -m unittest apps.catalog.tests.test_lms_source",
+      "result": "PASS",
+      "test_count": 12
+    }
+  ],
+  "total_unit_tests": 27,
+  "live_sql_local_transport": {
+    "result": "PASS",
+    "transport": "local in-process HTTP; source SQL is live read-only",
+    "elapsed_seconds": 9.92,
+    "module_count": 3,
+    "modules": [
+      {
+        "id": "MOD-20260829115529638580",
+        "weeks": 11,
+        "components": 57,
+        "types": [
+          "assignment",
+          "live_session",
+          "podcast",
+          "powerpoint",
+          "quiz",
+          "reading",
+          "video"
+        ]
+      },
+      {
+        "id": "MOD-20260916132543446957B40D238B7516",
+        "weeks": 17,
+        "components": 1073,
+        "types": [
+          "assignment",
+          "live_session",
+          "podcast",
+          "powerpoint",
+          "quiz",
+          "reading",
+          "recording_placeholder",
+          "video"
+        ]
+      },
+      {
+        "id": "MOD-20261001110057418256848067C3F46B",
+        "weeks": 16,
+        "components": 1753,
+        "types": [
+          "assignment",
+          "live_session",
+          "podcast",
+          "powerpoint",
+          "quiz",
+          "reading",
+          "video"
+        ]
+      }
+    ],
+    "capabilities": {
+      "inventory": true,
+      "content": false,
+      "quizzes": false,
+      "media": false,
+      "legacy": false,
+      "writes": false
+    },
+    "delta_items": 0,
+    "metrics": {
+      "requests": 5,
+      "response_bytes": 4556,
+      "retries": 0
+    },
+    "connections": 4,
+    "select_statements": 12,
+    "read_only_verified": true,
+    "calls": [
+      {
+        "operation": "capabilities",
+        "status": 200,
+        "bytes": 339
+      },
+      {
+        "operation": "snapshot",
+        "status": 200,
+        "bytes": 1137
+      },
+      {
+        "operation": "snapshot",
+        "status": 200,
+        "bytes": 1204
+      },
+      {
+        "operation": "snapshot",
+        "status": 200,
+        "bytes": 1269
+      },
+      {
+        "operation": "changes",
+        "status": 200,
+        "bytes": 607
+      },
+      {
+        "operation": "snapshot",
+        "status": 401,
+        "bytes": 35
+      }
+    ]
+  },
+  "configuration": {
+    "source_local_enabled": false,
+    "destination_local_enabled": false,
+    "destination_server_enabled": false,
+    "local_existing_values_preserved": true,
+    "server_existing_values_preserved": true,
+    "source_aws_modified": false,
+    "production_services_restarted": false
+  },
+  "checks": {
+    "ruff": "PASS",
+    "format": "PASS",
+    "configuration_command": "PASS",
+    "teams_baseline": "NOT REQUIRED: no listed Teams files or their shared dependencies changed",
+    "live_teams": "NOT RUN",
+    "frontend": "NOT REQUIRED: no frontend changes",
+    "full_application_suite": "NOT RUN",
+    "migration_required": false
+  },
+  "remaining": [
+    "Explicit source PR/merge/deploy instruction required by LMS_v2 AGENTS.md:95; nothing published.",
+    "Deploy reviewed source inventory API and wire its five scoped settings into AWS login-api runtime.",
+    "Run real HTTPS contract/authentication/denial/failure checks from local and Evidrise server.",
+    "Complete content/quiz/media/legacy contract before Kit 02; capabilities currently false.",
+    "No future-only live schedule sample found; no Recorded/Live/Mix readiness inferred."
+  ]
+}

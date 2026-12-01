@@ -27,7 +27,7 @@ from core import cursor
 from core.errors import ServiceError
 from core.money import request_currency
 
-from . import media, programmes, recordings, selectors
+from . import lms_catalog, media, programmes, recordings, selectors
 from .cache import cached
 from .models import Course, CourseInstructor, Lecture, RecordingSource
 from .programme_api import router as programme_router
@@ -116,6 +116,7 @@ def _cards(courses: list[Course], currency: dict, quotes: dict | None = None) ->
     delivery: dict = {}
     sources = recordings.sources_for(courses)
     entries = programmes.entries_for(courses)
+    lms_materials = lms_catalog.public_deliveries(courses)
     if courses:
         ids = [c.id for c in courses]
         for cid in _recorded_ids().filter(course_id__in=ids).values_list("course_id", flat=True):
@@ -149,7 +150,7 @@ def _cards(courses: list[Course], currency: dict, quotes: dict | None = None) ->
                                    [i.user.avatar_url for i in getattr(c, "visible_instructors", [])]),
             **info,
         })  # fmt: skip
-    return out
+    return [lms_catalog.overlay(card, lms_materials.get(card["id"])) for card in out]
 
 
 @router.get("/categories", response=list[CategoryOut], auth=None)
@@ -386,6 +387,7 @@ def course_detail(request, slug: str, currency: str | None = None):
         profiles.append({"id": link.user_id, "name": link.user.full_name, "avatar_url": link.user.avatar_url,
                          "headline": p.headline if p else "", "slug": p.public_slug if p else None})  # fmt: skip
     source = recordings.sources_for([course]).get(course.id)
+    material = lms_catalog.public_deliveries([course]).get(course.id)
     if source and source.presenter_name:
         profiles = [
             {
@@ -397,6 +399,17 @@ def course_detail(request, slug: str, currency: str | None = None):
             }
         ]
     from apps.commerce import conversion
+
+    if material and material.lecturer_name:
+        profiles = [
+            {
+                "id": material.pk,
+                "name": material.lecturer_name,
+                "avatar_url": material.lecturer_image_url,
+                "headline": "",
+                "slug": None,
+            }
+        ]
 
     try:
         derived_token_price = conversion.course_token_price(course)
@@ -412,7 +425,7 @@ def course_detail(request, slug: str, currency: str | None = None):
         path__programme__isnull=False,
     ).select_related("path")
     return {
-        **card, "description": course.description, "cpd_hours": float(course.cpd_hours) if course.cpd_hours else None,
+        **card, "description": (material.overview if material and material.overview else course.description), "cpd_hours": float(course.cpd_hours) if course.cpd_hours else None,
         "published_at": course.published_at, "updated_at": course.updated_at,
         "topics": [t.name for t in course.topics.all()], "instructor_profiles": profiles,
         "rating_breakdown": breakdown, "sections": sections, "viewer": viewer,

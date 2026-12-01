@@ -1,0 +1,90 @@
+import { BookOpen, CheckCircle2, CloudDownload, Eye, EyeOff, RefreshCw, ShieldCheck } from 'lucide-react'
+import { useState } from 'react'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
+import { Dialog, DialogContent } from '@/components/ui/dialog'
+import { Field, Input, NativeSelect, Textarea } from '@/components/ui/input'
+import { EmptyState, ErrorState } from '@/components/ui/misc'
+import { Skeleton } from '@/components/ui/skeleton'
+import { Table, Td, Th, Tr } from '@/components/ui/table'
+import { useConsoleCategories, useConsoleCourses } from '@/features/console/courses'
+import { useConsoleProgrammes } from '@/features/catalogue/api'
+import { type LmsSourceDetail, useLmsArchive, useLmsPatch, useLmsPublication, useLmsSource, useLmsSources, useLmsSync } from '@/features/console/lms-sources'
+import { toast } from '@/lib/toast'
+
+const ISSUE_LABELS: Record<string, string> = {
+  not_synchronised: 'Download the content for review.', missing_media: 'A media file is missing.',
+  missing_quiz: 'The quiz definition is missing.', unsupported_quiz: 'The quiz needs a supported grading definition.',
+  unsupported_legacy: 'This imported activity needs a content adapter.', unsupported_type: 'This activity type needs review.',
+  empty_reading: 'A reading activity has no content.', recording_or_schedule_review: 'Review the session schedule and recording availability.',
+  evidence_workflow_required: 'This activity needs the evidence submission workflow.', attempt_policy_review: 'Confirm the source quiz attempt limit.',
+  empty_curriculum: 'No learning activities are available.',
+  playback_policy_review: 'Confirm the source playback duration and completion percentage.',
+}
+
+function EditSource({ source }: { source: LmsSourceDetail }) {
+  const [title, setTitle] = useState(source.title || source.source_title)
+  const [caption, setCaption] = useState(source.caption)
+  const [lecturer, setLecturer] = useState(source.lecturer_name)
+  const [group, setGroup] = useState(source.group_label)
+  const [kind, setKind] = useState(source.delivery_kind)
+  const [category, setCategory] = useState(source.category_id ?? '')
+  const [programme, setProgramme] = useState(source.programme_id ?? '')
+  const [course, setCourse] = useState(source.course_id ?? '')
+  const [courseSearch, setCourseSearch] = useState('')
+  const [overview, setOverview] = useState(source.overview)
+  const [image, setImage] = useState(source.image_url)
+  const [lecturerImage, setLecturerImage] = useState(source.lecturer_image_url)
+  const courses = useConsoleCourses({ tab: 'all', q: courseSearch })
+  const archive = useLmsArchive(source.id)
+  const categories = useConsoleCategories()
+  const programmes = useConsoleProgrammes()
+  const save = useLmsPatch(source.id)
+  const publication = useLmsPublication(source.id)
+  const issues = [...new Set(source.readiness_errors.map(issue => issue.split(':')[0]))]
+  return <div className="grid gap-5">
+    <div className="rounded-lg border border-border bg-surface-2 p-4 text-sm"><p className="font-medium">{source.week_count} weeks · {source.component_count} activities</p><p className="mt-1 text-muted">Display details and learner access are kept here. Source synchronisation preserves your edits.</p></div>
+    <form className="grid gap-4" onSubmit={event => { event.preventDefault(); save.mutate({ title, caption, overview, image_url: image, lecturer_image_url: lecturerImage, lecturer_name: lecturer, group_label: group, delivery_kind: kind, course_id: course || null, category_id: category || null, programme_id: programme || null }, { onSuccess: () => toast.success('Display details saved'), onError: error => toast.error(error.message) }) }}>
+      <Field label="Display title">{props => <Input {...props} value={title} maxLength={160} onChange={event => setTitle(event.target.value)} />}</Field>
+      <Field label="Caption">{props => <Textarea {...props} value={caption} maxLength={240} onChange={event => setCaption(event.target.value)} />}</Field>
+      <Field label="Overview">{props => <Textarea {...props} value={overview} maxLength={20000} onChange={event => setOverview(event.target.value)} />}</Field>
+      <Field label="Cover image URL">{props => <Input {...props} type="url" value={image} maxLength={500} onChange={event => setImage(event.target.value)} />}</Field>
+      <div className="grid gap-4 sm:grid-cols-2"><Field label="Lecturer">{props => <Input {...props} value={lecturer} maxLength={160} onChange={event => setLecturer(event.target.value)} />}</Field><Field label="Group or edition">{props => <Input {...props} value={group} maxLength={160} onChange={event => setGroup(event.target.value)} />}</Field></div>
+      <Field label="Delivery type">{props => <NativeSelect {...props} value={kind} onChange={event => setKind(event.target.value)}><option value="review">Needs review</option><option value="recorded">Recorded</option><option value="live">Live</option><option value="mix">Mix</option></NativeSelect>}</Field>
+      <Field label="Lecturer image URL">{props => <Input {...props} type="url" value={lecturerImage} maxLength={500} onChange={event => setLecturerImage(event.target.value)} />}</Field>
+      <Field label="Find catalogue course">{props => <Input {...props} value={courseSearch} onChange={event => setCourseSearch(event.target.value)} placeholder="Search by course title" />}</Field>
+      <Field label="Catalogue course">{props => <NativeSelect {...props} value={course} onChange={event => setCourse(event.target.value)}><option value="">Keep as an assigned learning material</option>{course && !courses.data?.pages.some(page => page.items.some(item => item.id === course)) ? <option value={course}>Current course mapping</option> : null}{courses.data?.pages.flatMap(page => page.items).map(item => <option key={item.id} value={item.id}>{item.title}</option>)}</NativeSelect>}</Field>
+      {courses.hasNextPage ? <Button type="button" variant="ghost" size="sm" onClick={() => void courses.fetchNextPage()}>Load more courses</Button> : null}
+      <Field label="Category">{props => <NativeSelect {...props} value={category} onChange={event => setCategory(event.target.value)}><option value="">Choose a category</option>{categories.data?.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</NativeSelect>}</Field>
+      <Field label="Programme">{props => <NativeSelect {...props} value={programme} onChange={event => setProgramme(event.target.value)}><option value="">Choose a programme</option>{programmes.data?.items.map(item => <option key={item.id} value={item.id}>{item.title}</option>)}</NativeSelect>}</Field>
+      <Button type="submit" loading={save.isPending}>Save display details</Button>
+    </form>
+    {issues.length ? <div className="rounded-lg border border-warning/30 bg-warning/5 p-4"><h3 className="font-medium">Content needs attention</h3><ul className="mt-2 list-disc space-y-2 pl-5 text-sm text-muted">{issues.map(code => <li key={code}>{ISSUE_LABELS[code] ?? 'An activity needs review before learning can be enabled.'}</li>)}</ul></div> : <p className="flex items-center gap-2 text-sm text-success"><CheckCircle2 className="size-4" /> The imported content passed its readiness checks.</p>}
+    <Button variant="secondary" disabled={publication.isPending || (!source.is_public && (issues.length > 0 || kind === 'review' || !source.source_present))} onClick={() => publication.mutate({ visible: !source.is_public, revision_id: source.latest_revision_id }, { onSuccess: () => toast.success(source.is_public ? 'Material hidden' : 'Material approved'), onError: error => toast.error(error.message) })}>{source.is_public ? <EyeOff /> : <Eye />}{source.is_public ? 'Hide material' : 'Approve reviewed material'}</Button>
+    <Button variant="ghost" loading={archive.isPending} onClick={() => archive.mutate(!source.archived, { onSuccess: () => toast.success(source.archived ? 'Material restored and hidden' : 'Material archived'), onError: error => toast.error(error.message) })}>{source.archived ? 'Restore material' : 'Archive material'}</Button>
+    <details className="rounded-lg border border-border p-4 text-xs text-muted"><summary className="cursor-pointer font-medium">Source reference</summary><p className="mt-3 break-all">{source.external_id}</p><p className="mt-2">Source title: {source.source_title}</p></details>
+  </div>
+}
+
+function Detail({ id }: { id: string }) {
+  const query = useLmsSource(id)
+  if (query.error) return <ErrorState message={query.error.message} onRetry={() => void query.refetch()} />
+  if (!query.data) return <Skeleton className="h-80" />
+  return <EditSource key={query.data.id} source={query.data} />
+}
+
+export function LmsSources() {
+  const query = useLmsSources()
+  const sync = useLmsSync()
+  const [selected, setSelected] = useState<string | null>(null)
+  const rows = query.data?.pages.flatMap(page => page.items) ?? []
+  const state = query.data?.pages[0]
+  const pull = (moduleId?: string) => sync.mutate({ module_ids: moduleId ? [moduleId] : [], full: false }, { onSuccess: result => toast.success(`Synchronised ${result.inventory_items} materials; ${result.new_revisions} new content versions.`), onError: error => toast.error(error.message) })
+  return <div className="grid gap-4">
+    <div className="flex items-start gap-3 rounded-xl border border-primary/20 bg-primary-soft/40 p-4"><ShieldCheck className="mt-0.5 size-5 shrink-0 text-primary" /><div><h2 className="font-semibold">LMS content, managed locally</h2><p className="mt-1 text-sm text-muted">Read content from the LMS, then review its local copy. New materials stay hidden. Learner access, progress and attempts belong to Evidrise.</p></div></div>
+    <div className="flex flex-wrap items-center justify-between gap-3"><p className="text-sm text-muted">{state?.last_success_at ? `Last completed sync: ${new Date(state.last_success_at).toLocaleString('en-GB')}` : 'No completed synchronisation yet.'}</p><Button loading={sync.isPending} onClick={() => pull()}><RefreshCw /> Synchronise materials</Button></div>
+    {query.error ? <ErrorState message={query.error.message} onRetry={() => void query.refetch()} /> : query.isLoading ? <Skeleton className="h-60" /> : !rows.length ? <Card><EmptyState icon={<BookOpen />} title="No materials copied yet" body="Synchronise the authorised LMS materials to begin reviewing them here." /></Card> : <Card className="overflow-hidden"><Table><thead><Tr><Th>Material</Th><Th>Local content</Th><Th>Review</Th><Th><span className="sr-only">Actions</span></Th></Tr></thead><tbody>{rows.map(row => <Tr key={row.id}><Td><button type="button" className="max-w-80 text-left font-medium hover:text-primary" onClick={() => setSelected(row.id)}>{row.title || row.source_title}</button><p className="mt-1 text-xs text-muted">{row.delivery_kind === 'review' ? 'Delivery needs review' : row.delivery_kind}</p></Td><Td>{row.has_content ? `${row.week_count} weeks · ${row.component_count} activities` : 'Not downloaded'}</Td><Td><Badge tone={row.is_public ? 'success' : 'warning'}>{row.is_public ? 'Approved' : 'Hidden'}</Badge></Td><Td><div className="flex flex-wrap gap-2"><Button size="sm" variant="secondary" disabled={sync.isPending} onClick={() => pull(row.external_id)}><CloudDownload /> Copy content</Button><Button size="sm" variant="ghost" onClick={() => setSelected(row.id)}>Review</Button></div></Td></Tr>)}</tbody></Table>{query.hasNextPage ? <Button variant="secondary" className="m-4" onClick={() => void query.fetchNextPage()} loading={query.isFetchingNextPage}>Load more materials</Button> : null}</Card>}
+    <Dialog open={!!selected} onOpenChange={open => { if (!open) setSelected(null) }}><DialogContent title="Review LMS material" description="Confirm this material before enabling learning.">{selected ? <Detail id={selected} /> : null}</DialogContent></Dialog>
+  </div>
+}

@@ -1,0 +1,45 @@
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { api, unwrap } from '@/api/client'
+import type { components } from '@/api/schema'
+
+export type LmsSourceRow = components['schemas']['ConsoleLmsRowOut']
+export type LmsSourceDetail = components['schemas']['ConsoleLmsDetailOut']
+
+export function useLmsSources() {
+  return useInfiniteQuery({ queryKey: ['console', 'lms-sources'],
+    initialPageParam: undefined as string | undefined,
+    queryFn: ({ pageParam }) => unwrap(api.GET('/api/v1/console/lms-sources', { params: { query: { cursor: pageParam } } })),
+    getNextPageParam: page => page.next_cursor ?? undefined })
+}
+
+export function useLmsSource(id: string) {
+  return useQuery({ queryKey: ['console', 'lms-source', id], enabled: !!id,
+    queryFn: () => unwrap(api.GET('/api/v1/console/lms-sources/{source_id}', { params: { path: { source_id: id } } })) })
+}
+
+function useChanged() {
+  const client = useQueryClient()
+  return () => {
+    for (const key of [['console', 'lms-sources'], ['console', 'lms-source'], ['lms-library'], ['courses'], ['course'], ['catalogue'], ['catalog-stats']]) void client.invalidateQueries({ queryKey: key })
+  }
+}
+
+export function useLmsSync() {
+  const done = useChanged()
+  return useMutation({ mutationFn: (body: components['schemas']['ConsoleLmsSyncIn']) => unwrap(api.POST('/api/v1/console/lms-sources/sync', { body })), onSuccess: done })
+}
+
+export function useLmsPatch(id: string) {
+  const done = useChanged()
+  return useMutation({ mutationFn: (body: components['schemas']['ConsoleLmsPatchIn']) => unwrap(api.PATCH('/api/v1/console/lms-sources/{source_id}', { params: { path: { source_id: id } }, body })), onSuccess: done })
+}
+
+export function useLmsPublication(id: string) {
+  const done = useChanged()
+  return useMutation({ mutationFn: (body: components['schemas']['ConsoleLmsPublishIn']) => unwrap(api.POST('/api/v1/console/lms-sources/{source_id}/publication', { params: { path: { source_id: id } }, body })), onSuccess: done })
+}
+
+export function useLmsArchive(id: string) {
+  const done = useChanged()
+  return useMutation({ mutationFn: (archived: boolean) => unwrap(api.POST('/api/v1/console/lms-sources/{source_id}/archive', { params: { path: { source_id: id } }, body: { archived } })), onSuccess: done })
+}
