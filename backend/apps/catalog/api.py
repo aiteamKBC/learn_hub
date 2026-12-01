@@ -72,7 +72,8 @@ class CourseFilters(Schema):
 
 def _public():
     rows = (
-        Course.objects.filter(deleted_at__isnull=True, owner_org_id__isnull=True)
+        Course.objects.select_related("catalogue_entry")
+        .filter(deleted_at__isnull=True, owner_org_id__isnull=True)
         .filter(Q(status="published", live_version__isnull=False) | programmes.information_courses())
         .filter(Q(recording_source__isnull=True) | Q(recording_source__reviewed_at__isnull=False))
     )
@@ -330,7 +331,7 @@ def course_detail(request, slug: str, currency: str | None = None):
     """The course landing page. A company's private course is visible only inside that
     company (RLS), so a guessed slug just returns 404."""
     course = _require(
-        Course.objects.select_related("category", "live_version", "cash_price_tier")
+        Course.objects.select_related("category", "live_version", "cash_price_tier", "catalogue_entry")
         .prefetch_related(_instructor_names(), "topics")
         .filter(slug=slug, deleted_at__isnull=True)
         .filter(Q(status="published", live_version__isnull=False) | programmes.information_courses())

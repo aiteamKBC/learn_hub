@@ -51,10 +51,20 @@ def information_courses():
 
 
 def entries_for(courses):
-    return {
-        entry.course_id: entry
-        for entry in CatalogueEntry.objects.filter(course_id__in=[c.id for c in courses])
-    }
+    relation = Course._meta.get_field("catalogue_entry")
+    entries, missing = {}, []
+    for course in courses:
+        if relation.is_cached(course):
+            entry = relation.get_cached_value(course)
+            if entry is not None:
+                entries[course.id] = entry
+        else:
+            missing.append(course.id)
+    if missing:
+        entries.update(
+            {entry.course_id: entry for entry in CatalogueEntry.objects.filter(course_id__in=missing)}
+        )
+    return entries
 
 
 def entry_info(entry, course):
@@ -108,7 +118,9 @@ def programme_card(programme):
 
 def programme_detail(programme, *, console=False):
     modules = list(
-        programme.path.items.select_related("course", "course__category").order_by("position", "id")
+        programme.path.items.select_related("course", "course__category", "course__catalogue_entry").order_by(
+            "position", "id"
+        )
     )
     if not console:
         modules = [m for m in modules if m.course.deleted_at is None]
