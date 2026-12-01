@@ -5,7 +5,7 @@ from uuid import UUID
 
 from ninja import Schema
 
-from apps.catalog.lms_source import ApprenticeSource, SourceConfig, SourceError
+from apps.catalog.lms_source import SourceError
 from core.errors import ServiceError
 
 from . import lms_services as service
@@ -129,6 +129,7 @@ def register(router):
         rows = (
             LmsAccess.objects.filter(user=request.user, status="active")
             .select_related("source_course", "revision", "enrollment__user")
+            .defer("revision__payload", "source_course__source_metadata")
             .order_by("-id")
         )
         if cursor:
@@ -192,14 +193,11 @@ def register(router):
     def lms_media(request, access_id: UUID, component_id: str, asset_id: str):
         access = service.access_for(request.user, access_id)
         component = service.component_for(access, component_id)
-        if not any(a["id"] == asset_id for a in component.get("assets", [])):
+        asset = next((a for a in component.get("assets", []) if a["id"] == asset_id), None)
+        if asset is None:
             raise ServiceError("not_found", "This asset is not part of the activity.", status=404)
         try:
-            with ApprenticeSource(SourceConfig.from_env()) as source:
-                result = source.media(access.source_course.external_id, component_id, asset_id)
-                # Recheck local revocation after a potentially slow source grant.
-                service.access_for(request.user, access_id)
-                return {k: result[k] for k in ("url", "kind", "expires_at")}
+            return service.authorised_media(request.user, access, component_id, asset)
         except SourceError:
             raise ServiceError(
                 "media_unavailable",

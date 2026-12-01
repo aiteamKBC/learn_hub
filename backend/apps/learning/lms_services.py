@@ -1,9 +1,14 @@
 """Rights, progress and attempts are local transactions, never LMS mutations."""
 
+import hashlib
+import time
 from copy import deepcopy
-from datetime import timedelta
+from datetime import datetime, timedelta
 from decimal import Decimal
+from urllib.parse import urlsplit
+from uuid import uuid4
 
+from django.core.cache import cache
 from django.db import transaction
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
@@ -17,10 +22,12 @@ from .lms_grading import NATIVE_ENGINE, _grade_question, _scrub_answer_key, quiz
 from .lms_models import LmsAccess, LmsAttempt, LmsProgress
 
 
-def access_for(user, access_id, *, lock=False, cached=None):
+def access_for(user, access_id, *, lock=False, cached=None, light=False):
     query = LmsAccess.objects.select_related("source_course", "revision", "enrollment__user")
     if lock:
         query = LmsAccess.objects.select_for_update()
+    elif light:
+        query = query.defer("revision__payload", "source_course__source_metadata")
     access = (
         cached
         if cached is not None and cached.pk == access_id and cached.user_id == user.pk
@@ -134,6 +141,63 @@ def component_for(access, component_id):
     return item
 
 
+def authorised_media(user, access, component_id, asset):
+    """Reuse a scoped file grant only after rechecking the learner's local right."""
+    from apps.catalog.lms_source import ApprenticeSource, SourceConfig, SourceError
+
+    access_for(user, access.pk, light=True)
+    uri = asset["uri"]
+    parts = urlsplit(uri)
+    if parts.scheme == "https" and parts.hostname in {"youtube.com", "www.youtube.com", "youtu.be"}:
+        # Public video identity is already pinned in the approved snapshot.
+        # Its playback does not need a fresh LMS request or an LMS learner account.
+        result = {
+            "url": uri,
+            "kind": asset["kind"],
+            "expires_at": (timezone.now() + timedelta(minutes=5)).isoformat(),
+        }
+    else:
+        key = (
+            "lms-media:"
+            + hashlib.sha256(
+                f"{access.source_course.connection_id}:{access.revision_id}:{component_id}:{asset['id']}".encode()
+            ).hexdigest()
+        )
+        result = cache.get(key)
+        if result is None:
+            lock = key + ":lock"
+            lease = uuid4().hex
+            if not cache.add(lock, lease, timeout=90):
+                # Concurrent learners can share the same file capability. They
+                # retain separate authorisation and never share progress data.
+                for _ in range(50):
+                    time.sleep(0.1)
+                    result = cache.get(key)
+                    if result is not None:
+                        break
+                if result is None:
+                    raise SourceError("media_grant_in_progress")
+            else:
+                try:
+                    with ApprenticeSource(SourceConfig.from_env()) as source:
+                        data = source.media(access.source_course.external_id, component_id, asset["id"])
+                    result = {field: data[field] for field in ("url", "kind", "expires_at")}
+                    try:
+                        ttl = (
+                            datetime.fromisoformat(result["expires_at"]) - timezone.now()
+                        ).total_seconds() - 30
+                    except (TypeError, ValueError):
+                        raise SourceError("invalid_media_contract") from None
+                    if ttl <= 0:
+                        raise SourceError("expired_media_grant")
+                    cache.set(key, result, timeout=min(240, int(ttl)))
+                finally:
+                    if cache.get(lock) == lease:
+                        cache.delete(lock)
+    access_for(user, access.pk, light=True)
+    return result
+
+
 def player(access):
     payload = access.revision.payload
     progress = {
@@ -203,10 +267,22 @@ def activity_body(component):
         "assignmentBrief",
         "submissionInstructions",
     )
-    bodies = [
-        html.clean(str(values[k])) for k in fields if isinstance(values.get(k), str) and values[k].strip()
+    bodies = [html.clean(component.get("description") or "")]
+    bodies += [
+        html.clean(values[key]) for key in fields if isinstance(values.get(key), str) and values[key].strip()
     ]
-    return html.clean(component.get("description") or "") + "\n".join(bodies)
+    normalised = [" ".join(html.plain(body, limit=100_000).split()).casefold() or body for body in bodies]
+    kept = []
+    for index, body in enumerate(bodies):
+        text = normalised[index]
+        if not body or any(
+            text in other and (len(text) < len(other) or previous < index)
+            for previous, other in enumerate(normalised)
+            if previous != index
+        ):
+            continue
+        kept.append("<div>" + body + "</div>")
+    return "\n".join(kept)
 
 
 @transaction.atomic
@@ -277,7 +353,7 @@ def save_progress(*, user, access_id, component_id, position_sec=None, complete=
         p.last_heartbeat_at = now
     p.position_sec = position_sec
     if response is not None:
-        p.response = html.plain(response[:20000])
+        p.response = html.plain(response[:20000], limit=20000)
     if complete and not p.completed_at:
         if component.get("reflection_required") and not p.response.strip():
             raise ServiceError(
