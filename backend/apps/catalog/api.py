@@ -143,7 +143,9 @@ def _cards(courses: list[Course], currency: dict, quotes: dict | None = None) ->
 @router.get("/categories", response=list[CategoryOut], auth=None)
 @cached("categories")
 def categories(request):
-    return Category.objects.filter(is_active=True, parent__isnull=True).order_by("sort_order")
+    return Category.objects.filter(
+        is_active=True, parent__isnull=True, archived_at__isnull=True, deleted_at__isnull=True
+    ).order_by("sort_order", "name")
 
 
 @router.get("/stats", response=CatalogStatsOut, auth=None)

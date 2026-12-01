@@ -26,6 +26,7 @@ import {
   type CourseTab,
   type StatusAction,
   useBulkCourses,
+  useArchiveCategory,
   useConsoleCategories,
   useConsoleCourse,
   useConsoleCourses,
@@ -681,6 +682,8 @@ function Categories() {
   const { data, error, refetch } = useConsoleCategories()
   const update = useUpdateCategory()
   const reorder = useReorderCategories()
+  const archive = useArchiveCategory()
+  const [archiving, setArchiving] = useState<ConsoleCategory | null>(null)
   const [edit, setEdit] = useState<ConsoleCategory | null>(null)
   const [adding, setAdding] = useState(false)
   if (error) return <ErrorState message={(error as Error).message} onRetry={() => void refetch()} />
@@ -703,12 +706,13 @@ function Categories() {
       <Button size="icon-sm" variant="ghost" aria-label={`Move ${c.name} up`} disabled={i === 0 || reorder.isPending} onClick={() => move(level, i, -1)}><ArrowUp /></Button>
       <Button size="icon-sm" variant="ghost" aria-label={`Move ${c.name} down`} disabled={i === level.length - 1 || reorder.isPending} onClick={() => move(level, i, 1)}><ArrowDown /></Button>
       <Button size="icon-sm" variant="ghost" aria-label={`Edit ${c.name}`} onClick={() => setEdit(c)}><Pencil /></Button>
+      <Button size="icon-sm" variant="ghost" aria-label={`Archive ${c.name}`} title={`Archive ${c.name}`} onClick={() => setArchiving(c)} disabled={archive.isPending}><Archive /></Button>
       <Switch checked={c.is_active} aria-label={`${c.name} shown in the catalogue`} onCheckedChange={(v) => update.mutate({ id: c.id, is_active: v }, { onSuccess: () => toast.success(v ? 'Category shown' : 'Category hidden'), onError: (e) => toast.error((e as Error).message) })} />
     </li>
   )
   return (
     <Card>
-      <CardHeader title={<span className="flex items-center gap-2"><FolderTree className="size-4 text-primary" aria-hidden /> Categories</span>} description="Edit the name, description and icon shown in Browse by category. Top-level cards use this order and open that category’s courses. Hidden categories keep their courses." action={<Button size="sm" onClick={() => setAdding(true)}><Plus /> Add category</Button>} />
+      <CardHeader className="flex-col sm:flex-row" title={<span className="flex items-center gap-2"><FolderTree className="size-4 text-primary" aria-hidden /> Categories</span>} description="Edit the name, description and icon shown in Browse by category. Top-level cards use this order and open that category’s courses. Hidden categories keep their courses." action={<div className="flex shrink-0 flex-wrap gap-2"><Button size="sm" variant="secondary" asChild><Link to="/console/categories/archive"><Archive /> Category archive</Link></Button><Button size="sm" onClick={() => setAdding(true)}><Plus /> Add category</Button></div>} />
       {top.length === 0 ? (
         <EmptyState icon={<FolderTree />} title="No categories yet" />
       ) : (
@@ -718,6 +722,10 @@ function Categories() {
       )}
       <CategoryDialog open={adding} onOpenChange={setAdding} parents={top} />
       <CategoryDialog cat={edit ?? undefined} open={!!edit} onOpenChange={(o) => !o && setEdit(null)} parents={top} />
+      <ConfirmDialog open={!!archiving} onOpenChange={(open) => !open && setArchiving(null)} title={`Archive ${archiving?.name ?? 'category'}?`} body="The category leaves the home page and active category list. Its courses stay available. Archive any subcategories first. You can restore it from Category archive." confirmLabel="Archive category" tone="primary" loading={archive.isPending} onConfirm={() => {
+        if (!archiving) return
+        archive.mutate(archiving.id, { onSuccess: () => { toast.success('Category archived'); setArchiving(null) }, onError: (error: Error) => toast.error(error.message) })
+      }} />
     </Card>
   )
 }

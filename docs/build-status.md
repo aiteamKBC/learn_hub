@@ -1161,3 +1161,25 @@ server paths and the same SSH command for every main deployment. Repository acce
 and server SSH access remain separate; no credentials or environment backups are
 included. The backend CI job now checks updater lint/format, runs all nine isolated
 tests on Linux, and checks the shell entry point syntax.
+
+
+## Category archive (2026-12-01)
+
+Course management > Categories now has an Archive action per category and a
+separate Category archive page at `/console/categories/archive`. Archiving removes
+the home card and the category from course category choices without changing its
+courses, publication status or learner access. Restore retains the previous
+visibility and appends the category to its current sibling group. Subcategories
+must be archived before their parent and restored after it.
+
+The archive offers deletion only when no courses (including removed courses) or
+remaining subcategories reference the category. It requires a typed confirmation,
+records a deletion timestamp and retains the database row for history. All archive,
+restore and delete writes require platform staff and produce audit records.
+
+Migration `catalog.0012_category_archived_at_category_deleted_at` adds two nullable
+timestamps only; it does not archive, remove or rewrite any existing categories.
+The generated API schema includes the archive metadata and typed mutation routes.
+All 23 focused category, console-course and API-contract tests passed against
+isolated local PostgreSQL. Frontend lint and production type-check/build passed
+with existing repository warnings.
