@@ -31,9 +31,10 @@
       29,
       30,
       31,
-      32
+      32,
+      33
     ],
-    "verified_app_release": "93a3065c1b73a000f53e7d187979dc64592452d5",
+    "verified_app_release": "874df58e6d168514917a196f14e12776982284de",
     "final_player_hardening": "Included in PR 32; its required main CI and operator deployment receipt identify the release",
     "database": "separate Evidrise database",
     "migrations_applied": [
@@ -53,8 +54,9 @@
     "learner_tables_force_rls": true,
     "default_student_course_expiry": null,
     "final_player_hardening_pr": "https://github.com/aiteamKBC/learn_hub/pull/32",
-    "main_ci_run": 46727487085,
-    "player_hardening_deployed": true
+    "main_ci_run": 46729063674,
+    "player_hardening_deployed": true,
+    "bound_enrolment_routing_deployed": true
   },
   "deployed_source_https": {
     "result": "PASS",
@@ -379,7 +381,7 @@
     "production_test_learner_attempts": 0,
     "sync_enabled": true,
     "sync_schedule_seconds": 300,
-    "last_sync_at": "2026-12-01T19:30:30.348036+00:00",
+    "last_sync_at": "2026-12-01T19:40:27.057607+00:00",
     "last_sync_error": "",
     "latest_sync_metrics": {
       "retries": 0,
@@ -395,13 +397,21 @@
       "lmsdemo-celery": "active",
       "lmsdemo-celerybeat": "active"
     },
-    "release": "93a3065c1b73a000f53e7d187979dc64592452d5",
+    "release": "874df58e6d168514917a196f14e12776982284de",
     "https_statuses": {
       "/": 200,
       "/api/v1/health": 200,
       "/api/v1/ready": 200,
       "/api/v1/learning/lms": 401,
       "/api/v1/console/lms-sources": 401
-    }
+    },
+    "source_release": "1245b3c6ca6911cfa3afdf46d927e7c990c2b775",
+    "source_deploy_run": 46719005374,
+    "destination_main_ci_run": 46729063674,
+    "destination_release_pr": 33,
+    "source_tables_created": false,
+    "source_learner_writes": false,
+    "no_new_migrations_after_pr29": true,
+    "acceptance_scope": "Scoped native Recorded content, local entitlement and ordinary bound-enrolment routing. Other roadmap kits remain explicitly incomplete."
   }
 }

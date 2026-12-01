@@ -37,6 +37,7 @@ flowchart LR
 محلي فقط. لا طالب اختبارات أو درجات أو شهادات أو OTJ في الإنتاج أو المصدر.
 كل ملفات PDF الأساسية الـ18 أعادت bytes صحيحة؛ صور المتصفح أثبتت العرض نفسه.
 
+إيصال النشر النهائي في [PRODUCTION-20261201.json](PRODUCTION-20261201.json).
 الأدلة الحالية في [validation-20261201.json](validation-20261201.json)؛ تفاصيل
 [01](kits/KIT-01.md)، [02](kits/KIT-02.md)، [03](kits/KIT-03.md)،
 [04–06](kits/KIT-04-06.md)، و[HANDOFF](HANDOFF.md).

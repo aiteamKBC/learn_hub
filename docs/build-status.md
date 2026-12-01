@@ -1277,3 +1277,8 @@ constant-query growth and the desktop/mobile browser redirect pass. Existing
 unbound enrolments retain their player. No migration or source change is required.
 Certificate/OTJ issuance for mirrored curricula remains excluded pending its own
 completion policy and acceptance, without changing independent staff grants.
+
+Production receipt: PR 33 is merged, main CI 46729063674 succeeds, and release
+874df58e is deployed. Post-deployment read-only checks pass: healthy services, RLS,
+all migrations, four hidden materials/two versions, no real grants or learner attempts,
+and scheduled sync without errors. See docs/lms-integration/PRODUCTION-20261201.json.
