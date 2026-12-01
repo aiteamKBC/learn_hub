@@ -26,8 +26,30 @@ function isMobileViewport() {
   return typeof window !== 'undefined' && window.matchMedia('(max-width: 1023px)').matches
 }
 
+// The intro belongs to opening the site, not to moving around it: it plays only when the
+// browser itself loaded the home page (opening the link or refreshing). Clicking the logo
+// or a nav link later brings you home in-app, and the intro stays away.
+// This flag lives for the life of the page, so a refresh resets it.
+let introUsed = false
+
+/** True when this browser page load (not an in-app navigation) started on the home page. */
+function loadedOnHome() {
+  try {
+    const entry = performance.getEntriesByType('navigation')[0]
+    if (entry) return new URL(entry.name).pathname === '/'
+  } catch {
+    // Older browsers: fall through to the once-per-load flag alone.
+  }
+  return true
+}
+
 /** A short brand intro shown before the public homepage. Held back on phones/tablets. */
 export function HeroIntro() {
+  // The first home render of this page load uses up the intro, even when it is held back
+  // on a small screen, so widening the window and coming home later can't start it.
+  useEffect(() => {
+    introUsed = true
+  }, [])
   // Held back on mobile until the user asks to turn it on; desktop is unchanged.
   if (HOLD_ON_MOBILE && isMobileViewport()) return null
   return <HeroIntroMedia />
@@ -36,7 +58,9 @@ export function HeroIntro() {
 function HeroIntroMedia() {
   const videoRef = useRef<HTMLVideoElement>(null)
   const fallbackTimer = useRef<number | undefined>(undefined)
-  const [active, setActive] = useState(() => PREVIEW_ALWAYS || !reducedMotion())
+  // Read before HeroIntro's effect marks it used (render runs before effects), so the
+  // first home render of a page load still gets the intro.
+  const [active, setActive] = useState(() => !introUsed && loadedOnHome() && (PREVIEW_ALWAYS || !reducedMotion()))
   const [closing, setClosing] = useState(false)
   const [ready, setReady] = useState(false)
   const [remaining, setRemaining] = useState<number | null>(null)

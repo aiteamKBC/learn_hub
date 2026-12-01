@@ -41,7 +41,11 @@ export function scrollToInstant(y: number) {
  * click lands on its section straight away, with no drawn-out smooth scroll. */
 export function smoothScrollTo(target: Element | number, offset = -72, immediate = false) {
   if (lenis) {
-    lenis.scrollTo(target as HTMLElement, { offset, immediate })
+    // Lenis caches the page height and only re-measures after a short delay. Right after
+    // a route change it still holds the previous page's height, which cuts a jump short
+    // (you'd sit on the hero until the next re-aim). Re-measure first for instant jumps.
+    if (immediate) lenis.resize()
+    lenis.scrollTo(target as HTMLElement, { offset, immediate, force: immediate })
     return
   }
   const behavior: ScrollBehavior = immediate ? 'auto' : 'smooth'

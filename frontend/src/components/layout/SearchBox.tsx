@@ -10,7 +10,7 @@ import { useNavigate } from '@/lib/router'
 
 const SCOPES: { k: SearchIn; label: string; Icon: typeof BookOpen; placeholder: string }[] = [
   { k: 'courses', label: 'Programmes', Icon: BookOpen, placeholder: 'Search programmes or course codes' },
-  { k: 'instructors', label: 'Instructors', Icon: UserRound, placeholder: 'Search by instructor name' },
+  { k: 'instructors', label: 'Tutors', Icon: UserRound, placeholder: 'Search by tutor name' },
   { k: 'topics', label: 'Topics', Icon: Tag, placeholder: 'Search by topic, e.g. Design' },
 ]
 const isScope = (v: string | null): v is SearchIn => SCOPES.some((s) => s.k === v)

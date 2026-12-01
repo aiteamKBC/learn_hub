@@ -212,6 +212,12 @@
   }
 }
 
+/* Category marquee (HomePage): each row holds two identical copies, so -50% lands back on
+   the start for a seamless loop. Outside @theme so it is always emitted. */
+@keyframes marquee-x {
+  to { transform: translateX(-50%); }
+}
+
 @layer base {
   html {
     min-height: 100%;

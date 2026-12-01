@@ -13,6 +13,8 @@ import { Link, useNavigate } from '@/lib/router'
 import { useTheme } from '@/lib/theme'
 import { toast } from '@/lib/toast'
 
+import { useHomeSection } from './useHomeSection'
+
 type Props = {
   onDark?: boolean
   marketplaceLinks?: boolean
@@ -31,6 +33,7 @@ export function AuthenticatedHeaderMenu({ onDark, marketplaceLinks = false, onSe
   const { org, memberships, switchTo } = useWorkspace()
   const logout = useLogout()
   const navigate = useNavigate()
+  const { goSection } = useHomeSection()
 
   if (!me) return null
 
@@ -66,10 +69,11 @@ export function AuthenticatedHeaderMenu({ onDark, marketplaceLinks = false, onSe
           <div className="contents xl:hidden">
             <MenuLabel className="mt-1">Explore</MenuLabel>
             <div className="grid grid-cols-2 gap-1">
-              <MenuItem asChild><Link to="/courses">Courses</Link></MenuItem>
-              <MenuItem asChild><Link to="/plans">Plans</Link></MenuItem>
-              <MenuItem asChild><Link to="/#sales">Offers</Link></MenuItem>
-              <MenuItem asChild><Link to="/#instructors">Instructors</Link></MenuItem>
+              <MenuItem onSelect={() => goSection('courses')}>Courses</MenuItem>
+              <MenuItem onSelect={() => goSection('sales')}>Offers</MenuItem>
+              <MenuItem onSelect={() => goSection('new')}>New</MenuItem>
+              <MenuItem onSelect={() => goSection('instructors')}>Tutors</MenuItem>
+              <MenuItem onSelect={() => goSection('membership')}>Plans</MenuItem>
             </div>
             {onSearch ? (
               <MenuItem onSelect={onSearch}>

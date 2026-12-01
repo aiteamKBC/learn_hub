@@ -11,6 +11,7 @@ compliance statuses are computed by the engine. Stripe is never called: the gate
 replaced for the duration of the command. No email leaves: mail goes to memory.
 """
 
+import io
 import logging
 import os
 import random
@@ -21,6 +22,7 @@ from unittest import mock
 
 from allauth.account.models import EmailAddress
 from django.conf import settings
+from django.core.management import call_command
 from django.core.management.base import BaseCommand, CommandError
 from django.db import connection, connections
 from django.test.utils import override_settings
@@ -204,6 +206,8 @@ class Command(BaseCommand):
             Currency.objects.filter(code__in=["GBP", "USD", "EUR"]).update(is_active=True)
             pricing.refresh_tier_amounts()
             self.tiers = {i: PriceTier.objects.get(name=f"Tier {i}") for i in range(1, 19)}
+            # paid public courses need a live TokenRate to pass publish_checklist
+            call_command("seed_tokens", stdout=io.StringIO())
             # plans and the content-protection add-on (Stripe price ids are placeholders)
             self.personal_plan = Plan.objects.create(code="personal-monthly", name="Personal Plan", audience="personal",
                                                      interval="month", trial_days=7)  # fmt: skip
@@ -280,15 +284,20 @@ class Command(BaseCommand):
             if spec["assignment"]:
                 a = cat.add_lecture(section=final, kind="assignment", title="Practical assignment").assignment
                 cat.update_assignment(assignment=a, instructions=C.ASSIGN, max_score=100, pass_score=60)
+            if org_id is None:
+                # publish_checklist needs the price before submit: free, or a cash tier whose
+                # token price is derived from the live TokenRate (seeded in `reference`).
+                tier = None if spec["free"] else self.tiers[spec["tier"]]
+                with self.staff_ctx():
+                    CoursePrice.objects.create(course=course, is_free=spec["free"], tier=tier)
+                    Course.objects.filter(pk=course.pk).update(cash_price_tier=tier)
+                course.cash_price_tier = tier  # version.course is this same cached instance
             cat.submit(version=version, by=author)
-        if ownership == "instructor":
+        if ownership in ("instructor", "organization"):  # both go to platform review on submit
             with self.staff_ctx():
                 cat.approve(version=version, reviewer=self.admin, notes="Meets the quality checklist.")
         with self.staff_ctx():
             Course.objects.filter(pk=course.pk).update(certificate_template=self.template)
-            if org_id is None:
-                CoursePrice.objects.create(course=course, is_free=spec["free"],
-                                           tier=None if spec["free"] else self.tiers[spec["tier"]])  # fmt: skip
         with tenant_context(**ctx):
             return Course.objects.get(pk=course.pk)
 
@@ -491,6 +500,12 @@ class Command(BaseCommand):
         learning.refresh_course_progress(enrollment)
 
     def subscriptions(self):
+        # enrol_with_plan only accepts unlimited_b2c personal plans; RLS stops the app role
+        # setting that kind, so convert through the owner connection (as seed_b2c_subscription
+        # does, without its Stripe calls).
+        Plan.objects.using("owner").filter(code__in=["personal-monthly", "personal-yearly"]).update(
+            kind="unlimited_b2c", is_active=True
+        )
         for u in self.people[:4]:  # personal-plan subscribers learning through the plan
             with self.staff_ctx():
                 sub = Subscription.objects.create(

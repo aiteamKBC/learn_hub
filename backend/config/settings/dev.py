@@ -19,12 +19,14 @@ _LAN_HOSTS = sorted(
     }
 )
 ALLOWED_HOSTS = list(dict.fromkeys([*ALLOWED_HOSTS, *_LAN_HOSTS]))
-CORS_ALLOWED_ORIGINS = list(
-    dict.fromkeys([*CORS_ALLOWED_ORIGINS, *(f"http://{host}:5173" for host in _LAN_HOSTS)])
-)
-CSRF_TRUSTED_ORIGINS = list(
-    dict.fromkeys([*CSRF_TRUSTED_ORIGINS, *(f"http://{host}:5173" for host in _LAN_HOSTS)])
-)
+# The browser sends the address bar's origin with every write, and Django refuses writes
+# from an untrusted origin (CSRF 403). Vite answers on localhost and 127.0.0.1, and moves to
+# 5174, 5175... when 5173 is already taken, so trust that small port range on every address.
+_DEV_ORIGINS = [
+    f"http://{host}:{port}" for host in ("localhost", "127.0.0.1", *_LAN_HOSTS) for port in range(5173, 5181)
+]
+CORS_ALLOWED_ORIGINS = list(dict.fromkeys([*CORS_ALLOWED_ORIGINS, *_DEV_ORIGINS]))
+CSRF_TRUSTED_ORIGINS = list(dict.fromkeys([*CSRF_TRUSTED_ORIGINS, *_DEV_ORIGINS]))
 
 # Warn on N+1 queries and slow requests while developing (adds X-DB-Queries header).
 MIDDLEWARE = [*MIDDLEWARE[:-1], "core.middleware.QueryBudgetMiddleware", MIDDLEWARE[-1]]

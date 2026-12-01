@@ -10,6 +10,7 @@ import { Link, NavLink } from '@/lib/router'
 
 import { AuthenticatedHeaderMenu } from './AuthenticatedHeaderMenu'
 import { SearchBox } from './SearchBox'
+import { useHomeSection } from './useHomeSection'
 
 // The section you are in gets orange text and an orange underline; hover gives a faint one.
 const link = ({ isActive }: { isActive: boolean }) =>
@@ -21,6 +22,7 @@ const link = ({ isActive }: { isActive: boolean }) =>
 export function MarketplaceNav({ workspace = false }: { workspace?: boolean }) {
   const { data: me, isLoading } = useMe()
   const [searchOpen, setSearchOpen] = useState(false)
+  const { sectionLink } = useHomeSection()
   // "My learning" is a plain-learner feature; most console users are staff, so it rarely shows.
   const isLearner = !!me && !me.is_staff && !me.is_instructor && !(me.memberships ?? []).some((m) => ['owner', 'admin', 'manager'].includes(m.role))
 
@@ -33,10 +35,11 @@ export function MarketplaceNav({ workspace = false }: { workspace?: boolean }) {
           </Link>
           {workspace ? null : (
             <nav className="ml-4 hidden items-center gap-1 lg:flex" aria-label="Primary">
-              <NavLink to="/courses" className={link}>Courses</NavLink>
-              <NavLink to="/plans" className={link}>Plans</NavLink>
-              <Link to="/#sales" className={link({ isActive: false })}>Offers</Link>
-              <Link to="/#instructors" className={link({ isActive: false })}>Instructors</Link>
+              <a {...sectionLink('courses')} className={link({ isActive: false })}>Courses</a>
+              <a {...sectionLink('sales')} className={link({ isActive: false })}>Offers</a>
+              <a {...sectionLink('new')} className={link({ isActive: false })}>New</a>
+              <a {...sectionLink('instructors')} className={link({ isActive: false })}>Tutors</a>
+              <a {...sectionLink('membership')} className={link({ isActive: false })}>Plans</a>
               {isLearner ? <NavLink to="/learn" className={link}>My learning</NavLink> : null}
             </nav>
           )}

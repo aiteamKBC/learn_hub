@@ -4,12 +4,11 @@ import { useIsOrgAdmin } from '@/features/org/api'
 import { useMe } from '@/features/identity/auth'
 import { DeliveryTabs } from '@/features/catalog/DeliveryTabs'
 import { ArrowRight, ArrowUpRight, Briefcase, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, Clock, Code2, HeartPulse, Megaphone, Package, Palette, PlayCircle, Server, ShieldCheck, Sparkles, Star, type LucideIcon } from 'lucide-react'
-import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react'
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 
 import { Navigate, useLocation } from 'react-router-dom'
 
 import heroEagle from '@/assets/brand/hero-eagle-leadership.png'
-import heroSectionMobile from '@/assets/brand/section-dashboard.png'
 import { BlurText } from '@/components/art/blur-text'
 import { HeroIntro } from '@/components/home/HeroIntro'
 import { PackageCard } from '@/components/PackageCard'
@@ -114,14 +113,15 @@ function Hero() {
         </div>
       </div>
 
-      {/* Mobile + tablet (below lg): ONE continuous charcoal scene — no seam, no overlay.
-          The wrapper owns a single background matched to the artwork's own dark top
-          (#1a222b, sampled from section.png) so the copy area and the illustration share
-          the exact same tone and there is no visible boundary between them. The artwork is
-          cropped to its lower portion (object-bottom) so the eagle sits just beneath the
-          buttons with no dead gap, and no element below introduces its own opaque background. */}
-      <div className="relative flex flex-col bg-[#1a222b] lg:hidden">
-        <div className="flex flex-col items-center px-5 pt-8 text-center sm:px-6">
+      {/* Mobile + tablet (below lg): the SAME charcoal eagle-leadership scene as the desktop
+          hero, fitted to the phone. The copy sits above the artwork, which is shown whole
+          (never cropped) at full width so nothing is lost. The wrapper background equals the
+          artwork's own dark charcoal (#1f262e, same as the desktop section) and a short top
+          mask-fade melts the image's top edge into it, so the copy area and the illustration
+          read as one continuous scene with no visible box or seam. Top padding clears the
+          fixed header so the eyebrow is never tucked under it. */}
+      <div className="relative flex flex-col bg-[#1f262e] lg:hidden">
+        <div className="flex flex-col items-center px-5 pt-20 text-center sm:px-6 sm:pt-24">
           <div className="stagger flex w-full max-w-md flex-col items-center">
             <SectionEyebrow className="text-white">LearnHub</SectionEyebrow>
             <h1 className="mt-4 text-[clamp(30px,7.5vw,44px)] leading-[1.12] font-bold tracking-tight text-white">
@@ -137,27 +137,15 @@ function Hero() {
                 <PlayCircle className="size-4 text-primary" /> Watch video
               </Button>
             </div>
+            {/* Same supporting stat line the desktop hero shows, so mobile loses no content. */}
+            <p className="mt-6 font-mono text-[10px] tracking-[0.2em] text-white/55 uppercase">{enrolmentsLine}CPD certificates · Compliance training for teams</p>
           </div>
         </div>
-        {/* aspect-[941/905] crops the image to its lower region (a little dark headroom above
-            the eagle, then the eagle onward); object-bottom anchors it. The wrapper bg equals
-            the image's dark, and a short top mask-fade (24px) melts the crop edge into it so any
-            faint tone drift at the top-right of the artwork can't read as a seam. The fade sits
-            in the dark headroom above the eagle, so the bird/laptop stay fully opaque. */}
-        <div className="relative mt-1 w-full overflow-hidden aspect-[941/905] [mask-image:linear-gradient(to_bottom,transparent_0,#000_24px)] [-webkit-mask-image:linear-gradient(to_bottom,transparent_0,#000_24px)]">
-          <picture>
-            {/* Desktop receives only the tiny fallback instead of this 1.5 MB phone image. */}
-            <source media="(max-width: 1023px)" srcSet={heroSectionMobile} />
-            <img
-              src={TRANSPARENT_PIXEL}
-              width={941}
-              height={1672}
-              alt=""
-              fetchPriority="high"
-              decoding="async"
-              className="absolute inset-0 h-full w-full object-cover object-bottom"
-            />
-          </picture>
+        {/* The desktop eagle-leadership artwork (HERO_SRC), shown whole at phone width — the
+            landscape image keeps its natural aspect, so the eagle and laptop are never cut off.
+            A short top mask-fade blends the image's dark top edge into the matching wrapper. */}
+        <div className="relative mt-3 w-full overflow-hidden [mask-image:linear-gradient(to_bottom,transparent_0,#000_40px)] [-webkit-mask-image:linear-gradient(to_bottom,transparent_0,#000_40px)]">
+          <img src={HERO_SRC} width={1672} height={941} alt="" fetchPriority="high" decoding="async" className="block w-full" />
         </div>
       </div>
 
@@ -195,10 +183,10 @@ const categoryNotes: Record<string, string> = {
 type Category = NonNullable<ReturnType<typeof useCategories>['data']>[number]
 
 /** One category card: icon, name and a one-line note, linking to its filtered catalogue. */
-function CategoryCard({ c }: { c: Category }) {
+function CategoryCard({ c, tabbable = true }: { c: Category; tabbable?: boolean }) {
   const Icon = categoryIcons[c.icon] ?? Sparkles
   return (
-    <Link to={`/courses?category=${c.slug}`} className="group relative flex h-full flex-col rounded-2xl border border-border bg-gradient-to-br from-surface to-primary-soft/40 p-6 shadow-sm transition-all duration-300 ease-out hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md motion-reduce:transition-none motion-reduce:hover:translate-y-0">
+    <Link to={`/courses?category=${c.slug}`} tabIndex={tabbable ? undefined : -1} className="group relative flex h-full flex-col rounded-2xl border border-border bg-gradient-to-br from-surface to-primary-soft/40 p-6 shadow-sm transition-all duration-300 ease-out hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md motion-reduce:transition-none motion-reduce:hover:translate-y-0">
       <span className="flex size-11 items-center justify-center rounded-xl bg-primary-soft text-primary-soft-text">
         <Icon className="size-5" />
       </span>
@@ -337,9 +325,52 @@ function CategoryCarousel({ items }: { items: Category[] }) {
   )
 }
 
+/**
+ * Category marquee: one straight row of cards drifting left in a seamless loop, like a logo
+ * strip. Hovering or keyboard-focusing the row pauses it; the card under the pointer (or
+ * with focus) lifts slightly while the others dim. The list is repeated until one copy is
+ * wider than the widest screen, then doubled so -50% lands back on the start. Only the first
+ * pass of real categories is in the tab order and read by screen readers, so every category
+ * is one link and one tab stop. Reduced motion keeps the calm swipe carousel instead.
+ */
+function CategoryMarquee({ items }: { items: Category[] }) {
+  const repeats = Math.max(1, Math.ceil(10 / Math.max(1, items.length)))
+  const pass = Array.from({ length: repeats }, () => items).flat()
+  const seconds = Math.max(30, pass.length * 6)
+  return (
+    <div
+      role="group"
+      aria-label="Course categories"
+      className="group/marquee relative mt-10 overflow-hidden py-3 [mask-image:linear-gradient(to_right,transparent,black_6%,black_94%,transparent)]"
+    >
+      <div
+        className="flex w-max animate-[marquee-x_linear_infinite] group-hover/marquee:[animation-play-state:paused] group-has-[:focus-visible]/marquee:[animation-play-state:paused]"
+        style={{ animationDuration: `${seconds}s` }}
+      >
+        {[0, 1].map((copy) =>
+          pass.map((c, i) => {
+            const real = copy === 0 && i < items.length
+            return (
+              <div
+                key={`${copy}-${i}`}
+                aria-hidden={real ? undefined : true}
+                inert={copy === 1}
+                className="w-64 shrink-0 pr-4 transition-[opacity,transform] duration-300 ease-out group-hover/marquee:opacity-60 group-has-[:focus-visible]/marquee:opacity-60 hover:!opacity-100 hover:-translate-y-1.5 has-[:focus-visible]:!opacity-100 has-[:focus-visible]:-translate-y-1.5 sm:w-80"
+              >
+                <CategoryCard c={c} tabbable={real} />
+              </div>
+            )
+          }),
+        )}
+      </div>
+    </div>
+  )
+}
+
 /** Evidrise-style "Browse by category": editorial header + large cards + decorative rings. */
 function CategorySection() {
   const { data, error, isLoading, refetch } = useCategories()
+  const [still] = useState(reducedMotion) // reduced motion: the swipe carousel, no drifting rows
   return (
     <section id="categories" className="relative scroll-mt-20 overflow-hidden bg-surface-2">
       {/* decorative concentric rings, top-right */}
@@ -374,8 +405,10 @@ function CategorySection() {
               <Skeleton key={i} className="h-40 shrink-0 basis-[82%] rounded-2xl sm:basis-[calc((100%-1rem)/2)] lg:basis-[calc((100%-2rem)/3)]" />
             ))}
           </div>
-        ) : (
+        ) : still ? (
           <CategoryCarousel items={data} />
+        ) : (
+          <CategoryMarquee items={data} />
         )}
       </div>
     </section>
@@ -564,10 +597,11 @@ function Membership() {
               {t.badge ? <span className="absolute top-5 right-5 rounded-full bg-primary px-2.5 py-1 font-mono text-[10px] tracking-[0.1em] text-on-primary uppercase">{t.badge}</span> : null}
               <h3 className={cn('text-base font-semibold', t.featured ? 'text-white' : 'text-text')}>{t.name}</h3>
               <p className={cn('mt-1 text-sm', t.featured ? 'text-white/60' : 'text-muted')}>{t.tagline}</p>
-              <p className={cn('mt-5 text-4xl font-bold tracking-tight tabular', t.featured ? 'text-white' : 'text-text')}>
+              {/* a div, not a p: while loading it holds a block skeleton */}
+              <div className={cn('mt-5 text-4xl font-bold tracking-tight tabular', t.featured ? 'text-white' : 'text-text')}>
                 {t.price ?? (isLoading ? <Skeleton className="h-9 w-24" /> : '—')}
                 {t.unit ? <span className={cn('ml-1.5 text-sm font-normal', t.featured ? 'text-white/55' : 'text-muted')}>{t.unit}</span> : null}
-              </p>
+              </div>
               {t.note ? <p className={cn('mt-1 text-[12.5px]', t.featured ? 'text-white/55' : 'text-subtle')}>{t.note}</p> : null}
               <ul className="mt-5 grid flex-1 gap-2.5 text-sm">
                 {t.features.map((f) => (
@@ -850,8 +884,8 @@ function Instructors() {
   if (reducedMotion()) return <InstructorGrid people={people} />
   return (
     <Coverflow
-      label="Instructors"
-      itemNoun="instructor"
+      label="Tutors"
+      itemNoun="tutor"
       maxWidth="max-w-5xl"
       cardWidth="w-[264px] sm:w-[300px]"
       stageHeight="h-[452px] sm:h-[484px]"
@@ -929,7 +963,7 @@ function WhyLearnHub() {
   const tiles = [
     { n: stats?.enrollments ?? 0, format: (v: number) => Math.round(v).toLocaleString('en-GB'), label: 'Enrolments', note: 'Across published courses' },
     { n: stats?.courses ?? 0, format: (v: number) => Math.round(v).toLocaleString('en-GB'), label: 'Courses', note: 'Published and growing' },
-    { n: stats?.instructors ?? 0, format: (v: number) => Math.round(v).toLocaleString('en-GB'), label: 'Instructors', note: 'Practitioners who teach here' },
+    { n: stats?.instructors ?? 0, format: (v: number) => Math.round(v).toLocaleString('en-GB'), label: 'Tutors', note: 'Practitioners who teach here' },
     { n: stats?.rating_avg ?? 0, format: (v: number) => stats?.rating_count ? `${v.toFixed(1)}/5` : 'Not rated yet', label: 'Average rating', note: stats?.rating_count ? `Across ${stats.rating_count.toLocaleString('en-GB')} reviews` : 'From learner reviews' },
   ]
   return (
@@ -948,7 +982,7 @@ function WhyLearnHub() {
               </Link>
             </Button>
             <Button variant="secondary" asChild size="lg" className="rounded-full">
-              <a href="/#instructors">Meet the instructors</a>
+              <a href="/#instructors">Meet the tutors</a>
             </Button>
           </div>
         </div>
@@ -1084,7 +1118,7 @@ function FeaturedCourses() {
           </div>
           <div className="flex w-full shrink-0 flex-nowrap items-center gap-1.5 sm:w-auto sm:gap-2.5">
             <Button asChild size="lg" className="h-10 gap-1.5 rounded-full px-3 text-[13px] sm:h-12 sm:gap-2 sm:px-6 sm:text-[15px]">
-              <Link to="/courses">
+              <Link to="/courses" state={{ returnTo: '/#courses' }}>
                 All courses <ArrowRight className="size-3.5 sm:size-4" />
               </Link>
             </Button>
@@ -1157,11 +1191,12 @@ export function HomePage() {
   const fresh = useCourses({ sort: 'newest', limit: 3 })
   const { hash } = useLocation()
 
-  // Arriving at /#section from another page: scroll once the (async) section has
-  // rendered, and keep re-aiming as more content loads so we don't park on the wrong one.
-  useEffect(() => {
+  // Arriving at /#section from another page: jump straight to it, and keep re-aiming as
+  // more content loads so we don't park on the wrong one. A layout effect makes the first
+  // jump before the browser paints, so the hero never flashes on the way to the section.
+  useLayoutEffect(() => {
     if (!hash) return
-    return scrollToAnchor(hash.slice(1))
+    return scrollToAnchor(hash.slice(1), true)
   }, [hash])
 
   const { settings, isLoading: settingsLoading } = usePublicSettings()
@@ -1273,7 +1308,7 @@ export function HomePage() {
       <section id="instructors" className="scroll-mt-20 bg-[#faeee0] dark:bg-surface-2/40">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 py-12 sm:py-16 lg:py-20">
           <div className="mx-auto max-w-2xl text-center">
-            <SectionEyebrow>Instructors</SectionEyebrow>
+            <SectionEyebrow>Tutors</SectionEyebrow>
             <h2 className="mt-4 text-[clamp(30px,5vw,44px)] leading-[1.05] font-bold tracking-tight text-text">
               Taught by people who <span className="text-primary">ship it.</span>
             </h2>

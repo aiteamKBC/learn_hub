@@ -459,7 +459,7 @@ export function CoursePage() {
             </div>
           </section>
 
-          <aside aria-label="Purchase course" className="min-w-0 lg:sticky lg:top-20 lg:col-start-2 lg:row-start-1 lg:row-span-4 lg:self-start">
+          <aside aria-label="Purchase course" className="min-w-0 lg:col-start-2 lg:row-start-1 lg:row-span-4 lg:self-start">
             {companyAccount ? (
               <p className="rounded-xl border border-border bg-surface p-4 text-sm text-muted">This is a company account. To buy this course for yourself, sign up with a personal email.</p>
             ) : <BuyBox course={c} />}
@@ -470,7 +470,7 @@ export function CoursePage() {
 
           <nav aria-label="Course sections" className="min-w-0 overflow-x-auto border-b border-border scrollbar-none lg:col-start-1 lg:row-start-3">
             <div className="flex min-w-max">
-              {tabs.map(([href, label, Icon]) => <a key={href} href={href} aria-current={activeSection === href ? 'page' : undefined} onClick={() => setActiveSection(href)} className={cn('flex items-center gap-2 border-b-2 px-4 py-3.5 text-[15px] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-primary', activeSection === href ? 'border-primary bg-primary-soft/60 text-primary' : 'border-transparent text-text hover:border-primary/40 hover:text-primary')}><Icon className="size-5" />{label}</a>)}
+              {tabs.map(([href, label, Icon]) => <a key={href} href={href} aria-current={activeSection === href ? 'page' : undefined} onClick={() => setActiveSection(href)} className={cn('flex items-center gap-2 border-b-2 px-4 py-3.5 text-[15px] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-primary', activeSection === href ? 'border-primary text-primary' : 'border-transparent text-text hover:border-primary/40 hover:text-primary')}><Icon className="size-5" />{label}</a>)}
             </div>
           </nav>
 

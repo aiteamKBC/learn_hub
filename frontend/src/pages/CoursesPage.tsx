@@ -1,5 +1,5 @@
-import { ArrowLeft, LayoutGrid, List, Search, SearchX, SlidersHorizontal, Star, X } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { ArrowLeft, Check, ChevronDown, LayoutGrid, List, Search, SearchX, SlidersHorizontal, Star, X } from 'lucide-react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 
 import { DashboardBackdrop } from '@/components/art/dashboard-backdrop'
@@ -11,7 +11,7 @@ import { EmptyState, ErrorState } from '@/components/ui/misc'
 import { Skeleton } from '@/components/ui/skeleton'
 import { type CourseFilters, type SearchIn, useCategories, useCourseFeed } from '@/features/catalog/api'
 import { DeliveryTabs } from '@/features/catalog/DeliveryTabs'
-import { CourseCard, CourseCardSkeleton } from '@/features/catalog/CourseCard'
+import { CatalogCourseCard, CatalogCourseCardSkeleton } from '@/features/catalog/CourseCard'
 import { CourseRow } from '@/features/catalog/CourseRow'
 import { useDebounced } from '@/features/org/ui'
 import { cn } from '@/lib/cn'
@@ -37,29 +37,55 @@ const SORTS = [
 
 type Setter = (key: string, value?: string) => void
 
-function Group({ title, children }: { title: string; children: React.ReactNode }) {
+/** A filter group that opens and closes. It starts open when it holds an active filter. */
+function Group({ title, defaultOpen = false, children }: { title: string; defaultOpen?: boolean; children: React.ReactNode }) {
+  const [open, setOpen] = useState(defaultOpen)
+  const id = useId()
   return (
-    <fieldset className="border-b border-border py-5 first:pt-0 last:border-0">
-      {/* float: a legend otherwise sits in the fieldset's border and leaves a gap */}
-      <legend className="float-left mb-2 w-full text-sm font-semibold">{title}</legend>
-      <div className="clear-both grid gap-1">{children}</div>
-    </fieldset>
+    <div className="border-t border-border py-3.5 first:border-t-0 first:pt-0 last:pb-0">
+      <button type="button" aria-expanded={open} aria-controls={id} onClick={() => setOpen((o) => !o)} className="flex w-full items-center justify-between rounded-md py-1 text-left text-[15px] font-semibold text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+        {title}
+        <ChevronDown aria-hidden className={cn('size-4 text-muted transition-transform duration-200', open && 'rotate-180')} />
+      </button>
+      {open ? (
+        <fieldset id={id} className="mt-2 grid gap-0.5 animate-reveal">
+          <legend className="sr-only">{title}</legend>
+          {children}
+        </fieldset>
+      ) : null}
+    </div>
   )
 }
 
 function Choice({ name, value, current, label, onPick, extra }: { name: string; value: string; current: string; label: React.ReactNode; onPick: Setter; extra?: React.ReactNode }) {
   const checked = current === value
   return (
-    <label className={cn('flex cursor-pointer items-center gap-2.5 rounded-md px-2 py-1.5 text-sm transition-colors hover:bg-surface-2', checked && 'font-medium text-primary')}>
-      <input
-        type="radio"
-        name={name}
-        checked={checked}
-        onChange={() => onPick(name, value || undefined)}
-        className="size-4 shrink-0 appearance-none rounded-full border-2 border-primary bg-surface transition-colors checked:border-primary checked:bg-primary focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-1 focus-visible:outline-none"
-      />
+    <label className={cn('flex cursor-pointer items-center gap-3 rounded-md px-1.5 py-1.5 text-sm transition-colors hover:bg-surface-2', checked ? 'font-medium text-primary' : 'text-text')}>
+      <span className="relative grid size-[18px] shrink-0 place-items-center">
+        <input
+          type="radio"
+          name={name}
+          checked={checked}
+          onChange={() => onPick(name, value || undefined)}
+          className="peer size-[18px] appearance-none rounded-[5px] border-[1.5px] border-border-strong bg-surface transition-colors checked:border-primary checked:bg-primary focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-1 focus-visible:outline-none"
+        />
+        <Check aria-hidden strokeWidth={3} className="pointer-events-none absolute size-3 text-on-primary opacity-0 transition-opacity peer-checked:opacity-100" />
+      </span>
       <span className="flex-1">{label}</span>
       {extra}
+    </label>
+  )
+}
+
+/** A rating option: no tick box, just an outlined star that fills in once it's picked.
+ * The radio stays (visually hidden) so keyboards and screen readers still use it. */
+function RatingChoice({ value, current, onPick }: { value: string; current: string; onPick: Setter }) {
+  const checked = current === value
+  return (
+    <label className={cn('flex cursor-pointer items-center gap-2.5 rounded-md px-1.5 py-1.5 text-sm transition-colors hover:bg-surface-2 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary/40', checked ? 'font-medium text-primary' : 'text-text')}>
+      <input type="radio" name="rating" checked={checked} onChange={() => onPick('rating', value || undefined)} className="sr-only" />
+      {value ? <Star aria-hidden strokeWidth={1.75} className={cn('size-[18px] shrink-0 text-warning transition-colors duration-200', checked ? 'fill-warning' : 'fill-transparent')} /> : null}
+      <span>{value ? `${value} & up` : 'Any rating'}</span>
     </label>
   )
 }
@@ -69,33 +95,21 @@ function Filters({ params, set }: { params: URLSearchParams; set: Setter }) {
   const { data: cats } = useCategories()
   return (
     <div>
-      <Group title="Category">
+      <Group title="Category" defaultOpen>
         <Choice name="category" value="" current={params.get('category') ?? ''} label="All categories" onPick={set} />
         {cats ? cats.map((c) => <Choice key={c.id} name="category" value={c.slug} current={params.get('category') ?? ''} label={c.name} onPick={set} />) : <Skeleton className="h-40" />}
       </Group>
-      <Group title="Rating">
-        <Choice name="rating" value="" current={params.get('rating') ?? ''} label="Any rating" onPick={set} />
-        {RATINGS.map((r) => (
-          <Choice
-            key={r}
-            name="rating"
-            value={r}
-            current={params.get('rating') ?? ''}
-            onPick={set}
-            label={
-              <span className="inline-flex items-center gap-1.5">
-                <Star className="size-3.5 fill-none text-subtle" /> {r} & up
-              </span>
-            }
-          />
+      <Group title="Rating" defaultOpen={params.has('rating')}>
+        {['', ...RATINGS].map((r) => (
+          <RatingChoice key={r} value={r} current={params.get('rating') ?? ''} onPick={set} />
         ))}
       </Group>
-      <Group title="Level">
+      <Group title="Level" defaultOpen={params.has('level')}>
         {LEVELS.map(([v, l]) => (
           <Choice key={v} name="level" value={v} current={params.get('level') ?? ''} label={l} onPick={set} />
         ))}
       </Group>
-      <Group title="Price">
+      <Group title="Price" defaultOpen={params.has('price')}>
         {PRICES.map(([v, l]) => (
           <Choice key={v} name="price" value={v} current={params.get('price') ?? ''} label={l} onPick={set} />
         ))}
@@ -122,15 +136,15 @@ function CourseSearch({ initial, onSearch }: { initial: string; onSearch: (q: st
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the debounced text changes
   }, [term])
   return (
-    <form role="search" onSubmit={(e) => (e.preventDefault(), onSearch(v.trim()))} className="group relative mt-5 max-w-xl animate-reveal">
+    <form role="search" onSubmit={(e) => (e.preventDefault(), onSearch(v.trim()))} className="group relative w-full lg:max-w-xl lg:flex-1">
       <Search aria-hidden className="pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2 text-muted transition-colors group-focus-within:text-primary" />
       <input
         value={v}
         onChange={(e) => setV(e.target.value)}
-        placeholder="Search course names"
+        placeholder="Search courses, e.g. “Fire safety”"
         aria-label="Search course names"
         autoComplete="off"
-        className="h-11 w-full rounded-full border border-border bg-surface pr-10 pl-11 text-sm text-text shadow-sm transition-[box-shadow,border-color] duration-200 outline-none placeholder:text-subtle focus:border-primary focus:ring-4 focus:ring-primary/15"
+        className="h-11 w-full rounded-full border border-border bg-surface pr-10 pl-11 text-sm text-text transition-[box-shadow,border-color] duration-200 outline-none placeholder:text-subtle focus:border-primary focus:ring-4 focus:ring-primary/15"
       />
       {v ? (
         <button type="button" aria-label="Clear search" onClick={() => (setV(''), onSearch(''))} className="absolute top-1/2 right-3 flex size-6 -translate-y-1/2 items-center justify-center rounded-full text-muted transition-colors hover:bg-surface-2 hover:text-text">
@@ -148,11 +162,10 @@ export function CoursesPage({ embedded = false }: { embedded?: boolean } = {}) {
   const navigate = useNavigate()
   const location = useLocation()
   const [drawer, setDrawer] = useState(false)
-  // A page that linked here can ask Back to return to a specific spot (e.g. the home
-  // "All courses" button sends you back to its category section). Otherwise step back in
-  // history, falling back to the learner home when the page was opened directly.
+  // "Back to home" returns to the home section that sent you here (each home "All courses"
+  // button passes its own section), otherwise to the featured courses section on the home page.
   const returnTo = (location.state as { returnTo?: string } | null)?.returnTo
-  const goBack = () => (returnTo ? navigate(returnTo) : window.history.length > 1 ? navigate(-1) : navigate('/learn'))
+  const goBack = () => navigate(returnTo ?? '/#courses')
   const view = params.get('view') === 'list' ? 'list' : 'grid'
   const filters: CourseFilters = {
     q: params.get('q') ?? undefined,
@@ -203,56 +216,71 @@ export function CoursesPage({ embedded = false }: { embedded?: boolean } = {}) {
       {/* Standalone only: fixed artwork behind the frosted header. Embedded in the learner
           workspace, the layout already provides the backdrop. */}
       {embedded ? null : <DashboardBackdrop className="animate-fade-in fixed inset-0 -z-10" />}
-      <div className={embedded ? 'relative' : 'relative mx-auto max-w-7xl px-4 py-8 sm:px-6'}>
-        <DeliveryTabs className="mb-5" value={filters.delivery ?? ''} onChange={(v) => set('delivery', v || undefined)} />
-        <div className="flex flex-col items-stretch gap-4 animate-reveal sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
-          <div>
-            <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{filters.q ? `Results for “${filters.q}”` : 'Explore courses'}</h1>
-            <p className="mt-1 text-sm text-muted" aria-live="polite">
-              {total == null ? <Skeleton className="inline-block h-4 w-32 align-middle" /> : `${total.toLocaleString('en-GB')} ${total === 1 ? 'course' : 'courses'}`}
-            </p>
-          </div>
-          <div className="flex w-full flex-nowrap items-center justify-between gap-1 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] sm:ml-auto sm:w-auto sm:justify-end sm:overflow-visible sm:pb-0 [&::-webkit-scrollbar]:hidden">
-            <label className="order-3 flex items-center gap-2 text-sm text-muted sm:order-1">
-              <span className="hidden sm:inline">Sort by</span>
-              <NativeSelect value={filters.sort} onChange={(e) => set('sort', e.target.value)} className="h-9 w-[120px] gap-1 rounded-full px-2 text-xs [&>span]:truncate [&>span]:whitespace-nowrap min-[390px]:w-[128px] sm:h-8 sm:w-40 sm:px-3 sm:text-[13px]" aria-label="Sort by">
-                {SORTS.map(([v, l]) => (
-                  <option key={v} value={v}>
-                    {l}
-                  </option>
-                ))}
-              </NativeSelect>
-            </label>
-            <div className="order-4 flex rounded-full border border-border bg-surface p-0.5 shadow-sm sm:order-2" role="group" aria-label="Layout">
-              {(
-                [
-                  ['grid', LayoutGrid],
-                  ['list', List],
-                ] as const
-              ).map(([v, Icon]) => (
-                <Button key={v} variant="ghost" size="icon-sm" aria-pressed={view === v} aria-label={`${v} view`} onClick={() => set('view', v === 'grid' ? undefined : v)} className={cn('size-[30px] min-[390px]:size-8', view === v && 'bg-primary-soft text-primary-soft-text')}>
-                  <Icon />
-                </Button>
-              ))}
-            </div>
+      <div className={embedded ? 'relative' : 'relative mx-auto max-w-[1600px] px-4 py-8 sm:px-6 lg:px-10 lg:py-10'}>
+        {/* One row on very wide screens: back to home | title | course type. Below 2xl the
+            pills (with icons) would squeeze the title, so they move under it. */}
+        <header className="flex flex-col gap-5 animate-reveal 2xl:flex-row 2xl:items-center 2xl:justify-between">
+          <div className="flex min-w-0 items-center gap-4 sm:gap-6">
             {embedded ? null : (
-              <Button variant="secondary" size="sm" className="order-1 h-9 gap-1 px-2 text-xs min-[390px]:px-2.5 sm:order-3" onClick={goBack}>
-                <ArrowLeft /> Back
-              </Button>
+              <>
+                <Button variant="secondary" className="h-11 shrink-0 gap-2 rounded-full px-4 shadow-sm sm:px-5" onClick={goBack}>
+                  <ArrowLeft /> <span className="hidden sm:inline">Back to home</span><span className="sm:hidden">Home</span>
+                </Button>
+                <span aria-hidden className="hidden h-14 w-px bg-border sm:block" />
+              </>
             )}
-            <Button variant="secondary" size="sm" className="order-2 h-9 gap-1 px-2 text-xs min-[390px]:px-2.5 sm:order-4 lg:hidden" onClick={() => setDrawer(true)}>
-              <SlidersHorizontal /> Filters {active ? <Badge tone="primary">{active}</Badge> : null}
-            </Button>
+            <div className="min-w-0">
+              <h1 className="text-[clamp(26px,3vw,34px)] leading-tight font-bold tracking-[-0.03em] text-text">{filters.q ? `Results for “${filters.q}”` : 'Explore courses'}</h1>
+              <p className="mt-1 text-sm text-muted sm:text-[15px]">Browse professional, compliance and skills-based learning.</p>
+            </div>
+          </div>
+          <DeliveryTabs separated className="shrink-0" value={filters.delivery ?? ''} onChange={(v) => set('delivery', v || undefined)} />
+        </header>
+
+        {/* One toolbar: search, how many courses, sort and layout. */}
+        <div className="mt-5 flex flex-col gap-3 rounded-2xl border border-border/70 bg-surface/80 p-2.5 shadow-sm backdrop-blur-sm animate-reveal sm:p-3 lg:flex-row lg:items-center lg:gap-5">
+          <CourseSearch initial={filters.search_in === 'courses' ? (filters.q ?? '') : ''} onSearch={(v) => set('q', v || undefined)} />
+          <span aria-hidden className="hidden h-8 w-px bg-border lg:block" />
+          <div className="flex flex-1 flex-wrap items-center gap-x-3 gap-y-2 px-1 lg:px-0">
+            <div className="text-sm font-medium text-text" aria-live="polite">
+              {total == null ? <Skeleton className="h-4 w-20" /> : `${total.toLocaleString('en-GB')} ${total === 1 ? 'course' : 'courses'}`}
+            </div>
+            <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
+              <label className="flex items-center gap-2 text-sm text-muted">
+                <span className="hidden sm:inline">Sort by</span>
+                <NativeSelect value={filters.sort} onChange={(e) => set('sort', e.target.value)} className="h-10 w-[146px] rounded-full px-3 text-[13px] [&>span]:truncate [&>span]:whitespace-nowrap sm:w-44 sm:text-sm" aria-label="Sort by">
+                  {SORTS.map(([v, l]) => (
+                    <option key={v} value={v}>
+                      {l}
+                    </option>
+                  ))}
+                </NativeSelect>
+              </label>
+              <span aria-hidden className="hidden h-8 w-px bg-border sm:block" />
+              <div className="flex rounded-full border border-border bg-surface p-0.5" role="group" aria-label="Layout">
+                {(
+                  [
+                    ['grid', LayoutGrid],
+                    ['list', List],
+                  ] as const
+                ).map(([v, Icon]) => (
+                  <Button key={v} variant="ghost" size="icon-sm" aria-pressed={view === v} aria-label={`${v} view`} onClick={() => set('view', v === 'grid' ? undefined : v)} className={cn('size-9 rounded-full', view === v ? 'bg-primary-soft text-primary hover:bg-primary-soft' : 'text-muted')}>
+                    <Icon />
+                  </Button>
+                ))}
+              </div>
+              <Button variant="secondary" size="sm" className="h-10 gap-1 rounded-full px-3 lg:hidden" onClick={() => setDrawer(true)}>
+                <SlidersHorizontal /> Filters {active ? <Badge tone="primary">{active}</Badge> : null}
+              </Button>
+            </div>
           </div>
         </div>
 
-        <CourseSearch initial={filters.search_in === 'courses' ? (filters.q ?? '') : ''} onSearch={(v) => set('q', v || undefined)} />
-
-        <div className="mt-6 lg:grid lg:grid-cols-[248px_1fr] lg:gap-8">
+        <div className="mt-6 lg:grid lg:grid-cols-[260px_minmax(0,1fr)] lg:gap-7">
           <aside className="hidden lg:block" aria-label="Filters">
-            <div className="sticky top-24 rounded-lg border border-border bg-surface p-5 shadow-sm">
-              <div className="mb-4 flex items-center justify-between">
-                <p className="font-semibold">Filters</p>
+            <div data-lenis-prevent className="sticky top-24 max-h-[calc(100dvh-7rem)] overflow-y-auto rounded-2xl border border-border/80 bg-surface p-5 shadow-sm">
+              <div className="mb-4 flex items-center justify-between border-b border-border pb-4">
+                <p className="inline-flex items-center gap-2 text-base font-semibold"><SlidersHorizontal className="size-4" aria-hidden /> Filters</p>
                 {active ? (
                   <Button variant="link" size="sm" onClick={() => setParams(filters.q ? { q: filters.q } : {}, { replace: true })}>
                     Clear all
@@ -278,15 +306,15 @@ export function CoursesPage({ embedded = false }: { embedded?: boolean } = {}) {
               {feed.error ? (
                 <ErrorState message={(feed.error as Error).message} onRetry={() => void feed.refetch()} />
               ) : feed.isLoading || feed.isPlaceholderData ? (
-                <div className={view === 'grid' ? 'grid grid-cols-1 gap-4 min-[480px]:grid-cols-2 xl:grid-cols-3' : 'grid gap-3'}>
-                  {Array.from({ length: 6 }, (_, i) => (view === 'grid' ? <CourseCardSkeleton key={i} /> : <Skeleton key={i} className="h-36 rounded-lg" />))}
+                <div className={view === 'grid' ? 'grid grid-cols-[repeat(auto-fill,minmax(min(100%,232px),1fr))] gap-4' : 'grid gap-3'}>
+                  {Array.from({ length: 8 }, (_, i) => (view === 'grid' ? <CatalogCourseCardSkeleton key={i} /> : <Skeleton key={i} className="h-36 rounded-lg" />))}
                 </div>
               ) : !items.length ? (
                 <EmptyState icon={<SearchX />} title="No courses match" body="Try fewer filters or a different search." action={<Button variant="secondary" onClick={() => setParams({}, { replace: true })}>Clear search and filters</Button>} />
               ) : view === 'grid' ? (
-                <div className="stagger grid grid-cols-1 gap-4 min-[480px]:grid-cols-2 xl:grid-cols-3">
+                <div className="stagger grid grid-cols-[repeat(auto-fill,minmax(min(100%,232px),1fr))] gap-4">
                   {items.map((c) => (
-                    <CourseCard key={c.id} course={c} />
+                    <CatalogCourseCard key={c.id} course={c} />
                   ))}
                 </div>
               ) : (
@@ -298,9 +326,9 @@ export function CoursesPage({ embedded = false }: { embedded?: boolean } = {}) {
               )}
               <div ref={sentinel} />
               {feed.isFetchingNextPage ? (
-                <div className="mt-4 grid grid-cols-1 gap-4 min-[480px]:grid-cols-2 xl:grid-cols-3">
-                  {Array.from({ length: 3 }, (_, i) => (
-                    <CourseCardSkeleton key={i} />
+                <div className="mt-4 grid grid-cols-[repeat(auto-fill,minmax(min(100%,232px),1fr))] gap-4">
+                  {Array.from({ length: 4 }, (_, i) => (
+                    <CatalogCourseCardSkeleton key={i} />
                   ))}
                 </div>
               ) : feed.hasNextPage ? (

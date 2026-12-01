@@ -10,11 +10,11 @@ import { Logo } from '@/components/ui/logo'
 import { ActorSwitcher } from '@/components/dev/ActorSwitcher'
 import { useMe } from '@/features/identity/auth'
 import { cn } from '@/lib/cn'
-import { scrollToAnchor, smoothScrollTo } from '@/lib/smooth-scroll'
 
 import { AuthenticatedHeaderMenu } from './AuthenticatedHeaderMenu'
 import { BottomNav } from './BottomNav'
 import { SearchBox } from './SearchBox'
+import { type HomeSection, useHomeSection } from './useHomeSection'
 import { Link, NavLink, useNavigate } from '@/lib/router'
 
 const YEAR = new Date().getFullYear()
@@ -52,23 +52,31 @@ export function PublicLayout() {
       setActiveSection(null)
       return
     }
-    const ids = ['courses', 'sales', 'instructors']
-    const els = ids.map((id) => document.getElementById(id)).filter((el): el is HTMLElement => !!el)
-    if (!els.length) return
-    const visible = new Set<string>()
-    const io = new IntersectionObserver(
-      (entries) => {
-        for (const e of entries) {
-          if (e.isIntersecting) visible.add(e.target.id)
-          else visible.delete(e.target.id)
-        }
-        setActiveSection(ids.find((id) => visible.has(id)) ?? null)
-      },
-      // a thin band around the upper-middle of the viewport decides the "current" section
-      { rootMargin: '-40% 0px -55% 0px', threshold: 0 },
-    )
-    els.forEach((el) => io.observe(el))
-    return () => io.disconnect()
+    // The home sections load in after this layout mounts, so look them up on each check
+    // (at most once a frame) rather than once up front, which could miss them.
+    const ids = ['courses', 'sales', 'new', 'instructors', 'membership']
+    let frame = 0
+    const update = () => {
+      frame = 0
+      // the section crossing 40% down the viewport is the "current" one
+      const line = window.innerHeight * 0.4
+      const current = ids.find((id) => {
+        const r = document.getElementById(id)?.getBoundingClientRect()
+        return !!r && r.top <= line && r.bottom > line
+      })
+      setActiveSection(current ?? null)
+    }
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(update)
+    }
+    schedule()
+    window.addEventListener('scroll', schedule, { passive: true })
+    window.addEventListener('resize', schedule)
+    return () => {
+      cancelAnimationFrame(frame)
+      window.removeEventListener('scroll', schedule)
+      window.removeEventListener('resize', schedule)
+    }
   }, [isHome])
   useEffect(() => {
     if (!isHome) return
@@ -79,22 +87,8 @@ export function PublicLayout() {
   }, [isHome])
   // Transparent over the home hero at the top; solid once scrolled or on any other page.
   const overlay = isHome && !scrolled
-  // On the home page, smooth-scroll to a section. From another page, navigate home
-  // (client-side) and let HomePage scroll to the section on mount — no full reload.
-  const goSection = (id: string) => {
-    if (isHome) {
-      // scrollToAnchor keeps re-aiming as the async sections above load in, so we
-      // always land on the right section (and bails out if the user scrolls).
-      scrollToAnchor(id)
-      window.history.replaceState(null, '', `/#${id}`)
-    } else {
-      navigate(`/#${id}`)
-    }
-  }
-  const scrollToId = (id: string) => (e: React.MouseEvent) => {
-    e.preventDefault()
-    goSection(id)
-  }
+  // Every nav entry goes through the same helper: jump straight to the home section.
+  const { goSection, goTop, sectionLink } = useHomeSection()
   // The section you are in gets orange text and an orange underline; hover gives a faint one.
   const link = ({ isActive }: { isActive: boolean }) =>
     cn(
@@ -120,22 +114,19 @@ export function PublicLayout() {
             className={cn('shrink-0', hasLearnerSidebar && 'lg:hidden')}
             onClick={(e) => {
               e.preventDefault()
-              if (isHome) {
-                smoothScrollTo(0)
-                window.history.replaceState(null, '', '/')
-              } else {
-                navigate('/#hero')
-              }
+              goTop()
             }}
           >
             <Logo />
           </Link>
           {hasLearnerSidebar ? null : (
             <nav className="ml-4 hidden items-center gap-1 xl:flex" aria-label="Primary">
-              <a href="/#courses" onClick={scrollToId('courses')} className={link({ isActive: activeSection === 'courses' })}>Courses</a>
-              <NavLink to="/plans" className={link}>Plans</NavLink>
-              <a href="/#sales" onClick={scrollToId('sales')} className={link({ isActive: activeSection === 'sales' })}>Offers</a>
-              <a href="/#instructors" onClick={scrollToId('instructors')} className={link({ isActive: activeSection === 'instructors' })}>Instructors</a>
+              {/* Same order as the sections on the home page. */}
+              <a {...sectionLink('courses')} className={link({ isActive: activeSection === 'courses' })}>Courses</a>
+              <a {...sectionLink('sales')} className={link({ isActive: activeSection === 'sales' })}>Offers</a>
+              <a {...sectionLink('new')} className={link({ isActive: activeSection === 'new' })}>New</a>
+              <a {...sectionLink('instructors')} className={link({ isActive: activeSection === 'instructors' })}>Tutors</a>
+              <a {...sectionLink('membership')} className={link({ isActive: activeSection === 'membership' })}>Plans</a>
               {isLearner ? <NavLink to="/learn" className={link}>My learning</NavLink> : null}
             </nav>
           )}
@@ -167,9 +158,10 @@ export function PublicLayout() {
               </MenuTrigger>
               <MenuContent className="min-w-52">
                 <MenuItem onSelect={() => goSection('courses')}>Courses</MenuItem>
-                <MenuItem onSelect={() => navigate('/plans')}>Plans</MenuItem>
                 <MenuItem onSelect={() => goSection('sales')}>Offers</MenuItem>
-                <MenuItem onSelect={() => goSection('instructors')}>Instructors</MenuItem>
+                <MenuItem onSelect={() => goSection('new')}>New</MenuItem>
+                <MenuItem onSelect={() => goSection('instructors')}>Tutors</MenuItem>
+                <MenuItem onSelect={() => goSection('membership')}>Plans</MenuItem>
                 {isLearner ? <MenuItem onSelect={() => navigate('/learn')}>My learning</MenuItem> : null}
                 <MenuSeparator />
                 <MenuItem onSelect={() => setSearchOpen(true)}>
@@ -190,7 +182,17 @@ export function PublicLayout() {
       <footer className={cn('bg-[#1f262e] text-white', me && 'pb-14 lg:pb-0')}>
         <div className="mx-auto grid max-w-7xl gap-10 px-4 py-14 sm:px-6 md:grid-cols-[1.6fr_1fr_1fr_1fr]">
           <div>
-            <Logo />
+            <a
+              href="/"
+              aria-label="LearnHub home, back to top"
+              className="inline-block"
+              onClick={(e) => {
+                e.preventDefault()
+                goTop()
+              }}
+            >
+              <Logo />
+            </a>
             <p className="mt-4 max-w-xs text-sm leading-relaxed text-white/60">Courses, programmes and memberships for teams who turn complex work into skills they can prove.</p>
             <div className="mt-5 flex items-center gap-2.5">
               <a href="mailto:hello@learnhub.com" className="inline-flex items-center gap-1.5 text-sm text-white/70 transition-colors hover:text-white">
@@ -199,7 +201,7 @@ export function PublicLayout() {
             </div>
           </div>
           {[
-            { title: 'Learn', items: [['Courses', '/courses'], ['Plans', '/plans'], ['Membership', '/plans'], ['My learning', '/learn'], ['Instructors', '/#instructors']] },
+            { title: 'Learn', items: [['Courses', '/#courses'],['Plans', '/plans'], ['Membership', '/plans'], ['My learning', '/learn'], ['Tutors', '/#instructors']] },
             { title: 'Company', items: [['About LearnHub', '/about'], ['For teams', '/plans'], ['Careers', '/careers'], ['Press', '/press']] },
             { title: 'Support', items: [['Help centre', '/help'], ['Contact', '/contact'], ['Accessibility', '/accessibility'], ['Terms of service', '/terms']] },
           ].map(({ title, items }) => (
@@ -208,7 +210,7 @@ export function PublicLayout() {
               <ul className="mt-4 grid gap-2.5 text-sm">
                 {items.map(([label, to]) => (
                   <li key={label}>
-                    <Link to={to} className="text-white/70 transition-colors hover:text-white">
+                    <Link to={to} onClick={to.startsWith('/#') ? sectionLink(to.slice(2) as HomeSection).onClick : undefined} className="text-white/70 transition-colors hover:text-white">
                       {label}
                     </Link>
                   </li>
