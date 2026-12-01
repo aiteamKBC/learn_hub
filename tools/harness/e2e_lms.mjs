@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url'
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../..')
 const out=path.join(root,'tmp/lms-integration-20261201/browser')
 await mkdir(out,{recursive:true})
-const fixtureRun=spawnSync(path.join(root,'backend/.venv/Scripts/python.exe'),[path.join(root,'tmp/lms-integration-20261201/browser_fixture.py')],{cwd:root,encoding:'utf8',windowsHide:true})
+const fixtureRun=spawnSync(process.env.LMS_TEST_PYTHON ?? path.join(root,process.platform==='win32'?'backend/.venv/Scripts/python.exe':'backend/.venv/bin/python'),[path.join(root,'tools/harness/lms_local.py'),'fixture'],{cwd:root,encoding:'utf8',windowsHide:true})
 if(fixtureRun.status!==0)throw new Error('Isolated browser fixture failed: '+fixtureRun.stderr.slice(-800))
 const fixture=JSON.parse(fixtureRun.stdout.trim())
 const base='http://127.0.0.1:5187'
@@ -34,7 +34,7 @@ try{
  const until=async(expression,message)=>{const deadline=Date.now()+30000;while(Date.now()<deadline){try{if(await run(expression))return}catch(error){if(!/context|navigat/i.test(error.message))throw error}await pause(150)}throw new Error(message)}
  const navigate=async url=>{await send('Page.navigate',{url:base+url},session)}
  const auth=async label=>{await send('Network.clearBrowserCookies',{},session);await send('Network.setCookie',{name:fixture.cookie_name,value:fixture.actors[label].cookie,url:base,httpOnly:true,sameSite:'Lax'},session);await send('Network.setCookie',{name:'csrftoken',value:fixture.csrf,url:base,httpOnly:false,sameSite:'Lax'},session)}
- const click=async text=>{const point=await run(`(()=>{const button=[...document.querySelectorAll('button,a,summary')].find(n=>n.textContent.trim()===${JSON.stringify(text)});if(!button)throw Error('Missing control: '+${JSON.stringify(text)});button.scrollIntoView({block:'center'});const r=button.getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2}})()`);await send('Input.dispatchMouseEvent',{type:'mousePressed',button:'left',clickCount:1,...point},session);await send('Input.dispatchMouseEvent',{type:'mouseReleased',button:'left',clickCount:1,...point},session)}
+ const click=async text=>{const point=await run(`(()=>{const button=[...document.querySelectorAll('button,a,summary,[role=option]')].find(n=>n.textContent.trim()===${JSON.stringify(text)});if(!button)throw Error('Missing control: '+${JSON.stringify(text)});button.scrollIntoView({block:'center'});const r=button.getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2}})()`);await send('Input.dispatchMouseEvent',{type:'mousePressed',button:'left',clickCount:1,...point},session);await send('Input.dispatchMouseEvent',{type:'mouseReleased',button:'left',clickCount:1,...point},session)}
  const dismiss=async()=>{for(let i=0;i<5;i++){if(!await run("[...document.querySelectorAll('button')].some(n=>n.textContent.trim()==='Continue')"))break;await click('Continue');await pause(350)}}
  const shot=async name=>{await pause(300);const result=await send('Page.captureScreenshot',{format:'png'},session);await writeFile(path.join(out,name+'.png'),Buffer.from(result.data,'base64'))}
  const overflow=async()=>assert(await run('document.documentElement.scrollWidth <= innerWidth + 1'),'Horizontal page overflow')
@@ -51,9 +51,19 @@ try{
  await dismiss()
  await click('Manage learner access')
  await run("(()=>{const label=[...document.querySelectorAll('label')].find(n=>n.textContent.trim()==='Find learner');const input=document.getElementById(label.htmlFor);Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,'lms-acceptance-other@example.test');input.dispatchEvent(new Event('input',{bubbles:true}));return true})()")
- await until(`!!document.querySelector('option[value="${fixture.actors.other.id}"]')`,'Learner search did not return an existing account')
- await run(`(()=>{const option=document.querySelector('option[value="${fixture.actors.other.id}"]');const select=option.parentElement;select.value=option.value;select.dispatchEvent(new Event('change',{bubbles:true}));return true})()`)
+ await click('Choose an existing learner')
+ await until("[...document.querySelectorAll('[role=option]')].some(n=>n.textContent.includes('lms-acceptance-other@example.test'))",'Learner search did not return an existing account')
+ await until("document.querySelectorAll('[role=option]').length===2",'Learner search is still loading')
+ await pause(300)
+ await run("[...document.querySelectorAll('[role=option]')].find(n=>n.textContent.includes('lms-acceptance-other@example.test')).focus(); true")
+ await send('Input.dispatchKeyEvent',{type:'keyDown',key:'Enter',code:'Enter',text:'\r',windowsVirtualKeyCode:13,nativeVirtualKeyCode:13},session)
+ await send('Input.dispatchKeyEvent',{type:'keyUp',key:'Enter',code:'Enter',windowsVirtualKeyCode:13,nativeVirtualKeyCode:13},session)
+ await until("[...document.querySelectorAll('[role=combobox]')].some(n=>n.textContent.includes('lms-acceptance-other@example.test'))",'Existing learner selection did not commit')
+ await pause(500)
+ await shot('staff-selected-learner')
+ await until("[...document.querySelectorAll('button')].some(n=>n.textContent.trim()==='Grant personal access' && !n.disabled)",'The selected learner did not enable access assignment')
  await click('Grant personal access');await until("document.body.textContent.includes('Learner access granted')",'Local access grant failed');await dismiss()
+ await until("[...document.querySelectorAll('button')].some(n=>n.textContent.trim()==='Revoke access' && n.parentElement.textContent.includes('lms-acceptance-other@example.test'))",'Access list did not refresh')
  await click('Revoke access');await until("document.body.textContent.includes('Learner access revoked')",'Local access revocation failed');await dismiss()
  await run("document.querySelector('[aria-label=Close]').click(); true")
  await until("!document.querySelector('[role=dialog]')",'Dialog did not close')
