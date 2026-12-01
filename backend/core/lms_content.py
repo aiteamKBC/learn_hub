@@ -1,6 +1,25 @@
 """Source policy parsing shared by readiness and actual playback enforcement."""
 
 import math
+from urllib.parse import urlsplit
+
+
+def media_supported(uri):
+    try:
+        parts = urlsplit(uri)
+    except (TypeError, ValueError):
+        return False
+    host = parts.hostname or ""
+    if parts.path.startswith("/curriculum_api/curriculum/uploads/"):
+        return host in {"", "lms.kentbusinesscollege.org", "lms.kentbusinesscollege.net"}
+    return (
+        host in {"youtube.com", "www.youtube.com", "youtu.be"}
+        or host.endswith(".blob.core.windows.net")
+        or (
+            host in {"kentbusinesscollege.org", "www.kentbusinesscollege.org"}
+            and parts.path.startswith("/wp-content/uploads/")
+        )
+    )
 
 
 def playback_policy(values):

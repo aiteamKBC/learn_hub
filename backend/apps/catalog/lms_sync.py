@@ -7,7 +7,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from core.errors import ServiceError
-from core.lms_content import playback_policy
+from core.lms_content import media_supported, playback_policy
 
 from .lms_models import LmsConnection, LmsContentRevision, LmsCourse, LmsSyncRun
 from .lms_source import ApprenticeSource, SourceConfig, SourceError
@@ -71,6 +71,8 @@ def inspect_content(bundle):
             errors.append(f"unsupported_legacy:{key}")
         if kind in {"video", "podcast", "powerpoint"} and not component.get("assets"):
             errors.append(f"missing_media:{key}")
+        if any(not media_supported(asset.get("uri")) for asset in component.get("assets", [])):
+            errors.append(f"unsupported_media:{key}")
         if kind in {"video", "podcast"}:
             if playback_policy(values) is None:
                 errors.append(f"playback_policy_review:{key}")

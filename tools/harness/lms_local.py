@@ -14,25 +14,60 @@ sys.path.insert(0, str(ROOT / "backend"))
 os.chdir(ROOT / "backend")
 from dotenv import dotenv_values  # noqa: E402
 
-for key in set(dotenv_values(ROOT / "backend/.env", interpolate=False)) | set(os.environ):
-    if key.startswith(("BUNNY_", "STRIPE_", "AZURE_", "MICROSOFT_", "GRAPH_", "MAIL_", "GOOGLE_", "COACHING_", "LMS_SOURCE_")):
+local_values = dotenv_values(ROOT / "backend/.env", interpolate=False)
+source_media = os.environ.get("LMS_TEST_ALLOW_SOURCE_MEDIA") == "1"
+for key in set(local_values) | set(os.environ):
+    if key.startswith(
+        (
+            "BUNNY_",
+            "STRIPE_",
+            "AZURE_",
+            "MICROSOFT_",
+            "GRAPH_",
+            "MAIL_",
+            "GOOGLE_",
+            "COACHING_",
+            "LMS_SOURCE_",
+        )
+    ):
         os.environ[key] = ""
-os.environ.update({
-    "DJANGO_SETTINGS_MODULE": "config.settings.dev",
-    "DATABASE_URL": "postgresql://lms_app:local_catalog_app_only@127.0.0.1:55440/workspace_review",
-    "DATABASE_URL_OWNER": "postgresql://lms_owner:local_catalog_owner_only@127.0.0.1:55440/workspace_review",
-    "DATABASE_URL_REPLICA": "", "TEST_DB_NAME": "test_lms_isolated",
-    "LEARNHUB_WORKSPACE_PREVIEW": "1",
-    "LEARNHUB_WORKSPACE_PREVIEW_SECRET": "local-workspace-activation-for-isolated-tests-only-0000000000",
-    "LEARNHUB_DEV_WORKSPACES": "0", "REDIS_URL": "", "MAIL_MODE": "console",
-    "DJANGO_SECRET_KEY": "local-catalog-check-only-key-with-no-production-access",
-    "LMS_SOURCE_ENABLED": "0", "LMS_SOURCE_TOKEN": "",
-})
+os.environ.update(
+    {
+        "DJANGO_SETTINGS_MODULE": "config.settings.dev",
+        "DATABASE_URL": "postgresql://lms_app:local_catalog_app_only@127.0.0.1:55440/workspace_review",
+        "DATABASE_URL_OWNER": "postgresql://lms_owner:local_catalog_owner_only@127.0.0.1:55440/workspace_review",
+        "DATABASE_URL_REPLICA": "",
+        "TEST_DB_NAME": "test_lms_isolated",
+        "LEARNHUB_WORKSPACE_PREVIEW": "1",
+        "LEARNHUB_WORKSPACE_PREVIEW_SECRET": "local-workspace-activation-for-isolated-tests-only-0000000000",
+        "LEARNHUB_DEV_WORKSPACES": "0",
+        "REDIS_URL": "",
+        "MAIL_MODE": "console",
+        "DJANGO_SECRET_KEY": "local-catalog-check-only-key-with-no-production-access",
+        "LMS_SOURCE_ENABLED": "0",
+        "LMS_SOURCE_TOKEN": "",
+    }
+)
+if source_media:
+    assert (
+        local_values.get("LMS_SOURCE_BASE_URL")
+        == "https://lms.kentbusinesscollege.org/login_api/content-export/v1/"
+    )
+    os.environ.update(
+        {
+            key: value
+            for key, value in local_values.items()
+            if key.startswith("LMS_SOURCE_") and isinstance(value, str)
+        }
+    )
+    os.environ["LMS_SOURCE_ENABLED"] = "1"
 resolve = socket.getaddrinfo
 
 
 def isolated_dns(host, *args, **kwargs):
     name = host.decode() if isinstance(host, bytes) else host
+    if source_media and name == "lms.kentbusinesscollege.org":
+        return resolve(host, *args, **kwargs)
     if name not in {"127.0.0.1", "localhost", "::1", socket.gethostname(), None}:
         raise OSError("External network disabled in LMS browser checks")
     return resolve(host, *args, **kwargs)
@@ -49,9 +84,9 @@ settings.PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
 settings.CSRF_TRUSTED_ORIGINS = ["http://127.0.0.1:5187"]
 
 if __name__ == "__main__":
-    if sys.argv[1:] == ["fixture"]:
+    if sys.argv[1:] in (["fixture"], ["fixture-real"]):
         from lms_acceptance_fixture import main
 
-        main()
+        main(real=sys.argv[1] == "fixture-real")
     else:
         execute_from_command_line(["manage.py", *sys.argv[1:]])

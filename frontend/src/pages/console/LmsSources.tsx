@@ -22,6 +22,7 @@ const ISSUE_LABELS: Record<string, string> = {
   evidence_workflow_required: 'This activity needs the evidence submission workflow.', attempt_policy_review: 'Confirm the source quiz attempt limit.',
   empty_curriculum: 'No learning activities are available.',
   playback_policy_review: 'Confirm the source playback duration and completion percentage.',
+  unsupported_media: 'A file provider needs a supported playback method.',
 }
 
 function LearnerAccess({ source }: { source: LmsSourceDetail }) {

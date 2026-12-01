@@ -1,6 +1,6 @@
 {
   "source_repository": "aiteamKBC/LMS_v2",
-  "base_main_commit": "ea8c35448ac97a9013c361374ca01d5ccd8bcb01",
+  "base_main_commit": "7f4e447d7a10b8d632a032b51377e3bd88611531",
   "observed_deployed_commit": "c9068c3f06efba9c0850777a761791a4c09cf387",
   "files": [
     {
@@ -31,15 +31,15 @@
     },
     {
       "path": "backend/content_export/selectors.py",
-      "updated_sha256": "817d25280f4e2a2607015d3b8227f46e4111ff225aa58e13533e9b522df852c5"
+      "updated_sha256": "b2f1db124cfb189d378d69c3ad8a0dfe37e2a61735ba5a995207bbf96faa1dbc"
     },
     {
       "path": "backend/content_export/test_bootstrap_no_db.py",
-      "updated_sha256": "74670c7c097a00e1d2eda74171c42da2717c4a2e746667c064ab7e13f7ee1da8"
+      "updated_sha256": "a9a5792977928351929586937e6699371cd118020fd65395702fb0bef075c49b"
     },
     {
       "path": "backend/content_export/test_content_no_db.py",
-      "updated_sha256": "12914a9f1ff81e7820427e5c81168fabe219e0aa9ad4b48b6085e90fdff61859"
+      "updated_sha256": "e41e4314b44cc4fbd591451b7cafafb37af378963031b2252cbfc8d8c6eea79a"
     },
     {
       "path": "backend/content_export/test_inventory_no_db.py",
@@ -54,7 +54,7 @@
       "updated_sha256": "6efddba7e51c260ab25cd3f564c506db454f082e052e61225b71498e7f0c92ec"
     }
   ],
-  "patch_sha256": "f6bb072b0e4ccc493c39f18f1046e1d437972a5735fcce8e55b4db1d87fa00b4",
+  "patch_sha256": "f42da30c721d4a0ac1034372b8a643448b1f2209f5a65367c03884a167dbe663",
   "published": false,
   "source_business_writes": false,
   "migration_required": false,

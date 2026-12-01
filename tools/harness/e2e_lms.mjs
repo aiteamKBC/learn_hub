@@ -5,8 +5,9 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../..')
 const out=path.join(root,'tmp/lms-integration-20261201/browser')
+const real=process.argv.includes('--real')
 await mkdir(out,{recursive:true})
-const fixtureRun=spawnSync(process.env.LMS_TEST_PYTHON ?? path.join(root,process.platform==='win32'?'backend/.venv/Scripts/python.exe':'backend/.venv/bin/python'),[path.join(root,'tools/harness/lms_local.py'),'fixture'],{cwd:root,encoding:'utf8',windowsHide:true})
+const fixtureRun=spawnSync(process.env.LMS_TEST_PYTHON ?? path.join(root,process.platform==='win32'?'backend/.venv/Scripts/python.exe':'backend/.venv/bin/python'),[path.join(root,'tools/harness/lms_local.py'),real?'fixture-real':'fixture'],{cwd:root,encoding:'utf8',windowsHide:true})
 if(fixtureRun.status!==0)throw new Error('Isolated browser fixture failed: '+fixtureRun.stderr.slice(-800))
 const fixture=JSON.parse(fixtureRun.stdout.trim())
 const base='http://127.0.0.1:5187'
@@ -39,6 +40,25 @@ try{
  const shot=async name=>{await pause(300);const result=await send('Page.captureScreenshot',{format:'png'},session);await writeFile(path.join(out,name+'.png'),Buffer.from(result.data,'base64'))}
  const overflow=async()=>assert(await run('document.documentElement.scrollWidth <= innerWidth + 1'),'Horizontal page overflow')
  await send('Emulation.setDeviceMetricsOverride',{width:1440,height:1000,deviceScaleFactor:1,mobile:false},session)
+ if(real){
+   await auth('learner');await navigate('/learn/materials/'+fixture.access_id+'?activity='+fixture.reading)
+   await until("document.body.textContent.includes('Your notes or reflection') && !!document.querySelector('iframe[title=\"Learning resource\"]')",'Real reading/PDF did not load')
+   await overflow();await shot('real-reading-desktop')
+   await click('Complete activity');await until("document.body.textContent.includes('Activity completed')",'Real reading completion failed');await dismiss()
+   await navigate('/learn/materials/'+fixture.access_id+'?activity='+fixture.quiz)
+   await until("document.body.textContent.includes('Start quiz')",'Real quiz activity did not load')
+   await click('Start quiz');await until("!!document.querySelector('input[type=radio]')",'Real native questions did not load')
+   for(const answer of fixture.answers){await run(`(()=>{const field=[...document.querySelectorAll('fieldset')].find(n=>n.querySelector('input[name="q-${answer.question_id}"]'));const label=[...field.querySelectorAll('label')].find(n=>n.textContent.trim()===${JSON.stringify(answer.text.trim())});if(!label)throw Error('Source quiz option missing');label.querySelector('input').click();return true})()`)}
+   await click('Submit answers');await until("document.body.textContent.includes('Quiz submitted') && document.body.textContent.includes('100%')",'Real native score did not match the source key');await dismiss();await shot('real-quiz-desktop')
+   await navigate('/learn/materials/'+fixture.access_id+'?activity='+fixture.video)
+   await until("!!document.querySelector('iframe[src*=youtube]')",'Real source video embed did not load')
+   await pause(2500);assert(!await run("document.body.textContent.includes('This video is temporarily unavailable')"),'Source video was unavailable')
+   await send('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true},session)
+   await overflow();await shot('real-video-mobile')
+   assert(errors.length===0,'Browser exception during real content acceptance');assert(badResponses.length===0,'Server failure during real content acceptance')
+   const result={result:'PASS',source_curriculum:'MOD-KBC-ALWI-CONSULTANCY',real_pdf:true,real_quiz_questions:fixture.answers.length,grade_pct:100,real_video_embed:true,local_synthetic_learner_only:true,source_learner_writes:false,no_page_overflow:true,server_errors:badResponses,browser_errors:errors}
+   await writeFile(path.join(out,'real-result.json'),JSON.stringify(result,null,2));console.log(JSON.stringify(result))
+ }else{
  await auth('staff');await navigate('/console/courses?tab=lms-content')
  await until("document.body.textContent.includes('LMS content, managed locally') && document.body.textContent.includes('Acceptance learning material')",'Staff mirror did not load')
  await shot('staff-desktop');await overflow()
@@ -99,5 +119,6 @@ try{
  assert(errors.length===0,'Browser exception: '+errors.join('; '));assert(badResponses.length===0,'API server failure: '+JSON.stringify(badResponses))
  const result={result:'PASS',staff_edit:true,staff_grant_and_revoke:true,local_reading:true,local_progress:true,native_quiz_grade:100,other_learner_status:denied.status,desktop_and_mobile:true,no_page_overflow:true,browser_errors:errors,server_errors:badResponses}
  await writeFile(path.join(out,'result.json'),JSON.stringify(result,null,2));console.log(JSON.stringify(result))
+ }
 }catch(error){if(send&&session){try{const result=await send('Page.captureScreenshot',{format:'png'},session);await writeFile(path.join(out,'failed.png'),Buffer.from(result.data,'base64'))}catch{}}throw error}
 finally{socket?.close();browser.kill()}
