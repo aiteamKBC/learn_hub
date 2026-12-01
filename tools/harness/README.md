@@ -38,6 +38,17 @@ To stop: close the Django, Celery and vite processes. On Windows:
 only do it when nothing else is running).
 
 ## Files
+
+The LMS mirror checks use a separate, local-only runner. With PostgreSQL at
+`127.0.0.1:55440`, database `workspace_review`, owner `lms_owner` (synthetic password
+`local_catalog_owner_only`) and app role `lms_app` (`local_catalog_app_only`), run
+`backend/.venv/Scripts/python.exe tools/harness/lms_local.py runserver 127.0.0.1:8018 --noreload`.
+Start Vite on port 5187 with `LEARNHUB_API_PROXY_TARGET=http://127.0.0.1:8018`, then
+run `node tools/harness/e2e_lms.mjs`. The fixture refuses every other database,
+creates synthetic local actors only, and disables server-side external DNS,
+source credentials, payments and email. Chrome runs hidden with a private profile.
+Screenshots and profiles are kept in the ignored `tmp/lms-integration-*/` directory.
+
 | File | What |
 |---|---|
 | `serve.py` | Starts the harness against `backend/.env.e2e` |

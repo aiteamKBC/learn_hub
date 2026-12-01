@@ -1,0 +1,57 @@
+"""Disposable local PostgreSQL only; external credentials and DNS are disabled.
+
+Run with the backend virtualenv. Requires the local workspace_review database on
+127.0.0.1:55440 with the synthetic roles described in the harness README.
+"""
+
+import os
+import socket
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "backend"))
+os.chdir(ROOT / "backend")
+from dotenv import dotenv_values  # noqa: E402
+
+for key in set(dotenv_values(ROOT / "backend/.env", interpolate=False)) | set(os.environ):
+    if key.startswith(("BUNNY_", "STRIPE_", "AZURE_", "MICROSOFT_", "GRAPH_", "MAIL_", "GOOGLE_", "COACHING_", "LMS_SOURCE_")):
+        os.environ[key] = ""
+os.environ.update({
+    "DJANGO_SETTINGS_MODULE": "config.settings.dev",
+    "DATABASE_URL": "postgresql://lms_app:local_catalog_app_only@127.0.0.1:55440/workspace_review",
+    "DATABASE_URL_OWNER": "postgresql://lms_owner:local_catalog_owner_only@127.0.0.1:55440/workspace_review",
+    "DATABASE_URL_REPLICA": "", "TEST_DB_NAME": "test_lms_isolated",
+    "LEARNHUB_WORKSPACE_PREVIEW": "1",
+    "LEARNHUB_WORKSPACE_PREVIEW_SECRET": "local-workspace-activation-for-isolated-tests-only-0000000000",
+    "LEARNHUB_DEV_WORKSPACES": "0", "REDIS_URL": "", "MAIL_MODE": "console",
+    "DJANGO_SECRET_KEY": "local-catalog-check-only-key-with-no-production-access",
+    "LMS_SOURCE_ENABLED": "0", "LMS_SOURCE_TOKEN": "",
+})
+resolve = socket.getaddrinfo
+
+
+def isolated_dns(host, *args, **kwargs):
+    name = host.decode() if isinstance(host, bytes) else host
+    if name not in {"127.0.0.1", "localhost", "::1", socket.gethostname(), None}:
+        raise OSError("External network disabled in LMS browser checks")
+    return resolve(host, *args, **kwargs)
+
+
+socket.getaddrinfo = isolated_dns
+import django  # noqa: E402
+
+django.setup()
+from django.conf import settings  # noqa: E402
+from django.core.management import execute_from_command_line  # noqa: E402
+
+settings.PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
+settings.CSRF_TRUSTED_ORIGINS = ["http://127.0.0.1:5187"]
+
+if __name__ == "__main__":
+    if sys.argv[1:] == ["fixture"]:
+        from lms_acceptance_fixture import main
+
+        main()
+    else:
+        execute_from_command_line(["manage.py", *sys.argv[1:]])

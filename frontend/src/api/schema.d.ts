@@ -8506,10 +8506,28 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** Lms Grants */
+        get: operations["apps_platform_console_lms_sources_lms_grants"];
         put?: never;
         /** Lms Grant */
         post: operations["apps_platform_console_lms_sources_lms_grant"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/lms-sources/{source_id}/grants/{access_id}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Lms Revoke */
+        post: operations["apps_platform_console_lms_sources_lms_revoke"];
         delete?: never;
         options?: never;
         head?: never;
@@ -23424,6 +23442,47 @@ export interface components {
             user_id: string;
             /** Grant Key */
             grant_key: string;
+        };
+        /** ConsoleLmsAccessPageOut */
+        ConsoleLmsAccessPageOut: {
+            /** Items */
+            items: components["schemas"]["ConsoleLmsAccessRowOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /** ConsoleLmsAccessRowOut */
+        ConsoleLmsAccessRowOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+            /**
+             * Source Course Id
+             * Format: uuid
+             */
+            source_course_id: string;
+            /**
+             * Revision Id
+             * Format: uuid
+             */
+            revision_id: string;
+            /** Status */
+            status: string;
+            /** Learner Name */
+            learner_name: string;
+            /** Learner Email */
+            learner_email: string;
+            /**
+             * Granted At
+             * Format: date-time
+             */
+            granted_at: string;
         };
         /** ConsoleModSummaryOut */
         ConsoleModSummaryOut: {
@@ -39931,6 +39990,30 @@ export interface operations {
             };
         };
     };
+    apps_platform_console_lms_sources_lms_grants: {
+        parameters: {
+            query?: {
+                cursor?: string | null;
+            };
+            header?: never;
+            path: {
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleLmsAccessPageOut"];
+                };
+            };
+        };
+    };
     apps_platform_console_lms_sources_lms_grant: {
         parameters: {
             query?: never;
@@ -39945,6 +40028,29 @@ export interface operations {
                 "application/json": components["schemas"]["ConsoleLmsGrantIn"];
             };
         };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleLmsGrantOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_lms_sources_lms_revoke: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: string;
+                access_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description OK */
             200: {

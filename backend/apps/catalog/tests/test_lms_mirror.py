@@ -481,6 +481,11 @@ class LmsMirrorTests(SchemaTransactionTestCase):
         )
         self.assertEqual(result.status_code, 200)
         self.assertEqual(result.json()["title"], "Local edited display")
+        preview = self.client.get(url + "/preview")
+        self.assertEqual(preview.status_code, 200)
+        self.assertEqual(len(preview.json()["items"]), 2)
+        self.assertNotIn("isCorrect", json.dumps(preview.json()))
+        self.assertNotIn("secret explanation", json.dumps(preview.json()))
         for archived in [True, False]:
             result = self.client.post(
                 url + "/archive", data=json.dumps({"archived": archived}), content_type="application/json"
@@ -506,3 +511,24 @@ class LmsMirrorTests(SchemaTransactionTestCase):
             self.assertEqual(result.result["grade_pct"], 0)
             second = lms_services.start_attempt(user=self.alice, access_id=access.pk, component_id="c2")
             self.assertEqual(second.attempt_no, 2)
+
+    def test_console_grant_is_idempotent_and_revocation_is_immediate(self):
+        row, access = self.ready()
+        self.alice.is_staff = True
+        self.alice.save(update_fields=["is_staff"])
+        self.client.force_login(self.alice)
+        url = f"/api/v1/console/lms-sources/{row.pk}/grants"
+        body = json.dumps({"user_id": str(self.bob.pk), "grant_key": "staff-test-idempotent-right"})
+        first = self.client.post(url, data=body, content_type="application/json")
+        second = self.client.post(url, data=body, content_type="application/json")
+        self.assertEqual(first.status_code, 200)
+        self.assertEqual(first.json()["id"], second.json()["id"])
+        page = self.client.get(url)
+        self.assertEqual(len(page.json()["items"]), 2)
+        revoked = self.client.post(url + f"/{first.json()['id']}/revoke")
+        self.assertEqual(revoked.status_code, 200)
+        self.assertEqual(revoked.json()["status"], "revoked")
+        self.client.force_login(self.bob)
+        denied = self.client.get(f"/api/v1/learning/lms/{first.json()['id']}")
+        self.assertEqual(denied.status_code, 403)
+        self.assertIn(self.client.get(url).status_code, (401, 403))

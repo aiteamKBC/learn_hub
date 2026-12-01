@@ -50,3 +50,21 @@ export function useLmsArchive(id: string) {
   const done = useChanged()
   return useMutation({ mutationFn: (archived: boolean) => unwrap(api.POST('/api/v1/console/lms-sources/{source_id}/archive', { params: { path: { source_id: id } }, body: { archived } })), onSuccess: done })
 }
+
+export function useLmsGrants(id: string) {
+  return useInfiniteQuery({ queryKey: ['console', 'lms-grants', id], initialPageParam: undefined as string | undefined,
+    queryFn: ({ pageParam }) => unwrap(api.GET('/api/v1/console/lms-sources/{source_id}/grants', { params: { path: { source_id: id }, query: { cursor: pageParam } } })),
+    getNextPageParam: page => page.next_cursor ?? undefined })
+}
+
+export function useLmsGrant(id: string) {
+  const client = useQueryClient()
+  return useMutation({ mutationFn: (body: components['schemas']['ConsoleLmsGrantIn']) => unwrap(api.POST('/api/v1/console/lms-sources/{source_id}/grants', { params: { path: { source_id: id } }, body })),
+    onSuccess: () => { void client.invalidateQueries({ queryKey: ['console', 'lms-grants', id] }); void client.invalidateQueries({ queryKey: ['lms-library'] }) } })
+}
+
+export function useLmsRevoke(id: string) {
+  const client = useQueryClient()
+  return useMutation({ mutationFn: (access: string) => unwrap(api.POST('/api/v1/console/lms-sources/{source_id}/grants/{access_id}/revoke', { params: { path: { source_id: id, access_id: access } } })),
+    onSuccess: () => { void client.invalidateQueries({ queryKey: ['console', 'lms-grants', id] }); void client.invalidateQueries({ queryKey: ['lms-library'] }) } })
+}
