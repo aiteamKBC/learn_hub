@@ -44,6 +44,10 @@ def access_for(user, access_id, *, lock=False, cached=None):
 @transaction.atomic
 def grant(*, user, source_course, grant_key, org_id=None, enrollment=None):
     course = LmsCourse.objects.select_for_update().get(pk=source_course.pk)
+    if course.course_id and course.course.owner_org_id and course.course.owner_org_id != org_id:
+        raise ServiceError(
+            "company_enrolment_required", "Assign this material through its company's enrolment.", status=409
+        )
     revision = course.published_revision
     if (
         not revision

@@ -335,6 +335,8 @@ class LmsMirrorTests(SchemaTransactionTestCase):
         body = bundle()
         body["payload"]["components"][0]["type"] = "video"
         self.assertIn("missing_media:c1", inspect_content(body))
+        body["payload"]["components"][0]["assets"] = [{"uri": "https://vimeo.com/unsupported-player"}]
+        self.assertIn("unsupported_media:c1", inspect_content(body))
 
     def test_database_rls_hides_progress_even_when_queryset_omits_user_filter(self):
         row, grant = self.ready()
@@ -532,3 +534,53 @@ class LmsMirrorTests(SchemaTransactionTestCase):
         denied = self.client.get(f"/api/v1/learning/lms/{first.json()['id']}")
         self.assertEqual(denied.status_code, 403)
         self.assertIn(self.client.get(url).status_code, (401, 403))
+
+    def test_staff_sync_route_is_not_shadowed_by_the_material_detail_route(self):
+        self.alice.is_staff = True
+        self.alice.save(update_fields=["is_staff"])
+        self.client.force_login(self.alice)
+        metrics = {
+            name: 0
+            for name in (
+                "new_courses",
+                "new_revisions",
+                "inventory_items",
+                "content_modules",
+                "requests",
+                "response_bytes",
+                "retries",
+            )
+        }
+        with patch("apps.platform.console.lms_sources.sync_source", return_value=metrics) as sync:
+            response = self.client.post(
+                "/api/v1/console/lms-sources/sync",
+                data=json.dumps({"module_ids": ["m1"]}),
+                content_type="application/json",
+            )
+        self.assertEqual(response.status_code, 200)
+        sync.assert_called_once_with(content_module_ids=["m1"], full=False)
+
+    def test_private_company_mapping_cannot_be_granted_as_personal_access(self):
+        from apps.catalog.models import Course
+        from apps.org.services import create_organization
+
+        row, access = self.ready()
+        with tenant_context(user_id=self.alice.pk):
+            org = create_organization(
+                name="Private material company", slug="private-material", owner=self.alice
+            )
+        with tenant_context(staff=True):
+            course = Course.objects.create(
+                title="Private",
+                slug="private-mapped",
+                ownership="organization",
+                owner_org_id=org.pk,
+                created_by=self.alice,
+            )
+            row.course = course
+            row.save()
+            with self.assertRaises(ServiceError) as error:
+                lms_services.grant(
+                    user=self.bob, source_course=row, grant_key="private-mapping-personal-denied"
+                )
+        self.assertEqual(error.exception.code, "company_enrolment_required")

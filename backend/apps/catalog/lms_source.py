@@ -1,4 +1,4 @@
-"""Server-only Apprentice inventory adapter. This module never imports content.
+"""Server-only scoped Apprentice curriculum adapter. Source requests are GET-only.
 
 All network requests use the configured origin. Opaque pagination values cannot
 redirect credentials. An incomplete snapshot is never returned as authoritative.

@@ -11,7 +11,7 @@ from ninja import Schema
 
 from apps.catalog.lms_models import LmsConnection, LmsContentRevision, LmsCourse
 from apps.catalog.lms_source import SourceError
-from apps.catalog.lms_sync import sync_source
+from apps.catalog.lms_sync import inspect_content, sync_source
 from apps.identity.models import User
 from apps.learning import lms_services
 from apps.learning.lms_models import LmsAccess
@@ -183,6 +183,21 @@ def lms_list(request, cursor: UUID | None = None):
     }
 
 
+@router.post("/lms-sources/sync", response=ConsoleLmsSyncOut)
+def lms_sync(request, data: ConsoleLmsSyncIn):
+    staff(request)
+    if len(data.module_ids) > 10:
+        raise ServiceError("invalid_scope", "Synchronise at most ten selected materials.")
+    try:
+        return sync_source(content_module_ids=data.module_ids, full=data.full)
+    except SourceError as exc:
+        raise ServiceError(
+            exc.code,
+            "The source could not complete synchronisation. The last completed local copy is preserved.",
+            status=502,
+        ) from None
+
+
 @router.get("/lms-sources/{source_id}", response=ConsoleLmsDetailOut)
 def lms_detail(request, source_id: UUID):
     staff(request)
@@ -201,21 +216,6 @@ def lms_detail(request, source_id: UUID):
             )
         },
     }
-
-
-@router.post("/lms-sources/sync", response=ConsoleLmsSyncOut)
-def lms_sync(request, data: ConsoleLmsSyncIn):
-    staff(request)
-    if len(data.module_ids) > 10:
-        raise ServiceError("invalid_scope", "Synchronise at most ten selected materials.")
-    try:
-        return sync_source(content_module_ids=data.module_ids, full=data.full)
-    except SourceError as exc:
-        raise ServiceError(
-            exc.code,
-            "The source could not complete synchronisation. The last completed local copy is preserved.",
-            status=502,
-        ) from None
 
 
 @router.get("/lms-sources/{source_id}/preview", response=ConsoleLmsPreviewOut)
@@ -301,6 +301,7 @@ def lms_publication(request, source_id: UUID, data: ConsoleLmsPublishIn):
             not row.source_present
             or row.archived_at
             or not revision.supported
+            or inspect_content({"payload": revision.payload})
             or row.delivery_kind == "review"
         ):
             raise ServiceError(
