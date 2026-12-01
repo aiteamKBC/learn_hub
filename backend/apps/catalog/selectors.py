@@ -15,6 +15,7 @@ def archived_categories():
             course_count=Count("courses", filter=Q(courses__deleted_at__isnull=True), distinct=True),
             reference_count=Count("courses", distinct=True),
             child_count=Count("children", filter=Q(children__deleted_at__isnull=True), distinct=True),
+            programme_count=Count("programmes", distinct=True),
         )
         .order_by("-archived_at", "name")
     )
@@ -25,7 +26,15 @@ def archived_categories():
         blocked = (
             "Move its courses to another category before deleting."
             if category.reference_count
-            else ("Delete or move its subcategories first." if category.child_count else "")
+            else (
+                "Delete or move its subcategories first."
+                if category.child_count
+                else (
+                    "Move its programmes to another category before deleting."
+                    if category.programme_count
+                    else ""
+                )
+            )
         )
         yield {
             **{
@@ -36,6 +45,8 @@ def archived_categories():
                     "slug",
                     "icon",
                     "description",
+                    "overview",
+                    "image_url",
                     "parent_id",
                     "sort_order",
                     "is_active",

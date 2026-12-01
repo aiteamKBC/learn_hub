@@ -31,6 +31,7 @@ const consoleNav: NavSection[] = [
     items: [
       { to: '/console', label: 'Dashboard', Icon: LayoutDashboard, end: true },
       { to: '/console/courses', label: 'Courses', Icon: BookOpen },
+      { to: '/console/catalogue', label: 'Programmes & modules', Icon: GraduationCap },
       { to: '/console/instructors', label: 'Instructors', Icon: GraduationCap },
       { to: '/console/students', label: 'Students', Icon: Users },
       { to: '/console/enrolments', label: 'Enrolments', Icon: ClipboardList },

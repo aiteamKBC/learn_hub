@@ -134,6 +134,7 @@ export function PublicLayout() {
           {hasLearnerSidebar ? null : (
             <nav className="ml-4 hidden items-center gap-1 xl:flex" aria-label="Primary">
               <a href="/#courses" onClick={scrollToId('courses')} className={link({ isActive: activeSection === 'courses' })}>Courses</a>
+              <NavLink to="/programmes" className={link}>Programmes</NavLink>
               <NavLink to="/plans" className={link}>Plans</NavLink>
               <a href="/#sales" onClick={scrollToId('sales')} className={link({ isActive: activeSection === 'sales' })}>Offers</a>
               <a href="/#instructors" onClick={scrollToId('instructors')} className={link({ isActive: activeSection === 'instructors' })}>Instructors</a>
@@ -168,6 +169,7 @@ export function PublicLayout() {
               </MenuTrigger>
               <MenuContent className="min-w-52">
                 <MenuItem onSelect={() => goSection('courses')}>Courses</MenuItem>
+                <MenuItem onSelect={() => navigate('/programmes')}>Programmes</MenuItem>
                 <MenuItem onSelect={() => navigate('/plans')}>Plans</MenuItem>
                 <MenuItem onSelect={() => goSection('sales')}>Offers</MenuItem>
                 <MenuItem onSelect={() => goSection('instructors')}>Instructors</MenuItem>

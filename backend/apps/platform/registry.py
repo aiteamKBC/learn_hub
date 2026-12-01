@@ -44,6 +44,8 @@ SETTINGS: tuple[Def, ...] = (
     Def("general.date_format", "d MMM yyyy", "choice", "Date format", "general", public=True, choices=DATE_FORMATS),
     Def("home.section_order", ",".join(HOME_SECTIONS), "str", "Home section order", "general", public=True, max_len=200),
     Def("home.hidden_sections", "", "str", "Hidden home sections", "general", public=True, max_len=200),
+    Def("catalogue.source", "all", "choice", "Visible catalogue", "general", public=True,
+        choices=("all", "kbc")),
     Def("home.default_landing", "home", "choice", "Default landing page", "general", public=True,
         choices=("home", "courses", "plans")),
     # switches the backend enforces (staff always bypass)

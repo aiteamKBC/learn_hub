@@ -511,8 +511,8 @@ def update_course(*, course: Course, **changes) -> Course:
         course.description = html.clean(changes.pop("description"), 20000)
     if "thumbnail_url" in changes:
         url = changes.pop("thumbnail_url") or ""
-        if url and not url.startswith("https://"):
-            raise ServiceError("bad_url", "Images must use https://")
+        if url and not (url.startswith("https://") or url.startswith("/api/v1/catalog/images/")):
+            raise ServiceError("bad_url", "Choose an uploaded public cover or an HTTPS image URL.")
         course.thumbnail_url = url
     for field in ("outcomes", "requirements", "target_audience"):  # short plain-text bullet lists
         if field in changes:
@@ -851,7 +851,15 @@ def _category_fields(name: str, icon: str) -> tuple[str, str]:
 
 
 @transaction.atomic
-def create_category(*, name: str, icon: str = "", description: str = "", parent_id=None) -> Category:
+def create_category(
+    *,
+    name: str,
+    icon: str = "",
+    description: str = "",
+    parent_id=None,
+    overview: str = "",
+    image_url: str = "",
+) -> Category:
     import secrets
 
     from django.utils.text import slugify
@@ -869,6 +877,9 @@ def create_category(*, name: str, icon: str = "", description: str = "", parent_
         name=name,
         icon=icon,
         description=html.plain(description, 240).strip(),
+        overview=html.clean(overview, 12000),
+        image_url=_category_image_url(image_url),
+        in_catalogue=True,
         parent_id=parent_id,
         slug=slug,
         sort_order=(last or 0) + 1,
@@ -878,7 +889,8 @@ def create_category(*, name: str, icon: str = "", description: str = "", parent_
 @transaction.atomic
 def update_category(*, category: Category, name: str | None = None, icon: str | None = None,
                     description: str | None = None,
-                    is_active: bool | None = None) -> Category:  # fmt: skip
+                    is_active: bool | None = None, overview: str | None = None,
+                    image_url: str | None = None) -> Category:  # fmt: skip
     category = _category_for_use(category.pk)
     if name is not None or icon is not None:
         category.name, category.icon = _category_fields(name if name is not None else category.name,
@@ -887,8 +899,18 @@ def update_category(*, category: Category, name: str | None = None, icon: str | 
         category.is_active = is_active
     if description is not None:
         category.description = html.plain(description, 240).strip()
+    if overview is not None:
+        category.overview = html.clean(overview, 12000)
+    if image_url is not None:
+        category.image_url = _category_image_url(image_url)
     category.save()
     return category
+
+
+def _category_image_url(value):
+    from .programmes import image_url
+
+    return image_url(value)
 
 
 @transaction.atomic
@@ -956,6 +978,10 @@ def delete_archived_category(*, category: Category) -> Category:
         raise ServiceError("category_has_courses", "Move its courses to another category before deleting.")
     if category.children.filter(deleted_at__isnull=True).exists():
         raise ServiceError("category_has_children", "Delete or move its subcategories first.")
+    if category.programmes.exists():
+        raise ServiceError(
+            "category_has_programmes", "Move its programmes to another category before deleting."
+        )
     category.deleted_at = timezone.now()
     category.save(update_fields=["deleted_at", "updated_at"])
     return category

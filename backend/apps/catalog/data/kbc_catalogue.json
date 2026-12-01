@@ -1,0 +1,1884 @@
+{
+  "version": 1,
+  "source": "https://kentbusinesscollege.com",
+  "collected_at": "2026-12-01T11:27:29.454698+00:00",
+  "categories": [
+    {
+      "key": "project",
+      "name": "Project Controls & Management",
+      "url": "https://kentbusinesscollege.com/colleges/project-controls-management/",
+      "slug": "project-controls-management",
+      "caption": "Develop the knowledge and judgement to plan projects, interpret performance and support better delivery decisions.",
+      "overview": "<p>Develop the knowledge and judgement to plan projects, interpret performance and support better delivery decisions.</p>",
+      "image_key": "category-project-controls-management"
+    },
+    {
+      "key": "marketing",
+      "name": "Marketing",
+      "url": "https://kentbusinesscollege.com/colleges/marketing/",
+      "slug": "marketing",
+      "caption": "Develop practical and strategic marketing capability, from your first campaigns to commercial leadership.",
+      "overview": "<p>Develop practical and strategic marketing capability, from your first campaigns to commercial leadership.</p>",
+      "image_key": "category-marketing"
+    },
+    {
+      "key": "leadership",
+      "name": "Executive Leadership",
+      "url": "https://kentbusinesscollege.com/colleges/executive-leadership/",
+      "slug": "executive-leadership",
+      "caption": "Explore the strategic, commercial and human decisions that shape organisations.",
+      "overview": "<p>Explore the strategic, commercial and human decisions that shape organisations.</p>",
+      "image_key": "category-executive-leadership"
+    }
+  ],
+  "programmes": [
+    {
+      "key": "https://kentbusinesscollege.com/apprenticeships/marketing-executive-level-4/",
+      "source_url": "https://kentbusinesscollege.com/apprenticeships/marketing-executive-level-4/",
+      "source_hash": "88ea538ec3e21bb223e5506af2209094d4e6c0e7f8689f1b9f64ff265269ff98",
+      "slug": "marketing-executive-level-4",
+      "title": "Marketing Executive Level 4",
+      "category_key": "marketing",
+      "caption": "Connect creative ideas with practical marketing skills in your workplace.",
+      "qualification": "CIM Certificate in Professional and Digital Marketing",
+      "academic_level": "Level 4",
+      "study_duration": "12 months of learning · Plus 5 months for end-point assessment",
+      "study_format": "Live online via Teams · With guided and workplace learning",
+      "description": "<p>Turn creative thinking into confident marketing practice. Develop your strategy, social media and technology skills while growing in your role.</p><p>Bring more purpose to your marketing decisions. This apprenticeship connects the thinking behind a campaign with the practical work of creating, delivering and evaluating it.</p><p>This programme could suit a marketing assistant, coordinator or early-career executive who wants to develop a broader set of skills.</p>",
+      "provider": "Kent Business College",
+      "pathways": [],
+      "curriculum_note": "",
+      "modules": [
+        {
+          "course_key": "https://kentbusinesscollege.com/apprenticeships/marketing-executive-level-4/#module-marketing-impact-planning",
+          "display_title": "Marketing Impact & Planning",
+          "caption": "Start with the audience, the organisation and the purpose of your marketing activity. Explore customer needs, markets and competitors. Connect objectives, messaging and channel choices. Plan activities, resources and measures of success.",
+          "pathways": [],
+          "required": true
+        },
+        {
+          "course_key": "https://kentbusinesscollege.com/apprenticeships/marketing-executive-level-4/#module-social-media-executive",
+          "display_title": "Social Media Executive",
+          "caption": "Build a more purposeful approach to content, conversation and campaign delivery. Choose platforms with your audience in mind. Develop content that supports a clear objective. Coordinate a practical publishing and campaign plan.",
+          "pathways": [],
+          "required": true
+        },
+        {
+          "course_key": "https://kentbusinesscollege.com/short-courses/marketing-technology/",
+          "display_title": "Marketing Technology Executive",
+          "caption": "Understand how tools and data can support a more effective marketing workflow. Explore the role of customer data and marketing systems. Connect automation with your customer journey. Read performance information and communicate findings.",
+          "pathways": [],
+          "required": true
+        }
+      ],
+      "sort_order": 1,
+      "featured": true,
+      "image_key": "programme-marketing-executive-level-4"
+    },
+    {
+      "key": "https://kentbusinesscollege.com/apprenticeships/marketing-manager-level-6/",
+      "source_url": "https://kentbusinesscollege.com/apprenticeships/marketing-manager-level-6/",
+      "source_hash": "496787001b249e01742e354b07aecd63c1824de96be536a4bca92fccd0819c77",
+      "slug": "marketing-manager-level-6",
+      "title": "Marketing Manager Level 6",
+      "category_key": "marketing",
+      "caption": "Develop the judgement to lead marketing strategy and demonstrate its commercial value.",
+      "qualification": "CIM Diploma in Professional and Digital Marketing",
+      "academic_level": "Level 6",
+      "study_duration": "16 teaching months + EPA",
+      "study_format": "Live online",
+      "description": "<p>Develop the judgement to shape marketing strategy, lead activity and explain its commercial value. Bring customer insight, financial thinking and responsible AI into your decision-making.</p><p>Develop a more connected view of marketing: what customers value, how your organisation competes, where to invest and how to demonstrate progress. The apprenticeship combines strategic thinking with workplace application, supported by live learning, coaching and an individual training plan.</p>",
+      "provider": "Kent Business College",
+      "pathways": [],
+      "curriculum_note": "",
+      "modules": [
+        {
+          "course_key": "https://kentbusinesscollege.com/short-courses/marketing-strategy-planning/",
+          "display_title": "Strategy & Planning",
+          "caption": "Analyse the market, make strategic choices and turn them into a coherent plan. Market and competitor analysis Segmentation, targeting and positioning Objectives, implementation and evaluation",
+          "pathways": [],
+          "required": true
+        },
+        {
+          "course_key": "https://kentbusinesscollege.com/short-courses/customer-journey-optimisation/",
+          "display_title": "Customer Journey Optimisation",
+          "caption": "Examine how people discover, choose, use and remain with an organisation. Customer research and journey mapping Experience, retention and loyalty Improvement priorities and measures",
+          "pathways": [],
+          "required": true
+        },
+        {
+          "course_key": "https://kentbusinesscollege.com/short-courses/commercial-intelligence/",
+          "display_title": "Commercial Intelligence",
+          "caption": "Connect marketing decisions with financial and performance evidence. Commercial measures and data interpretation Budgeting and investment choices Insight communication and recommendations",
+          "pathways": [],
+          "required": true
+        },
+        {
+          "course_key": "https://kentbusinesscollege.com/short-courses/ai-in-marketing/",
+          "display_title": "AI in Marketing",
+          "caption": "Explore how AI can support research, content, analysis and workflows. Evidence checking and human review Marketing workflow design Privacy, brand quality and responsible use",
+          "pathways": [],
+          "required": true
+        }
+      ],
+      "sort_order": 2,
+      "featured": true,
+      "image_key": "programme-marketing-manager-level-6"
+    },
+    {
+      "key": "https://kentbusinesscollege.com/apprenticeships/associate-project-manager-level-4/",
+      "source_url": "https://kentbusinesscollege.com/apprenticeships/associate-project-manager-level-4/",
+      "source_hash": "506c0cbc68f3fb07a791148c7b82a1424dfb58a8dcc883c057744e76625d0a5d",
+      "slug": "associate-project-manager-level-4",
+      "title": "Associate Project Management Level 4",
+      "category_key": "project",
+      "caption": "Build practical project management capability and apply responsible AI to project work.",
+      "qualification": "PMP preparation and AI in Project Controls and Management",
+      "academic_level": "Level 4",
+      "study_duration": "12 months + EPA",
+      "study_format": "Live online",
+      "description": "<p>Build practical project management capability through a focused route combining Project Management Professional preparation with AI in Project Controls.</p><p>Learn how to organise project work, make proportionate decisions and keep stakeholders informed. The route connects project management methods with practical digital tools, so your learning can support the projects you already help to deliver.</p>",
+      "provider": "Kent Business College",
+      "pathways": [],
+      "curriculum_note": "",
+      "modules": [
+        {
+          "course_key": "https://kentbusinesscollege.com/short-courses/pmp/",
+          "display_title": "Project Management Professional preparation",
+          "caption": "Develop a broad foundation for project delivery and professional exam preparation. Governance, business cases and benefits Scope, schedules, resources and cost Risk, quality, procurement and change Leadership, stakeholders and communication",
+          "pathways": [],
+          "required": true
+        },
+        {
+          "course_key": "https://kentbusinesscollege.com/short-courses/ai-in-project-controls/",
+          "display_title": "AI in Project Controls",
+          "caption": "Use project information to develop practical, reviewed digital outputs. Project reporting and meeting analysis Dashboards and structured data Automation and human approval Applied project controls portfolio output",
+          "pathways": [],
+          "required": true
+        }
+      ],
+      "sort_order": 3,
+      "featured": true,
+      "image_key": "programme-associate-project-manager-level-4"
+    },
+    {
+      "key": "https://kentbusinesscollege.com/apprenticeships/project-controls-professional-level-6/",
+      "source_url": "https://kentbusinesscollege.com/apprenticeships/project-controls-professional-level-6/",
+      "source_hash": "929acbb6d3bfa84776762ba376f7a6685a7edbe8a8cba94ff3eb3495092fdebc",
+      "slug": "project-controls-professional-level-6",
+      "title": "Project Controls Professional Level 6",
+      "category_key": "project",
+      "caption": "Connect planning, cost, risk and performance through a pathway that fits your ambitions.",
+      "qualification": "Operational, Chartered and Strategic pathways",
+      "academic_level": "Level 6",
+      "study_duration": "26 months + soft start + EPA",
+      "study_format": "Live online",
+      "description": "<p>Turn planning, cost, risk and performance information into confident project decisions. Build an employer-agreed pathway, apply it in your role and develop evidence of your professional contribution.</p>",
+      "provider": "Kent Business College",
+      "pathways": [
+        {
+          "name": "Operational",
+          "description": "Build the practical disciplines behind a reliable schedule, baseline, forecast and controls conversation. Choose a balanced set from this operational menu."
+        },
+        {
+          "name": "Strategic",
+          "description": "Develop the wider view needed for programme, portfolio and PMO decisions. Discuss which balance of controls, governance and strategic practice fits your responsibilities."
+        },
+        {
+          "name": "Chartered",
+          "description": "The four Certified PMO Professional modules cover PMO and organisational governance; planning and integrated controls; risk, issues and quality; and stakeholder engagement, communication and reporting. Add AI and an agreed earned-value or portfolio option to complete the six-credit mix."
+        }
+      ],
+      "curriculum_note": "<p>Choose an employer-agreed mix totalling six KBC learning credits. A normal module is one credit over four months; PMP preparation is two credits over eight months and Certified PMO Professional is four credits over sixteen months. The pathway menus are options, not a promise that every item is included. The written offer confirms the selected modules, examinations, memberships and sequence.</p>",
+      "modules": [
+        {
+          "course_key": "https://kentbusinesscollege.com/short-courses/pmp/",
+          "display_title": "Project Management Professional (PMP) Preparation",
+          "caption": "Project Management Professional preparation 2 credits · two teaching semesters",
+          "pathways": [
+            "Operational",
+            "Strategic"
+          ],
+          "required": false
+        },
+        {
+          "course_key": "https://kentbusinesscollege.com/short-courses/ai-in-project-controls/",
+          "display_title": "AI in Project Controls & Management",
+          "caption": "AI in Project Controls & Management 1 credit · applied digital practice",
+          "pathways": [
+            "Operational",
+            "Strategic",
+            "Chartered"
+          ],
+          "required": false
+        },
+        {
+          "course_key": "https://kentbusinesscollege.com/short-courses/apm-risk-management/",
+          "display_title": "APM Risk Management · Level 1 & Applied Practice",
+          "caption": "APM Risk Management 1 credit · risk knowledge and applied practice",
+          "pathways": [
+            "Operational",
+            "Strategic"
+          ],
+          "required": false
+        },
+        {
+          "course_key": "https://kentbusinesscollege.com/short-courses/pmi-scheduling-professional/",
+          "display_title": "PMI Scheduling Professional (PMI-SP) Preparation",
+          "caption": "PMI Scheduling Professional preparation 1 credit · scheduling and analysis",
+          "pathways": [
+            "Operational"
+          ],
+          "required": false
+        },
+        {
+          "course_key": "https://kentbusinesscollege.com/short-courses/earned-value-management/",
+          "display_title": "Earned Value Management",
+          "caption": "Earned Value Management 1 credit · cost and performance insight",
+          "pathways": [
+            "Operational",
+            "Chartered"
+          ],
+          "required": false
+        },
+        {
+          "course_key": "https://kentbusinesscollege.com/short-courses/project-planning-control/",
+          "display_title": "Project Planning & Control",
+          "caption": "Project Planning & Control 1 credit · integrated planning and control",
+          "pathways": [
+            "Operational"
+          ],
+          "required": false
+        },
+        {
+          "course_key": "https://kentbusinesscollege.com/short-courses/managing-successful-programmes/",
+          "display_title": "Managing Successful Programmes",
+          "caption": "Managing Successful Programmes 1 credit · coordinated organisational change",
+          "pathways": [
+            "Strategic"
+          ],
+          "required": false
+        },
+        {
+          "course_key": "https://kentbusinesscollege.com/short-courses/managing-portfolios/",
+          "display_title": "Managing Portfolios",
+          "caption": "Managing Portfolios 1 credit · strategic investment decisions",
+          "pathways": [
+            "Strategic",
+            "Chartered"
+          ],
+          "required": false
+        },
+        {
+          "course_key": "https://kentbusinesscollege.com/short-courses/pmi-pmo-certified-professional/",
+          "display_title": "PMI PMO Certified Professional (PMI-PMOCP) Preparation",
+          "caption": "PMI PMO Certified Professional preparation 1 credit · PMO practice and value",
+          "pathways": [
+            "Strategic"
+          ],
+          "required": false
+        },
+        {
+          "course_key": "https://kentbusinesscollege.com/short-courses/pmo-level-6/",
+          "display_title": "Certified PMO Professional Level 6",
+          "caption": "Certified PMO Professional Level 6 4 credits · four modules over 16 months",
+          "pathways": [
+            "Chartered"
+          ],
+          "required": false
+        }
+      ],
+      "sort_order": 4,
+      "featured": true,
+      "image_key": "programme-project-controls-professional-level-6"
+    },
+    {
+      "key": "https://kentbusinesscollege.com/professional-programmes/certified-pmo-professional-level-6/",
+      "source_url": "https://kentbusinesscollege.com/professional-programmes/certified-pmo-professional-level-6/",
+      "source_hash": "91b74e0a3c94bad7db26bc62157e302a543cef7c8adb384eb257bf5e371dcf59",
+      "slug": "certified-pmo-professional-level-6",
+      "title": "Certified PMO Professional Level 6",
+      "category_key": "project",
+      "caption": "Build your PMO capability through governance, integrated controls, risk, quality, stakeholder leadership and evidence-led reporting.",
+      "qualification": "From process to strategic influence.",
+      "academic_level": "Level 6",
+      "study_duration": "16 months",
+      "study_format": "Live online",
+      "description": "<p>Build your PMO capability through governance, integrated controls, risk, quality, stakeholder leadership and evidence-led reporting.</p><p>A four-module professional programme built around critical understanding and practical evidence. Each module develops part of a coherent PMO capability, helping you explain your judgement and demonstrate how your work supports organisational decisions.</p>",
+      "provider": "Kent Business College",
+      "pathways": [],
+      "curriculum_note": "",
+      "modules": [
+        {
+          "course_key": "https://kentbusinesscollege.com/professional-programmes/certified-pmo-professional-level-6/#module-pmo-fundamentals-organisational-governance",
+          "display_title": "PMO Fundamentals & Organisational Governance",
+          "caption": "Establish purpose, authority and a proportionate operating model. PMO types and operating models Accountability and decision rights Assurance, reviews and organisational culture",
+          "pathways": [],
+          "required": true
+        },
+        {
+          "course_key": "https://kentbusinesscollege.com/professional-programmes/certified-pmo-professional-level-6/#module-planning-scheduling-integrated-controls",
+          "display_title": "Planning, Scheduling & Integrated Controls",
+          "caption": "Build credible plans and interpret delivery information. Scope, work breakdown and schedule logic Cost, resources and earned value Change control and reporting",
+          "pathways": [],
+          "required": true
+        },
+        {
+          "course_key": "https://kentbusinesscollege.com/professional-programmes/certified-pmo-professional-level-6/#module-risk-issue-quality-management",
+          "display_title": "Risk, Issue & Quality Management",
+          "caption": "Develop an integrated approach to uncertainty and delivery confidence. Risk identification, analysis and response Issue escalation and ownership Quality planning, assurance and improvement",
+          "pathways": [],
+          "required": true
+        },
+        {
+          "course_key": "https://kentbusinesscollege.com/professional-programmes/certified-pmo-professional-level-6/#module-stakeholder-management-reporting",
+          "display_title": "Stakeholder Management & Reporting",
+          "caption": "Use insight and communication to support better decisions. Stakeholder analysis and engagement Executive and exception reporting Benefits, influence and reflective practice",
+          "pathways": [],
+          "required": true
+        }
+      ],
+      "sort_order": 5,
+      "featured": true,
+      "image_key": "programme-certified-pmo-professional-level-6"
+    },
+    {
+      "key": "https://kentbusinesscollege.com/professional-programmes/strategic-management-leadership-level-7/",
+      "source_url": "https://kentbusinesscollege.com/professional-programmes/strategic-management-leadership-level-7/",
+      "source_hash": "c58cf2807b878c8633645641ec7396580b7f3c744e41afeedb34dafe93d046e5",
+      "slug": "strategic-management-leadership-level-7",
+      "title": "Strategy and Leadership Level 7 Diploma",
+      "category_key": "leadership",
+      "caption": "Strengthen your strategic thinking and turn professional experience into informed leadership.",
+      "qualification": "Strategy, leadership and organisational development",
+      "academic_level": "Level 7",
+      "study_duration": "18 months",
+      "study_format": "Live online",
+      "description": "<p>Strengthen strategic judgement across leadership, people, finance, marketing and research through the OTHM Level 7 Diploma in Strategic Management and Leadership.</p><p>Explore the choices that shape an organisation and the evidence needed to make them. The diploma brings six subject areas together, with a part-time learning structure designed for professional application. It is a Level 7 diploma, with potential progression to a separate university MBA top-up.</p>",
+      "provider": "Kent Business College",
+      "pathways": [],
+      "curriculum_note": "",
+      "modules": [
+        {
+          "course_key": "https://kentbusinesscollege.com/short-courses/strategic-management/",
+          "display_title": "Strategic Management",
+          "caption": "Evaluate strategic options and their implementation. External and internal analysis Strategic choice Implementation and evaluation",
+          "pathways": [],
+          "required": true
+        },
+        {
+          "course_key": "https://kentbusinesscollege.com/short-courses/strategic-human-resources/",
+          "display_title": "Strategic Human Resource Management",
+          "caption": "Connect people strategy with organisational priorities. Workforce capability Culture and performance Strategic people decisions",
+          "pathways": [],
+          "required": true
+        },
+        {
+          "course_key": "https://kentbusinesscollege.com/short-courses/strategic-leadership/",
+          "display_title": "Strategic Leadership",
+          "caption": "Develop a critical view of leadership and change. Leadership approaches Influence and ethical judgement Organisational change",
+          "pathways": [],
+          "required": true
+        },
+        {
+          "course_key": "https://kentbusinesscollege.com/short-courses/strategic-financial-management/",
+          "display_title": "Strategic Financial Management",
+          "caption": "Use financial evidence in strategic decisions. Financial performance Investment appraisal Risk and resource allocation",
+          "pathways": [],
+          "required": true
+        },
+        {
+          "course_key": "https://kentbusinesscollege.com/short-courses/strategic-marketing/",
+          "display_title": "Strategic Marketing",
+          "caption": "Connect market understanding with strategic direction. Customer and market insight Competitive positioning Marketing strategy and evaluation",
+          "pathways": [],
+          "required": true
+        },
+        {
+          "course_key": "https://kentbusinesscollege.com/short-courses/business-research-methods/",
+          "display_title": "Advanced Business Research Methods",
+          "caption": "Plan a focused and ethical management enquiry. Research questions and literature Methods and evidence Analysis and research proposals",
+          "pathways": [],
+          "required": true
+        }
+      ],
+      "sort_order": 6,
+      "featured": true,
+      "image_key": "programme-strategic-management-leadership-level-7"
+    },
+    {
+      "key": "https://kentbusinesscollege.com/professional-programmes/pmp-professional-development/",
+      "source_url": "https://kentbusinesscollege.com/professional-programmes/pmp-professional-development/",
+      "source_hash": "66e31ffeed040db924b4018d43305e7a452b2703908891a687b7e31b264baba5",
+      "slug": "pmp-professional-development",
+      "title": "Project Management Professional Preparation",
+      "category_key": "project",
+      "caption": "Build structured project management knowledge and prepare for the PMP route through practical discussion, applied examples and focused revision.",
+      "qualification": "Develop the judgement behind delivery.",
+      "academic_level": "Professional development",
+      "study_duration": "8 months",
+      "study_format": "Live online",
+      "description": "<p>Build structured project management knowledge and prepare for the PMP route through practical discussion, applied examples and focused revision.</p><p>Connect project management principles with the decisions you face at work. This extended preparation route gives space to discuss methods, compare approaches and develop a purposeful revision plan.</p>",
+      "provider": "Kent Business College",
+      "pathways": [],
+      "curriculum_note": "",
+      "modules": [
+        {
+          "course_key": "https://kentbusinesscollege.com/professional-programmes/pmp-professional-development/#module-people-leadership-collaboration",
+          "display_title": "People, leadership & collaboration",
+          "caption": "Explore the human side of delivery. Teams and stakeholders Communication and conflict Leadership and collaboration",
+          "pathways": [],
+          "required": true
+        },
+        {
+          "course_key": "https://kentbusinesscollege.com/professional-programmes/pmp-professional-development/#module-project-delivery-control",
+          "display_title": "Project delivery & control",
+          "caption": "Connect methods and decisions across the project life cycle. Scope, schedule, cost and quality Risk, procurement and change Predictive, adaptive and hybrid approaches",
+          "pathways": [],
+          "required": true
+        },
+        {
+          "course_key": "https://kentbusinesscollege.com/professional-programmes/pmp-professional-development/#module-business-value-exam-preparation",
+          "display_title": "Business value & exam preparation",
+          "caption": "Connect delivery to outcomes and organise revision. Governance and benefits Scenario practice Personal revision plan",
+          "pathways": [],
+          "required": true
+        }
+      ],
+      "sort_order": 7,
+      "featured": true,
+      "image_key": "programme-pmp-professional-development"
+    }
+  ],
+  "courses": [
+    {
+      "key": "https://kentbusinesscollege.com/short-courses/ai-in-project-controls/",
+      "source_url": "https://kentbusinesscollege.com/short-courses/ai-in-project-controls/",
+      "source_hash": "ea6891929b66e6f4e93b63ff914bca361f99489c7975660048ec78bfcc6c3f42",
+      "slug": "ai-in-project-controls",
+      "title": "AI in Project Controls & Management",
+      "category_key": "project",
+      "caption": "Project managers, planners and PMO teams seeking practical, supervised uses of AI.",
+      "description": "<p>Project teams spend valuable time reconciling information, rewriting reports and chasing actions. KBC’s AI in Project Controls course develops a practical way to redesign that work. You move from specifying a useful AI task to mapping a process, structuring project data, building dashboards and creating supervised workflows and agents. KBC’s own developing manuscript provides the teaching architecture, supported by PMI’s 2026 AI standard and PMBOK 8. The focus is the complete control loop: reliable evidence, appropriate analysis, a clear recommendation, authorised action and review of the outcome. A practical project brings the learning together.</p>",
+      "provider": "Kent Business College",
+      "academic_level": "",
+      "study_duration": "4 months",
+      "study_format": "Live online · 2 hours a week",
+      "outcomes": [],
+      "target_audience": [
+        "Project managers, planners and PMO teams seeking practical, supervised uses of AI."
+      ],
+      "outline": [
+        {
+          "title": "Project controls as a decision system",
+          "description": "Examine how project information becomes a forecast, recommendation, commitment and action. KBC’s opening manuscript connects this control loop with organisational design and the allocation of work between people, rules and AI. Identify a meaningful use case, the accountable owner and the decision it should improve."
+        },
+        {
+          "title": "Prompting as a management specification",
+          "description": "Turn an informal request into a precise instruction with operating context, governing references, trusted evidence, analytical steps, output requirements and limits. KBC’s CONTROL framework structures this work, with acceptance checks that test traceability, calculation, uncertainty and conformance. Practise diagnosing weak outputs and improving the specification, rather than treating fluent prose as evidence of correct analysis."
+        },
+        {
+          "title": "Process design and project data",
+          "description": "Map the existing workflow, including hand-offs, sources, delays and exceptions. Design a future process that separates deterministic rules, AI interpretation and human decisions. Build a consistent evidence layer for project, schedule, cost, risk, change and action information, with identifiers, owners and validation. Keep source values, calculations and assumptions distinguishable so the output can be checked."
+        },
+        {
+          "title": "Automation and dashboards",
+          "description": "Translate the process specification into a practical workflow and a useful decision interface. Explore triggers, field mapping, branching, structured outputs and error handling, then connect indicators and exception views to user needs. Review how data is refreshed and how missing or inconsistent values appear."
+        },
+        {
+          "title": "Supervised agents and connected systems",
+          "description": "Specify an agent as a bounded organisational role: purpose, inputs, tools, memory, permissions, measures and escalation. Explore how a workflow can analyse an exception, draft a recommendation and request approval before updating an authorised record."
+        },
+        {
+          "title": "Meetings, assurance and the practical project",
+          "description": "Use authorised transcripts and communications to propose actions, decisions, risks and issues while preserving links to the original evidence. Distinguish confirmed commitments from suggestions and uncertainty. Bring the solution under an operating policy covering access, review, version changes, monitoring and incidents."
+        }
+      ],
+      "image_key": "programme-associate-project-manager-level-4"
+    },
+    {
+      "key": "https://kentbusinesscollege.com/short-courses/project-planning-control/",
+      "source_url": "https://kentbusinesscollege.com/short-courses/project-planning-control/",
+      "source_hash": "409dd56de857734b3ada43f5512d80f92e66d44661d070cfcdcc092f234201fb",
+      "slug": "project-planning-control",
+      "title": "Project Planning & Control",
+      "category_key": "project",
+      "caption": "Planners, project managers and controls professionals building integrated planning and control skills.",
+      "description": "<p>A credible schedule gives people more than dates: it explains the work, the assumptions behind it and the decisions needed to keep delivery moving. This course develops your ability to connect scope, time, resources and cost in one coherent control approach. You will work from an initial brief towards a practical project plan, then respond to changing information through reporting and controlled updates. The reading combines APM’s official PPC guide with Albert Lester’s supplementary text from KBC’s collection. The emphasis is on reasoning clearly about delivery and communicating an achievable way forward.</p>",
+      "provider": "Kent Business College",
+      "academic_level": "",
+      "study_duration": "4 months",
+      "study_format": "Live online · 2 hours a week",
+      "outcomes": [],
+      "target_audience": [
+        "Planners, project managers and controls professionals building integrated planning and control skills."
+      ],
+      "outline": [
+        {
+          "title": "Define the work before promising the date",
+          "description": "Reading connection: APM guide chapters 2–6 and 8: business case, scope, requirements, stakeholders and breakdown structures. Explore the relationship between purpose, scope, requirements and the way work is broken down. In KBC’s proposed exercise, a client asks for a facility upgrade while several requirements remain vague."
+        },
+        {
+          "title": "Turn assumptions into defensible estimates",
+          "description": "Reading connection: APM guide chapters 7, 11–12 and section 16.3: planning, estimating, budgets and resources. Examine how estimates, resources, uncertainty and the delivery approach influence one another. You will compare an optimistic estimate with the evidence available, identify missing work and decide how assumptions should be recorded."
+        },
+        {
+          "title": "Build and challenge a workable schedule",
+          "description": "Reading connection: APM guide chapters 13–18, especially section 18.5: schedule construction and technical checks. Bring activities together through dependencies, durations and resource availability. KBC’s case contains a schedule with an unavailable specialist and a hidden approval. You will investigate what controls completion and test alternatives."
+        },
+        {
+          "title": "Use progress information to choose action",
+          "description": "Reading connection: APM guide chapters 21–24 and 26: baseline, performance, cost, short-term planning and risk. Work through a reporting cycle that distinguishes completed work, remaining work and the implications for the forecast. In a simulated review, different teams provide inconsistent progress statements."
+        },
+        {
+          "title": "Control change and make learning reusable",
+          "description": "Reading connection: APM guide chapters 25 and 28–31: change, records, documents, handover and lessons. Explore how approved changes, forecast updates and historical records serve different purposes. The final scenario introduces a client change after baseline approval. You will assess consequences and preserve the decision record, without using budget transfers to conceal poor performance."
+        }
+      ],
+      "image_key": "programme-project-controls-professional-level-6"
+    },
+    {
+      "key": "https://kentbusinesscollege.com/short-courses/earned-value-management/",
+      "source_url": "https://kentbusinesscollege.com/short-courses/earned-value-management/",
+      "source_hash": "e81f44293df666921a4ac54f8c7136d4f4f0f4b8263bbf952f413fabc7520d4e",
+      "slug": "earned-value-management",
+      "title": "Earned Value Management",
+      "category_key": "project",
+      "caption": "Cost engineers, project controllers and managers who need a reliable view of performance.",
+      "description": "<p>Spending the budget is easy to measure; understanding what that spending has achieved takes a stronger control method. Earned value management connects planned work, completed work and actual cost so that project teams can investigate performance and challenge forecasts. This course follows the subject structure of APM’s handbook, including the essential groundwork that makes the calculations meaningful. You will practise defining a measurement baseline, selecting progress evidence, checking data and explaining what the results suggest. KBC’s proposed casework moves beyond formula recall towards a balanced recommendation about remaining work, risk and the management action needed.</p>",
+      "provider": "Kent Business College",
+      "academic_level": "",
+      "study_duration": "4 months",
+      "study_format": "Live online · 2 hours a week",
+      "outcomes": [],
+      "target_audience": [
+        "Cost engineers, project controllers and managers who need a reliable view of performance."
+      ],
+      "outline": [
+        {
+          "title": "Start with a measurable scope and baseline",
+          "description": "Reading connection: APM handbook chapters 3–4. Connect the statement of work, work breakdown, responsibility and time-phased budget. The practical question is whether a team can explain exactly what has to be delivered before it claims progress."
+        },
+        {
+          "title": "Choose evidence that reflects achievement",
+          "description": "Reading connection: APM handbook chapter 4, planning and earned-value techniques. Explore how different types of work need different measurement approaches. You will compare tangible deliverables, milestone work and ongoing support activity, then defend a proposed way of recognising progress. In the KBC case, the team is tempted to report effort spent as achievement."
+        },
+        {
+          "title": "Make the data tell a consistent story",
+          "description": "Reading connection: APM handbook chapter 5, especially sections 5.3–5.5. Examine coding, reporting dates, actual costs and the treatment of delayed financial information. The handbook explains why mismatched time periods can distort performance. KBC’s case includes completed supplier work with a late invoice."
+        },
+        {
+          "title": "Interpret the measures and challenge the forecast",
+          "description": "Reading connection: APM handbook chapter 6, including schedule status, forecasts and reasonableness. Use variances, performance indices and estimates at completion to investigate the position, then compare the result with the schedule and remaining-work evidence. The proposed exercise asks you to explain two plausible forecasts and the assumptions behind each."
+        },
+        {
+          "title": "Protect the baseline and improve the system",
+          "description": "Reading connection: APM handbook chapters 7–10. Consider when a baseline change is justified, how risk affects the forecast and what a review should establish about control quality. KBC’s final case presents a request to reset the plan after poor performance. You will challenge the rationale, identify legitimate changes and recommend an auditable decision."
+        }
+      ],
+      "image_key": "programme-project-controls-professional-level-6"
+    },
+    {
+      "key": "https://kentbusinesscollege.com/short-courses/pmi-scheduling-professional/",
+      "source_url": "https://kentbusinesscollege.com/short-courses/pmi-scheduling-professional/",
+      "source_hash": "7c21bcda0f1eb027c6e060620304fcb735302fcb09a8756edfd4e527a2ef44c7",
+      "slug": "pmi-scheduling-professional",
+      "title": "PMI Scheduling Professional (PMI-SP) Preparation",
+      "category_key": "project",
+      "caption": "Planners, schedulers and project controls professionals developing specialist scheduling capability.",
+      "description": "<p>A schedule earns trust when it explains how the work fits together, what has changed and which decisions still matter. This specialist course develops that capability through PMI’s Practice Standard for Scheduling — Third Edition and the PMI-SP Examination Content Outline. You move from schedule strategy and model design into baselining, progress updates, analysis, communication and closeout. The emphasis extends beyond producing a Gantt chart: you learn to challenge dependencies, calendars, resources and assumptions, interpret the critical path and make schedule information useful to project managers, delivery teams and sponsors.</p>",
+      "provider": "Kent Business College",
+      "academic_level": "",
+      "study_duration": "4 months",
+      "study_format": "Live online · 2 hours a week",
+      "outcomes": [],
+      "target_audience": [
+        "Planners, schedulers and project controls professionals developing specialist scheduling capability."
+      ],
+      "outline": [
+        {
+          "title": "Schedule strategy and governance",
+          "description": "Define what the schedule must enable before building it. Examine the relationship between project scope, the scheduling approach, model requirements and stakeholder information needs. Use the Practice Standard’s schedule-management guidance to consider calendars, coding, update cycles, levels of detail, data ownership and change authority."
+        },
+        {
+          "title": "Model structure, logic and estimates",
+          "description": "Develop the connection between a work breakdown structure, milestones and activity definitions. Examine sequencing, dependencies, duration estimates, constraints and calendars, considering how each influences the calculated outcome. Distinguish the underlying schedule model from a particular saved instance or presentation."
+        },
+        {
+          "title": "Resources, critical paths and alternative approaches",
+          "description": "Explore critical-path analysis, total and free float, resource constraints and critical-chain concepts. Compare rolling-wave, adaptive and predictive scheduling needs, including the role of incremental delivery and feedback. Consider why levelling resources or changing a calendar may shift the forecast without altering scope."
+        },
+        {
+          "title": "Baselines, progress and controlled change",
+          "description": "Establish what must be checked and agreed before the schedule becomes a performance baseline. Work through collecting actual progress and remaining duration, updating the model, checking consistency and recording authorised change. Examine the difference between a forecast update and a baseline revision."
+        },
+        {
+          "title": "Analysis, uncertainty and recovery",
+          "description": "Use schedule analysis to move from describing delay to understanding its implications. Challenge critical and near-critical paths, float consumption, out-of-sequence work and duration assumptions. Introduce PERT, simulation and schedule-risk concepts at an appropriate level, keeping modelling assumptions visible. Evaluate corrective options through their impact on resources, interfaces, risk and the credibility of the revised forecast."
+        },
+        {
+          "title": "Communication, closeout and examination preparation",
+          "description": "Tailor reports to the decision and audience, explaining what changed, why it matters and what action is needed. Consider acceptance of schedule deliverables, archiving, lessons and the final evaluation of performance. Connect practical work to PMI-SP’s five domains: strategy; planning and development; monitoring and controlling; closeout; and stakeholder communications."
+        }
+      ],
+      "image_key": "programme-project-controls-professional-level-6"
+    },
+    {
+      "key": "https://kentbusinesscollege.com/short-courses/apm-risk-management/",
+      "source_url": "https://kentbusinesscollege.com/short-courses/apm-risk-management/",
+      "source_hash": "896b4eadf95061f6f1f01e0c56d96f60141a501024e67ea3ee501705f0a363f6",
+      "slug": "apm-risk-management",
+      "title": "APM Risk Management · Level 1 & Applied Practice",
+      "category_key": "project",
+      "caption": "Build a structured approach to identifying, analysing and responding to project uncertainty.",
+      "description": "<p>Effective risk management helps a team decide where to act, what to investigate and which uncertainty it can reasonably accept. This course develops that discipline through APM’s Risk Certificate syllabus and Project Risk Analysis and Management guidance. You explore project context, threats and opportunities, identification, qualitative assessment, quantitative concepts, response planning and continuing ownership. Practical cases connect the formal process with the conversations and behaviours that make it work. Current qualification preparation is for the APM Risk Level 1 certificate; advanced case application can deepen professional capability without implying that the discontinued Level 2 examination remains available.</p>",
+      "provider": "Kent Business College",
+      "academic_level": "",
+      "study_duration": "4 months",
+      "study_format": "Live online · 2 hours a week",
+      "outcomes": [],
+      "target_audience": [
+        "Build a structured approach to identifying, analysing and responding to project uncertainty."
+      ],
+      "outline": [
+        {
+          "title": "Purpose, context and the PRAM process",
+          "description": "Establish the project objectives and boundaries that give a risk assessment meaning. Distinguish uncertainty, an individual risk event and overall project exposure, and consider both downside threats and potential opportunities. Explore how the PRAM process connects initiation, identification, assessment, responses and continuing management."
+        },
+        {
+          "title": "Identification and useful risk descriptions",
+          "description": "Compare interviews, workshops, assumptions analysis, checklists and other identification methods. Consider what each method can reveal and what it may miss. Practise separating a cause, uncertain event and consequence so the risk can be assessed and assigned meaningfully. Examine how stakeholder involvement and information quality influence the coverage and credibility of the resulting register."
+        },
+        {
+          "title": "Qualitative assessment and prioritisation",
+          "description": "Explore probability, impact and proximity as aids to prioritisation, while keeping the underlying judgement visible. Consider how definitions and scales affect comparisons and how a matrix can support a conversation without removing uncertainty."
+        },
+        {
+          "title": "Quantitative concepts and decision support",
+          "description": "Introduce the purpose of three-point estimates, probability distributions, expected value, sensitivity analysis, decision trees and Monte Carlo analysis. Consider when additional modelling could inform a cost or schedule decision and when the evidence is too weak to justify precision."
+        },
+        {
+          "title": "Responses, ownership and continuing control",
+          "description": "Choose responses that fit the significance of the risk and the project’s ability to act. Consider avoidance, reduction, sharing, acceptance and opportunity responses, alongside contingency and residual exposure. Distinguish the responsibilities of the risk owner and action owner."
+        },
+        {
+          "title": "Behaviour, reporting and readiness",
+          "description": "Examine how optimism, anchoring, group dynamics and organisational culture can shape risk judgements. Practise facilitating constructive challenge and communicating the important uncertainties to decision-makers. Bring the case together in a concise risk report, then review terminology and concepts against the current Level 1 syllabus. Advanced exercises can explore application while keeping the examination route clear."
+        }
+      ],
+      "image_key": "programme-project-controls-professional-level-6"
+    },
+    {
+      "key": "https://kentbusinesscollege.com/short-courses/managing-portfolios/",
+      "source_url": "https://kentbusinesscollege.com/short-courses/managing-portfolios/",
+      "source_hash": "1350631d3b84e4de2ddbe03c87a083dde0da58f9933f1afbcca61b02c54b3db3",
+      "slug": "managing-portfolios",
+      "title": "Managing Portfolios",
+      "category_key": "project",
+      "caption": "Portfolio, PMO and change leaders prioritising investment and delivery capacity.",
+      "description": "<p>Make better choices about what to start, prioritise and stop. Learn directly with Stephen Jenner and turn your organisation’s strategy into a portfolio that delivers value.</p>",
+      "provider": "Kent Business College",
+      "academic_level": "",
+      "study_duration": "4 months",
+      "study_format": "",
+      "outcomes": [],
+      "target_audience": [
+        "Portfolio, PMO and change leaders prioritising investment and delivery capacity."
+      ],
+      "outline": [
+        {
+          "title": "Clarify what the portfolio exists to achieve",
+          "description": "Explore the relationship between organisational purpose, strategic objectives and the collection of initiatives selected to pursue them. KBC’s proposed case starts with an ambitious strategy and an inconsistent project list."
+        },
+        {
+          "title": "Compare opportunities and make priorities explicit",
+          "description": "Consider how selection criteria, evidence quality and investment drivers affect a proposal’s attractiveness. In a board simulation, a growth proposal competes with a necessary service improvement. You will test the criteria, compare financial and non-financial reasoning and challenge uncertain forecasts."
+        },
+        {
+          "title": "Balance the portfolio against real capacity",
+          "description": "Translate initiative demand into a conversation about people, skills, funding and timing. The proposed scenario has several individually affordable projects that cannot all use the same team simultaneously. You will explore sequencing, capability gaps and the consequences of adding another priority."
+        },
+        {
+          "title": "Make governance useful to delivery",
+          "description": "Examine decision rights, governance bodies, portfolio roles and the information they need. KBC’s case asks you to redesign a meeting that gathers updates but rarely decides anything. You will distinguish investment authority from delivery oversight, specify the evidence required and clarify escalation."
+        },
+        {
+          "title": "Review value, risk and the case for continuing",
+          "description": "Consider how to respond when benefits, strategic priorities or risks change. The final simulation presents an initiative whose expected contribution has weakened. You will compare continuing, modifying and stopping it, then explain the recommendation."
+        }
+      ],
+      "image_key": "programme-project-controls-professional-level-6"
+    },
+    {
+      "key": "https://kentbusinesscollege.com/short-courses/managing-benefits/",
+      "source_url": "https://kentbusinesscollege.com/short-courses/managing-benefits/",
+      "source_hash": "0a742ecd5ad57f90120cf4ffa10889591ada2bc7be5371b6c203844455d101ff",
+      "slug": "managing-benefits",
+      "title": "Managing Benefits",
+      "category_key": "project",
+      "caption": "Learn with Stephen Jenner. Turn change into measurable benefits, with exam-inclusive packages and funding options.",
+      "description": "<p>Turn the promise of change into value you can demonstrate. Learn with Stephen Jenner , author of Managing Benefits, and build the confidence to ask what should improve, who owns it and how you will know.</p>",
+      "provider": "Kent Business College",
+      "academic_level": "",
+      "study_duration": "Foundation & Practitioner routes",
+      "study_format": "",
+      "outcomes": [],
+      "target_audience": [
+        "Learn with Stephen Jenner. Turn change into measurable benefits, with exam-inclusive packages and funding options."
+      ],
+      "outline": [
+        {
+          "title": "Identify and quantify",
+          "description": "Clarify the improvement sought and connect it to the change required. Try it at work: Sketch a benefit map for an initiative and agree one useful measure with its owner."
+        },
+        {
+          "title": "Value and appraise",
+          "description": "Examine options and the evidence behind expected value. Try it at work: Compare two options and record the assumptions that could change your recommendation."
+        },
+        {
+          "title": "Plan for benefits",
+          "description": "Connect responsibilities, measures and timing in a benefits realisation plan. Try it at work: Draft a benefit profile showing its owner, starting point and intended improvement."
+        },
+        {
+          "title": "Realise the improvement",
+          "description": "Track what is changing and respond when results differ from expectations. Try it at work: Outline a dashboard comparing a forecast benefit with observed progress."
+        },
+        {
+          "title": "Review and learn",
+          "description": "Use evidence to reassess value and improve future decisions. Try it at work: Plan a review that asks what improved, what remains uncertain and what should change next."
+        }
+      ],
+      "image_key": "category-project-controls-management"
+    },
+    {
+      "key": "https://kentbusinesscollege.com/short-courses/managing-successful-programmes/",
+      "source_url": "https://kentbusinesscollege.com/short-courses/managing-successful-programmes/",
+      "source_hash": "bf8c5c892d958bc6d6e3950ed67fcdd4363ed5a897c8b1fa28810c11b639d0be",
+      "slug": "managing-successful-programmes",
+      "title": "Managing Successful Programmes",
+      "category_key": "project",
+      "caption": "Explore how programmes coordinate change and work towards organisational outcomes.",
+      "description": "<p>A programme succeeds when new capabilities are adopted and their intended benefits become real. Managing Successful Programmes develops the perspective needed to coordinate that change across projects, operations and stakeholders. Grounded in the official MSP 5th Edition manual, the course connects principles, governance themes and the programme lifecycle. You examine vision, the target operating model, business justification, progressive delivery, benefits, knowledge, assurance and decisions. Cases ask you to keep direction clear while responding to new information, helping you move beyond coordinating project milestones towards managing the organisational conditions that make change sustainable.</p>",
+      "provider": "Kent Business College",
+      "academic_level": "",
+      "study_duration": "4 months",
+      "study_format": "Live online · 2 hours a week",
+      "outcomes": [],
+      "target_audience": [
+        "Explore how programmes coordinate change and work towards organisational outcomes."
+      ],
+      "outline": [
+        {
+          "title": "Programme purpose and guiding principles",
+          "description": "Examine why a programme is needed and how it differs from a collection of related projects. Use MSP’s principles to consider purpose, collaboration, ambiguity, priorities, skills, measurable benefits and delivery pace. Discuss the organisational environment and the need to preserve direction while adapting."
+        },
+        {
+          "title": "Organisation, stakeholders and governance",
+          "description": "Explore the Organisation theme and the relationships between sponsorship, programme management, business change and constituent projects. Consider authority, risk appetite and governance support, then examine stakeholder networks and engagement needs."
+        },
+        {
+          "title": "Designing outcomes and justifying investment",
+          "description": "Connect the Design and Justification themes through vision, benefits, a target operating model and the business case. Examine the differences between outputs, capabilities, outcomes and benefits, including the dependencies needed for value to emerge. Consider funding, costs, uncertainty and continuing viability."
+        },
+        {
+          "title": "Structure and progressive delivery",
+          "description": "Use the Structure theme to plan delivery in manageable steps. Consider tranches, landing points, dependencies, resources and different delivery approaches within the same programme. Align the delivery plan with the benefits-realisation plan so operational readiness and adoption receive attention alongside project outputs."
+        },
+        {
+          "title": "Knowledge, assurance and decisions",
+          "description": "Examine how learning, reliable information and proportionate assurance support governance. Explore the Knowledge, Assurance and Decisions themes as connected practices rather than separate reporting obligations. Consider the evidence needed to resolve issues, respond to risk and compare options."
+        },
+        {
+          "title": "Embedding outcomes and applying the lifecycle",
+          "description": "Bring the seven MSP processes together, from identifying the programme through designing outcomes, planning, delivering capabilities, embedding change, evaluating new information and closure. Use a case to examine the hand-offs and feedback between them."
+        }
+      ],
+      "image_key": "programme-project-controls-professional-level-6"
+    },
+    {
+      "key": "https://kentbusinesscollege.com/short-courses/advanced-project-logistics/",
+      "source_url": "https://kentbusinesscollege.com/short-courses/advanced-project-logistics/",
+      "source_hash": "2304c1f01b31686aba8453396fcf08fd7c02719264c429791132dceac201a08e",
+      "slug": "advanced-project-logistics",
+      "title": "Advanced Project & Logistics Management",
+      "category_key": "project",
+      "caption": "Examine how project and logistics decisions affect complex delivery environments.",
+      "description": "<p>A project can be well organised internally and still fail at the boundaries between organisations. Advanced Project and Logistics Management explores how strategic choices, project-office support and supply networks affect delivery together. The course is informed by the relevant OTHM unit specification, supplementary portfolio reading and current logistics-publisher material. KBC’s proposed activities ask you to map dependencies, improve coordination and identify the information needed before a delivery problem becomes a surprise. You will develop a more connected view of the work, from the initiative’s purpose to the people, suppliers and systems needed to make the promised outcome possible.</p>",
+      "provider": "Kent Business College",
+      "academic_level": "",
+      "study_duration": "Contact us for schedule",
+      "study_format": "Live online · 2 hours a week",
+      "outcomes": [],
+      "target_audience": [
+        "Examine how project and logistics decisions affect complex delivery environments."
+      ],
+      "outline": [
+        {
+          "title": "See the whole delivery system",
+          "description": "Reading connection: OTHM unit H/618/0229; PMI portfolio standard sections 1–3. Examine how an initiative sits within a wider set of programmes, projects and operational commitments. KBC’s proposed launch case includes competing priorities that appear unrelated until they draw on the same people and suppliers."
+        },
+        {
+          "title": "Give the project office a useful purpose",
+          "description": "Reading connection: OTHM PMO topic; PMI portfolio standard section 1.11; KBC application design. Consider the support and oversight a project office should provide in a particular organisation. In the proposed exercise, managers want more reliable information but delivery teams already face heavy reporting demands."
+        },
+        {
+          "title": "Map the network behind the promise",
+          "description": "Reading connection: Logistics Management and Strategy, 7th edition: customer focus, costs and integration. Explore suppliers, delivery partners, information flows and customer requirements as parts of a connected supply network. KBC’s case asks you to trace a critical item from initial demand to usable delivery, highlighting handovers where accountability becomes unclear."
+        },
+        {
+          "title": "Build resilience into the delivery choices",
+          "description": "Reading connection: Logistics Management and Strategy: risk/resilience, lead time, planning/control. Consider how lead times, uncertainty and supply dependencies influence project commitments. The practical scenario introduces a disruption to a critical supplier and asks you to evaluate alternatives without assuming unlimited time or resources."
+        },
+        {
+          "title": "Make information support coordination",
+          "description": "Reading connection: OTHM information-integration topic; Lester chapter 37; KBC case design. Define what different parties need to know before, during and after a delivery. In the final KBC case, several systems each contain part of the truth, but status updates arrive too late for useful intervention."
+        }
+      ],
+      "image_key": "category-project-controls-management"
+    },
+    {
+      "key": "https://kentbusinesscollege.com/short-courses/procurement-contracts/",
+      "source_url": "https://kentbusinesscollege.com/short-courses/procurement-contracts/",
+      "source_hash": "41e3d0b6059bc1cbcd6435a3cf7147ddf2edbc958821f5ee3347d69c94aa49cb",
+      "slug": "procurement-contracts",
+      "title": "Procurement Risk & Contract Management",
+      "category_key": "project",
+      "caption": "Develop a clearer understanding of commercial risk across procurement and delivery.",
+      "description": "<p>A contract starts delivering value long before the signature, through the way needs, risks and supplier expectations are defined. This course develops a practical view of procurement across the project lifecycle, from clarifying requirements and comparing options to monitoring performance and managing change. It draws on the relevant OTHM unit, established procurement texts and current official public-procurement guidance. KBC’s proposed casework puts you in the position of a project professional who must work confidently with commercial specialists, challenge weak assumptions and keep an understandable record of decisions. The focus is stronger delivery through clearer commercial thinking and supplier relationships.</p>",
+      "provider": "Kent Business College",
+      "academic_level": "",
+      "study_duration": "Contact us for schedule",
+      "study_format": "Live online · 2 hours a week",
+      "outcomes": [],
+      "target_audience": [
+        "Develop a clearer understanding of commercial risk across procurement and delivery."
+      ],
+      "outline": [
+        {
+          "title": "Define the need and the buying approach",
+          "description": "Reading connection: Lester chapter 34; Lysons/Farrington chapters 1–5. Explore how scope, stakeholder needs and the procurement strategy shape the outcome. KBC’s proposed exercise begins with an urgent request to purchase a solution before the underlying requirement has been agreed."
+        },
+        {
+          "title": "Evaluate suppliers and whole-life value",
+          "description": "Reading connection: Lysons/Farrington chapters 8, 10–11; OTHM procurement principles. Consider how quality, service, risk and ongoing costs affect the usefulness of a proposal. You will compare competing offers in a KBC case where each supplier presents information differently."
+        },
+        {
+          "title": "Understand the contract and governing rules",
+          "description": "Reading connection: Lester chapter 34; current Cabinet Office guidance. No jurisdiction-specific legal advice promised. Examine the relationship between obligations, acceptance, commercial risk and the rules applying to a particular purchase. KBC’s activity asks you to prepare questions for a contract review and identify issues requiring specialist advice."
+        },
+        {
+          "title": "Manage procurement risk and information",
+          "description": "Reading connection: OTHM risk and technology topics; Lysons/Farrington chapter 12. Explore how supplier dependencies, approvals and electronic procurement processes can affect delivery. The case introduces a late approval and incomplete supplier data shortly before a planned mobilisation. You will separate causes, consequences and possible responses, identify owners and agree what should be monitored."
+        },
+        {
+          "title": "Keep performance and change under control",
+          "description": "Reading connection: Lysons/Farrington chapters 14–15; Lester chapter 34. Consider how a contract owner knows whether the agreed service is being delivered. KBC’s final simulation includes missed milestones, a disputed acceptance decision and a proposed change. You will review the evidence, prepare a supplier conversation and recommend the next management step within the agreed authority."
+        }
+      ],
+      "image_key": "category-project-controls-management"
+    },
+    {
+      "key": "https://kentbusinesscollege.com/short-courses/operations-information-management/",
+      "source_url": "https://kentbusinesscollege.com/short-courses/operations-information-management/",
+      "source_hash": "bbe3b9ffb53a5e0180421c992e0089c3fb3b94ad483278f764720be46ad8f4ce",
+      "slug": "operations-information-management",
+      "title": "Operations & Information Management",
+      "category_key": "project",
+      "caption": "Connect operational processes, information and project decisions.",
+      "description": "<p>Reliable delivery depends on the everyday operation as much as the project plan. This course explores how work flows through an organisation, how capacity and inventory affect performance, and how information supports decisions at the right time. Its learning scope is informed by OTHM’s project-management unit and supported by operations-management reading and the original Lester text in KBC’s collection. Through proposed service and production cases, you will investigate bottlenecks, compare operational choices and define useful controls. The aim is to improve the connection between what the organisation promises, what its processes can deliver and what managers need to know.</p>",
+      "provider": "Kent Business College",
+      "academic_level": "",
+      "study_duration": "Contact us for schedule",
+      "study_format": "Live online · 2 hours a week",
+      "outcomes": [],
+      "target_audience": [
+        "Connect operational processes, information and project decisions."
+      ],
+      "outline": [
+        {
+          "title": "Understand the operation and its priorities",
+          "description": "Reading connection: OTHM operations topic; Slack/Brandon-Jones/Burgess chapters 1–3 and 6. Explore the differences between service and production processes and the relationship between operations, finance and marketing. KBC’s proposed case asks you to map how a customer request becomes a delivered outcome."
+        },
+        {
+          "title": "Match commitments to effective capacity",
+          "description": "Reading connection: Operations Management chapter 11; Lester chapter 30. Consider how demand, skills, availability and constraints affect what an operation can actually deliver. In the KBC scenario, the headline staffing figure hides time lost to rework and competing project duties."
+        },
+        {
+          "title": "Make inventory decisions with usable evidence",
+          "description": "Reading connection: OTHM inventory topic; Operations Management chapter 13. Explore why organisations hold inventory and how demand, lead times and service needs shape the decision. KBC’s exercise compares expensive slow-moving items with low-cost items that can stop an essential service."
+        },
+        {
+          "title": "Schedule work around the real constraint",
+          "description": "Reading connection: OTHM scheduling topic; Operations Management chapters 10–11 and 14. Consider how priorities and available capacity affect the order in which jobs or requests should be processed. The proposed case includes urgent work that repeatedly interrupts planned activity."
+        },
+        {
+          "title": "Use information and quality controls to improve",
+          "description": "Reading connection: OTHM quality topic; Lester chapter 37; Operations Management chapters 15–18. Bring together data ownership, timely reporting and the evidence needed to know whether a process has improved. In KBC’s final activity, an apparently successful change has reduced one measure while increasing errors elsewhere."
+        }
+      ],
+      "image_key": "category-project-controls-management"
+    },
+    {
+      "key": "https://kentbusinesscollege.com/short-courses/planning-leading-projects/",
+      "source_url": "https://kentbusinesscollege.com/short-courses/planning-leading-projects/",
+      "source_hash": "8cd3b4c23795a6719f823f2e904c26dcfb5c157c18f08a9ed1e81b4d41a0fc88",
+      "slug": "planning-leading-projects",
+      "title": "Planning, Controlling & Leading a Project",
+      "category_key": "project",
+      "caption": "Connect the discipline of planning and control with the human work of leading delivery.",
+      "description": "<p>Planning, control and leadership need to work together. A technically sound plan can still fail if ownership is weak, information arrives late or the team cannot resolve competing demands. This applied course connects the foundations of project definition, work breakdown, estimating and scheduling with progress control, communication and leadership. It draws on Albert Lester’s Project Management, Planning and Control and contemporary PMI guidance, using a developing case to make the relationships practical. You learn to explain what should happen, establish how progress will be judged and lead the conversations needed when reality differs from the plan.</p>",
+      "provider": "Kent Business College",
+      "academic_level": "",
+      "study_duration": "Contact us for schedule",
+      "study_format": "Live online · 2 hours a week",
+      "outcomes": [],
+      "target_audience": [
+        "Connect the discipline of planning and control with the human work of leading delivery."
+      ],
+      "outline": [
+        {
+          "title": "Purpose, scope and a shared definition of success",
+          "description": "Examine the relationship between the business need, project objectives, requirements and success criteria. Clarify what is included, what is excluded and who has authority to agree the work. Compare different project contexts and life cycles, recognising how uncertainty affects the planning approach."
+        },
+        {
+          "title": "Work breakdown, estimates and responsibilities",
+          "description": "Translate the project’s scope into manageable work and assign clear responsibility for outputs. Explore estimating approaches and the information needed to support them, making assumptions and uncertainty visible. Connect the work breakdown with the project management plan, resource needs and acceptance expectations."
+        },
+        {
+          "title": "Schedule logic and achievable commitments",
+          "description": "Build a schedule from the way work depends on other work, rather than imposing dates without explanation. Explore milestones, network logic, duration, float and resource loading. Consider the effect of interfaces, calendars and constraints on commitments."
+        },
+        {
+          "title": "Progress control and informed intervention",
+          "description": "Establish a baseline, progress measures and a regular review cycle. Connect actual achievement, remaining work and cost information with the forecast, using control reports to identify decisions rather than merely record history. Consider change and configuration so that the team understands which commitments remain approved."
+        },
+        {
+          "title": "Leadership, communication and difficult conversations",
+          "description": "Explore team formation, motivation, leadership, negotiation and conflict through project situations. Consider how roles, expectations and communication influence cooperation, particularly across functional boundaries. Practise listening and explaining trade-offs when priorities differ. Connect the human discussion to the project evidence so that an agreed action is both understood and capable of being followed through."
+        },
+        {
+          "title": "Risk, handover and learning",
+          "description": "Bring risk, quality and stakeholder expectations into the final delivery and handover conversation. Confirm what acceptance requires, who will use the output and what information or capability must transfer. Examine closure and review as opportunities to understand how decisions affected results."
+        }
+      ],
+      "image_key": "category-project-controls-management"
+    },
+    {
+      "key": "https://kentbusinesscollege.com/short-courses/marketing-strategy-planning/",
+      "source_url": "https://kentbusinesscollege.com/short-courses/marketing-strategy-planning/",
+      "source_hash": "217f58d7704a43d3e34180156b4d533708c019b978d0caabad889ac08e110e05",
+      "slug": "marketing-strategy-planning",
+      "title": "Marketing Strategy",
+      "category_key": "marketing",
+      "caption": "Marketing professionals developing a purposeful, evidence-led strategy.",
+      "description": "<p>A full campaign calendar does not explain why the work should produce the result your organisation needs. Marketing Strategy and Planning helps you connect customer understanding, business objectives and practical choices about where to focus. The reading is anchored in Jenna Tiffany’s current Marketing Strategy edition, with KBC’s proposed activities turning the published subject areas into a usable planning process. You will investigate a market situation, define a target audience, shape an offer and organise delivery around measurable outcomes. The intended result is a plan you can explain, challenge and improve, with the assumptions behind each important decision visible.</p>",
+      "provider": "Kent Business College",
+      "academic_level": "",
+      "study_duration": "4 months",
+      "study_format": "Live online · 2 hours a week",
+      "outcomes": [],
+      "target_audience": [
+        "Marketing professionals developing a purposeful, evidence-led strategy."
+      ],
+      "outline": [
+        {
+          "title": "Diagnose the situation before choosing tactics",
+          "description": "Reading connection: Tiffany: current situation and marketing-environment analysis; original KBC case. Explore the questions that a marketing audit should answer about the organisation, its customers and its competitive context. In KBC’s proposed case, strong internal opinions compete with patchy evidence."
+        },
+        {
+          "title": "Set objectives that guide a decision",
+          "description": "Reading connection: Tiffany: objectives, governance and financial impact; KBC application. Examine how organisational ambitions become specific marketing objectives. KBC’s exercise starts with a vague request for greater visibility and asks what change the business actually needs from an audience."
+        },
+        {
+          "title": "Understand who you need to reach",
+          "description": "Reading connection: Tiffany: customer research; published chapter-level topic verified. Consider how customer needs, behaviours and decision contexts affect targeting and positioning. In the proposed scenario, two audiences respond to the same offer for different reasons."
+        },
+        {
+          "title": "Build a campaign that can be delivered",
+          "description": "Reading connection: Tiffany: strategy implementation; KBC-designed channel and delivery exercise. Bring the audience, offer and objective together in an organised set of activities. KBC’s planning case gives you several plausible channels but limited production time. You will choose a manageable approach, explain each channel’s role and assign responsibilities for the work."
+        },
+        {
+          "title": "Measure, learn and improve the plan",
+          "description": "Reading connection: Tiffany: tracking and evaluating strategy success; original KBC practice. Consider what information would justify continuing, changing or stopping an activity. KBC’s final case provides results that appear positive at first glance but leave the business outcome uncertain."
+        }
+      ],
+      "image_key": "programme-marketing-manager-level-6"
+    },
+    {
+      "key": "https://kentbusinesscollege.com/short-courses/social-media-marketing/",
+      "source_url": "https://kentbusinesscollege.com/short-courses/social-media-marketing/",
+      "source_hash": "a232eba18e346056fdda176036669a87b8490dd092869c74ab3d5d228fd2f108",
+      "slug": "social-media-marketing",
+      "title": "Social Media Management",
+      "category_key": "marketing",
+      "caption": "Marketers managing social channels, communities and campaign content.",
+      "description": "<p>Useful social media marketing combines audience understanding, creative judgement and consistent management. This course helps you plan content, choose a platform role and evaluate whether activity is contributing to the result you want. The reading pairs Andrew Jenkins’s practical business text with Yu and Yoon’s 2026 examination of platforms, attention, crises and consumer response. KBC’s proposed workshops translate those themes into an audience brief, content plan and review process. You will consider how to participate with a recognisable voice, respond when a conversation becomes difficult and make decisions using evidence beyond the most visible engagement numbers.</p>",
+      "provider": "Kent Business College",
+      "academic_level": "",
+      "study_duration": "4 months",
+      "study_format": "Live online · 2 hours a week",
+      "outcomes": [],
+      "target_audience": [
+        "Marketers managing social channels, communities and campaign content."
+      ],
+      "outline": [
+        {
+          "title": "Audit the audience, channels and purpose",
+          "description": "Reading connection: Jenkins chapters 1–2; Yu/Yoon platform and user themes. Examine the current social presence and the reasons people might choose to engage with it. KBC’s proposed exercise compares what a business publishes with the questions its customers actually ask."
+        },
+        {
+          "title": "Create content with a reason to exist",
+          "description": "Reading connection: Jenkins chapter 4; Yu/Yoon attention and content themes. Explore how a useful message, an appropriate format and a recognisable voice work together. In KBC’s workshop, you will develop several treatments of one customer need and explain the job each piece of content should do. Peer review tests clarity, credibility and relevance."
+        },
+        {
+          "title": "Connect organic and paid activity",
+          "description": "Reading connection: Jenkins chapter 12; original KBC campaign exercise. Consider how distribution choices support a campaign objective. KBC’s case offers limited resources and several opportunities to expand reach. You will define the role of organic content, assess a proposed paid activity and specify what should happen after a person responds."
+        },
+        {
+          "title": "Manage the conversation and the responsibilities",
+          "description": "Reading connection: Jenkins chapters 3 and 11; Yu/Yoon chapters on crises and consumer resistance. Explore approval, moderation and escalation as practical parts of social management. In the proposed simulation, a critical comment becomes a wider conversation while different departments disagree about the response."
+        },
+        {
+          "title": "Evaluate what changed and decide what follows",
+          "description": "Reading connection: Jenkins chapter 6; KBC-designed analysis and reflection. Examine how a social report can distinguish attention, audience response and the business outcome. KBC’s final exercise provides contrasting results from several posts and a campaign. You will explain which findings are useful, which are inconclusive and what should be tested next."
+        }
+      ],
+      "image_key": "category-marketing"
+    },
+    {
+      "key": "https://kentbusinesscollege.com/short-courses/marketing-technology/",
+      "source_url": "https://kentbusinesscollege.com/short-courses/marketing-technology/",
+      "source_hash": "192ac9d73907be447f401d8bbb600608899ede41443a16389753baf0e5f6ddaa",
+      "slug": "marketing-technology",
+      "title": "Marketing Technology",
+      "category_key": "marketing",
+      "caption": "Marketing professionals who want systems and data to work together more effectively.",
+      "description": "<p>A growing collection of marketing tools can create more work unless the systems, data and people fit together. Marketing Technology helps you examine what technology should enable, how to assess a proposed solution and how to govern its use. The reading combines Darrell Alfonso’s practical martech framework with Ediz Edip Akçay’s 2026 treatment of emerging technologies. KBC’s proposed activities move from a customer problem to requirements, evaluation and an implementation case. You will learn to ask better questions about integration, automation, measurement and AI, while keeping the customer experience and organisational capability at the centre of the decision.</p>",
+      "provider": "Kent Business College",
+      "academic_level": "",
+      "study_duration": "4 months",
+      "study_format": "Live online · 2 hours a week",
+      "outcomes": [],
+      "target_audience": [
+        "Marketing professionals who want systems and data to work together more effectively."
+      ],
+      "outline": [
+        {
+          "title": "Start with the customer and the business need",
+          "description": "Reading connection: Alfonso chapters 2–3; original KBC requirements exercise. Explore the difference between a technology feature and the outcome it should enable. KBC’s proposed exercise begins with a request for another platform and asks you to investigate the underlying customer or team problem."
+        },
+        {
+          "title": "Map the tools and the information between them",
+          "description": "Reading connection: Alfonso chapters 4–6; KBC application design. Consider how customer information passes through acquisition, engagement and ongoing relationship management. In the KBC case, each platform contains useful data but the team lacks a shared understanding of where it originates and who maintains it."
+        },
+        {
+          "title": "Evaluate automation and AI against a use case",
+          "description": "Reading connection: Akçay: AI, machine learning and automation themes; Alfonso tool-selection scope. Explore where automation and AI may support a defined marketing activity and where human judgement remains necessary. KBC’s proposed workshop compares a manual process with a suggested automated alternative."
+        },
+        {
+          "title": "Select and introduce a workable solution",
+          "description": "Reading connection: Alfonso chapters 5, 7–8 and 10; original KBC selection case. Consider the practical requirements behind a successful technology decision, including people, integration, supplier support and ongoing operation. In KBC’s selection case, one product has an impressive demonstration while another fits existing processes more closely."
+        },
+        {
+          "title": "Govern, measure and improve the investment",
+          "description": "Reading connection: Alfonso chapters 9–11; Akçay ethical/future-technology themes. Bring together ownership, performance measures and the decisions needed after a system goes live. KBC’s final exercise asks you to review a tool that is technically available but inconsistently used. You will investigate adoption, data reliability and customer effects, then recommend a focused improvement."
+        }
+      ],
+      "image_key": "programme-marketing-executive-level-4"
+    },
+    {
+      "key": "https://kentbusinesscollege.com/short-courses/commercial-intelligence/",
+      "source_url": "https://kentbusinesscollege.com/short-courses/commercial-intelligence/",
+      "source_hash": "b759f5e7022569c79c3053ec1006564b315782d75646c62937e4003fbba97d17",
+      "slug": "commercial-intelligence",
+      "title": "Commercial Intelligence",
+      "category_key": "marketing",
+      "caption": "Marketers and managers connecting market insight with commercial decisions.",
+      "description": "<p>A busy dashboard can tell you what happened without explaining what your organisation should do next. Commercial Intelligence develops the judgement to connect customer behaviour, competitor activity and business performance. You will practise asking a sharper commercial question, choosing useful evidence and testing the assumptions behind a recommendation. The proposed KBC learning journey moves from market context to customer analysis, commercial measures and decision communication. Working with a business case, you build a concise intelligence brief that a manager can challenge and act upon. The emphasis is on defensible reasoning, useful numbers and a clear account of uncertainty.</p>",
+      "provider": "Kent Business College",
+      "academic_level": "",
+      "study_duration": "4 months",
+      "study_format": "Live online · 2 hours a week",
+      "outcomes": [],
+      "target_audience": [
+        "Marketers and managers connecting market insight with commercial decisions."
+      ],
+      "outline": [
+        {
+          "title": "Define the decision before collecting data",
+          "description": "Begin with a choice that matters: entering a segment, changing a price or retaining a customer group. Identify the decision owner, timescale and constraints. Separate facts already known from assumptions and unanswered questions. The teaching exercise makes the purpose of analysis explicit, so learners can explain why each proposed source is worth collecting."
+        },
+        {
+          "title": "Read the market and competitive context",
+          "description": "Build a structured picture of customer needs, competitor offers and changes in the wider environment. Compare like with like: an apparent price advantage may reflect a different service promise or cost base. Learners practise recording source dates and confidence levels, then translate observations into implications for their chosen organisation and its customers."
+        },
+        {
+          "title": "Find commercially useful customer patterns",
+          "description": "Explore segmentation, buying behaviour and retention as ways to make a broad market more actionable. Examine how averages can hide differences between new and established customers or between channels. A practical case asks learners to identify a promising group, explain what makes it commercially relevant and state what additional evidence would strengthen the conclusion."
+        },
+        {
+          "title": "Connect measures to business value",
+          "description": "Connect conversion, contribution margin and customer lifetime value. Consider forecasting assumptions and how a result changes when conversion, costs or repeat purchasing shift. The aim is to ask intelligent questions of a model and interpret its implications. Learners make their calculations visible and distinguish an observed association from evidence of an effect."
+        },
+        {
+          "title": "Present a decision that can be reviewed",
+          "description": "Turn analysis into a recommendation with a clear choice, rationale and next step. Include a credible alternative and explain what would cause the decision to change. Learners practise presenting evidence visually without overstating precision, then respond to questions from a manager’s perspective. The final exercise closes the loop with ownership and a review measure."
+        }
+      ],
+      "image_key": "programme-marketing-manager-level-6"
+    },
+    {
+      "key": "https://kentbusinesscollege.com/short-courses/customer-journey-optimisation/",
+      "source_url": "https://kentbusinesscollege.com/short-courses/customer-journey-optimisation/",
+      "source_hash": "76b8c669c4df6974f7bcfe731c59e9213382ce9fe76014c6f2316356ceb3b646",
+      "slug": "customer-journey-optimisation",
+      "title": "Customer Journey Optimisation",
+      "category_key": "marketing",
+      "caption": "Marketers improving acquisition, experience, retention and customer value.",
+      "description": "<p>Customers experience your organisation across conversations, channels and handovers. A journey can fail even when each team believes its own process is working well. Customer Journey Optimisation gives you a practical way to investigate that gap and prioritise improvements. You will connect customer evidence with journey mapping, service design and performance measures, then test whether a proposed change addresses the underlying problem. The proposed KBC project moves from a defined customer goal to a researched journey and a realistic improvement plan. You leave with a clearer way to coordinate teams around an experience they can improve and measure.</p>",
+      "provider": "Kent Business College",
+      "academic_level": "",
+      "study_duration": "4 months",
+      "study_format": "Live online · 2 hours a week",
+      "outcomes": [],
+      "target_audience": [
+        "Marketers improving acquisition, experience, retention and customer value."
+      ],
+      "outline": [
+        {
+          "title": "Choose the journey and customer goal",
+          "description": "Define whose experience you are investigating and what that person wants to accomplish. Set sensible boundaries around the journey and identify the people who own its different stages. Learners examine why an organisation’s sales process may describe events differently from its customers, then formulate a researchable question to guide the whole project."
+        },
+        {
+          "title": "Gather evidence beyond internal assumptions",
+          "description": "Combine appropriate customer feedback, observation, interviews and operational evidence. Look for gaps between what people say and what they encounter, without treating a handful of comments as representative of everyone. Learners practise distinguishing observed evidence from interpretation and identifying whose experience is missing. Each choice of method must answer a practical question."
+        },
+        {
+          "title": "Make the journey and service visible",
+          "description": "Build a map that shows customer actions, questions and points of difficulty alongside relevant organisational activity. Introduce service blueprinting to explore handovers and support processes behind the visible experience. Learners make a map readable enough for discussion, label uncertain areas and use it to focus colleagues on a shared customer problem."
+        },
+        {
+          "title": "Prioritise a change worth making",
+          "description": "Compare opportunities using customer consequences, organisational effort, dependencies and potential value. Examine whether a proposed improvement addresses the cause of a problem or merely makes a difficult process look more attractive. Learners work through competing priorities and design a future journey with a realistic owner for each important change and an explicit implementation assumption."
+        },
+        {
+          "title": "Test the experience and sustain improvement",
+          "description": "Plan a proportionate experiment before committing to a wider rollout. Define what success would look like for both the customer and the organisation, then choose measures that reveal unintended effects. Learners consider conversion alongside task completion, repeated contact or retention, and practise communicating a result that may be positive, inconclusive or disappointing."
+        }
+      ],
+      "image_key": "programme-marketing-manager-level-6"
+    },
+    {
+      "key": "https://kentbusinesscollege.com/short-courses/ai-in-marketing/",
+      "source_url": "https://kentbusinesscollege.com/short-courses/ai-in-marketing/",
+      "source_hash": "3f6419c53ea13a459783695beecd316ed2891aecf167a08e8afcf201ea8dfe26",
+      "slug": "ai-in-marketing",
+      "title": "AI in Marketing",
+      "category_key": "marketing",
+      "caption": "Marketing teams exploring responsible, useful AI applications.",
+      "description": "<p>AI creates new possibilities for marketing work, but useful adoption starts with a customer or business problem. This course helps you evaluate where AI can support insight, content, personalisation and customer experience, and where professional judgement remains essential. You will practise specifying a task, evaluating an output and designing a workflow with clear ownership. The proposed KBC project builds towards a bounded pilot with success measures, data requirements and human review. The aim is a decision you can explain to colleagues: what the application should achieve, what evidence would justify expansion and what would require it to change.</p>",
+      "provider": "Kent Business College",
+      "academic_level": "",
+      "study_duration": "4 months",
+      "study_format": "Live online · 2 hours a week",
+      "outcomes": [],
+      "target_audience": [
+        "Marketing teams exploring responsible, useful AI applications."
+      ],
+      "outline": [
+        {
+          "title": "Start with a marketing problem",
+          "description": "Identify a task where delay, inconsistency or limited capacity affects customer value. Compare an AI-supported approach with the current process and other feasible improvements. Learners define the expected benefit before discussing tools, then test whether enough reliable information is available. The exercise encourages a practical choice of scope, with clear boundaries around the pilot."
+        },
+        {
+          "title": "Understand the task and information flow",
+          "description": "Distinguish generative AI from predictive applications and recommendation systems. Trace what information a proposed application receives, produces and passes to other people. Learners practise writing a clear task specification, identifying sensitive inputs and checking whether the proposed system can meet the quality standard required in its intended setting."
+        },
+        {
+          "title": "Create and evaluate marketing outputs",
+          "description": "Develop a structured brief for an AI-assisted task such as drafting alternatives, summarising permitted feedback or adapting material for an audience. Evaluate outputs for accuracy, relevance, tone and usefulness rather than fluency alone. Learners compare versions against a rubric, document corrections and consider whether time saved in production creates extra work in checking."
+        },
+        {
+          "title": "Protect trust through accountable use",
+          "description": "Consider how personalisation, brand consistency, information handling and customer expectations affect a proposed workflow. Learners identify decisions that require professional review, escalation or specialist advice. A case discussion explores a persuasive but unsupported claim and an inappropriate use of customer information. The objective is to assign practical controls and ownership before a pilot reaches customers."
+        },
+        {
+          "title": "Make the pilot commercially testable",
+          "description": "Build a pilot with a baseline, limited scope and a timetable for review. Compare quality, effort and relevant customer or campaign outcomes against the existing approach. Learners consider training and adoption costs as well as tool costs, then decide what evidence would support continuation, revision or stopping."
+        }
+      ],
+      "image_key": "programme-marketing-manager-level-6"
+    },
+    {
+      "key": "https://kentbusinesscollege.com/short-courses/strategic-management/",
+      "source_url": "https://kentbusinesscollege.com/short-courses/strategic-management/",
+      "source_hash": "8fc1babccb3635a9fc71dcc2b39e3895a244a2d6194319c614dd6a20d3f1e9d6",
+      "slug": "strategic-management",
+      "title": "Strategic Management",
+      "category_key": "leadership",
+      "caption": "Explore strategic choices and their consequences for an organisation.",
+      "description": "<p>Strategic decisions ask you to choose where an organisation should compete, how it should create value and what it must change to succeed. This module develops the ability to connect those choices with evidence, resources and implementation. You will work from a diagnosis of an organisation’s position to an evaluated set of options and a practical delivery plan. The proposed KBC activities require you to challenge familiar assumptions, explain trade-offs and respond to changes in the environment. The result is a coherent strategic argument: a direction that matters, a reason to pursue it and a way to monitor progress.</p>",
+      "provider": "Kent Business College",
+      "academic_level": "",
+      "study_duration": "3-month module",
+      "study_format": "Live online · 2 hours a week",
+      "outcomes": [],
+      "target_audience": [
+        "Explore strategic choices and their consequences for an organisation."
+      ],
+      "outline": [
+        {
+          "title": "Diagnose the strategic position",
+          "description": "Connect organisational purpose with environmental scanning, competitive forces and resources. Use tools such as SWOT or industry analysis to answer specific questions, explaining their limitations. Learners distinguish a well-supported strategic issue from a list of observations, then examine whether current plans still make sense in the setting in which the organisation now operates."
+        },
+        {
+          "title": "Develop meaningful strategic alternatives",
+          "description": "Create options that represent different choices about customers, value, scope or capabilities. Explore how corporate direction connects with business and operational decisions. Learners challenge options that are simply variations of the existing plan and consider what the organisation would need to stop doing. The exercise makes assumptions and resource implications visible before evaluation begins."
+        },
+        {
+          "title": "Evaluate the choice and its trade-offs",
+          "description": "Compare options using an explicit decision framework that considers strategic fit, stakeholder consequences and deliverability. Bring evidence and judgement together without disguising uncertainty in a scoring table. Learners test a preferred option against a plausible change in circumstances, then explain why the recommendation remains credible or what would make an alternative preferable."
+        },
+        {
+          "title": "Translate direction into coordinated action",
+          "description": "Develop goals, responsibilities, resources and milestones that make the preferred strategy operational. Consider whether the current structure and management arrangements support delivery. Learners identify dependencies across functions and the behaviours that must change, then construct a change approach that explains who needs to be involved and how resistance or competing priorities will be addressed."
+        },
+        {
+          "title": "Monitor progress and adapt intelligently",
+          "description": "Select measures that reveal whether the strategy is being implemented and whether it is producing the intended result. Distinguish delivery milestones from strategic outcomes. Learners design review conversations that allow assumptions to be challenged, establish ownership of corrective action and explain how evidence can support adaptation without allowing the strategy to become a moving target."
+        }
+      ],
+      "image_key": "programme-strategic-management-leadership-level-7"
+    },
+    {
+      "key": "https://kentbusinesscollege.com/short-courses/strategic-human-resources/",
+      "source_url": "https://kentbusinesscollege.com/short-courses/strategic-human-resources/",
+      "source_hash": "1d9cd2bac8508e69a8503b763bec681d95e4bec6691c0bb666fc9c66da00d852",
+      "slug": "strategic-human-resources",
+      "title": "Strategic Human Resource Management",
+      "category_key": "leadership",
+      "caption": "Connect workforce capability and people decisions with organisational direction.",
+      "description": "<p>An ambitious strategy depends on people with the capability, motivation and opportunity to deliver it. Strategic Human Resources explores how workforce choices support organisational priorities and how people policies shape the experience of work. You will move from a business requirement to a reasoned workforce plan, then examine the management practices needed to put that plan into effect. KBC’s proposed learning activities connect workforce supply, development, performance and employee relationships through one organisational case. The aim is to make a persuasive people strategy that explains both its expected contribution and the practical conditions required for it to work.</p>",
+      "provider": "Kent Business College",
+      "academic_level": "",
+      "study_duration": "3-month module",
+      "study_format": "Live online · 2 hours a week",
+      "outcomes": [],
+      "target_audience": [
+        "Connect workforce capability and people decisions with organisational direction."
+      ],
+      "outline": [
+        {
+          "title": "Explain the strategic contribution of people",
+          "description": "Examine strategic fit and the ability, motivation and opportunity (AMO) perspective. Consider relationships between HR, finance, operations and leadership, and identify where their priorities can conflict. Learners use an organisational case to distinguish an HR activity from the business or employee outcome it is intended to support, then test the assumptions connecting the two."
+        },
+        {
+          "title": "Build a workforce plan from business needs",
+          "description": "Translate a strategic direction into the capabilities and capacity the organisation may need. Examine the existing workforce, likely changes and gaps in knowledge. Learners compare recruitment, development, redeployment and changes to work design, considering timescales and dependencies. The exercise produces a reasoned plan with assumptions that can be revisited as the business evolves."
+        },
+        {
+          "title": "Align policies and the employee experience",
+          "description": "Explore how recruitment, development, reward and performance practices interact. A policy can support one objective while creating problems elsewhere, especially when employees receive inconsistent signals. Learners examine a set of proposed changes, consider fairness and relevant legal or ethical questions, and identify where specialist advice or employee consultation would be necessary before implementation."
+        },
+        {
+          "title": "Make the people strategy deliverable",
+          "description": "Assess whether the organisation’s structure, culture and management capability can support the proposed HR approach. Consider the responsibilities of line managers alongside those of specialists. Learners design practical arrangements for communication, capability development and implementation, then address how the plan would operate in a different organisational context rather than assuming one universal solution."
+        },
+        {
+          "title": "Evaluate contribution and improve the plan",
+          "description": "Choose evidence that helps assess whether the people plan is working. Consider capability, retention, experience and performance together, while recognising that many factors influence business results. Learners distinguish useful indicators from measures collected out of habit and design a review that invites employee and manager perspectives. The final recommendation explains how findings should inform action."
+        }
+      ],
+      "image_key": "programme-strategic-management-leadership-level-7"
+    },
+    {
+      "key": "https://kentbusinesscollege.com/short-courses/strategic-leadership/",
+      "source_url": "https://kentbusinesscollege.com/short-courses/strategic-leadership/",
+      "source_hash": "1a628e0f8f9a5edf2f0a48bdd6879bbabd2c30f151dbe6ab5d605fbf75df3402",
+      "slug": "strategic-leadership",
+      "title": "Strategic Leadership",
+      "category_key": "leadership",
+      "caption": "Develop a critical understanding of leadership, influence and organisational change.",
+      "description": "<p>Leadership at a strategic level requires more than setting direction. You need to understand how your behaviour influences people, how teams interpret priorities and how decisions affect the wider organisation. This module develops a critical approach to leadership through theory, organisational cases and reflection. You will compare different perspectives, investigate a leadership challenge and consider the relationship between influence, effectiveness and ethical judgement. KBC’s proposed activities encourage you to explain why an approach fits a particular situation and where it may fall short. The aim is more deliberate leadership grounded in evidence, context and a clear sense of responsibility.</p>",
+      "provider": "Kent Business College",
+      "academic_level": "",
+      "study_duration": "3-month module",
+      "study_format": "Live online · 2 hours a week",
+      "outcomes": [],
+      "target_audience": [
+        "Develop a critical understanding of leadership, influence and organisational change."
+      ],
+      "outline": [
+        {
+          "title": "Develop a critical view of leadership",
+          "description": "Compare trait, situational, transformational and leader–member exchange approaches. Examine the contribution each perspective can make and the questions it leaves unanswered. Learners use a common case to see how different theories produce different interpretations, then practise making a reasoned choice of approach rather than treating a model as a universal prescription."
+        },
+        {
+          "title": "Understand influence in teams and groups",
+          "description": "Investigate how leadership affects individual contributions, group relationships and shared priorities. Consider the role of formal authority alongside informal influence. Learners examine how different team members may experience the same behaviour, identify whose voice is missing and propose practical ways to improve communication and coordination without assuming that agreement is evidence of understanding."
+        },
+        {
+          "title": "Connect leadership with organisational effectiveness",
+          "description": "Explore what effective performance means in a particular organisation and how leadership may contribute to it. Look beyond a single short-term result to capability, cooperation and sustained delivery. Learners examine evidence of outcomes, consider alternative explanations and assess whether the chosen leadership approach supports strategic goals across organisational boundaries rather than only within one team."
+        },
+        {
+          "title": "Exercise judgement when priorities conflict",
+          "description": "Work through a situation in which performance pressure, employee interests and organisational values pull in different directions. Identify who is affected, what information is missing and which responsibilities cannot be delegated. Learners compare possible responses, challenge convenient assumptions and articulate a decision they can explain openly, including the consequences and limitations they have considered."
+        },
+        {
+          "title": "Turn reflection into a development commitment",
+          "description": "Use the preceding analysis to identify a specific change in leadership practice. Define what you will do differently, how you will gather feedback and what evidence would suggest progress. Learners develop a realistic commitment linked to an organisational need, then examine how context, colleagues and the limits of their authority may affect implementation."
+        }
+      ],
+      "image_key": "programme-strategic-management-leadership-level-7"
+    },
+    {
+      "key": "https://kentbusinesscollege.com/short-courses/strategic-financial-management/",
+      "source_url": "https://kentbusinesscollege.com/short-courses/strategic-financial-management/",
+      "source_hash": "3ec7a1ec6a1d13ef31e711d5a1e4e83ab11ff86be1368b01b3e21615c8e0fd0a",
+      "slug": "strategic-financial-management",
+      "title": "Strategic Financial Management",
+      "category_key": "leadership",
+      "caption": "Use financial information to assess strategic choices and resource decisions.",
+      "description": "<p>Strategic choices become more credible when you can explain their financial consequences. This module helps you interpret organisational performance, evaluate budgets, compare funding options and appraise an investment proposal. You will connect calculations with management judgement: what the figures reveal, what they depend on and what they leave out. KBC’s proposed case follows an organisation considering a major change while managing everyday cash requirements. Through worked examples and decision discussions, you develop a financial recommendation that a non-specialist stakeholder can understand and a finance colleague can challenge. The focus is sound reasoning alongside accurate and transparent calculations.</p>",
+      "provider": "Kent Business College",
+      "academic_level": "",
+      "study_duration": "3-month module",
+      "study_format": "Live online · 2 hours a week",
+      "outcomes": [],
+      "target_audience": [
+        "Use financial information to assess strategic choices and resource decisions."
+      ],
+      "outline": [
+        {
+          "title": "Understand the financial picture",
+          "description": "Read financial statements as connected information about performance, resources and cash. Use relevant ratios to ask questions and identify areas requiring explanation. Learners compare organisations or periods carefully, recognising the effects of context and accounting choices, then practise communicating what the figures suggest without treating a single measure as a complete diagnosis."
+        },
+        {
+          "title": "Use management information for decisions",
+          "description": "Examine how cost information, contribution and budget assumptions inform operational and strategic choices. Consider when an allocated cost is useful and when it can mislead a decision. Learners work through a management case, select relevant information and explain how capacity, uncertainty or non-financial factors change the interpretation of an apparently straightforward calculation."
+        },
+        {
+          "title": "Evaluate budgets as management tools",
+          "description": "Explore how targets, forecasts and budget reviews shape decisions and behaviour. Investigate a variance by asking what caused it, who can influence it and what response is appropriate. Learners assess whether the budgeting approach supports the organisation’s priorities, then propose improvements that make planning more useful without implying that greater numerical detail removes uncertainty."
+        },
+        {
+          "title": "Connect funding with cash requirements",
+          "description": "Compare sources of finance in relation to purpose, timing, flexibility and risk. Examine why a profitable organisation may still face a cash constraint and how working-capital choices affect operations. Learners construct a funding recommendation that recognises both the longer-term investment and the cash needed to sustain activity while the expected benefits develop."
+        },
+        {
+          "title": "Appraise an investment and defend the decision",
+          "description": "Use net present value, internal rate of return and payback to compare investments, examining cash-flow timing and assumptions. Learners examine how a result changes under different scenarios, distinguish calculation accuracy from forecast reliability and consider non-financial consequences. The final discussion requires a recommendation, an account of key risks and a plan to review results."
+        }
+      ],
+      "image_key": "programme-strategic-management-leadership-level-7"
+    },
+    {
+      "key": "https://kentbusinesscollege.com/short-courses/strategic-marketing/",
+      "source_url": "https://kentbusinesscollege.com/short-courses/strategic-marketing/",
+      "source_hash": "ade3c078dd760265285ac9870b5140531be7a50c06eb9b44bd7bcea150b9d22e",
+      "slug": "strategic-marketing",
+      "title": "Strategic Marketing",
+      "category_key": "leadership",
+      "caption": "Connect market insight, positioning and marketing strategy with senior management decisions.",
+      "description": "<p>A marketing strategy should explain which customers matter, why they should choose the organisation and how the business will deliver that promise. This module develops those decisions through market analysis, segmentation, positioning, the marketing mix and brand evaluation. KBC’s proposed project asks you to move beyond a list of campaigns and construct a coherent plan for an organisation. You will examine evidence, compare options and show how commercial objectives influence the choices you make. The result is a persuasive strategic argument connecting customer needs, organisational capability and the activities required to create and communicate value over time.</p>",
+      "provider": "Kent Business College",
+      "academic_level": "",
+      "study_duration": "3-month module",
+      "study_format": "Live online · 2 hours a week",
+      "outcomes": [],
+      "target_audience": [
+        "Connect market insight, positioning and marketing strategy with senior management decisions."
+      ],
+      "outline": [
+        {
+          "title": "Connect marketing with organisational strategy",
+          "description": "Examine how marketing contributes to organisational purpose, customer value and longer-term direction. Distinguish an operational activity from the strategic decision it serves. Learners assess an existing plan, identify its underlying assumptions and explain how marketing should interact with other functions when the organisation makes choices about growth, service or resource allocation."
+        },
+        {
+          "title": "Turn market analysis into priorities",
+          "description": "Build a focused analysis of customers, competitors and the wider environment. Choose tools that reveal a decision-relevant issue, then evaluate the quality and limits of the available evidence. Learners translate the findings into measurable objectives, ensuring that targets reflect both the opportunity in the market and the organisation’s ability to respond effectively."
+        },
+        {
+          "title": "Choose customers and establish a position",
+          "description": "Explore segmentation and targeting as choices about where to concentrate effort. Assess the attractiveness of potential groups alongside the organisation’s capabilities and existing relationships. Learners develop a value proposition and positioning argument, then test whether it offers a meaningful customer benefit, a credible reason to believe it and enough distinction to guide practical decisions."
+        },
+        {
+          "title": "Build a coherent marketing mix",
+          "description": "Connect product or service design, price, distribution and communication with the intended market position. Examine how changing one element affects the others and what operational capabilities are needed to keep the promise. Learners challenge a proposed campaign that does not fit the underlying offer, then design an integrated set of choices with clear resource implications."
+        },
+        {
+          "title": "Evaluate the brand and strategic performance",
+          "description": "Investigate how a brand supports customer expectations and organisational value. Consider consistency across communications and the experience customers actually receive. Learners assess a brand in its market context and recommend a development priority, then identify measures that would help managers review both near-term delivery and whether the strategic position is becoming more credible."
+        }
+      ],
+      "image_key": "programme-strategic-management-leadership-level-7"
+    },
+    {
+      "key": "https://kentbusinesscollege.com/short-courses/business-research-methods/",
+      "source_url": "https://kentbusinesscollege.com/short-courses/business-research-methods/",
+      "source_hash": "b7566a05a2960a4ccbc14e62ac445da291b9081e490af03edd71ce4a2d6d5903",
+      "slug": "business-research-methods",
+      "title": "Advanced Business Research Methods",
+      "category_key": "leadership",
+      "caption": "Develop a focused, ethical and credible approach to a management research question.",
+      "description": "<p>Good business research begins with a question that matters and a design capable of answering it. This module helps you move from a broad management concern to a focused, justified and feasible research proposal. You will examine relevant literature, compare methodological choices and plan how evidence could be collected and analysed. KBC’s proposed activities build the proposal progressively, giving you opportunities to test the connection between your question, methods and intended contribution. The aim is a coherent plan that explains what you want to investigate, why it deserves attention and how you would conduct the work responsibly.</p>",
+      "provider": "Kent Business College",
+      "academic_level": "",
+      "study_duration": "3-month module",
+      "study_format": "Live online · 2 hours a week",
+      "outcomes": [],
+      "target_audience": [
+        "Develop a focused, ethical and credible approach to a management research question."
+      ],
+      "outline": [
+        {
+          "title": "Shape a question that can be investigated",
+          "description": "Move from an organisational concern to a defined research problem. Identify the intended audience, the decision or understanding the study could support and the limits of the available time and access. Learners compare possible questions, avoid building a preferred answer into the wording and explain what a useful contribution would look like."
+        },
+        {
+          "title": "Build a critical conversation with literature",
+          "description": "Search for relevant academic and professional work using a transparent approach. Evaluate the credibility, context and contribution of sources, then organise ideas around themes or disagreements. Learners practise comparing claims and methods rather than describing one article after another, and use the review to refine the question and identify a defensible rationale for study."
+        },
+        {
+          "title": "Choose a coherent research approach",
+          "description": "Examine research philosophy alongside inductive and deductive reasoning. Compare designs and methods against the question rather than selecting a familiar technique first. Learners consider the strengths and limitations of qualitative, quantitative or mixed approaches, then explain how their chosen design connects the research objectives with the evidence needed and the conclusions that could reasonably follow."
+        },
+        {
+          "title": "Plan access, sampling and responsible evidence collection",
+          "description": "Decide who or what should provide evidence and how access could be obtained. Evaluate sampling choices, data quality and the practicalities of collection. Learners identify ethical questions, information-handling needs and potential pressures on participants, then design a proportionate plan that respects the setting and explains the consequences of restricted access or missing voices."
+        },
+        {
+          "title": "Design the analysis and complete the proposal",
+          "description": "Plan how the proposed evidence would be analysed before collection begins. Check that the analysis can address the question and that the intended claims match the design. Learners assemble a coherent proposal with a timetable, limitations and resource requirements, then respond to critical questions about feasibility, contribution and the consistency of their methodological choices."
+        }
+      ],
+      "image_key": "programme-strategic-management-leadership-level-7"
+    },
+    {
+      "key": "https://kentbusinesscollege.com/short-courses/pmp/",
+      "source_url": "https://kentbusinesscollege.com/short-courses/pmp/",
+      "source_hash": "3e5e6ea969dd80a3229acf5c753eb1fd6285df90e7cfba81efec40f62b6eb363",
+      "slug": "pmp",
+      "title": "Project Management Professional (PMP) Preparation",
+      "category_key": "project",
+      "caption": "Project managers and delivery professionals seeking the PMP credential.",
+      "description": "<p>Explore apprenticeship-based PMP preparation for eligible professionals in England. Employer agreement and funding checks apply.</p>",
+      "provider": "Kent Business College",
+      "academic_level": "",
+      "study_duration": "8 months",
+      "study_format": "Live online · 2 hours a week",
+      "outcomes": [],
+      "target_audience": [
+        "Project managers and delivery professionals seeking the PMP credential."
+      ],
+      "outline": [
+        {
+          "title": "Value, governance and the project environment",
+          "description": "Start with the reason a project deserves investment. Explore the PMBOK 8 value-delivery system, governance relationships, sponsorship and the distinction between delivering an output and achieving a useful outcome. Examine the six principles as practical considerations in decisions, including accountability, quality, sustainability and an empowered team culture."
+        },
+        {
+          "title": "Life cycles and proportionate delivery",
+          "description": "Compare predictive, adaptive and hybrid approaches through the stability of requirements, feedback needs and delivery risk. Use PMBOK 8’s five focus areas to understand how initiation, planning, execution, monitoring and closure interact across different life cycles. Work through tailoring choices instead of assuming that one method, meeting rhythm or document set will suit every project."
+        },
+        {
+          "title": "Scope, schedule and finance as one plan",
+          "description": "Trace requirements into a scope structure, activities, estimates and a realistic delivery plan. Examine how dependencies, resource availability, assumptions and funding affect commitments. Connect schedule and cost baselines to progress measurement, forecasting and change control."
+        },
+        {
+          "title": "Stakeholders, resources and accountable leadership",
+          "description": "Explore how shared purpose, communication, team agreements and clear responsibilities support delivery. Consider stakeholder expectations, negotiation, conflict, knowledge transfer and team capability across distributed and changing environments. Work through situations in which the project manager must listen, facilitate, remove obstacles or escalate. Link leadership behaviour to the evidence needed for an informed and proportionate decision."
+        },
+        {
+          "title": "Risk, quality and adaptation",
+          "description": "Connect uncertainty with practical control. Consider threats and opportunities, response ownership, quality assurance, performance evidence and the point at which a risk becomes an issue. Examine how changing regulations, technology or organisational priorities can alter the project’s justification."
+        },
+        {
+          "title": "Examination judgement and readiness",
+          "description": "Use the current Examination Content Outline to organise revision across People, Process and Business Environment. Practise reading the situation before selecting a technique or intervention, including cases with charts and project data. Review errors by the underlying decision rather than memorising isolated answers."
+        }
+      ],
+      "image_key": "programme-associate-project-manager-level-4"
+    },
+    {
+      "key": "https://kentbusinesscollege.com/short-courses/chartered-project-professional/",
+      "source_url": "https://kentbusinesscollege.com/short-courses/chartered-project-professional/",
+      "source_hash": "5d6d71954f60263865270fdededa2c3f73215f50041b12dcfc6ae5323e91b344",
+      "slug": "chartered-project-professional",
+      "title": "APM Chartered Project Professional (ChPP) Development",
+      "category_key": "project",
+      "caption": "Experienced project professionals preparing evidence of technical knowledge and professional practice.",
+      "description": "<p>Chartered status asks you to demonstrate how you work when the answer is not obvious. KBC’s ChPP preparation supports experienced project professionals in turning that experience into a clear, evidence-based account of competence. The learning is anchored in APM’s Chartered Project Professional standard, competence criteria and application guidance. You review your route, select suitable examples, critically examine technical choices and explain your personal contribution, results and learning. The aim is a credible application that reflects your actual practice, together with a sharper understanding of how you lead, govern and improve complex project work.</p>",
+      "provider": "Kent Business College",
+      "academic_level": "",
+      "study_duration": "4 months",
+      "study_format": "Live online · 2 hours a week",
+      "outcomes": [],
+      "target_audience": [
+        "Experienced project professionals preparing evidence of technical knowledge and professional practice."
+      ],
+      "outline": [
+        {
+          "title": "Route, readiness and evidence selection",
+          "description": "Review APM’s eligibility requirements and distinguish technical knowledge from professional practice. Assess what existing qualifications demonstrate and where additional evidence is needed. Select projects, programmes, portfolios or control functions that provide a useful range of complexity and responsibility. Consider the currency of examples and whether your personal contribution can be explained and corroborated clearly."
+        },
+        {
+          "title": "Governance, reviews and strategic judgement",
+          "description": "Examine decisions about authority, assurance, investment and project direction. Practise explaining how governance arrangements worked in context, where they needed adaptation and how reviews led to action. Select examples that show judgement across organisational boundaries rather than routine administration."
+        },
+        {
+          "title": "Planning, finance and control",
+          "description": "Review evidence across integrated planning or scheduling, budgeting or financial management, and change control where relevant to your selected competences. Explain the connection between baselines, forecasts, constraints and approved decisions. Focus on how you evaluated information and managed consequences."
+        },
+        {
+          "title": "People, stakeholders and difficult conversations",
+          "description": "Explore leadership, team management, stakeholder engagement, communication and conflict through examples from your own practice. Identify how you understood different interests, adapted your approach and sustained productive working relationships. Examine situations involving disagreement or uncertainty, recognising that credible professional evidence may include setbacks and learning as well as success. Clarify your role within collective action."
+        },
+        {
+          "title": "Risk, ethics and professional development",
+          "description": "Connect uncertainty management with accountability, ethics and continuing development. Review the quality of your risk and issue examples, including escalation, ownership and follow-through. Examine how professional conduct influenced a difficult choice. Organise CPD as evidence of learning and its effect on practice, and consider any elective competences that best reflect the breadth of your responsibilities."
+        },
+        {
+          "title": "Application writing and assessment preparation",
+          "description": "Shape evidence into a coherent submission using the current APM guidance. Practise answering questions about your contribution, the context, alternative approaches, outcomes and learning. Use feedback to improve precision and remove unsupported claims."
+        }
+      ],
+      "image_key": "category-project-controls-management"
+    },
+    {
+      "key": "https://kentbusinesscollege.com/short-courses/pmi-pmo-certified-professional/",
+      "source_url": "https://kentbusinesscollege.com/short-courses/pmi-pmo-certified-professional/",
+      "source_hash": "8caa5509981f7c924eb31a91e5704d14c32d033fb1bb8d47678f1f4254b65172",
+      "slug": "pmi-pmo-certified-professional",
+      "title": "PMI PMO Certified Professional (PMI-PMOCP) Preparation",
+      "category_key": "project",
+      "caption": "PMO practitioners and leaders developing a value-focused PMO.",
+      "description": "<p>A PMO becomes influential when its services solve problems that matter to its customers. This course uses PMI’s Project Management Offices: A Practice Guide and the PMI-PMOCP examination domains to develop that perspective. You examine organisational context, the PMO mandate, customer needs, service design, operations, performance and improvement. The learning follows the guide’s movement from a new PMO mindset to its framework and customer-experience cycle, helping you connect day-to-day service delivery with strategic contribution. It supports professionals who want to establish, improve or lead a PMO and prepare for the PMI-PMOCP route.</p>",
+      "provider": "Kent Business College",
+      "academic_level": "",
+      "study_duration": "4 months",
+      "study_format": "Live online · 2 hours a week",
+      "outcomes": [],
+      "target_audience": [
+        "PMO practitioners and leaders developing a value-focused PMO."
+      ],
+      "outline": [
+        {
+          "title": "The organisation and the PMO’s purpose",
+          "description": "Explore the practice guide’s opening treatment of PMOs, organisational landscapes and the office as a service provider. Consider how strategy, culture, capability and maturity influence the role a PMO can credibly perform."
+        },
+        {
+          "title": "Mandate, strategy and structural choices",
+          "description": "Connect the guide’s organisational baseline and structural components with PMI-PMOCP’s strategic domain. Examine vision, mandate, sponsorship, governance and the relationship between the PMO and its customers. Consider how the operating model supports decisions and services without assuming the same design fits every organisation."
+        },
+        {
+          "title": "Customer needs and the value proposition",
+          "description": "Use the customer-centred approach to distinguish what stakeholders request from the outcome they need. Explore awareness building, needs assessment and the value proposition within the guide’s PMO development cycle. Compare priorities across sponsors, delivery teams and other customers, recognising that perceived value can differ."
+        },
+        {
+          "title": "Service development and onboarding",
+          "description": "Turn the value proposition into services people can understand and use. Consider service scope, outputs, standards, capacity, responsibilities and onboarding. Examine how training, communication and feedback support adoption, especially when services replace established habits."
+        },
+        {
+          "title": "Operations, performance and continuous improvement",
+          "description": "Examine how the PMO runs and monitors services, interprets customer feedback and selects improvements. Distinguish activity measures from service performance, delivered benefit and customer recognition of value. Use the guide’s service-operation, monitoring and improvement stages to develop a repeatable review cycle."
+        },
+        {
+          "title": "Value recognition, people and exam readiness",
+          "description": "Explore how the PMO demonstrates contribution without overstating causality or claiming every project benefit as its own. Practise communicating evidence to customers and sponsors. Connect this work with the people domain: influence, collaboration, negotiation, ethics, adaptability and business understanding. Review all six examination domains through realistic PMO decisions, supported by a personal preparation plan."
+        }
+      ],
+      "image_key": "programme-project-controls-professional-level-6"
+    },
+    {
+      "key": "https://kentbusinesscollege.com/short-courses/pmo-level-6/",
+      "source_url": "https://kentbusinesscollege.com/short-courses/pmo-level-6/",
+      "source_hash": "4c75a8c058502cab7155e901c55135d22f1bebad78a4c40e1d64e46b834bf092",
+      "slug": "pmo-level-6",
+      "title": "Certified PMO Professional Level 6",
+      "category_key": "project",
+      "caption": "PMO professionals, project leaders and managers developing strategic PMO capability.",
+      "description": "<p>KBC’s Certified PMO Professional Level 6 is a 16-month programme for professionals who want to connect governance, integrated controls and stakeholder leadership. Its four modules develop a coherent capability: establish the PMO’s purpose and authority; build credible plans and performance information; strengthen risk, issue and quality practices; and communicate insight that supports action. Each module combines critical knowledge assessment with applied professional evidence. The programme draws on recognised project-management practice while retaining its own KBC assessment structure. APM currently recognises the named qualification as technical-knowledge evidence for ChPP Pathway 2, supporting a wider professional journey.</p>",
+      "provider": "Kent Business College",
+      "academic_level": "",
+      "study_duration": "16 months",
+      "study_format": "Live online · 2 hours a week",
+      "outcomes": [],
+      "target_audience": [
+        "PMO professionals, project leaders and managers developing strategic PMO capability."
+      ],
+      "outline": [
+        {
+          "title": "Module 1: PMO purpose and operating model",
+          "description": "Examine how the PMO’s services relate to organisational strategy, culture and customer needs. Compare operating models and clarify the office’s remit before defining processes."
+        },
+        {
+          "title": "Module 1: Governance and assurance",
+          "description": "Develop the relationship between sponsors, boards, delivery teams and assurance functions. Evaluate decision rights, escalation, stage reviews and the information needed to exercise oversight. Consider how governance changes across predictive, adaptive and hybrid contexts."
+        },
+        {
+          "title": "Module 2: Integrated plans and baselines",
+          "description": "Translate requirements into scope, a work breakdown structure, schedule logic, estimates and resource needs. Challenge whether the resulting baseline is internally consistent and achievable. Consider configuration, assumptions and dependencies, recognising how a weakness in one part of the plan affects the whole. Practise explaining the reasoning behind a planning choice and the trade-offs it creates."
+        },
+        {
+          "title": "Module 2: Performance, forecasting and change",
+          "description": "Use progress and cost information to examine performance and future expectations. Connect earned-value measures, variance analysis and forecasting with the underlying work and data quality. Distinguish a revised forecast from an approved change to the baseline. Evaluate the information sponsors need when choosing corrective action, and keep changes traceable across scope, schedule, cost and resources."
+        },
+        {
+          "title": "Module 3: Risk, issues and quality",
+          "description": "Examine uncertainty and delivery confidence through a connected management approach. Consider identification, assessment, response ownership and escalation alongside quality planning, assurance and control. Critique the usefulness of registers, reviews and measures in a real setting."
+        },
+        {
+          "title": "Module 4: Stakeholders, reporting and influence",
+          "description": "Turn technical information into communication that helps people act. Assess stakeholder needs and influence, choose an engagement approach and design reporting around decisions and exceptions. Practise explaining uncertainty, alternatives and recommendations to senior audiences."
+        }
+      ],
+      "image_key": "programme-project-controls-professional-level-6"
+    },
+    {
+      "key": "https://kentbusinesscollege.com/apprenticeships/marketing-executive-level-4/#module-marketing-impact-planning",
+      "source_url": "https://kentbusinesscollege.com/apprenticeships/marketing-executive-level-4/",
+      "source_hash": "88ea538ec3e21bb223e5506af2209094d4e6c0e7f8689f1b9f64ff265269ff98",
+      "slug": "marketing-impact-planning",
+      "title": "Marketing Impact & Planning",
+      "category_key": "marketing",
+      "caption": "Start with the audience, the organisation and the purpose of your marketing activity. Explore customer needs, markets and competitors. Connect objectives, messaging and channel choices.",
+      "description": "<p>Start with the audience, the organisation and the purpose of your marketing activity. Explore customer needs, markets and competitors. Connect objectives, messaging and channel choices. Plan activities, resources and measures of success. Reflect on what your organisation needs from marketing.</p>",
+      "provider": "Kent Business College",
+      "academic_level": "Level 4",
+      "study_duration": "4 months",
+      "study_format": "Live online via Teams · With guided and workplace learning",
+      "outcomes": [
+        "Explore customer needs, markets and competitors.",
+        "Connect objectives, messaging and channel choices.",
+        "Plan activities, resources and measures of success.",
+        "Reflect on what your organisation needs from marketing."
+      ],
+      "target_audience": [],
+      "outline": [
+        {
+          "title": "Marketing Impact & Planning",
+          "description": "Start with the audience, the organisation and the purpose of your marketing activity. Explore customer needs, markets and competitors. Connect objectives, messaging and channel choices. Plan activities, resources and measures of success. Reflect on what your organisation needs from marketing."
+        }
+      ],
+      "image_key": "programme-marketing-executive-level-4"
+    },
+    {
+      "key": "https://kentbusinesscollege.com/apprenticeships/marketing-executive-level-4/#module-social-media-executive",
+      "source_url": "https://kentbusinesscollege.com/apprenticeships/marketing-executive-level-4/",
+      "source_hash": "88ea538ec3e21bb223e5506af2209094d4e6c0e7f8689f1b9f64ff265269ff98",
+      "slug": "social-media-executive",
+      "title": "Social Media Executive",
+      "category_key": "marketing",
+      "caption": "Build a more purposeful approach to content, conversation and campaign delivery. Choose platforms with your audience in mind. Develop content that supports a clear objective.",
+      "description": "<p>Build a more purposeful approach to content, conversation and campaign delivery. Choose platforms with your audience in mind. Develop content that supports a clear objective. Coordinate a practical publishing and campaign plan. Review engagement and use the results to improve.</p>",
+      "provider": "Kent Business College",
+      "academic_level": "Level 4",
+      "study_duration": "4 months",
+      "study_format": "Live online via Teams · With guided and workplace learning",
+      "outcomes": [
+        "Choose platforms with your audience in mind.",
+        "Develop content that supports a clear objective.",
+        "Coordinate a practical publishing and campaign plan.",
+        "Review engagement and use the results to improve."
+      ],
+      "target_audience": [],
+      "outline": [
+        {
+          "title": "Social Media Executive",
+          "description": "Build a more purposeful approach to content, conversation and campaign delivery. Choose platforms with your audience in mind. Develop content that supports a clear objective. Coordinate a practical publishing and campaign plan. Review engagement and use the results to improve."
+        }
+      ],
+      "image_key": "programme-marketing-executive-level-4"
+    },
+    {
+      "key": "https://kentbusinesscollege.com/professional-programmes/certified-pmo-professional-level-6/#module-pmo-fundamentals-organisational-governance",
+      "source_url": "https://kentbusinesscollege.com/professional-programmes/certified-pmo-professional-level-6/",
+      "source_hash": "91b74e0a3c94bad7db26bc62157e302a543cef7c8adb384eb257bf5e371dcf59",
+      "slug": "pmo-fundamentals-organisational-governance",
+      "title": "PMO Fundamentals & Organisational Governance",
+      "category_key": "project",
+      "caption": "Establish purpose, authority and a proportionate operating model. PMO types and operating models Accountability and decision rights Assurance, reviews and organisational culture",
+      "description": "<p>Establish purpose, authority and a proportionate operating model. PMO types and operating models Accountability and decision rights Assurance, reviews and organisational culture</p>",
+      "provider": "Kent Business College",
+      "academic_level": "Level 6",
+      "study_duration": "4 months",
+      "study_format": "Live online",
+      "outcomes": [
+        "PMO types and operating models",
+        "Accountability and decision rights",
+        "Assurance, reviews and organisational culture"
+      ],
+      "target_audience": [],
+      "outline": [
+        {
+          "title": "PMO Fundamentals & Organisational Governance",
+          "description": "Establish purpose, authority and a proportionate operating model. PMO types and operating models Accountability and decision rights Assurance, reviews and organisational culture"
+        }
+      ],
+      "image_key": "programme-certified-pmo-professional-level-6"
+    },
+    {
+      "key": "https://kentbusinesscollege.com/professional-programmes/certified-pmo-professional-level-6/#module-planning-scheduling-integrated-controls",
+      "source_url": "https://kentbusinesscollege.com/professional-programmes/certified-pmo-professional-level-6/",
+      "source_hash": "91b74e0a3c94bad7db26bc62157e302a543cef7c8adb384eb257bf5e371dcf59",
+      "slug": "planning-scheduling-integrated-controls",
+      "title": "Planning, Scheduling & Integrated Controls",
+      "category_key": "project",
+      "caption": "Build credible plans and interpret delivery information. Scope, work breakdown and schedule logic Cost, resources and earned value Change control and reporting",
+      "description": "<p>Build credible plans and interpret delivery information. Scope, work breakdown and schedule logic Cost, resources and earned value Change control and reporting</p>",
+      "provider": "Kent Business College",
+      "academic_level": "Level 6",
+      "study_duration": "4 months",
+      "study_format": "Live online",
+      "outcomes": [
+        "Scope, work breakdown and schedule logic",
+        "Cost, resources and earned value",
+        "Change control and reporting"
+      ],
+      "target_audience": [],
+      "outline": [
+        {
+          "title": "Planning, Scheduling & Integrated Controls",
+          "description": "Build credible plans and interpret delivery information. Scope, work breakdown and schedule logic Cost, resources and earned value Change control and reporting"
+        }
+      ],
+      "image_key": "programme-certified-pmo-professional-level-6"
+    },
+    {
+      "key": "https://kentbusinesscollege.com/professional-programmes/certified-pmo-professional-level-6/#module-risk-issue-quality-management",
+      "source_url": "https://kentbusinesscollege.com/professional-programmes/certified-pmo-professional-level-6/",
+      "source_hash": "91b74e0a3c94bad7db26bc62157e302a543cef7c8adb384eb257bf5e371dcf59",
+      "slug": "risk-issue-quality-management",
+      "title": "Risk, Issue & Quality Management",
+      "category_key": "project",
+      "caption": "Develop an integrated approach to uncertainty and delivery confidence. Risk identification, analysis and response Issue escalation and ownership Quality planning, assurance and improvement",
+      "description": "<p>Develop an integrated approach to uncertainty and delivery confidence. Risk identification, analysis and response Issue escalation and ownership Quality planning, assurance and improvement</p>",
+      "provider": "Kent Business College",
+      "academic_level": "Level 6",
+      "study_duration": "4 months",
+      "study_format": "Live online",
+      "outcomes": [
+        "Risk identification, analysis and response",
+        "Issue escalation and ownership",
+        "Quality planning, assurance and improvement"
+      ],
+      "target_audience": [],
+      "outline": [
+        {
+          "title": "Risk, Issue & Quality Management",
+          "description": "Develop an integrated approach to uncertainty and delivery confidence. Risk identification, analysis and response Issue escalation and ownership Quality planning, assurance and improvement"
+        }
+      ],
+      "image_key": "programme-certified-pmo-professional-level-6"
+    },
+    {
+      "key": "https://kentbusinesscollege.com/professional-programmes/certified-pmo-professional-level-6/#module-stakeholder-management-reporting",
+      "source_url": "https://kentbusinesscollege.com/professional-programmes/certified-pmo-professional-level-6/",
+      "source_hash": "91b74e0a3c94bad7db26bc62157e302a543cef7c8adb384eb257bf5e371dcf59",
+      "slug": "stakeholder-management-reporting",
+      "title": "Stakeholder Management & Reporting",
+      "category_key": "project",
+      "caption": "Use insight and communication to support better decisions. Stakeholder analysis and engagement Executive and exception reporting Benefits, influence and reflective practice",
+      "description": "<p>Use insight and communication to support better decisions. Stakeholder analysis and engagement Executive and exception reporting Benefits, influence and reflective practice</p>",
+      "provider": "Kent Business College",
+      "academic_level": "Level 6",
+      "study_duration": "4 months",
+      "study_format": "Live online",
+      "outcomes": [
+        "Stakeholder analysis and engagement",
+        "Executive and exception reporting",
+        "Benefits, influence and reflective practice"
+      ],
+      "target_audience": [],
+      "outline": [
+        {
+          "title": "Stakeholder Management & Reporting",
+          "description": "Use insight and communication to support better decisions. Stakeholder analysis and engagement Executive and exception reporting Benefits, influence and reflective practice"
+        }
+      ],
+      "image_key": "programme-certified-pmo-professional-level-6"
+    },
+    {
+      "key": "https://kentbusinesscollege.com/professional-programmes/pmp-professional-development/#module-people-leadership-collaboration",
+      "source_url": "https://kentbusinesscollege.com/professional-programmes/pmp-professional-development/",
+      "source_hash": "66e31ffeed040db924b4018d43305e7a452b2703908891a687b7e31b264baba5",
+      "slug": "people-leadership-collaboration",
+      "title": "People, leadership & collaboration",
+      "category_key": "project",
+      "caption": "Explore the human side of delivery. Teams and stakeholders Communication and conflict Leadership and collaboration",
+      "description": "<p>Explore the human side of delivery. Teams and stakeholders Communication and conflict Leadership and collaboration</p>",
+      "provider": "Kent Business College",
+      "academic_level": "Professional development",
+      "study_duration": "",
+      "study_format": "Live online",
+      "outcomes": [
+        "Teams and stakeholders",
+        "Communication and conflict",
+        "Leadership and collaboration"
+      ],
+      "target_audience": [],
+      "outline": [
+        {
+          "title": "People, leadership & collaboration",
+          "description": "Explore the human side of delivery. Teams and stakeholders Communication and conflict Leadership and collaboration"
+        }
+      ],
+      "image_key": "programme-pmp-professional-development"
+    },
+    {
+      "key": "https://kentbusinesscollege.com/professional-programmes/pmp-professional-development/#module-project-delivery-control",
+      "source_url": "https://kentbusinesscollege.com/professional-programmes/pmp-professional-development/",
+      "source_hash": "66e31ffeed040db924b4018d43305e7a452b2703908891a687b7e31b264baba5",
+      "slug": "project-delivery-control",
+      "title": "Project delivery & control",
+      "category_key": "project",
+      "caption": "Connect methods and decisions across the project life cycle. Scope, schedule, cost and quality Risk, procurement and change Predictive, adaptive and hybrid approaches",
+      "description": "<p>Connect methods and decisions across the project life cycle. Scope, schedule, cost and quality Risk, procurement and change Predictive, adaptive and hybrid approaches</p>",
+      "provider": "Kent Business College",
+      "academic_level": "Professional development",
+      "study_duration": "",
+      "study_format": "Live online",
+      "outcomes": [
+        "Scope, schedule, cost and quality",
+        "Risk, procurement and change",
+        "Predictive, adaptive and hybrid approaches"
+      ],
+      "target_audience": [],
+      "outline": [
+        {
+          "title": "Project delivery & control",
+          "description": "Connect methods and decisions across the project life cycle. Scope, schedule, cost and quality Risk, procurement and change Predictive, adaptive and hybrid approaches"
+        }
+      ],
+      "image_key": "programme-pmp-professional-development"
+    },
+    {
+      "key": "https://kentbusinesscollege.com/professional-programmes/pmp-professional-development/#module-business-value-exam-preparation",
+      "source_url": "https://kentbusinesscollege.com/professional-programmes/pmp-professional-development/",
+      "source_hash": "66e31ffeed040db924b4018d43305e7a452b2703908891a687b7e31b264baba5",
+      "slug": "business-value-exam-preparation",
+      "title": "Business value & exam preparation",
+      "category_key": "project",
+      "caption": "Connect delivery to outcomes and organise revision. Governance and benefits Scenario practice Personal revision plan",
+      "description": "<p>Connect delivery to outcomes and organise revision. Governance and benefits Scenario practice Personal revision plan</p>",
+      "provider": "Kent Business College",
+      "academic_level": "Professional development",
+      "study_duration": "",
+      "study_format": "Live online",
+      "outcomes": [
+        "Governance and benefits",
+        "Scenario practice",
+        "Personal revision plan"
+      ],
+      "target_audience": [],
+      "outline": [
+        {
+          "title": "Business value & exam preparation",
+          "description": "Connect delivery to outcomes and organise revision. Governance and benefits Scenario practice Personal revision plan"
+        }
+      ],
+      "image_key": "programme-pmp-professional-development"
+    }
+  ]
+}
