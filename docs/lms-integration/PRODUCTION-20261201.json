@@ -43,5 +43,6 @@
   "source_tables_created": false,
   "source_learner_writes": false,
   "no_new_migrations_after_pr29": true,
-  "acceptance_scope": "Scoped native Recorded content, local entitlement and ordinary bound-enrolment routing. Other roadmap kits remain explicitly incomplete."
+  "acceptance_scope": "Scoped native Recorded content, local entitlement and ordinary bound-enrolment routing. Other roadmap kits remain explicitly incomplete.",
+  "checkpoint": "Verified PR 33 deployment, before subsequent quiz-image/timeout hardening; later application release is identified by its PR/main CI and deployment receipt"
 }

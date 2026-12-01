@@ -682,3 +682,19 @@ class LmsMirrorTests(SchemaTransactionTestCase):
             }
         ]
         self.assertIn("unsupported_media:c1", inspect_content(body))
+
+    def test_final_timed_out_attempt_is_saved_when_retake_is_refused(self):
+        body = bundle()
+        body["payload"]["quizzes"][0].update(limit_attempts=True, duration=1, time_unit="seconds")
+        body["payload"]["components"][1]["settings"]["attemptsAllowed"] = 1
+        _, access = self.ready(body)
+        with tenant_context(user_id=self.alice.pk):
+            first = lms_services.start_attempt(user=self.alice, access_id=access.pk, component_id="c2")
+            LmsAttempt.objects.filter(pk=first.pk).update(started_at=timezone.now() - timedelta(minutes=1))
+            with self.assertRaises(ServiceError) as error:
+                lms_services.start_attempt(user=self.alice, access_id=access.pk, component_id="c2")
+            self.assertEqual(error.exception.code, "attempt_limit")
+            first.refresh_from_db()
+            self.assertEqual(first.status, "graded")
+            self.assertTrue(first.result["timed_out"])
+            self.assertEqual(LmsAttempt.objects.filter(access=access).count(), 1)
