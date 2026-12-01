@@ -64,6 +64,7 @@ class PlayerOut(Schema):
     last_lecture_key: UUID | None
     certificate_id: UUID | None
     sections: list[PlayerSection]
+    lms_access_id: UUID | None = None
 
 
 class LiveOut(Schema):

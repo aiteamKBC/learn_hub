@@ -4,13 +4,16 @@ import json
 
 from allauth.account.models import EmailAddress
 from apps.catalog.lms_models import LmsConnection, LmsContentRevision, LmsCourse
+from apps.catalog.models import Course, CourseVersion
 from apps.catalog.tests.test_lms_mirror import bundle
 from apps.identity.models import User
 from apps.learning import lms_services
+from apps.learning.models import Enrollment
 from core.tenancy import tenant_context
 from django.conf import settings
 from django.middleware.csrf import _get_new_csrf_string
 from django.test import Client
+from django.utils import timezone
 
 
 def main(real=False):
@@ -127,6 +130,29 @@ def main(real=False):
         # Reset only this synthetic local fixture between acceptance runs.
         access.attempts.all().delete()
         access.progress.all().delete()
+        catalogue, _ = Course.objects.get_or_create(
+            slug="lms-acceptance-route",
+            defaults={
+                "title": "Acceptance course route",
+                "ownership": "platform",
+                "status": "published",
+                "created_by_id": actors["staff"]["id"],
+            },
+        )
+        version, _ = CourseVersion.objects.get_or_create(
+            course=catalogue, number=1, defaults={"status": "published"}
+        )
+        catalogue.live_version = version
+        catalogue.save(update_fields=["live_version"])
+        enrollment, _ = Enrollment.objects.get_or_create(
+            user_id=actors["learner"]["id"],
+            course=catalogue,
+            defaults={"source": "free", "enrolled_at": timezone.now()},
+        )
+        course.course = catalogue
+        course.save(update_fields=["course"])
+        access.enrollment = enrollment
+        access.save(update_fields=["enrollment"])
     print(
         json.dumps(
             {
@@ -137,6 +163,7 @@ def main(real=False):
                 "source_id": str(course.pk),
                 "component_id": "c1",
                 "quiz_component": "c2",
+                "course_slug": catalogue.slug,
             }
         )
     )

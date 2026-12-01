@@ -30,9 +30,10 @@
     "released_prs": [
       29,
       30,
-      31
+      31,
+      32
     ],
-    "verified_app_release": "45c0015c26489bce75cc8f7d676041c2866b56e3",
+    "verified_app_release": "93a3065c1b73a000f53e7d187979dc64592452d5",
     "final_player_hardening": "Included in PR 32; its required main CI and operator deployment receipt identify the release",
     "database": "separate Evidrise database",
     "migrations_applied": [
@@ -51,7 +52,9 @@
     ],
     "learner_tables_force_rls": true,
     "default_student_course_expiry": null,
-    "final_player_hardening_pr": "https://github.com/aiteamKBC/learn_hub/pull/32"
+    "final_player_hardening_pr": "https://github.com/aiteamKBC/learn_hub/pull/32",
+    "main_ci_run": 46727487085,
+    "player_hardening_deployed": true
   },
   "deployed_source_https": {
     "result": "PASS",
@@ -174,7 +177,8 @@
     "desktop_and_mobile": true,
     "no_page_overflow": true,
     "browser_errors": [],
-    "server_errors": []
+    "server_errors": [],
+    "bound_course_redirect": true
   },
   "browser_real_curriculum_local": {
     "result": "PASS",
@@ -339,12 +343,19 @@
       "new_failure_subtests": "3 non-staff POST sync cases caused by static/dynamic URL order; fixed and all-console access tests pass in the 47 focused regressions",
       "remaining_baseline": "Other failures/errors also appear in the recorded baseline. One previous pricing failure did not recur. No claim that the complete suite passes.",
       "query_budget": "Both recorded runs use 11 catalogue queries against an older budget of 8. A focused check separately guards against row-dependent growth."
+    },
+    "bound_enrolment_route": {
+      "result": "PASS",
+      "new_assertions": "Player exposes its authorised pinned access; legacy content/completion refuse bound enrolments; wrong learner and revoked local access are denied",
+      "query_growth": "PASS",
+      "browser_redirect": "PASS",
+      "frontend_types_lint_build": "PASS"
     }
   },
   "not_completed": [
     "Legacy subject-quiz adapter and evidence/assignment/tutor review workflows",
     "Partial-stage, token and subscription component entitlements",
-    "Complete legacy player/checkout/certificate journey for mirrored materials",
+    "Mirrored-content certificate/OTJ completion and full commercial rollout",
     "Live scheduling/join/replay and Mix group/date entitlements",
     "Automatic Programme/category placement, broad catalogue activation and concurrent-load/operational rollout"
   ],
@@ -353,5 +364,44 @@
     "environment_contents_published": false,
     "signed_urls_published": false,
     "answer_keys_published": false
+  },
+  "production_release_check": {
+    "result": "PASS",
+    "database_role": "lms_app",
+    "separate_project_database_verified": true,
+    "learner_rls_tables": 3,
+    "migrations_applied": 3,
+    "hidden_materials": 4,
+    "content_versions": 2,
+    "recorded_components": 90,
+    "recorded_weeks": 18,
+    "real_learner_grants": 0,
+    "production_test_learner_attempts": 0,
+    "sync_enabled": true,
+    "sync_schedule_seconds": 300,
+    "last_sync_at": "2026-12-01T19:30:30.348036+00:00",
+    "last_sync_error": "",
+    "latest_sync_metrics": {
+      "retries": 0,
+      "requests": 2,
+      "new_courses": 0,
+      "new_revisions": 0,
+      "response_bytes": 1138,
+      "content_modules": 0,
+      "inventory_items": 0
+    },
+    "services": {
+      "lmsdemo-gunicorn": "active",
+      "lmsdemo-celery": "active",
+      "lmsdemo-celerybeat": "active"
+    },
+    "release": "93a3065c1b73a000f53e7d187979dc64592452d5",
+    "https_statuses": {
+      "/": 200,
+      "/api/v1/health": 200,
+      "/api/v1/ready": 200,
+      "/api/v1/learning/lms": 401,
+      "/api/v1/console/lms-sources": 401
+    }
   }
 }

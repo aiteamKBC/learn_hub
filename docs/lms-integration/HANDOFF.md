@@ -10,7 +10,7 @@ AWSCURRENT. لا image pin/bypass CI. لا deploy لنسخة تجاوزها main
 
 Evidrise على `/var/www/lms-demo` في السيرفر المعتمد؛ النشر `bash /root/deploy-learnhub.sh`
 بعد نجاح CI لـmain المحدد. الخدمات lmsdemo-gunicorn/celery/celerybeat، migrations الثلاث
-مطبقة في قاعدة المشروع المنفصلة. آخر إصدار منشور مثبت في evidence؛ آخر تعديلات المشغّل
+مطبقة في قاعدة المشروع المنفصلة. آخر إصدار مثبت 93a3065c (PR 32، CI 46727487085)؛ تعديلات المشغّل
 تتبع [PR 32](https://github.com/aiteamKBC/learn_hub/pull/32) وCI. الإعدادات الحالية enabled محليًا وعلى السيرفر، والمزامنة مجدولة.
 لا تطبع .env أو رموز الخدمة أو signed links. الرمز الحالي ينتهي 2026-12-08 الساعة 19:03 Cairo؛
 جدده قبلها عبر secret version محدد للخدمة مع الحفاظ على إعدادات الأعمال.
@@ -33,5 +33,5 @@ Git API ينشر من main نظيف؛ catalog/models.py يُركب من base م�
 لا تجمع اختبارات DB متوازية على نفس test database. GitHub/plugin 403 يُعالج عبر gh الموثق.
 
 المتبقي من الخطة: legacy/evidence/tutor review، رحلات البيع الجزئية/token/subscription،
-توصيل المشغّل القديم/الشهادات، حقوق Live/Mix حسب الجروب والتاريخ، وتوزيع Programme/Category،
+إكمال الشهادات للمحتوى المستورد، حقوق Live/Mix حسب الجروب والتاريخ، وتوزيع Programme/Category،
 والتعميم/الضغط/المراقبة. readiness تحجب غير المدعوم. لا تدعِ أن كل الكيتات مكتملة.
