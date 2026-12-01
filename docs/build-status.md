@@ -20,11 +20,21 @@ remain blocked. The fingerprint/actor-guarded, atomic import skips existing sour
 and every admin edit. KBC catalogue activation does not mutate the old course records.
 Migration 0013 is additive; it creates three global catalogue tables and seven columns.
 
-Validation so far: 39 isolated focused catalogue/archive/console/API/RLS/query-budget
-tests passed; complete local source import and all public details/covers passed, including
-admin edit reflection and unchanged old course/enrolment data. Frontend lint/build,
-backend lint and migration drift passed. Full-suite/visual/deployment checks are pending;
-the separately approved 17 old courses and six categories are not yet archived by this work.
+Validation: 39 isolated focused catalogue/archive/console/API/RLS/query-budget tests
+passed. Complete local import and public detail/cover checks passed, including admin
+edit reflection and unchanged old data. Frontend lint/build, backend lint/format,
+generated types, migration drift and all three CI checks passed. PR 27 was merged and
+deployed as `5f3b204`; migration 0013 preserved existing row signatures. The live bundle
+and nine-role console permissions passed. The exact approved 17 legacy courses and six
+categories were archived after readiness checks, with no deletion or video activation.
+
+The 652-test full suite is not green: eight failures, 73 errors and one skip. It includes
+publishing-fixture, pricing/payment and account-policy failures outside this feature.
+An isolated baseline comparison at `0cd4779` reproduced catalogue query-budget and
+company-purchase failures. The catalogue initially added one query; joined metadata now
+restores the baseline count of ten (the older test still expects eight). Focused feature
+tests and live checks remain the release evidence; do not claim the whole suite passed.
+Native-browser visual verification is still pending.
 
 ## Workspace recovery, intro stalls and editable category cards (2026-11-30)
 

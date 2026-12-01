@@ -84,10 +84,12 @@ source deduplication/edit preservation, cache updates and mobile layouts.
 ### Remaining before completion
 
 - Exact source mappings, ten selected covers and complete local import are reviewed.
-- Review pagination, mobile layouts and remaining code concerns, update build-status.
-- Final lint/format/migration/schema/build/tests, commit, push existing branch, PR/main CI.
-- Apply reviewed additive migration 0013 through the verified server owner connection;
-  run the standard guarded deployment; targeted real-data import and KBC activation.
-- Only AFTER ready, archive the approved 17 old courses and six old categories by exact
-  IDs from the private review JSON, with their data/enrolments retained. Verify counts,
-  access, metadata, image responses and nine workspace roles; preserve deployed backups.
+- PR 27 merged and deployed at `5f3b204`; owner-only migration 0013, targeted metadata
+  import and KBC activation completed. Backup: `/var/backups/learnhub/20261201T120507Z-1280ef4d`.
+- Live public details, ten covers and all nine workspace/console permission checks passed.
+  The exact approved 17 courses and six categories were archived afterwards. Final raw
+  preservation verification is in progress; no records were permanently deleted.
+- Full backend suite: 652 tests, eight failures, 73 errors, one skip. Baseline comparison
+  reproduces the stale eight-query expectation (baseline ten) and company-buy policy
+  failure. Removed this feature's additional query; do not expand stale test thresholds.
+- Finish/release joined-metadata refinement, preservation evidence and native-browser QA.
