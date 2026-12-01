@@ -10,7 +10,8 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Table, Td, Th, Tr } from '@/components/ui/table'
 import { useConsoleCategories, useConsoleCourses } from '@/features/console/courses'
 import { useConsoleProgrammes } from '@/features/catalogue/api'
-import { type LmsSourceDetail, useLmsArchive, useLmsPatch, useLmsPreview, useLmsPublication, useLmsSource, useLmsSources, useLmsSync } from '@/features/console/lms-sources'
+import { type LmsSourceDetail, useLmsArchive, useLmsGrant, useLmsGrants, useLmsPatch, useLmsPreview, useLmsPublication, useLmsRevoke, useLmsSource, useLmsSources, useLmsSync } from '@/features/console/lms-sources'
+import { useStudents } from '@/features/console/people'
 import { toast } from '@/lib/toast'
 
 const ISSUE_LABELS: Record<string, string> = {
@@ -21,6 +22,25 @@ const ISSUE_LABELS: Record<string, string> = {
   evidence_workflow_required: 'This activity needs the evidence submission workflow.', attempt_policy_review: 'Confirm the source quiz attempt limit.',
   empty_curriculum: 'No learning activities are available.',
   playback_policy_review: 'Confirm the source playback duration and completion percentage.',
+}
+
+function LearnerAccess({ source }: { source: LmsSourceDetail }) {
+  const [search, setSearch] = useState('')
+  const [learner, setLearner] = useState('')
+  const [reference, setReference] = useState(() => `staff:${crypto.randomUUID()}`)
+  const students = useStudents({ q: search, status: 'active' })
+  const grants = useLmsGrants(source.id)
+  const grant = useLmsGrant(source.id)
+  const revoke = useLmsRevoke(source.id)
+  return <details className="rounded-lg border border-border p-4"><summary className="cursor-pointer text-sm font-medium">Manage learner access</summary><div className="mt-4 grid gap-4">
+    <p className="text-sm text-muted">Assign an existing Evidrise learner. Their progress and attempts are saved here. No LMS account is created.</p>
+    <Field label="Find learner">{props => <Input {...props} value={search} onChange={event => setSearch(event.target.value)} placeholder="Name or email" />}</Field>
+    <Field label="Learner">{props => <NativeSelect {...props} value={learner} onChange={event => setLearner(event.target.value)}><option value="">Choose an existing learner</option>{students.data?.pages.flatMap(page => page.items).map(item => <option key={item.id} value={item.id}>{item.name || item.email} · {item.email}</option>)}</NativeSelect>}</Field>
+    {students.hasNextPage ? <Button variant="ghost" size="sm" onClick={() => void students.fetchNextPage()}>Load more learners</Button> : null}
+    <Button disabled={!learner || !source.published_revision_id || source.archived || source.delivery_kind !== 'recorded'} loading={grant.isPending} onClick={() => grant.mutate({ user_id: learner, grant_key: reference }, { onSuccess: () => { setReference(`staff:${crypto.randomUUID()}`); toast.success('Learner access granted') }, onError: error => toast.error(error.message) })}>Grant personal access</Button>
+    {grants.error ? <ErrorState message={grants.error.message} onRetry={() => void grants.refetch()} /> : grants.data?.pages.flatMap(page => page.items).map(item => <div key={item.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-surface-2 p-3"><div className="min-w-0"><p className="break-words text-sm font-medium">{item.learner_name || item.learner_email}</p><p className="break-all text-xs text-muted">{item.learner_email} · {item.status}</p></div>{item.status === 'active' ? <Button size="sm" variant="ghost" disabled={revoke.isPending} onClick={() => revoke.mutate(item.id, { onSuccess: () => toast.success('Learner access revoked'), onError: error => toast.error(error.message) })}>Revoke access</Button> : null}</div>)}
+    {grants.hasNextPage ? <Button variant="ghost" size="sm" onClick={() => void grants.fetchNextPage()}>Load more access records</Button> : null}
+  </div></details>
 }
 
 function EditSource({ source }: { source: LmsSourceDetail }) {
@@ -64,6 +84,7 @@ function EditSource({ source }: { source: LmsSourceDetail }) {
     {issues.length ? <div className="rounded-lg border border-warning/30 bg-warning/5 p-4"><h3 className="font-medium">Content needs attention</h3><ul className="mt-2 list-disc space-y-2 pl-5 text-sm text-muted">{issues.map(code => <li key={code}>{ISSUE_LABELS[code] ?? 'An activity needs review before learning can be enabled.'}</li>)}</ul></div> : <p className="flex items-center gap-2 text-sm text-success"><CheckCircle2 className="size-4" /> The imported content passed its readiness checks.</p>}
     <Button variant="secondary" disabled={publication.isPending || (!source.is_public && (issues.length > 0 || kind === 'review' || !source.source_present))} onClick={() => publication.mutate({ visible: !source.is_public, revision_id: source.latest_revision_id }, { onSuccess: () => toast.success(source.is_public ? 'Material hidden' : 'Material approved'), onError: error => toast.error(error.message) })}>{source.is_public ? <EyeOff /> : <Eye />}{source.is_public ? 'Hide material' : 'Approve reviewed material'}</Button>
     <Button variant="ghost" loading={archive.isPending} onClick={() => archive.mutate(!source.archived, { onSuccess: () => toast.success(source.archived ? 'Material restored and hidden' : 'Material archived'), onError: error => toast.error(error.message) })}>{source.archived ? 'Restore material' : 'Archive material'}</Button>
+    <LearnerAccess source={source} />
     {source.has_content ? <details className="rounded-lg border border-border p-4"><summary className="cursor-pointer text-sm font-medium">Review imported activities</summary><div className="mt-4 grid gap-3">{preview.error ? <ErrorState message={preview.error.message} onRetry={() => void preview.refetch()} /> : !preview.data ? <Skeleton className="h-20" /> : preview.data.pages.flatMap(page => page.items).map(item => <details key={item.id} className="rounded-lg bg-surface-2 p-3"><summary className="cursor-pointer text-sm">{item.week_title} · {item.title}</summary><p className="mt-2 text-xs text-muted">{item.kind} · {item.asset_count} files · {item.question_count} questions</p>{item.body ? <div className="prose mt-3 max-w-none break-words text-sm dark:prose-invert" dangerouslySetInnerHTML={{ __html: item.body }} /> : null}</details>)}{preview.hasNextPage ? <Button variant="secondary" size="sm" loading={preview.isFetchingNextPage} onClick={() => void preview.fetchNextPage()}>Review more activities</Button> : null}</div></details> : null}
     <details className="rounded-lg border border-border p-4 text-xs text-muted"><summary className="cursor-pointer font-medium">Source reference</summary><p className="mt-3 break-all">{source.external_id}</p><p className="mt-2">Source title: {source.source_title}</p></details>
   </div>

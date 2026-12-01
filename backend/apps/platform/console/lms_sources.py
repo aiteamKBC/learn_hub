@@ -1,6 +1,7 @@
 """Review/manage the local LMS mirror. Only the explicit sync action calls LMS."""
 
 import os
+from datetime import datetime
 from uuid import UUID
 
 from django.db import transaction
@@ -13,6 +14,7 @@ from apps.catalog.lms_source import SourceError
 from apps.catalog.lms_sync import sync_source
 from apps.identity.models import User
 from apps.learning import lms_services
+from apps.learning.lms_models import LmsAccess
 from core import html
 from core.errors import ServiceError
 
@@ -104,6 +106,17 @@ class ConsoleLmsGrantOut(Schema):
     source_course_id: UUID
     revision_id: UUID
     status: str
+
+
+class ConsoleLmsAccessRowOut(ConsoleLmsGrantOut):
+    learner_name: str
+    learner_email: str
+    granted_at: datetime
+
+
+class ConsoleLmsAccessPageOut(Schema):
+    items: list[ConsoleLmsAccessRowOut]
+    next_cursor: str | None
 
 
 class ConsoleLmsArchiveIn(Schema):
@@ -328,5 +341,43 @@ def lms_grant(request, source_id: UUID, data: ConsoleLmsGrantIn):
     access = lms_services.grant(user=user, source_course=course, grant_key=data.grant_key)
     audit_request(
         request, "lms_access.granted", "lms_access", access.pk, {"source_course_id": str(course.pk)}
+    )
+    return access
+
+
+@router.get("/lms-sources/{source_id}/grants", response=ConsoleLmsAccessPageOut)
+def lms_grants(request, source_id: UUID, cursor: UUID | None = None):
+    staff(request)
+    course = get_object_or_404(LmsCourse, pk=source_id)
+    rows = LmsAccess.objects.filter(source_course=course).select_related("user").order_by("-id")
+    if cursor:
+        rows = rows.filter(id__lt=cursor)
+    page = list(rows[:51])
+    return {
+        "items": [
+            {
+                "id": row.pk,
+                "user_id": row.user_id,
+                "source_course_id": row.source_course_id,
+                "revision_id": row.revision_id,
+                "status": row.status,
+                "granted_at": row.granted_at,
+                "learner_name": row.user.full_name,
+                "learner_email": row.user.email,
+            }
+            for row in page[:50]
+        ],
+        "next_cursor": str(page[49].pk) if len(page) > 50 else None,
+    }
+
+
+@router.post("/lms-sources/{source_id}/grants/{access_id}/revoke", response=ConsoleLmsGrantOut)
+def lms_revoke(request, source_id: UUID, access_id: UUID):
+    staff(request)
+    access = get_object_or_404(LmsAccess, pk=access_id, source_course_id=source_id)
+    lms_services.revoke(access)
+    access.refresh_from_db()
+    audit_request(
+        request, "lms_access.revoked", "lms_access", access.pk, {"source_course_id": str(source_id)}
     )
     return access

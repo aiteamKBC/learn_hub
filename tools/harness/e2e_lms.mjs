@@ -34,7 +34,8 @@ try{
  const until=async(expression,message)=>{const deadline=Date.now()+30000;while(Date.now()<deadline){try{if(await run(expression))return}catch(error){if(!/context|navigat/i.test(error.message))throw error}await pause(150)}throw new Error(message)}
  const navigate=async url=>{await send('Page.navigate',{url:base+url},session)}
  const auth=async label=>{await send('Network.clearBrowserCookies',{},session);await send('Network.setCookie',{name:fixture.cookie_name,value:fixture.actors[label].cookie,url:base,httpOnly:true,sameSite:'Lax'},session);await send('Network.setCookie',{name:'csrftoken',value:fixture.csrf,url:base,httpOnly:false,sameSite:'Lax'},session)}
- const click=async text=>run(`(()=>{const button=[...document.querySelectorAll('button,a')].find(n=>n.textContent.trim()===${JSON.stringify(text)});if(!button)throw Error('Missing control');button.click();return true})()`)
+ const click=async text=>{const point=await run(`(()=>{const button=[...document.querySelectorAll('button,a,summary')].find(n=>n.textContent.trim()===${JSON.stringify(text)});if(!button)throw Error('Missing control: '+${JSON.stringify(text)});button.scrollIntoView({block:'center'});const r=button.getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2}})()`);await send('Input.dispatchMouseEvent',{type:'mousePressed',button:'left',clickCount:1,...point},session);await send('Input.dispatchMouseEvent',{type:'mouseReleased',button:'left',clickCount:1,...point},session)}
+ const dismiss=async()=>{for(let i=0;i<5;i++){if(!await run("[...document.querySelectorAll('button')].some(n=>n.textContent.trim()==='Continue')"))break;await click('Continue');await pause(350)}}
  const shot=async name=>{await pause(300);const result=await send('Page.captureScreenshot',{format:'png'},session);await writeFile(path.join(out,name+'.png'),Buffer.from(result.data,'base64'))}
  const overflow=async()=>assert(await run('document.documentElement.scrollWidth <= innerWidth + 1'),'Horizontal page overflow')
  await send('Emulation.setDeviceMetricsOverride',{width:1440,height:1000,deviceScaleFactor:1,mobile:false},session)
@@ -47,11 +48,20 @@ try{
  await run("(()=>{const input=document.querySelector('[role=dialog] input');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,'Acceptance edited title');input.dispatchEvent(new Event('input',{bubbles:true}));return true})()")
  await click('Save display details')
  await until("document.body.textContent.includes('Display details saved')",'Staff edit did not save')
+ await dismiss()
+ await click('Manage learner access')
+ await run("(()=>{const label=[...document.querySelectorAll('label')].find(n=>n.textContent.trim()==='Find learner');const input=document.getElementById(label.htmlFor);Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,'lms-acceptance-other@example.test');input.dispatchEvent(new Event('input',{bubbles:true}));return true})()")
+ await until(`!!document.querySelector('option[value="${fixture.actors.other.id}"]')`,'Learner search did not return an existing account')
+ await run(`(()=>{const option=document.querySelector('option[value="${fixture.actors.other.id}"]');const select=option.parentElement;select.value=option.value;select.dispatchEvent(new Event('change',{bubbles:true}));return true})()`)
+ await click('Grant personal access');await until("document.body.textContent.includes('Learner access granted')",'Local access grant failed');await dismiss()
+ await click('Revoke access');await until("document.body.textContent.includes('Learner access revoked')",'Local access revocation failed');await dismiss()
  await run("document.querySelector('[aria-label=Close]').click(); true")
  await until("!document.querySelector('[role=dialog]')",'Dialog did not close')
  await until("document.body.textContent.includes('Acceptance edited title')",'List did not refresh after editing')
  await send('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true},session)
  await shot('staff-mobile');await overflow()
+ await run("document.documentElement.classList.add('dark'); true");await shot('staff-mobile-dark')
+ await run("document.documentElement.classList.remove('dark'); true")
  console.log('Staff edit and phone layout passed')
  await auth('learner');await navigate('/learn/materials/'+fixture.access_id)
  await until("document.body.textContent.includes('Original lesson')",'Local reading did not load')
@@ -62,6 +72,7 @@ try{
  await run("(()=>{const input=document.querySelector('textarea');Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(input,'A saved local reflection');input.dispatchEvent(new Event('input',{bubbles:true}));return true})()")
  await click('Complete activity')
  await until("document.body.textContent.includes('Activity completed')",'Local activity completion failed')
+ await dismiss()
  await click('Check your learning');await until("document.body.textContent.includes('Start quiz')",'Quiz activity missing')
  await click('Start quiz');await until("!!document.querySelector('input[type=radio]')",'Native quiz did not start')
  const payload=await run(`fetch('/api/v1/learning/lms/${fixture.access_id}/components/c2/attempts',{method:'POST',headers:{'Content-Type':'application/json','X-CSRFToken':${JSON.stringify(fixture.csrf)}},body:'{}'}).then(r=>r.json())`)
@@ -69,12 +80,14 @@ try{
  await run("[...document.querySelectorAll('label')].find(n=>n.textContent.trim()==='Right').querySelector('input').click()")
  await click('Submit answers');await until("document.body.textContent.includes('Quiz submitted')",'Native quiz submission failed')
  assert(await run("document.body.textContent.includes('100%') && document.body.textContent.includes('Passed')"),'Native grade did not match expected result')
+ await dismiss()
  await send('Emulation.setDeviceMetricsOverride',{width:1440,height:1000,deviceScaleFactor:1,mobile:false},session)
  await shot('learner-desktop');await overflow()
+ await run("document.documentElement.classList.add('dark'); true");await shot('learner-desktop-dark');await overflow()
  const denied=await fetch(base+'/api/v1/learning/lms/'+fixture.access_id,{headers:{Cookie:fixture.cookie_name+'='+fixture.actors.other.cookie}})
  assert(denied.status===404,'Another learner reached this grant')
  assert(errors.length===0,'Browser exception: '+errors.join('; '));assert(badResponses.length===0,'API server failure: '+JSON.stringify(badResponses))
- const result={result:'PASS',staff_edit:true,local_reading:true,local_progress:true,native_quiz_grade:100,other_learner_status:denied.status,desktop_and_mobile:true,no_page_overflow:true,browser_errors:errors,server_errors:badResponses}
+ const result={result:'PASS',staff_edit:true,staff_grant_and_revoke:true,local_reading:true,local_progress:true,native_quiz_grade:100,other_learner_status:denied.status,desktop_and_mobile:true,no_page_overflow:true,browser_errors:errors,server_errors:badResponses}
  await writeFile(path.join(out,'result.json'),JSON.stringify(result,null,2));console.log(JSON.stringify(result))
 }catch(error){if(send&&session){try{const result=await send('Page.captureScreenshot',{format:'png'},session);await writeFile(path.join(out,'failed.png'),Buffer.from(result.data,'base64'))}catch{}}throw error}
 finally{socket?.close();browser.kill()}
