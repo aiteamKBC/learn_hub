@@ -113,7 +113,8 @@ try{
  await auth('learner');await navigate('/learn')
  await until("document.body.textContent.includes('Your learning materials')",'Assigned local learning material did not appear in My learning')
  assert(!await run("document.body.textContent.includes('No courses yet')"),'Assigned learner was shown an incorrect empty state')
- await navigate('/learn/materials/'+fixture.access_id)
+ await navigate('/learn/'+fixture.course_slug)
+ await until(`location.pathname==='/learn/materials/${fixture.access_id}'`,'The enrolled course did not open its pinned local materials')
  await until("document.body.textContent.includes('Original lesson')",'Local reading did not load')
  await overflow();await shot('learner-mobile')
  console.log('Learner local reading loaded')
@@ -137,7 +138,7 @@ try{
  const denied=await fetch(base+'/api/v1/learning/lms/'+fixture.access_id,{headers:{Cookie:fixture.cookie_name+'='+fixture.actors.other.cookie}})
  assert(denied.status===404,'Another learner reached this grant')
  assert(errors.length===0,'Browser exception: '+errors.join('; '));assert(badResponses.length===0,'API server failure: '+JSON.stringify(badResponses))
- const result={result:'PASS',staff_edit:true,staff_grant_and_revoke:true,local_reading:true,local_progress:true,native_quiz_grade:100,other_learner_status:denied.status,desktop_and_mobile:true,no_page_overflow:true,browser_errors:errors,server_errors:badResponses}
+ const result={result:'PASS',staff_edit:true,staff_grant_and_revoke:true,bound_course_redirect:true,local_reading:true,local_progress:true,native_quiz_grade:100,other_learner_status:denied.status,desktop_and_mobile:true,no_page_overflow:true,browser_errors:errors,server_errors:badResponses}
  await writeFile(path.join(out,'result.json'),JSON.stringify(result,null,2));console.log(JSON.stringify(result))
  }
 }catch(error){if(send&&session){try{const result=await send('Page.captureScreenshot',{format:'png'},session);await writeFile(path.join(out,'failed.png'),Buffer.from(result.data,'base64'))}catch{}}throw error}

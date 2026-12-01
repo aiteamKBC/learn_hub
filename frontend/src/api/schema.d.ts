@@ -8413,6 +8413,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/console/lms-sources/sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Lms Sync */
+        post: operations["apps_platform_console_lms_sources_lms_sync"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/console/lms-sources/{source_id}": {
         parameters: {
             query?: never;
@@ -8429,23 +8446,6 @@ export interface paths {
         head?: never;
         /** Lms Patch */
         patch: operations["apps_platform_console_lms_sources_lms_patch"];
-        trace?: never;
-    };
-    "/api/v1/console/lms-sources/sync": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Lms Sync */
-        post: operations["apps_platform_console_lms_sources_lms_sync"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
         trace?: never;
     };
     "/api/v1/console/lms-sources/{source_id}/preview": {
@@ -12532,6 +12532,8 @@ export interface components {
             certificate_id: string | null;
             /** Sections */
             sections: components["schemas"]["PlayerSection"][];
+            /** Lms Access Id */
+            lms_access_id?: string | null;
         };
         /** PlayerSection */
         PlayerSection: {
@@ -23258,6 +23260,36 @@ export interface components {
             /** Category Id */
             category_id: string | null;
         };
+        /** ConsoleLmsSyncOut */
+        ConsoleLmsSyncOut: {
+            /** New Courses */
+            new_courses: number;
+            /** New Revisions */
+            new_revisions: number;
+            /** Inventory Items */
+            inventory_items: number;
+            /** Content Modules */
+            content_modules: number;
+            /** Requests */
+            requests: number;
+            /** Response Bytes */
+            response_bytes: number;
+            /** Retries */
+            retries: number;
+        };
+        /** ConsoleLmsSyncIn */
+        ConsoleLmsSyncIn: {
+            /**
+             * Module Ids
+             * @default []
+             */
+            module_ids: string[];
+            /**
+             * Full
+             * @default false
+             */
+            full: boolean;
+        };
         /** ConsoleLmsDetailOut */
         ConsoleLmsDetailOut: {
             /**
@@ -23336,36 +23368,6 @@ export interface components {
             programme_id?: string | null;
             /** Category Id */
             category_id?: string | null;
-        };
-        /** ConsoleLmsSyncOut */
-        ConsoleLmsSyncOut: {
-            /** New Courses */
-            new_courses: number;
-            /** New Revisions */
-            new_revisions: number;
-            /** Inventory Items */
-            inventory_items: number;
-            /** Content Modules */
-            content_modules: number;
-            /** Requests */
-            requests: number;
-            /** Response Bytes */
-            response_bytes: number;
-            /** Retries */
-            retries: number;
-        };
-        /** ConsoleLmsSyncIn */
-        ConsoleLmsSyncIn: {
-            /**
-             * Module Ids
-             * @default []
-             */
-            module_ids: string[];
-            /**
-             * Full
-             * @default false
-             */
-            full: boolean;
         };
         /** ConsoleLmsPreviewItemOut */
         ConsoleLmsPreviewItemOut: {
@@ -39841,6 +39843,30 @@ export interface operations {
             };
         };
     };
+    apps_platform_console_lms_sources_lms_sync: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsoleLmsSyncIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleLmsSyncOut"];
+                };
+            };
+        };
+    };
     apps_platform_console_lms_sources_lms_detail: {
         parameters: {
             query?: never;
@@ -39885,30 +39911,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ConsoleLmsRowOut"];
-                };
-            };
-        };
-    };
-    apps_platform_console_lms_sources_lms_sync: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ConsoleLmsSyncIn"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ConsoleLmsSyncOut"];
                 };
             };
         };

@@ -1261,8 +1261,19 @@ Both catalogue query assertions use 11 queries against an old budget of 8. Do no
 the full suite passes. Evidence, source/runtime identifiers and scope are recorded
 in docs/lms-integration/validation-20261201.json.
 
-Legacy/evidence/tutor review, partial/token/subscription purchases, complete legacy
-player/checkout/certificate routing, Live/Mix and automated Programme/category placement
+Legacy/evidence/tutor review, partial/token/subscription purchases, mirrored-content
+certificate completion and full commercial rollout, Live/Mix and automated Programme/category placement
 remain incomplete. Readiness blocks unsupported content. Source service credential
 expires 8 December 2026 at 19:03 Cairo and needs operational renewal; learner rights have no
 new default expiry. Local branches and stopped Bunny work remain preserved/excluded.
+
+
+Bound enrolments now return their authorised LmsAccess ID from the existing typed
+player API. The old course URL redirects to the pinned local material before any
+legacy lecture is fetched. Bound enrolments cannot fetch/complete legacy lectures,
+so that route cannot award an unrelated old-course completion. Revoked local rights
+return 403 without a legacy fallback; another learner receives 404. HTTP checks,
+constant-query growth and the desktop/mobile browser redirect pass. Existing
+unbound enrolments retain their player. No migration or source change is required.
+Certificate/OTJ issuance for mirrored curricula remains excluded pending its own
+completion policy and acceptance, without changing independent staff grants.

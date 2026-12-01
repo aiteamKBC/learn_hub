@@ -5,6 +5,7 @@ import json
 from copy import deepcopy
 from datetime import timedelta
 from unittest.mock import patch
+from uuid import uuid4
 
 from django.http import Http404
 from django.utils import timezone
@@ -425,6 +426,23 @@ class LmsMirrorTests(SchemaTransactionTestCase):
             self.assertEqual(first.pk, again.pk)
             access = LmsAccess.objects.get(enrollment=first)
             self.assertIsNone(access.access_expires_at)
+            self.client.force_login(self.alice)
+            player_url = f"/api/v1/learning/enrollments/{first.pk}"
+            response = self.client.get(player_url)
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(response.json()["lms_access_id"], str(access.pk))
+            self.assertEqual(response.json()["sections"], [])
+            legacy_url = f"{player_url}/lectures/{uuid4()}"
+            self.assertEqual(self.client.get(legacy_url).status_code, 409)
+            self.assertEqual(self.client.post(legacy_url + "/complete").status_code, 409)
+            self.client.force_login(self.bob)
+            self.assertEqual(self.client.get(player_url).status_code, 404)
+            self.client.force_login(self.alice)
+            with tenant_context(staff=True):
+                lms_services.revoke(access)
+            self.assertEqual(self.client.get(player_url).status_code, 403)
+            with tenant_context(staff=True):
+                LmsAccess.objects.filter(pk=access.pk).update(status="active", revoked_at=None)
             Enrollment.objects.filter(pk=first.pk).update(status="revoked")
             with self.assertRaises(ServiceError) as error:
                 lms_services.access_for(self.alice, access.pk)
