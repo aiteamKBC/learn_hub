@@ -1,3 +1,4 @@
+import os
 import socket
 
 from .base import *  # noqa: F401,F403
@@ -6,7 +7,7 @@ from .base import MIDDLEWARE
 DEBUG = True
 
 # Local actor switcher (core/dev_switch.py). Lives only in dev settings, never in prod.
-DEV_ACTOR_SWITCH = True
+DEV_ACTOR_SWITCH = os.getenv("LEARNHUB_DEV_WORKSPACES", "1") == "1"
 
 # Phones open the Vite dev server through this computer's current LAN address. DHCP can
 # change that address between sessions, so trust the machine's active addresses

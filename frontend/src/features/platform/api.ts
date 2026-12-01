@@ -7,6 +7,7 @@ import { api, unwrap } from '@/api/client'
 // right before the first answer arrives.
 
 export type PublicSettings = {
+  'workspace.preview_enabled': boolean
   'general.platform_name': string
   'general.tagline': string
   'general.logo_url': string
@@ -28,6 +29,7 @@ export type PublicSettings = {
 }
 
 export const DEFAULT_SETTINGS: PublicSettings = {
+  'workspace.preview_enabled': false,
   'general.platform_name': 'LearnHub',
   'general.tagline': 'Learn. Practise. Grow.',
   'general.logo_url': '',
@@ -52,6 +54,9 @@ export function usePublicSettings() {
   const q = useQuery({
     queryKey: ['platform', 'settings'],
     queryFn: () => unwrap(api.GET('/api/v1/platform/settings')),
+    // Several headers and route guards share this bootstrap. A refused request
+    // must not restart each time a loading guard mounts its children again.
+    retryOnMount: false,
     staleTime: 60_000,
     refetchInterval: 5 * 60_000,
   })

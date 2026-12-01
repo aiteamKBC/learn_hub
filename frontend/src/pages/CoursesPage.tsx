@@ -13,6 +13,7 @@ import { type CourseFilters, type SearchIn, useCategories, useCourseFeed } from 
 import { DeliveryTabs } from '@/features/catalog/DeliveryTabs'
 import { CatalogCourseCard, CatalogCourseCardSkeleton } from '@/features/catalog/CourseCard'
 import { CourseRow } from '@/features/catalog/CourseRow'
+import { useProgrammes } from '@/features/catalogue/api'
 import { useDebounced } from '@/features/org/ui'
 import { cn } from '@/lib/cn'
 
@@ -93,11 +94,16 @@ function RatingChoice({ value, current, onPick }: { value: string; current: stri
 /** The filters: a sidebar on desktop, a drawer on phones (approved: Option A). */
 function Filters({ params, set }: { params: URLSearchParams; set: Setter }) {
   const { data: cats } = useCategories()
+  const programmes = useProgrammes(params.get('category') ?? '')
   return (
     <div>
       <Group title="Category" defaultOpen>
         <Choice name="category" value="" current={params.get('category') ?? ''} label="All categories" onPick={set} />
         {cats ? cats.map((c) => <Choice key={c.id} name="category" value={c.slug} current={params.get('category') ?? ''} label={c.name} onPick={set} />) : <Skeleton className="h-40" />}
+      </Group>
+      <Group title="Programme" defaultOpen={params.has('programme')}>
+        <Choice name="programme" value="" current={params.get('programme') ?? ''} label="All programmes" onPick={set} />
+        {programmes.data?.items.map((p) => <Choice key={p.id} name="programme" value={p.slug} current={params.get('programme') ?? ''} label={p.title} onPick={set} />)}
       </Group>
       <Group title="Rating" defaultOpen={params.has('rating')}>
         {['', ...RATINGS].map((r) => (
@@ -172,6 +178,7 @@ export function CoursesPage({ embedded = false }: { embedded?: boolean } = {}) {
     // the page's own search box looks at course names; the header can also send ?in=instructors|topics
     search_in: (['instructors', 'topics'].includes(params.get('in') ?? '') ? params.get('in') : 'courses') as SearchIn,
     category: params.get('category') ?? undefined,
+    programme: params.get('programme') ?? undefined,
     level: params.get('level') ?? undefined,
     price: (params.get('price') as CourseFilters['price']) ?? undefined,
     rating: params.get('rating') ? Number(params.get('rating')) : undefined,

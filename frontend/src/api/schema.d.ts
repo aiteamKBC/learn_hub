@@ -765,6 +765,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/catalog/programmes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Programmes */
+        get: operations["apps_catalog_programme_api_list_programmes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalog/programmes/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Programme Detail */
+        get: operations["apps_catalog_programme_api_programme_detail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalog/categories/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Category Detail */
+        get: operations["apps_catalog_programme_api_category_detail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/catalog/images/{image_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Catalogue Image */
+        get: operations["apps_catalog_programme_api_catalogue_image"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/learning/my/courses": {
         parameters: {
             query?: never;
@@ -7927,6 +7995,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/console/categories/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Category Archive */
+        get: operations["apps_platform_console_courses_category_archive"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/categories/{category_id}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Archive Category */
+        post: operations["apps_platform_console_courses_archive_category"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/categories/{category_id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Restore Category */
+        post: operations["apps_platform_console_courses_restore_category"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/console/categories/{category_id}": {
         parameters: {
             query?: never;
@@ -7937,7 +8056,8 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        delete?: never;
+        /** Delete Category */
+        delete: operations["apps_platform_console_courses_delete_category"];
         options?: never;
         head?: never;
         /** Update Category */
@@ -9754,6 +9874,94 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/console/programmes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Programme List */
+        get: operations["apps_platform_console_programmes_programme_list"];
+        put?: never;
+        /** Programme Create */
+        post: operations["apps_platform_console_programmes_programme_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/programmes/{programme_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Programme Get */
+        get: operations["apps_platform_console_programmes_programme_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Programme Update */
+        patch: operations["apps_platform_console_programmes_programme_update"];
+        trace?: never;
+    };
+    "/api/v1/console/catalogue-entries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Entry List */
+        get: operations["apps_platform_console_programmes_entry_list"];
+        put?: never;
+        /** Entry Create */
+        post: operations["apps_platform_console_programmes_entry_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/catalogue-entries/{entry_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Entry Update */
+        patch: operations["apps_platform_console_programmes_entry_update"];
+        trace?: never;
+    };
+    "/api/v1/console/catalogue-images": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Upload Catalogue Image */
+        post: operations["apps_platform_console_programmes_upload_catalogue_image"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/console/promotions/overview": {
         parameters: {
             query?: never;
@@ -10526,46 +10734,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/dev/actors": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Actors
-         * @description The test actors and whether each demo account exists in this database.
-         */
-        get: operations["core_dev_switch_actors"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/dev/switch": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Switch
-         * @description Sign in as one of the test actors (replaces the current session).
-         */
-        post: operations["core_dev_switch_switch"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -11170,6 +11338,23 @@ export interface components {
             name: string;
             /** Icon */
             icon: string;
+            /** Description */
+            description: string | null;
+            /**
+             * Image Url
+             * @default
+             */
+            image_url: string;
+            /**
+             * Overview
+             * @default
+             */
+            overview: string;
+            /**
+             * In Catalogue
+             * @default false
+             */
+            in_catalogue: boolean;
         };
         /**
          * CatalogStatsOut
@@ -11200,6 +11385,8 @@ export interface components {
             search_in?: ("courses" | "instructors" | "topics") | null;
             /** Category */
             category?: string | null;
+            /** Programme */
+            programme?: string | null;
             /** Level */
             level?: string | null;
             /** Price */
@@ -11267,6 +11454,31 @@ export interface components {
              * @default []
              */
             instructor_avatars: string[];
+            /**
+             * Catalogue Only
+             * @default false
+             */
+            catalogue_only: boolean;
+            /**
+             * Provider
+             * @default
+             */
+            provider: string;
+            /**
+             * Academic Level
+             * @default
+             */
+            academic_level: string;
+            /**
+             * Study Duration
+             * @default
+             */
+            study_duration: string;
+            /**
+             * Study Format
+             * @default
+             */
+            study_format: string;
         };
         /** CoursePage */
         CoursePage: {
@@ -11289,6 +11501,23 @@ export interface components {
             list_minor?: number | null;
             /** Sale Minor */
             sale_minor?: number | null;
+        };
+        /** CatalogueCourseProgramme */
+        CatalogueCourseProgramme: {
+            /** Slug */
+            slug: string;
+            /** Title */
+            title: string;
+        };
+        /** CatalogueOutlineOut */
+        CatalogueOutlineOut: {
+            /** Title */
+            title: string;
+            /**
+             * Description
+             * @default
+             */
+            description: string;
         };
         /** CourseDetail */
         CourseDetail: {
@@ -11334,6 +11563,31 @@ export interface components {
              * @default []
              */
             instructor_avatars: string[];
+            /**
+             * Catalogue Only
+             * @default false
+             */
+            catalogue_only: boolean;
+            /**
+             * Provider
+             * @default
+             */
+            provider: string;
+            /**
+             * Academic Level
+             * @default
+             */
+            academic_level: string;
+            /**
+             * Study Duration
+             * @default
+             */
+            study_duration: string;
+            /**
+             * Study Format
+             * @default
+             */
+            study_format: string;
             /** Description */
             description: string;
             /** Cpd Hours */
@@ -11367,6 +11621,26 @@ export interface components {
             in_subscription: boolean;
             /** Access Days */
             access_days?: number | null;
+            /**
+             * Outline
+             * @default []
+             */
+            outline: components["schemas"]["CatalogueOutlineOut"][];
+            /**
+             * Programmes
+             * @default []
+             */
+            programmes: components["schemas"]["CatalogueCourseProgramme"][];
+            /**
+             * Outcomes
+             * @default []
+             */
+            outcomes: string[];
+            /**
+             * Target Audience
+             * @default []
+             */
+            target_audience: string[];
         };
         /** InstructorBrief */
         InstructorBrief: {
@@ -11472,6 +11746,170 @@ export interface components {
             expires_at: number | null;
             /** Duration Sec */
             duration_sec: number;
+        };
+        /** CatalogueProgrammeCard */
+        CatalogueProgrammeCard: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Slug */
+            slug: string;
+            /** Title */
+            title: string;
+            /** Caption */
+            caption: string;
+            /** Image Url */
+            image_url: string;
+            /**
+             * Category Id
+             * Format: uuid
+             */
+            category_id: string;
+            /** Category */
+            category: string;
+            /** Category Slug */
+            category_slug: string;
+            /** Provider */
+            provider: string;
+            /** Academic Level */
+            academic_level: string;
+            /** Qualification */
+            qualification: string;
+            /** Study Duration */
+            study_duration: string;
+            /** Study Format */
+            study_format: string;
+            /** Course Count */
+            course_count: number;
+            /** Featured */
+            featured: boolean;
+            /** Sort Order */
+            sort_order: number;
+        };
+        /** CatalogueProgrammePage */
+        CatalogueProgrammePage: {
+            /** Items */
+            items: components["schemas"]["CatalogueProgrammeCard"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /** CataloguePathwayOut */
+        CataloguePathwayOut: {
+            /** Name */
+            name: string;
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+        };
+        /** CatalogueProgrammeDetail */
+        CatalogueProgrammeDetail: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Slug */
+            slug: string;
+            /** Title */
+            title: string;
+            /** Caption */
+            caption: string;
+            /** Image Url */
+            image_url: string;
+            /**
+             * Category Id
+             * Format: uuid
+             */
+            category_id: string;
+            /** Category */
+            category: string;
+            /** Category Slug */
+            category_slug: string;
+            /** Provider */
+            provider: string;
+            /** Academic Level */
+            academic_level: string;
+            /** Qualification */
+            qualification: string;
+            /** Study Duration */
+            study_duration: string;
+            /** Study Format */
+            study_format: string;
+            /** Course Count */
+            course_count: number;
+            /** Featured */
+            featured: boolean;
+            /** Sort Order */
+            sort_order: number;
+            /** Description */
+            description: string;
+            /** Curriculum Note */
+            curriculum_note: string;
+            /** Pathways */
+            pathways: components["schemas"]["CataloguePathwayOut"][];
+            /** Modules */
+            modules: components["schemas"]["CatalogueProgrammeModule"][];
+        };
+        /** CatalogueProgrammeModule */
+        CatalogueProgrammeModule: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Course Id
+             * Format: uuid
+             */
+            course_id: string;
+            /** Slug */
+            slug: string;
+            /** Title */
+            title: string;
+            /** Display Title */
+            display_title: string;
+            /** Caption */
+            caption: string;
+            /** Image Url */
+            image_url: string;
+            /** Pathways */
+            pathways: string[];
+            /** Required */
+            required: boolean;
+            /** Position */
+            position: number;
+            /** Listed */
+            listed: boolean;
+            /** Learning Available */
+            learning_available: boolean;
+            /** Study Duration */
+            study_duration: string;
+        };
+        /** CatalogueCategoryDetail */
+        CatalogueCategoryDetail: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Slug */
+            slug: string;
+            /** Name */
+            name: string;
+            /** Icon */
+            icon: string;
+            /** Description */
+            description: string | null;
+            /** Overview */
+            overview: string;
+            /** Image Url */
+            image_url: string;
+            /** Programmes */
+            programmes: components["schemas"]["CatalogueProgrammeCard"][];
         };
         /** MyCourse */
         MyCourse: {
@@ -21781,6 +22219,12 @@ export interface components {
             slug: string;
             /** Icon */
             icon: string;
+            /** Description */
+            description: string | null;
+            /** Overview */
+            overview: string;
+            /** Image Url */
+            image_url: string;
             /** Parent Id */
             parent_id: string | null;
             /** Sort Order */
@@ -21799,8 +22243,66 @@ export interface components {
              * @default
              */
             icon: string;
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /**
+             * Overview
+             * @default
+             */
+            overview: string;
+            /**
+             * Image Url
+             * @default
+             */
+            image_url: string;
             /** Parent Id */
             parent_id?: string | null;
+        };
+        /** ConsoleArchivedCategoryOut */
+        ConsoleArchivedCategoryOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Slug */
+            slug: string;
+            /** Icon */
+            icon: string;
+            /** Description */
+            description: string | null;
+            /** Overview */
+            overview: string;
+            /** Image Url */
+            image_url: string;
+            /** Parent Id */
+            parent_id: string | null;
+            /** Sort Order */
+            sort_order: number;
+            /** Is Active */
+            is_active: boolean;
+            /** Course Count */
+            course_count: number;
+            /**
+             * Archived At
+             * Format: date-time
+             */
+            archived_at: string;
+            /** Parent Name */
+            parent_name: string | null;
+            /** Can Delete */
+            can_delete: boolean;
+            /** Delete Blocked Reason */
+            delete_blocked_reason: string;
+            /** Can Restore */
+            can_restore: boolean;
+            /** Restore Blocked Reason */
+            restore_blocked_reason: string;
         };
         /** ConsoleCategoryPatch */
         ConsoleCategoryPatch: {
@@ -21808,6 +22310,12 @@ export interface components {
             name?: string | null;
             /** Icon */
             icon?: string | null;
+            /** Description */
+            description?: string | null;
+            /** Overview */
+            overview?: string | null;
+            /** Image Url */
+            image_url?: string | null;
             /** Is Active */
             is_active?: boolean | null;
         };
@@ -24120,6 +24628,257 @@ export interface components {
             /** Choices */
             choices: string[];
         };
+        /** ConsoleProgrammeCard */
+        ConsoleProgrammeCard: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Slug */
+            slug: string;
+            /** Title */
+            title: string;
+            /** Caption */
+            caption: string;
+            /** Image Url */
+            image_url: string;
+            /**
+             * Category Id
+             * Format: uuid
+             */
+            category_id: string;
+            /** Category */
+            category: string;
+            /** Category Slug */
+            category_slug: string;
+            /** Provider */
+            provider: string;
+            /** Academic Level */
+            academic_level: string;
+            /** Qualification */
+            qualification: string;
+            /** Study Duration */
+            study_duration: string;
+            /** Study Format */
+            study_format: string;
+            /** Course Count */
+            course_count: number;
+            /** Featured */
+            featured: boolean;
+            /** Sort Order */
+            sort_order: number;
+            /** Status */
+            status: string;
+        };
+        /** ConsoleProgrammePage */
+        ConsoleProgrammePage: {
+            /** Items */
+            items: components["schemas"]["ConsoleProgrammeCard"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /** ConsoleProgrammeModuleIn */
+        ConsoleProgrammeModuleIn: {
+            /**
+             * Course Id
+             * Format: uuid
+             */
+            course_id: string;
+            /**
+             * Display Title
+             * @default
+             */
+            display_title: string;
+            /**
+             * Caption
+             * @default
+             */
+            caption: string;
+            /** Pathways */
+            pathways?: string[];
+            /**
+             * Required
+             * @default true
+             */
+            required: boolean;
+        };
+        /** ConsoleProgrammeWrite */
+        ConsoleProgrammeWrite: {
+            /** Title */
+            title?: string | null;
+            /** Category Id */
+            category_id?: string | null;
+            /** Caption */
+            caption?: string | null;
+            /** Overview */
+            overview?: string | null;
+            /** Image Url */
+            image_url?: string | null;
+            /** Provider */
+            provider?: string | null;
+            /** Academic Level */
+            academic_level?: string | null;
+            /** Qualification */
+            qualification?: string | null;
+            /** Study Duration */
+            study_duration?: string | null;
+            /** Study Format */
+            study_format?: string | null;
+            /** Curriculum Note */
+            curriculum_note?: string | null;
+            /** Pathways */
+            pathways?: components["schemas"]["CataloguePathwayOut"][] | null;
+            /** Modules */
+            modules?: components["schemas"]["ConsoleProgrammeModuleIn"][] | null;
+            /** Featured */
+            featured?: boolean | null;
+            /** Sort Order */
+            sort_order?: number | null;
+            /** Status */
+            status?: ("draft" | "published" | "archived") | null;
+        };
+        /** ConsoleProgrammeDetail */
+        ConsoleProgrammeDetail: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Slug */
+            slug: string;
+            /** Title */
+            title: string;
+            /** Caption */
+            caption: string;
+            /** Image Url */
+            image_url: string;
+            /**
+             * Category Id
+             * Format: uuid
+             */
+            category_id: string;
+            /** Category */
+            category: string;
+            /** Category Slug */
+            category_slug: string;
+            /** Provider */
+            provider: string;
+            /** Academic Level */
+            academic_level: string;
+            /** Qualification */
+            qualification: string;
+            /** Study Duration */
+            study_duration: string;
+            /** Study Format */
+            study_format: string;
+            /** Course Count */
+            course_count: number;
+            /** Featured */
+            featured: boolean;
+            /** Sort Order */
+            sort_order: number;
+            /** Description */
+            description: string;
+            /** Curriculum Note */
+            curriculum_note: string;
+            /** Pathways */
+            pathways: components["schemas"]["CataloguePathwayOut"][];
+            /** Modules */
+            modules: components["schemas"]["CatalogueProgrammeModule"][];
+            /** Status */
+            status: string;
+            /** Source Url */
+            source_url: string;
+        };
+        /** ConsoleCatalogueEntryOut */
+        ConsoleCatalogueEntryOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Course Id
+             * Format: uuid
+             */
+            course_id: string;
+            /** Slug */
+            slug: string;
+            /** Title */
+            title: string;
+            /** Subtitle */
+            subtitle: string;
+            /** Description */
+            description: string;
+            /** Thumbnail Url */
+            thumbnail_url: string;
+            /** Category Id */
+            category_id: string | null;
+            /** Category */
+            category: string;
+            /** Provider */
+            provider: string;
+            /** Academic Level */
+            academic_level: string;
+            /** Study Duration */
+            study_duration: string;
+            /** Study Format */
+            study_format: string;
+            /** Outline */
+            outline: components["schemas"]["CatalogueOutlineOut"][];
+            /** Outcomes */
+            outcomes: string[];
+            /** Target Audience */
+            target_audience: string[];
+            /** Is Public */
+            is_public: boolean;
+            /** Source Url */
+            source_url: string;
+            /** Learning Available */
+            learning_available: boolean;
+        };
+        /** ConsoleCatalogueEntryPage */
+        ConsoleCatalogueEntryPage: {
+            /** Items */
+            items: components["schemas"]["ConsoleCatalogueEntryOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /** ConsoleCatalogueEntryWrite */
+        ConsoleCatalogueEntryWrite: {
+            /** Title */
+            title?: string | null;
+            /** Subtitle */
+            subtitle?: string | null;
+            /** Description */
+            description?: string | null;
+            /** Thumbnail Url */
+            thumbnail_url?: string | null;
+            /** Category Id */
+            category_id?: string | null;
+            /** Provider */
+            provider?: string | null;
+            /** Academic Level */
+            academic_level?: string | null;
+            /** Study Duration */
+            study_duration?: string | null;
+            /** Study Format */
+            study_format?: string | null;
+            /** Outline */
+            outline?: components["schemas"]["CatalogueOutlineOut"][] | null;
+            /** Outcomes */
+            outcomes?: string[] | null;
+            /** Target Audience */
+            target_audience?: string[] | null;
+            /** Is Public */
+            is_public?: boolean | null;
+        };
+        /** CatalogueImageOut */
+        CatalogueImageOut: {
+            /** Url */
+            url: string;
+        };
         /** ConsolePromoOverviewOut */
         ConsolePromoOverviewOut: {
             /** Active */
@@ -25444,26 +26203,6 @@ export interface components {
              */
             created_at: string;
         };
-        /** DevActorOut */
-        DevActorOut: {
-            /** Key */
-            key: string;
-            /** Label */
-            label: string;
-            /** Email */
-            email: string;
-            /** Org Name */
-            org_name: string | null;
-            /** Home */
-            home: string;
-            /** Available */
-            available: boolean;
-        };
-        /** DevSwitchIn */
-        DevSwitchIn: {
-            /** Actor */
-            actor: string;
-        };
     };
     responses: never;
     parameters: never;
@@ -26445,6 +27184,7 @@ export interface operations {
                 q?: string | null;
                 search_in?: ("courses" | "instructors" | "topics") | null;
                 category?: string | null;
+                programme?: string | null;
                 level?: string | null;
                 price?: string | null;
                 rating?: number | null;
@@ -26561,6 +27301,98 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PlaybackOut"];
+                };
+            };
+        };
+    };
+    apps_catalog_programme_api_list_programmes: {
+        parameters: {
+            query?: {
+                category?: string;
+                q?: string;
+                featured?: boolean;
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogueProgrammePage"];
+                };
+            };
+        };
+    };
+    apps_catalog_programme_api_programme_detail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogueProgrammeDetail"];
+                };
+            };
+        };
+    };
+    apps_catalog_programme_api_category_detail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogueCategoryDetail"];
+                };
+            };
+        };
+    };
+    apps_catalog_programme_api_catalogue_image: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                image_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string;
                 };
             };
         };
@@ -37599,6 +38431,92 @@ export interface operations {
             };
         };
     };
+    apps_platform_console_courses_category_archive: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleArchivedCategoryOut"][];
+                };
+            };
+        };
+    };
+    apps_platform_console_courses_archive_category: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                category_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleOkOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_courses_restore_category: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                category_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleOkOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_courses_delete_category: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                category_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleOkOut"];
+                };
+            };
+        };
+    };
     apps_platform_console_courses_update_category: {
         parameters: {
             query?: never;
@@ -40308,6 +41226,212 @@ export interface operations {
             };
         };
     };
+    apps_platform_console_programmes_programme_list: {
+        parameters: {
+            query?: {
+                q?: string;
+                status?: string;
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleProgrammePage"];
+                };
+            };
+        };
+    };
+    apps_platform_console_programmes_programme_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsoleProgrammeWrite"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleIdOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_programmes_programme_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                programme_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleProgrammeDetail"];
+                };
+            };
+        };
+    };
+    apps_platform_console_programmes_programme_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                programme_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsoleProgrammeWrite"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleOkOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_programmes_entry_list: {
+        parameters: {
+            query?: {
+                q?: string;
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleCatalogueEntryPage"];
+                };
+            };
+        };
+    };
+    apps_platform_console_programmes_entry_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsoleCatalogueEntryWrite"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleIdOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_programmes_entry_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entry_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsoleCatalogueEntryWrite"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleOkOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_programmes_upload_catalogue_image: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /**
+                     * File
+                     * Format: binary
+                     */
+                    file: string;
+                    /**
+                     * Alt
+                     * @default
+                     */
+                    alt?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogueImageOut"];
+                };
+            };
+        };
+    };
     apps_platform_console_promotions_promotions_overview: {
         parameters: {
             query?: never;
@@ -41573,50 +42697,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ConsoleWalletLedgerOut"][];
-                };
-            };
-        };
-    };
-    core_dev_switch_actors: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DevActorOut"][];
-                };
-            };
-        };
-    };
-    core_dev_switch_switch: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["DevSwitchIn"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DevActorOut"];
                 };
             };
         };

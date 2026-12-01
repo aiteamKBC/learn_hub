@@ -27,9 +27,10 @@ from core import cursor
 from core.errors import ServiceError
 from core.money import request_currency
 
-from . import media, recordings, selectors
+from . import media, programmes, recordings, selectors
 from .cache import cached
-from .models import Category, Course, CourseInstructor, Lecture, RecordingSource
+from .models import Course, CourseInstructor, Lecture, RecordingSource
+from .programme_api import router as programme_router
 from .schemas import CatalogStatsOut, CategoryOut, CourseCard, CourseDetail, CoursePage, PlaybackOut
 
 
@@ -42,6 +43,7 @@ def _require(obj, message="Not found."):
 
 
 router = Router(tags=["catalog"])
+router.add_router("", programme_router)
 
 SORTS = {  # name -> (field, cursor cast)
     "newest": "published_at",
@@ -56,6 +58,7 @@ class CourseFilters(Schema):
     # Left empty, `q` is the broad full-text search.
     search_in: Literal["courses", "instructors", "topics"] | None = None
     category: str | None = None
+    programme: str | None = None
     level: str | None = None
     price: str | None = None  # "free" | "paid"
     rating: float | None = Field(None, ge=0, le=5)  # minimum average rating
@@ -68,10 +71,13 @@ class CourseFilters(Schema):
 
 
 def _public():
-    return Course.objects.filter(status="published", live_version__isnull=False, deleted_at__isnull=True,
-                                 owner_org_id__isnull=True).filter(
-        Q(recording_source__isnull=True) | Q(recording_source__reviewed_at__isnull=False)
-    )  # fmt: skip
+    rows = (
+        Course.objects.select_related("catalogue_entry")
+        .filter(deleted_at__isnull=True, owner_org_id__isnull=True)
+        .filter(Q(status="published", live_version__isnull=False) | programmes.information_courses())
+        .filter(Q(recording_source__isnull=True) | Q(recording_source__reviewed_at__isnull=False))
+    )
+    return rows.filter(catalogue_entry__isnull=False) if programmes.kbc_only() else rows
 
 
 def _instructor_names():
@@ -109,6 +115,7 @@ def _cards(courses: list[Course], currency: dict, quotes: dict | None = None) ->
         )
     delivery: dict = {}
     sources = recordings.sources_for(courses)
+    entries = programmes.entries_for(courses)
     if courses:
         ids = [c.id for c in courses]
         for cid in _recorded_ids().filter(course_id__in=ids).values_list("course_id", flat=True):
@@ -121,6 +128,10 @@ def _cards(courses: list[Course], currency: dict, quotes: dict | None = None) ->
     for c in courses:
         q = quotes.get(c.id)
         source = sources.get(c.id)
+        entry = entries.get(c.id)
+        info = programmes.entry_info(entry, c) if entry else {}
+        if info.get("catalogue_only"):
+            q = None
         if source and source.reviewed_at:
             delivery.setdefault(c.id, set()).add("recorded")
         out.append({
@@ -136,6 +147,7 @@ def _cards(courses: list[Course], currency: dict, quotes: dict | None = None) ->
             "recording_year": source.recording_year if source else None,
             "instructor_avatars": ([recordings.image_url(source, "presenter")] if source and source.presenter_name else
                                    [i.user.avatar_url for i in getattr(c, "visible_instructors", [])]),
+            **info,
         })  # fmt: skip
     return out
 
@@ -143,7 +155,7 @@ def _cards(courses: list[Course], currency: dict, quotes: dict | None = None) ->
 @router.get("/categories", response=list[CategoryOut], auth=None)
 @cached("categories")
 def categories(request):
-    return Category.objects.filter(is_active=True, parent__isnull=True).order_by("sort_order")
+    return programmes.visible_categories().filter(parent__isnull=True).order_by("sort_order", "name")
 
 
 @router.get("/stats", response=CatalogStatsOut, auth=None)
@@ -199,6 +211,16 @@ def list_courses(request, f: Query[CourseFilters]):
     qs = _public().select_related("category").prefetch_related(_instructor_names())
     if f.category:
         qs = qs.filter(category__slug=f.category)
+    if f.programme:
+        from .models import LearningPathItem
+
+        programme_courses = LearningPathItem.objects.filter(
+            path__slug=f.programme,
+            path__status="published",
+            path__owner_org_id__isnull=True,
+            path__programme__isnull=False,
+        ).values("course_id")
+        qs = qs.filter(pk__in=programme_courses)
     if f.level:
         qs = qs.filter(level=f.level)
     if f.price == "free":
@@ -309,9 +331,10 @@ def course_detail(request, slug: str, currency: str | None = None):
     """The course landing page. A company's private course is visible only inside that
     company (RLS), so a guessed slug just returns 404."""
     course = _require(
-        Course.objects.select_related("category", "live_version", "cash_price_tier")
+        Course.objects.select_related("category", "live_version", "cash_price_tier", "catalogue_entry")
         .prefetch_related(_instructor_names(), "topics")
-        .filter(slug=slug, status="published", live_version__isnull=False, deleted_at__isnull=True)
+        .filter(slug=slug, deleted_at__isnull=True)
+        .filter(Q(status="published", live_version__isnull=False) | programmes.information_courses())
         .filter(Q(recording_source__isnull=True) | Q(recording_source__reviewed_at__isnull=False))
         .first(),
         "Course not found.",
@@ -326,7 +349,7 @@ def course_detail(request, slug: str, currency: str | None = None):
              "duration_sec": lec.duration_sec, "is_preview": lec.is_preview,
              "token_price": lec.token_price, "is_free_preview": lec.is_free_preview,
              "excluded_from_subscription": lec.excluded_from_subscription} for lec in s.lectures.all()]}
-        for s in selectors.curriculum(course.live_version)
+        for s in (selectors.curriculum(course.live_version) if course.live_version_id else [])
     ]  # fmt: skip
     from apps.engagement.models import Review
 
@@ -350,7 +373,12 @@ def course_detail(request, slug: str, currency: str | None = None):
             "in_cart": CartItem.objects.filter(user=user, course=course).exists(),
             "in_wishlist": WishlistItem.objects.filter(user=user, course=course).exists(),
             "is_instructor": any(i.user_id == user.id for i in course.visible_instructors),
-            "plan_access": bool(not e and course.owner_org_id is None and _plan_covers(user, course)),
+            "plan_access": bool(
+                not card.get("catalogue_only")
+                and not e
+                and course.owner_org_id is None
+                and _plan_covers(user, course)
+            ),
         }
     profiles = []
     for link in course.visible_instructors:
@@ -374,6 +402,15 @@ def course_detail(request, slug: str, currency: str | None = None):
         derived_token_price = conversion.course_token_price(course)
     except conversion.NoTokenRate:
         derived_token_price = None
+    from .models import LearningPathItem
+
+    entry = programmes.entries_for([course]).get(course.id)
+    memberships = LearningPathItem.objects.filter(
+        course=course,
+        path__status="published",
+        path__owner_org_id__isnull=True,
+        path__programme__isnull=False,
+    ).select_related("path")
     return {
         **card, "description": course.description, "cpd_hours": float(course.cpd_hours) if course.cpd_hours else None,
         "published_at": course.published_at, "updated_at": course.updated_at,
@@ -382,6 +419,10 @@ def course_detail(request, slug: str, currency: str | None = None):
         "full_course_token_price": derived_token_price,
         "token_pricing_mode": course.token_pricing_mode, "in_subscription": course.in_subscription,
         "access_days": course.access_days,
+        "outline": entry.outline if entry else [],
+        "programmes": [{"slug":item.path.slug,"title":item.path.title} for item in memberships],
+        "outcomes": course.outcomes,
+        "target_audience": course.target_audience,
     }  # fmt: skip
 
 
@@ -405,7 +446,8 @@ def related_courses(request, slug: str, currency: str | None = None):
     course = _require(
         Course.objects.select_related("category")
         .prefetch_related("topics")
-        .filter(slug=slug, status="published", live_version__isnull=False, deleted_at__isnull=True)
+        .filter(slug=slug, deleted_at__isnull=True)
+        .filter(Q(status="published", live_version__isnull=False) | programmes.information_courses())
         .filter(Q(recording_source__isnull=True) | Q(recording_source__reviewed_at__isnull=False))
         .first(),
         "Course not found.",

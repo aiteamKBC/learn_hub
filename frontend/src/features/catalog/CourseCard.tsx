@@ -7,6 +7,7 @@ import { cn } from '@/lib/cn'
 import { Skeleton } from '@/components/ui/skeleton'
 import { duration, money } from '@/lib/format'
 import { WishlistHeart } from '@/features/commerce/WishlistHeart'
+import { InformationCourseCard } from '@/features/catalogue/cards'
 
 import type { CourseCardData } from './api'
 import { Link } from '@/lib/router'
@@ -32,6 +33,7 @@ function nameForMorph(e: React.MouseEvent<HTMLAnchorElement>) {
 }
 
 export function CourseCard({ course }: { course: CourseCardData }) {
+  if (course.catalogue_only) return <InformationCourseCard course={course} />
   return (
     <div className="relative flex flex-col">
       <Link

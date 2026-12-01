@@ -1,5 +1,89 @@
 # Build status
 
+## Public KBC programmes and information-only modules (2026-12-01)
+
+Added three editable learning areas, seven programmes and 37 real KBC course/module
+information entries, with 32 ordered relationships. PCP retains one programme and three
+pathways; Marketing Technology Executive shares Marketing Technology, while the two
+Social Media entries remain separate as requested. Source URLs/checksums are retained.
+
+Home/category/programme/course pages and filters use the typed API. Console > Programmes
+& modules edits titles, captions, descriptions, covers, publication, module relationships
+and order; Course management > Categories edits the homepage cards. Uploaded public
+covers are size/type bounded, stripped of metadata and served as cached WebP. The ten
+approved book-style covers use the exact brand **Evidrise**; individual Bunny/live course
+artwork is deferred. Prompt recipes and the reusable template are saved in the repository.
+
+New listings are browse-only drafts with no live version, price, lecturer or enrolment.
+Their overview, actual outline and related programmes are public; checkout and learning
+remain blocked. The fingerprint/actor-guarded, atomic import skips existing source rows
+and every admin edit. KBC catalogue activation does not mutate the old course records.
+Migration 0013 is additive; it creates three global catalogue tables and seven columns.
+
+Validation: 39 isolated focused catalogue/archive/console/API/RLS/query-budget tests
+passed. Complete local import and public detail/cover checks passed, including admin
+edit reflection and unchanged old data. Frontend lint/build, backend lint/format,
+generated types, migration drift and all three CI checks passed. PR 27 was merged and
+deployed as `5f3b204`; migration 0013 preserved existing row signatures. The live bundle
+and nine-role console permissions passed. The exact approved 17 legacy courses and six
+categories were archived after readiness checks, with no deletion or video activation.
+
+The 652-test full suite is not green: eight failures, 73 errors and one skip. It includes
+publishing-fixture, pricing/payment and account-policy failures outside this feature.
+An isolated baseline comparison at `0cd4779` reproduced catalogue query-budget and
+company-purchase failures. The catalogue initially added one query; joined metadata now
+restores the baseline count of ten (the older test still expects eight). Focused feature
+tests and live checks remain the release evidence; do not claim the whole suite passed.
+Native-browser visual verification is still pending.
+
+## Workspace recovery, intro stalls and editable category cards (2026-11-30)
+
+The locked workspace page now explains per-browser access and accepts the private
+activation link/key directly. Activation reloads the picker with the accepted cookie,
+and expired switches return to activation. Account listing/switching still requires
+the private grant; role permissions and RLS are unchanged.
+
+Live verification also found missing demo roles and an incompatible existing teacher
+blocking transactional preparation. The instructor now uses a dedicated workspace
+identity with a unique profile slug. Existing teachers retain their approval state;
+an additional isolated regression verifies this and the workspace suite passed again.
+
+The homepage preloads the same local WebM used by the intro, removing the unrelated
+external preload. A playback-progress watchdog releases the page after six seconds
+without progress, including stalls after playback starts; normal full playback,
+Skip/Escape and reduced motion remain supported.
+
+Console > Course management > Categories now edits each card's description alongside
+its name/icon, with a shared live preview of the homepage card. Home page layout links
+directly to this editor. Editing, visibility and ordering invalidate the public category
+cache in both API and browser. Category links retain their slugs when renamed.
+
+Migration `catalog.0011_category_description` adds one nullable column without
+rewriting existing copy: NULL retains the existing default tagline until edited, while
+an explicitly saved empty description hides it. No existing category is renamed or
+reordered by deployment. Focused regressions run only against isolated local Postgres.
+An existing console subscription test was aligned with the already implemented personal
+unlimited-plan eligibility rule; no subscription or purchase behaviour was changed.
+
+Validation: all 26 isolated category/console/workspace/API-contract tests and six
+frontend activation/playback recovery checks passed. Frontend lint and TypeScript/
+production build, full backend Ruff lint/format, migration drift and diff checks passed.
+
+## Workspace entry before private activation (2026-11-30)
+
+Workspace preview now shows **Workspace** instead of **Log in** in both shared
+headers as soon as the server enables preview. Previously a fresh browser saw the
+normal login button until it opened the private activation link. Login/signup routes,
+protected visitor routes and the embedded auth card now point to the workspace picker
+while preview is enabled, retaining the requested destination where supplied.
+
+The locked entry does not enumerate accounts or grant session access. Switching still
+requires the existing private grant and uses the nine allowlisted demo identities,
+normal API permissions and RLS. Disabling preview restores the ordinary login UI.
+There are no backend, dependency, migration or shared course/enrolment changes.
+
+Validation: frontend lint and TypeScript/production build passed.
+
 ## Recorded catalogue source review (2026-11-29)
 
 Prepared the first integration slice on `khaled-ashraf-changes`: read-only LMS/Bunny
@@ -1113,3 +1197,25 @@ server paths and the same SSH command for every main deployment. Repository acce
 and server SSH access remain separate; no credentials or environment backups are
 included. The backend CI job now checks updater lint/format, runs all nine isolated
 tests on Linux, and checks the shell entry point syntax.
+
+
+## Category archive (2026-12-01)
+
+Course management > Categories now has an Archive action per category and a
+separate Category archive page at `/console/categories/archive`. Archiving removes
+the home card and the category from course category choices without changing its
+courses, publication status or learner access. Restore retains the previous
+visibility and appends the category to its current sibling group. Subcategories
+must be archived before their parent and restored after it.
+
+The archive offers deletion only when no courses (including removed courses) or
+remaining subcategories reference the category. It requires a typed confirmation,
+records a deletion timestamp and retains the database row for history. All archive,
+restore and delete writes require platform staff and produce audit records.
+
+Migration `catalog.0012_category_archived_at_category_deleted_at` adds two nullable
+timestamps only; it does not archive, remove or rewrite any existing categories.
+The generated API schema includes the archive metadata and typed mutation routes.
+All 23 focused category, console-course and API-contract tests passed against
+isolated local PostgreSQL. Frontend lint and production type-check/build passed
+with existing repository warnings.

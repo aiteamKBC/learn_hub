@@ -2,6 +2,7 @@ import { Award, BarChart3, BookOpen, Check, ChevronRight, CircleHelp, Clock, Coi
 import { useState } from 'react'
 import { useLocation, useParams } from 'react-router-dom'
 import { toast } from '@/lib/toast'
+import { InformationCoursePage } from '@/pages/CataloguePages'
 
 import { Backdrop } from '@/components/art/backdrops'
 import { Avatar } from '@/components/ui/avatar'
@@ -402,6 +403,7 @@ export function CoursePage() {
   // Return to the previous page (e.g. the courses list); fall back to the catalogue.
   if (isLoading) return <CourseSkeleton />
   if (error || !c) return <ErrorState message={(error as Error)?.message} onRetry={() => void refetch()} />
+  if (c.catalogue_only) return <InformationCoursePage course={c} />
   const firstPreview = c.sections.flatMap((s) => s.lectures).find((l) => l.is_preview && l.kind === 'video')
   const catSlug = cats?.find((x) => x.name === c.category)?.slug
   const relatedCourses = [...(related.data ?? []), ...(relatedFallback.data?.items ?? [])]

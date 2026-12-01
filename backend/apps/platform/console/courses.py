@@ -13,6 +13,7 @@ from django.utils import timezone
 from ninja import Field, Schema
 
 from apps.catalog import certificates
+from apps.catalog import selectors as catalog_selectors
 from apps.catalog import services as catalog
 from apps.catalog.models import Category, Course, CourseInstructor, CourseVersion
 from core import cursor as keyset
@@ -192,6 +193,9 @@ class ConsoleCategoryOut(Schema):
     name: str
     slug: str
     icon: str
+    description: str | None
+    overview: str
+    image_url: str
     parent_id: UUID | None
     sort_order: int
     is_active: bool
@@ -201,12 +205,27 @@ class ConsoleCategoryOut(Schema):
 class ConsoleCategoryIn(Schema):
     name: str = Field(..., min_length=2, max_length=120)
     icon: str = Field("", max_length=48)
+    description: str = Field("", max_length=240)
+    overview: str = Field("", max_length=12000)
+    image_url: str = Field("", max_length=500)
     parent_id: UUID | None = None
+
+
+class ConsoleArchivedCategoryOut(ConsoleCategoryOut):
+    archived_at: datetime
+    parent_name: str | None
+    can_delete: bool
+    delete_blocked_reason: str
+    can_restore: bool
+    restore_blocked_reason: str
 
 
 class ConsoleCategoryPatch(Schema):
     name: str | None = Field(None, min_length=2, max_length=120)
     icon: str | None = Field(None, max_length=48)
+    description: str | None = Field(None, max_length=240)
+    overview: str | None = Field(None, max_length=12000)
+    image_url: str | None = Field(None, max_length=500)
     is_active: bool | None = None
 
 
@@ -509,10 +528,53 @@ def create_company_course(request, body: ConsoleCompanyCourseIn):
 def categories(request):
     staff(request)
     return list(
-        Category.objects.annotate(course_count=Count("courses", filter=Q(courses__deleted_at__isnull=True)))
+        Category.objects.filter(archived_at__isnull=True, deleted_at__isnull=True)
+        .annotate(course_count=Count("courses", filter=Q(courses__deleted_at__isnull=True)))
         .order_by("parent_id", "sort_order", "name")
-        .values("id", "name", "slug", "icon", "parent_id", "sort_order", "is_active", "course_count")
+        .values(
+            "id",
+            "name",
+            "slug",
+            "icon",
+            "description",
+            "overview",
+            "image_url",
+            "parent_id",
+            "sort_order",
+            "is_active",
+            "course_count",
+        )
     )
+
+
+@router.get("/categories/archive", response=list[ConsoleArchivedCategoryOut])
+def category_archive(request):
+    staff(request)
+    return list(catalog_selectors.archived_categories())
+
+
+@router.post("/categories/{uuid:category_id}/archive", response=ConsoleOkOut)
+def archive_category(request, category_id: UUID):
+    staff(request)
+    category = catalog.archive_category(category=get_object_or_404(Category, pk=category_id))
+    audit_request(request, "category.archive", "category", category.id, {"name": category.name})
+    return {"ok": True}
+
+
+@router.post("/categories/{uuid:category_id}/restore", response=ConsoleOkOut)
+def restore_category(request, category_id: UUID):
+    staff(request)
+    category = catalog.restore_category(category=get_object_or_404(Category, pk=category_id))
+    audit_request(request, "category.restore", "category", category.id, {"name": category.name})
+    return {"ok": True}
+
+
+@router.delete("/categories/{uuid:category_id}", response=ConsoleOkOut)
+def delete_category(request, category_id: UUID):
+    staff(request)
+    category = catalog.delete_archived_category(category=get_object_or_404(Category, pk=category_id))
+    audit_request(request, "category.delete", "category", category.id, {"name": category.name})
+    return {"ok": True}
 
 
 @router.post("/categories", response=ConsoleIdOut)
@@ -520,7 +582,7 @@ def create_category(request, body: ConsoleCategoryIn):
     staff(request)
     if body.parent_id:
         get_object_or_404(Category, pk=body.parent_id)
-    cat = catalog.create_category(name=body.name, icon=body.icon, parent_id=body.parent_id)
+    cat = catalog.create_category(**body.dict())
     audit_request(request, "category.create", "category", cat.id, {"name": cat.name})
     return {"id": cat.id}
 

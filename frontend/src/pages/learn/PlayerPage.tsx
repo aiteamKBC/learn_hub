@@ -4,6 +4,7 @@ import { Navigate, useParams, useSearchParams } from 'react-router-dom'
 import { toast } from '@/lib/toast'
 
 import { ApiError } from '@/api/client'
+import { ActorSwitcher } from '@/components/dev/ActorSwitcher'
 import { Backdrop } from '@/components/art/backdrops'
 import { DashboardBackdrop } from '@/components/art/dashboard-backdrop'
 import { Button } from '@/components/ui/button'
@@ -64,6 +65,7 @@ function PlayerTopNav({ player, doneCount, total, onOpenContents }: { player?: P
             <span className="whitespace-nowrap text-sm font-medium text-white/70 tabular">{doneCount} of {total} lessons</span>
           </div>
         ) : null}
+        <ActorSwitcher className="ml-auto shrink-0" />
         <Button variant="ghost" size="icon" className="ml-auto shrink-0 rounded-full text-white hover:bg-white/10 hover:text-white md:hidden" aria-label="Course content" onClick={onOpenContents}>
           <ListTree />
         </Button>

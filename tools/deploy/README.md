@@ -61,10 +61,10 @@ Engine checks (no application, network or database calls):
 .\backend\.venv\Scripts\python.exe tools\run_check.py deploy-tests -- .\backend\.venv\Scripts\python.exe -m unittest discover -s tools/deploy -p test_learnhub.py
 ```
 
-All nine tests run on Linux. The two tests requiring Linux symlinks are skipped on
+All 13 tests run on Linux. The two tests requiring Linux symlinks are skipped on
 Windows. They cover exact-commit CI, unsuccessful reruns, missing checks, pending
 migration refusal, unrelated edits, concurrent environment changes, publication,
-and rollback of files, dependencies and scheduler state.
+rollback of files, dependencies and scheduler state, and locked private preview.
 
 The backend GitHub Actions job runs the deployment tests and checks the shell entry
 point's syntax on every main push and pull request.

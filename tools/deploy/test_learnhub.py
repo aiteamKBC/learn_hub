@@ -95,6 +95,50 @@ class DeploymentGuards(unittest.TestCase):
         self.assertEqual(sql[0], "SET TRANSACTION READ ONLY")
         self.assertTrue(all(query.startswith(("SELECT ", "SET TRANSACTION READ ONLY")) for query in sql))
 
+    def test_disabled_preview_requires_absent_actor_route(self):
+        with patch.object(engine, "status", return_value=(404, b"")) as request:
+            engine.verify_workspace_access({})
+        request.assert_called_once_with("/api/v1/dev/actors")
+        for code in [200, 403, 500]:
+            with (
+                self.subTest(code=code),
+                patch.object(engine, "status", return_value=(code, b"")),
+                self.assertRaisesRegex(RuntimeError, "must be unavailable"),
+            ):
+                engine.verify_workspace_access({"LEARNHUB_WORKSPACE_PREVIEW": "0"})
+
+    def test_private_preview_requires_denied_accounts_and_locked_status(self):
+        body = json.dumps({"enabled": True, "unlocked": False, "actor": None}).encode()
+        with patch.object(engine, "status", side_effect=[(403, b""), (200, body)]):
+            engine.verify_workspace_access({"LEARNHUB_WORKSPACE_PREVIEW": "1"})
+
+    def test_private_preview_rejects_exposed_or_unavailable_accounts(self):
+        for code in [200, 404, 429, 500]:
+            with (
+                self.subTest(code=code),
+                patch.object(engine, "status", return_value=(code, b"")),
+                self.assertRaisesRegex(RuntimeError, "inaccessible anonymously"),
+            ):
+                engine.verify_workspace_access({"LEARNHUB_WORKSPACE_PREVIEW": "1"})
+
+    def test_private_preview_rejects_unlocked_disabled_or_invalid_status(self):
+        cases = [
+            (503, {"enabled": True, "unlocked": False, "actor": None}),
+            (200, {"enabled": True, "unlocked": True, "actor": None}),
+            (200, {"enabled": False, "unlocked": False, "actor": None}),
+            (200, {"enabled": True, "unlocked": False, "actor": "admin"}),
+            (200, {"enabled": True, "unlocked": False, "actor": None, "accounts": []}),
+            (200, "invalid JSON"),
+        ]
+        for code, state in cases:
+            body = json.dumps(state).encode() if isinstance(state, dict) else state.encode()
+            with (
+                self.subTest(code=code, state=state),
+                patch.object(engine, "status", side_effect=[(403, b""), (code, body)]),
+                self.assertRaisesRegex(RuntimeError, "locked anonymously"),
+            ):
+                engine.verify_workspace_access({"LEARNHUB_WORKSPACE_PREVIEW": "1"})
+
 
 class PublicationRollback(unittest.TestCase):
     def setUp(self):
