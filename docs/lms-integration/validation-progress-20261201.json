@@ -352,14 +352,21 @@
       "query_growth": "PASS",
       "browser_redirect": "PASS",
       "frontend_types_lint_build": "PASS"
-    }
+    },
+    "final_mirror_native_tests": {
+      "result": "PASS",
+      "count": 29,
+      "includes": "Bound enrolment routes and private quiz-image readiness/attempt guard"
+    },
+    "real_pilot_after_quiz_image_guard": "PASS: no unsupported question/pair images in the actual imported pilot"
   },
   "not_completed": [
     "Legacy subject-quiz adapter and evidence/assignment/tutor review workflows",
     "Partial-stage, token and subscription component entitlements",
     "Mirrored-content certificate/OTJ completion and full commercial rollout",
     "Live scheduling/join/replay and Mix group/date entitlements",
-    "Automatic Programme/category placement, broad catalogue activation and concurrent-load/operational rollout"
+    "Automatic Programme/category placement, broad catalogue activation and concurrent-load/operational rollout",
+    "Private quiz-image asset grants beyond known public images"
   ],
   "historical_discovery_evidence": "validation-discovery-20261201.json",
   "security": {

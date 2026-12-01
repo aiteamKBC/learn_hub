@@ -16,7 +16,7 @@ from django.utils import timezone
 from apps.catalog.lms_models import LmsCourse
 from core import html
 from core.errors import ServiceError
-from core.lms_content import playback_policy
+from core.lms_content import playback_policy, quiz_images_supported
 
 from .lms_grading import NATIVE_ENGINE, _grade_question, _scrub_answer_key, quiz_submission_error
 from .lms_models import LmsAccess, LmsAttempt, LmsProgress
@@ -381,11 +381,19 @@ def _quiz(access, component):
     error = quiz_submission_error(quiz, {})
     if error:
         raise ServiceError("invalid_quiz", "The quiz answer key needs review.", status=409)
+    if not quiz_images_supported(_scrub_answer_key(quiz)["questions"]):
+        raise ServiceError(
+            "quiz_media_unavailable", "The quiz images need an authorised reading link.", status=409
+        )
     return quiz
 
 
 def safe_quiz(attempt):
     result = _scrub_answer_key(attempt.question_snapshot)
+    if not quiz_images_supported(result["questions"]):
+        raise ServiceError(
+            "quiz_media_unavailable", "The quiz images need an authorised reading link.", status=409
+        )
     for question in result["questions"]:
         question.pop("explanation", None)
     # A compact explicit envelope excludes server policy and answer snapshots.

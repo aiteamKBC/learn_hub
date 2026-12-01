@@ -1282,3 +1282,10 @@ Production receipt: PR 33 is merged, main CI 46729063674 succeeds, and release
 874df58e is deployed. Post-deployment read-only checks pass: healthy services, RLS,
 all migrations, four hidden materials/two versions, no real grants or learner attempts,
 and scheduled sync without errors. See docs/lms-integration/PRODUCTION-20261201.json.
+
+
+Final readiness review also rejects private/unrecognised native quiz images until
+question/pair asset grants exist. Attempt creation and safe question output repeat
+that gate for older approved snapshots. Known public quiz images still render;
+non-HTTPS or credential-bearing media references fail readiness. The actual pilot
+remains ready and all 29 final mirror/native tests pass. No source or schema change.

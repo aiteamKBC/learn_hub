@@ -4,6 +4,7 @@ import hashlib
 import json
 from copy import deepcopy
 from datetime import timedelta
+from types import SimpleNamespace
 from unittest.mock import patch
 from uuid import uuid4
 
@@ -650,3 +651,34 @@ class LmsMirrorTests(SchemaTransactionTestCase):
             with tenant_context(staff=True):
                 lms_services.revoke(access)
             self.assertEqual(self.client.get(url).status_code, 403)
+
+    def test_readiness_blocks_private_quiz_images_and_non_https_media(self):
+        body = bundle()
+        question = body["payload"]["quizzes"][0]["questions"][0]
+        question["imageUrl"] = "https://private.blob.core.windows.net/files/question.png"
+        self.assertIn("quiz_image_grant_required:c2", inspect_content(body))
+        historic = SimpleNamespace(revision=SimpleNamespace(payload=body["payload"]))
+        with self.assertRaises(ServiceError) as error:
+            lms_services._quiz(historic, body["payload"]["components"][1])
+        self.assertEqual(error.exception.code, "quiz_media_unavailable")
+        question["imageUrl"] = "https://www.kentbusinesscollege.org/wp-content/uploads/question.png"
+        self.assertNotIn("quiz_image_grant_required:c2", inspect_content(body))
+        question.update(type="image_matching", imageUrl="")
+        question["answers"] = [
+            {
+                "id": 11,
+                "text": json.dumps(
+                    {"imageUrl": "/curriculum_api/curriculum/uploads/private.png", "right": "A"}
+                ),
+                "isCorrect": True,
+            }
+        ]
+        self.assertIn("quiz_image_grant_required:c2", inspect_content(body))
+        body["payload"]["components"][0]["assets"] = [
+            {
+                "id": "unsafe",
+                "kind": "reading",
+                "uri": "http://lms.kentbusinesscollege.org/curriculum_api/curriculum/uploads/file.pdf",
+            }
+        ]
+        self.assertIn("unsupported_media:c1", inspect_content(body))
