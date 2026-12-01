@@ -1219,3 +1219,31 @@ The generated API schema includes the archive metadata and typed mutation routes
 All 23 focused category, console-course and API-contract tests passed against
 isolated local PostgreSQL. Frontend lint and production type-check/build passed
 with existing repository warnings.
+
+## Apprentice content integration (2026-12-01)
+
+LMS remains a read-only source: no new source models, tables, migrations or student
+writes. Source PRs 886, 887 and 891 are merged. The latest main deployment and
+post-deployment HTTPS acceptance are still being completed.
+
+Evidrise owns seven new mirror/rights/history tables. Additive migrations catalog
+0014 and learning 0007/0008 are applied to the verified project database using its
+owner role; learner tables FORCE RLS. Existing application data is unchanged.
+Atomic delta sync, explicit tombstones, leases, immutable content versions and
+manual display fields are implemented. Real read-only source copies succeeded
+locally and repeated sync produced no duplicate courses or versions.
+
+Console > Courses > LMS content manages local source review, catalogue mappings,
+display fields, publication and archive/restore. Approved mappings can overlay
+existing public course cards/details. My learning links to the local versioned
+player. Native quizzes are graded locally with the source engine hash; rights,
+progress, attempts and results never go back to LMS. Full-course enrolment can
+bind one approved Recorded delivery; partial-stage/token/subscription access is
+excluded from automatic whole-curriculum grants.
+
+Source boundary tests, local mirror/RLS/API checks, native grading fixtures,
+frontend type-check/lint/build and isolated desktop/mobile browser acceptance
+passed during implementation. Final checks and production acceptance are pending.
+Assignments/evidence, legacy adapters, partial purchases and Live/Mix are not
+complete and fail readiness. Roadmap, evidence and precise remaining gates are in
+docs/lms-integration/. Unrelated stopped Bunny work is preserved and excluded.

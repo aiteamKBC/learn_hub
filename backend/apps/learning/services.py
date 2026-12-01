@@ -24,6 +24,7 @@ TIME_LIMIT_GRACE = timedelta(seconds=30)  # network delay allowance on timed qui
 
 
 # ---------------------------------------------------------------- enrolment
+@transaction.atomic
 def enrol(*, user, course, source: str, org_id=None, source_ref=None, access_expires_at=None) -> Enrollment:
     """Idempotent: returns the existing enrolment for this user, course and space."""
     if course.live_version_id is None:
@@ -34,6 +35,9 @@ def enrol(*, user, course, source: str, org_id=None, source_ref=None, access_exp
         .first()
     )
     if existing:
+        from .lms_services import bind_enrollment
+
+        bind_enrollment(existing)
         return existing
     if (
         access_expires_at is None
@@ -45,7 +49,7 @@ def enrol(*, user, course, source: str, org_id=None, source_ref=None, access_exp
         )
     ):  # staff set a limited access period on this course (console > Courses)
         access_expires_at = timezone.now() + timedelta(days=course.access_days)
-    return Enrollment.objects.create(
+    enrollment = Enrollment.objects.create(
         user=user,
         org_id=org_id,
         course=course,
@@ -54,6 +58,10 @@ def enrol(*, user, course, source: str, org_id=None, source_ref=None, access_exp
         enrolled_at=timezone.now(),
         access_expires_at=access_expires_at,
     )
+    from .lms_services import bind_enrollment
+
+    bind_enrollment(enrollment)
+    return enrollment
 
 
 def _live_lecture(enrollment: Enrollment, lecture_key) -> Lecture:

@@ -1,0 +1,78 @@
+{
+  "checkpoint": "2026-12-01",
+  "source_main": "1776137a7dbc202a0c6c09d4b202433471bcd0ca",
+  "source_prs": [
+    886,
+    887,
+    891
+  ],
+  "source_business_writes": false,
+  "source_tables_created": false,
+  "source_boundary_tests": 29,
+  "https_acceptance": "pending",
+  "production_application_release": "pending",
+  "production_schema": {
+    "result": "PASS",
+    "database": "Evidrise lms",
+    "migration_role": "lms_owner",
+    "applied": [
+      "catalog.0014_lms_local_mirror",
+      "learning.0007_lms_local_rights",
+      "learning.0008_lms_playback_coverage"
+    ],
+    "tables": [
+      [
+        "catalog",
+        "lms_connections"
+      ],
+      [
+        "catalog",
+        "lms_content_revisions"
+      ],
+      [
+        "catalog",
+        "lms_courses"
+      ],
+      [
+        "catalog",
+        "lms_sync_runs"
+      ],
+      [
+        "learning",
+        "lms_access"
+      ],
+      [
+        "learning",
+        "lms_attempts"
+      ],
+      [
+        "learning",
+        "lms_progress"
+      ]
+    ],
+    "learner_tables_force_rls": true,
+    "source_lms_database_changed": false,
+    "existing_application_data_changed": false
+  },
+  "local_browser": {
+    "result": "PASS",
+    "staff_edit": true,
+    "local_reading": true,
+    "local_progress": true,
+    "native_quiz_grade": 100,
+    "other_learner_status": 404,
+    "desktop_and_mobile": true,
+    "no_page_overflow": true,
+    "browser_errors": [],
+    "server_errors": []
+  },
+  "mirror_metrics": {
+    "requests": 2,
+    "response_bytes": 1139,
+    "retries": 0,
+    "new_courses": 0,
+    "new_revisions": 0,
+    "inventory_items": 0,
+    "content_modules": 0
+  }
+}

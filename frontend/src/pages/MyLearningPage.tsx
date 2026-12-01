@@ -14,6 +14,7 @@ import { useMyCourses } from '@/features/learning/api'
 import { cn } from '@/lib/cn'
 import { shortDate } from '@/lib/format'
 import { Link } from '@/lib/router'
+import { LmsLibraryCards } from '@/pages/learn/LmsLearningPage'
 
 type CourseFilter = 'all' | 'in-progress' | 'not-started' | 'completed'
 
@@ -74,6 +75,7 @@ export function MyLearningPage() {
         </div>
       </LearnerHeader>
 
+      <LmsLibraryCards />
       {error ? (
         <ErrorState message={(error as Error).message} onRetry={() => void refetch()} />
       ) : isLoading ? (

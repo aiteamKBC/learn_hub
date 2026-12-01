@@ -48,6 +48,9 @@ from .schemas import (
 )
 
 router = Router(tags=["learning"], auth=session_auth)
+from .lms_api import register as _register_lms  # noqa: E402
+
+_register_lms(router)
 LIVE = ("active", "completed")
 
 

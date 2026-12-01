@@ -255,3 +255,6 @@ class Certificate(MixedTenantModel):
             models.Index(fields=["user", "-issued_at"], name="ix_certs_user"),
             models.Index(fields=["org", "course", "issued_at"], name="ix_certs_org_course"),
         ]
+
+
+from .lms_models import LmsAccess, LmsAttempt, LmsProgress  # noqa: E402,F401

@@ -50,6 +50,7 @@ const WishlistPage = named(() => import('@/pages/shop/WishlistPage'), 'WishlistP
 const OrdersPage = named(() => import('@/pages/shop/OrdersPage'), 'OrdersPage')
 const CourseInstalmentsPage = named(() => import('@/pages/shop/CourseInstalmentsPage'), 'CourseInstalmentsPage')
 const PlayerPage = named(() => import('@/pages/learn/PlayerPage'), 'PlayerPage')
+const LmsLearningPage = named(() => import('@/pages/learn/LmsLearningPage'), 'LmsLearningPage')
 const CertificatesPage = named(() => import('@/pages/learner/CertificatesPage'), 'CertificatesPage')
 const LearnerLiveSessionsPage = named(() => import('@/pages/learner/LiveSessionsPage'), 'LiveSessionsPage')
 const AchievementsPage = named(() => import('@/pages/learner/AchievementsPage'), 'AchievementsPage')
@@ -298,6 +299,7 @@ export const router = createBrowserRouter([{ element: <SiteRoot />, children: [
     ],
   },
   // the player is full-screen: its own header, no site footer
+  { path: '/learn/materials/:accessId', element: <RequireAuth>{page(<LmsLearningPage />)}</RequireAuth> },
   { path: '/learn/:slug/*', element: <RequireAuth>{page(<PlayerPage />)}</RequireAuth> },
   { path: '/login', element: <RequireGuest>{page(<LoginPage />)}</RequireGuest> },
   { path: '/signup', element: <RequireGuest>{page(<SignupPage />)}</RequireGuest> },
