@@ -149,7 +149,7 @@ class SourceConfig:
             or port not in (None, 443)
             or parts.query
             or parts.fragment
-            or parts.path != "/login_api/content-export/v1/"
+            or parts.path not in {"/login_api/content-export/v1/", "/login_api/content-export/v2/"}
             or not self.source_id
             or not re.fullmatch(r"[A-Za-z0-9_-]{32,512}", self.token)
         ):
@@ -165,6 +165,10 @@ class RequestMetrics:
 
 class ApprenticeSource:
     """One client per connection/worker; maximum one request per second."""
+
+    operations = frozenset({"capabilities", "snapshot", "changes"})
+    operation_pattern = r"modules/[A-Za-z0-9_.:-]{1,128}/(content|media)"
+    max_response_bytes = MAX_RESPONSE_BYTES
 
     def __init__(
         self,
@@ -193,9 +197,7 @@ class ApprenticeSource:
         self._client.close()
 
     def _get(self, operation: str, params: dict | None = None) -> dict:
-        if operation not in ("capabilities", "snapshot", "changes") and not re.fullmatch(
-            r"modules/[A-Za-z0-9_.:-]{1,128}/(content|media)", operation
-        ):
+        if operation not in self.operations and not re.fullmatch(self.operation_pattern, operation):
             raise SourceError("unsupported_operation")
         for attempt in range(3):
             if self._last_request is not None:
@@ -219,7 +221,7 @@ class ApprenticeSource:
                         body = bytearray()
                         for chunk in response.iter_bytes():
                             self.metrics.response_bytes += len(chunk)
-                            if len(body) + len(chunk) > MAX_RESPONSE_BYTES:
+                            if len(body) + len(chunk) > self.max_response_bytes:
                                 raise SourceError("response_too_large")
                             body.extend(chunk)
                         try:

@@ -34,3 +34,49 @@ def overlay(card, material):
         else card["instructor_avatars"],
         "delivery": sorted(set(card["delivery"]) | {material.delivery_kind}),
     }
+
+
+def purchase_bindings(courses):
+    """Reserve the approved source identity before a payment can be created."""
+    from core.errors import ServiceError
+
+    from .models import Course
+
+    by_id = {c.pk: c for c in courses}
+    rows = list(
+        LmsCourse.objects.filter(
+            course_id__in=by_id,
+            is_public=True,
+            archived_at__isnull=True,
+            source_present=True,
+            published_revision__supported=True,
+        ).select_related("published_revision")
+    )
+    counts = Counter(row.course_id for row in rows)
+    if any(count > 1 for count in counts.values()):
+        raise ServiceError(
+            "delivery_required", "Choose one published delivery before taking payment.", status=409
+        )
+    expected = set(
+        Course.objects.filter(
+            pk__in=by_id, live_version__change_summary__startswith="LMS source reference."
+        ).values_list("id", flat=True)
+    )
+    if expected - set(counts):
+        raise ServiceError(
+            "source_delivery_unavailable", "This course is temporarily unavailable for purchase.", status=409
+        )
+    result = {}
+    for row in rows:
+        if row.published_revision.source_course_id != row.pk:
+            raise ServiceError("invalid_binding", "The course delivery needs review.", status=409)
+        result[row.course_id] = {
+            "lms_source_course_id": row.pk,
+            "lms_source_revision_id": row.published_revision_id,
+            "lms_scope": {
+                "approved": True,
+                "delivery_kind": row.delivery_kind,
+                "access_days": by_id[row.course_id].access_days,
+            },
+        }
+    return result

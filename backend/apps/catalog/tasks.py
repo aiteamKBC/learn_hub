@@ -33,6 +33,35 @@ def sync_lms_content_task():
         ).values_list("external_id", flat=True)[:10]
     )
     try:
-        return sync_source(content_module_ids=modules)
+        with tenant_context(staff=True):
+            return sync_source(content_module_ids=modules)
     except (SourceError, ServiceError) as exc:
         return {"status": "deferred", "code": exc.code}
+
+
+@shared_task(name="catalog.sync_lms_catalogue_requested")
+def sync_lms_catalogue_requested_task(*, source_id, actor_id, lease):
+    from django.core.cache import cache
+
+    from apps.identity.models import User
+    from core.errors import ServiceError
+
+    from .lms_jobs import request_key
+    from .lms_registry import sync_registry
+    from .lms_source import SourceConfig, SourceError
+
+    key = request_key(source_id)
+    try:
+        config = SourceConfig.from_env()
+        if config.source_id != source_id or cache.get(key) != lease:
+            return {"status": "cancelled"}
+        actor = User.objects.filter(pk=actor_id, is_active=True, is_staff=True).first()
+        if actor is None:
+            return {"status": "forbidden"}
+        with tenant_context(staff=True):
+            return sync_registry(actor=actor)
+    except (SourceError, ServiceError) as error:
+        return {"status": "deferred", "code": error.code}
+    finally:
+        if cache.get(key) == lease:
+            cache.delete(key)

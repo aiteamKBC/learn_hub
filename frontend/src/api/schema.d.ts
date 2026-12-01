@@ -953,6 +953,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/learning/lms/{access_id}/components/{component_id}/images/{asset_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lms Image */
+        get: operations["apps_learning_lms_api_lms_image"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/learning/my/courses": {
         parameters: {
             query?: never;
@@ -8465,6 +8482,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/console/lms-sources/{source_id}/preview/{component_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lms Activity Preview */
+        get: operations["apps_platform_console_lms_sources_lms_activity_preview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/lms-sources/{source_id}/preview/{component_id}/images/{asset_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lms Preview Image */
+        get: operations["apps_platform_console_lms_sources_lms_preview_image"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/console/lms-sources/{source_id}/publication": {
         parameters: {
             query?: never;
@@ -11656,6 +11707,11 @@ export interface components {
              * @default popular
              */
             sort: string;
+            /**
+             * Featured
+             * @default false
+             */
+            featured: boolean;
             /** Delivery */
             delivery?: ("recorded" | "live" | "both") | null;
             /** Currency */
@@ -12190,6 +12246,8 @@ export interface components {
              * Format: uuid
              */
             version_id: string;
+            /** Enrollment Id */
+            enrollment_id: string | null;
         };
         /** LmsActivityOut */
         LmsActivityOut: {
@@ -12223,6 +12281,14 @@ export interface components {
             source_course_id: string;
             /** Weeks */
             weeks: components["schemas"]["LmsWeekOut"][];
+            /** Resume Component Id */
+            resume_component_id: string | null;
+            /** Completed Count */
+            completed_count: number;
+            /** Component Count */
+            component_count: number;
+            /** Progress Pct */
+            progress_pct: number;
         };
         /** LmsWeekOut */
         LmsWeekOut: {
@@ -12296,6 +12362,8 @@ export interface components {
             leftKey?: string | null;
             /** Imageurl */
             imageUrl?: string | null;
+            /** Imageassetid */
+            imageAssetId?: string | null;
         };
         /** LmsQuizOut */
         LmsQuizOut: {
@@ -12333,6 +12401,8 @@ export interface components {
              * @default
              */
             imageUrl: string;
+            /** Imageassetid */
+            imageAssetId?: string | null;
             /** Answers */
             answers: components["schemas"]["LmsQuizAnswerOut"][];
             /**
@@ -23217,6 +23287,10 @@ export interface components {
             last_success_at: string | null;
             /** Last Error Code */
             last_error_code: string;
+            /** Total */
+            total: number;
+            /** Synchronising */
+            synchronising: boolean;
         };
         /** ConsoleLmsRowOut */
         ConsoleLmsRowOut: {
@@ -23259,6 +23333,16 @@ export interface components {
             programme_id: string | null;
             /** Category Id */
             category_id: string | null;
+            /** Content Storage */
+            content_storage: string;
+            /** Mapping Method */
+            mapping_method: string;
+            /** Source Programme */
+            source_programme: string;
+            /** Featured */
+            featured: boolean;
+            /** Sort Order */
+            sort_order: number;
         };
         /** ConsoleLmsSyncOut */
         ConsoleLmsSyncOut: {
@@ -23276,6 +23360,11 @@ export interface components {
             response_bytes: number;
             /** Retries */
             retries: number;
+            /**
+             * Queued
+             * @default false
+             */
+            queued: boolean;
         };
         /** ConsoleLmsSyncIn */
         ConsoleLmsSyncIn: {
@@ -23289,6 +23378,11 @@ export interface components {
              * @default false
              */
             full: boolean;
+            /**
+             * Background
+             * @default true
+             */
+            background: boolean;
         };
         /** ConsoleLmsDetailOut */
         ConsoleLmsDetailOut: {
@@ -23331,6 +23425,16 @@ export interface components {
             programme_id: string | null;
             /** Category Id */
             category_id: string | null;
+            /** Content Storage */
+            content_storage: string;
+            /** Mapping Method */
+            mapping_method: string;
+            /** Source Programme */
+            source_programme: string;
+            /** Featured */
+            featured: boolean;
+            /** Sort Order */
+            sort_order: number;
             /** Overview */
             overview: string;
             /** Image Url */
@@ -23343,6 +23447,8 @@ export interface components {
             group_label: string;
             /** Manual Fields */
             manual_fields: string[];
+            /** Reference Id */
+            reference_id: string;
         };
         /** ConsoleLmsPatchIn */
         ConsoleLmsPatchIn: {
@@ -23368,6 +23474,10 @@ export interface components {
             programme_id?: string | null;
             /** Category Id */
             category_id?: string | null;
+            /** Featured */
+            featured?: boolean | null;
+            /** Sort Order */
+            sort_order?: number | null;
         };
         /** ConsoleLmsPreviewItemOut */
         ConsoleLmsPreviewItemOut: {
@@ -23397,6 +23507,21 @@ export interface components {
             items: components["schemas"]["ConsoleLmsPreviewItemOut"][];
             /** Next Cursor */
             next_cursor: string | null;
+        };
+        /** ConsoleLmsActivityPreviewOut */
+        ConsoleLmsActivityPreviewOut: {
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
+            /** Body */
+            body: string;
+            /** Kind */
+            kind: string;
+            /** Asset Count */
+            asset_count: number;
+            /** Question Count */
+            question_count: number;
         };
         /** ConsoleLmsPublishIn */
         ConsoleLmsPublishIn: {
@@ -27946,6 +28071,7 @@ export interface operations {
                 price?: string | null;
                 rating?: number | null;
                 sort?: string;
+                featured?: boolean;
                 delivery?: ("recorded" | "live" | "both") | null;
                 currency?: string | null;
                 cursor?: string | null;
@@ -28342,6 +28468,37 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["LmsMediaOut"];
                 };
+            };
+        };
+    };
+    apps_learning_lms_api_lms_image: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                access_id: string;
+                component_id: string;
+                asset_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string;
+                };
+            };
+            /** @description Found */
+            302: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -39825,6 +39982,9 @@ export interface operations {
         parameters: {
             query?: {
                 cursor?: string | null;
+                q?: string;
+                state?: string;
+                delivery?: string;
             };
             header?: never;
             path?: never;
@@ -39937,6 +40097,60 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ConsoleLmsPreviewOut"];
                 };
+            };
+        };
+    };
+    apps_platform_console_lms_sources_lms_activity_preview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: string;
+                component_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleLmsActivityPreviewOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_lms_sources_lms_preview_image: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: string;
+                component_id: string;
+                asset_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string;
+                };
+            };
+            /** @description Found */
+            302: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

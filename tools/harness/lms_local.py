@@ -61,6 +61,8 @@ if source_media:
         }
     )
     os.environ["LMS_SOURCE_ENABLED"] = "1"
+    if os.environ.get("LMS_TEST_LIVE_READ") == "1":
+        os.environ["LMS_SOURCE_LIVE"] = "1"
 resolve = socket.getaddrinfo
 
 
@@ -84,7 +86,11 @@ settings.PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
 settings.CSRF_TRUSTED_ORIGINS = ["http://127.0.0.1:5187"]
 
 if __name__ == "__main__":
-    if sys.argv[1:] in (["fixture"], ["fixture-real"]):
+    if sys.argv[1:] == ["fixture-live"]:
+        from lms_live_fixture import main
+
+        main()
+    elif sys.argv[1:] in (["fixture"], ["fixture-real"]):
         from lms_acceptance_fixture import main
 
         main(real=sys.argv[1] == "fixture-real")

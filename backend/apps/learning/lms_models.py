@@ -24,6 +24,7 @@ class LmsAccess(MixedTenantModel):
     granted_at = models.DateTimeField()
     revoked_at = models.DateTimeField(null=True, blank=True)
     grant_key = models.CharField(max_length=160, unique=True)
+    entitlement_scope = models.JSONField(default=dict)
 
     class Meta:
         db_table = table("learning", "lms_access")

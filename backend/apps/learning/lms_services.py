@@ -5,7 +5,7 @@ import time
 from copy import deepcopy
 from datetime import datetime, timedelta
 from decimal import Decimal
-from urllib.parse import urlsplit
+from urllib.parse import quote, urlsplit, urlunsplit
 from uuid import uuid4
 
 from django.core.cache import cache
@@ -13,17 +13,22 @@ from django.db import transaction
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 
+from apps.catalog.lms_live import LiveSource, is_live, read_live
 from apps.catalog.lms_models import LmsCourse
+from apps.catalog.lms_source import SourceError
 from core import html
 from core.errors import ServiceError
-from core.lms_content import playback_policy, quiz_images_supported
+from core.lms_content import playback_policy, public_quiz_image, quiz_images_supported
 
 from .lms_grading import NATIVE_ENGINE, _grade_question, _scrub_answer_key, quiz_submission_error
+from .lms_legacy_grading import LEGACY_ENGINE
+from .lms_legacy_grading import grade_quiz as grade_legacy_quiz
+from .lms_markup import source_html
 from .lms_models import LmsAccess, LmsAttempt, LmsProgress
 
 
 def access_for(user, access_id, *, lock=False, cached=None, light=False):
-    query = LmsAccess.objects.select_related("source_course", "revision", "enrollment__user")
+    query = LmsAccess.objects.select_related("source_course__connection", "revision", "enrollment__user")
     if lock:
         query = LmsAccess.objects.select_for_update()
     elif light:
@@ -45,30 +50,69 @@ def access_for(user, access_id, *, lock=False, cached=None, light=False):
         raise ServiceError(
             "invalid_binding", "This content version does not belong to the course.", status=409
         )
+    if is_live(access.revision) and not access.source_course.source_present:
+        raise ServiceError(
+            "source_unavailable", "This material is no longer available from the LMS.", status=409
+        )
     return access
 
 
 @transaction.atomic
-def grant(*, user, source_course, grant_key, org_id=None, enrollment=None):
+def grant(*, user, source_course, grant_key, org_id=None, enrollment=None, purchase_item=None):
     course = LmsCourse.objects.select_for_update().get(pk=source_course.pk)
-    if course.course_id and course.course.owner_org_id and course.course.owner_org_id != org_id:
+    paid = None
+    if purchase_item is not None:
+        from apps.commerce.models import OrderItem
+
+        paid = (
+            OrderItem.objects.select_related("order", "lms_source_revision")
+            .filter(pk=purchase_item.pk)
+            .first()
+        )
+        if (
+            not paid
+            or not enrollment
+            or paid.user_id != user.pk
+            or paid.order.user_id != user.pk
+            or paid.org_id != org_id
+            or paid.order.org_id != org_id
+            or paid.course_id != enrollment.course_id
+            or paid.lms_source_course_id != course.pk
+            or paid.order.status != "paid"
+            or paid.refunded_at
+            or paid.lms_scope.get("approved") is not True
+            or not paid.lms_source_revision_id
+            or paid.lms_source_revision.source_course_id != course.pk
+        ):
+            raise ServiceError(
+                "invalid_purchase_binding",
+                "This purchase does not authorise the requested material.",
+                status=409,
+            )
+    if not paid and course.course_id and course.course.owner_org_id and course.course.owner_org_id != org_id:
         raise ServiceError(
             "company_enrolment_required", "Assign this material through its company's enrolment.", status=409
         )
-    revision = course.published_revision
+    revision = paid.lms_source_revision if paid else course.published_revision
     if (
         not revision
-        or not revision.supported
         or revision.source_course_id != course.pk
-        or course.archived_at
-        or not course.source_present
-        or course.delivery_kind != "recorded"
+        or (
+            not paid
+            and (
+                not revision.supported
+                or course.archived_at
+                or not course.source_present
+                or course.delivery_kind != "recorded"
+            )
+        )
+        or (paid and paid.lms_scope.get("delivery_kind") != "recorded")
     ):
         raise ServiceError("not_ready", "This material has not been approved for learning.", status=409)
     if enrollment and (
         enrollment.user_id != user.pk
         or enrollment.org_id != org_id
-        or enrollment.course_id != course.course_id
+        or (not paid and enrollment.course_id != course.course_id)
     ):
         raise ServiceError(
             "invalid_binding", "The enrolment belongs to a different learner or course.", status=409
@@ -82,6 +126,9 @@ def grant(*, user, source_course, grant_key, org_id=None, enrollment=None):
         user=user, org_id=org_id, source_course=course, status="active"
     ).first()
     if current:
+        if enrollment and current.enrollment_id is None and enrollment.access_expires_at is None:
+            current.enrollment = enrollment
+            current.save(update_fields=["enrollment", "updated_at"])
         return current
     return LmsAccess.objects.create(
         user=user,
@@ -90,6 +137,7 @@ def grant(*, user, source_course, grant_key, org_id=None, enrollment=None):
         revision=revision,
         enrollment=enrollment,
         grant_key=grant_key,
+        entitlement_scope=deepcopy(paid.lms_scope) if paid else {"delivery_kind": course.delivery_kind},
         granted_at=timezone.now(),
         access_expires_at=enrollment.access_expires_at if enrollment else None,
     )
@@ -102,13 +150,27 @@ def revoke(access):
     )
 
 
-def bind_enrollment(enrollment):
+def bind_enrollment(enrollment, *, purchase_item=None):
     if enrollment.status not in {"active", "completed"}:
         return None
     # Staged/lecture purchases need an explicit component mapping. A partial
     # purchase must never turn into a whole mirrored curriculum right.
-    if enrollment.source not in {"purchase", "free", "organization", "admin_grant"}:
+    if enrollment.source not in {"purchase", "free", "organization", "admin_grant", "subscription"}:
         return None
+    if enrollment.source == "subscription":
+        from .services import _check_access
+
+        _check_access(enrollment)
+    if purchase_item is not None and purchase_item.lms_source_course_id:
+        source = get_object_or_404(LmsCourse, pk=purchase_item.lms_source_course_id)
+        return grant(
+            user=enrollment.user,
+            org_id=enrollment.org_id,
+            source_course=source,
+            enrollment=enrollment,
+            grant_key="enrollment:" + str(enrollment.pk),
+            purchase_item=purchase_item,
+        )
     candidates = list(
         LmsCourse.objects.filter(
             course_id=enrollment.course_id,
@@ -134,7 +196,29 @@ def bind_enrollment(enrollment):
     )
 
 
+def content_outline(source_course, revision, *, refresh=False):
+    if not is_live(revision):
+        return revision.payload
+    try:
+        return read_live(source_course, refresh=refresh)["payload"]
+    except SourceError as exc:
+        raise ServiceError(
+            exc.code,
+            "The LMS content is temporarily unavailable. Your saved progress is preserved.",
+            status=503,
+        ) from None
+
+
 def component_for(access, component_id):
+    if is_live(access.revision):
+        try:
+            return read_live(access.source_course, component_id)["payload"]
+        except SourceError as exc:
+            raise ServiceError(
+                exc.code,
+                "This activity is temporarily unavailable from the LMS.",
+                status=404 if exc.status == 404 else 503,
+            ) from None
     item = next((c for c in access.revision.payload["components"] if c["id"] == component_id), None)
     if not item:
         raise ServiceError("not_found", "This activity is not part of your content version.", status=404)
@@ -179,7 +263,8 @@ def authorised_media(user, access, component_id, asset):
                     raise SourceError("media_grant_in_progress")
             else:
                 try:
-                    with ApprenticeSource(SourceConfig.from_env()) as source:
+                    source_class = LiveSource if is_live(access.revision) else ApprenticeSource
+                    with source_class(SourceConfig.from_env()) as source:
                         data = source.media(access.source_course.external_id, component_id, asset["id"])
                     result = {field: data[field] for field in ("url", "kind", "expires_at")}
                     try:
@@ -199,7 +284,7 @@ def authorised_media(user, access, component_id, asset):
 
 
 def player(access):
-    payload = access.revision.payload
+    payload = content_outline(access.source_course, access.revision)
     progress = {
         p.component_id: p for p in LmsProgress.objects.filter(access=access, revision=access.revision)
     }
@@ -226,13 +311,57 @@ def player(access):
                 "components": children,
             }
         )
+    ordered = [item for week in weeks for item in week["components"]]
+    ids = {item["id"] for item in ordered}
+    saved = [p for key, p in progress.items() if key in ids]
+    latest = max(saved, key=lambda p: p.updated_at, default=None)
+    resume = (
+        latest.component_id
+        if latest and not latest.completed_at
+        else next((c["id"] for c in ordered if not c["completed"]), None)
+    )
+    completed = sum(c["completed"] for c in ordered)
+    percentage = round(completed * 100 / len(ordered), 2) if ordered else 0
+    refresh_enrollment_progress(access, payload=payload, progress=progress)
     return {
         "id": access.pk,
         "title": access.source_course.title or access.source_course.source_title,
         "version_id": access.revision_id,
         "source_course_id": access.source_course_id,
         "weeks": weeks,
+        "resume_component_id": resume,
+        "completed_count": completed,
+        "component_count": len(ordered),
+        "progress_pct": percentage,
     }
+
+
+def refresh_enrollment_progress(access, *, payload=None, progress=None):
+    if not access.enrollment_id:
+        return
+    if payload is None:
+        try:
+            payload = content_outline(access.source_course, access.revision)
+        except ServiceError:
+            # Grading and saving learner work must commit during source outages.
+            # The next player read refreshes the catalogue card's projection.
+            return
+    ids = {c["id"] for c in payload["components"]}
+    completed = (
+        {key for key, p in progress.items() if p.completed_at}
+        if progress is not None
+        else set(
+            LmsProgress.objects.filter(
+                access=access, revision=access.revision, completed_at__isnull=False
+            ).values_list("component_id", flat=True)
+        )
+    )
+    pct = Decimal(len(ids & completed) * 100) / len(ids) if ids else Decimal(0)
+    from .models import Enrollment
+
+    Enrollment.objects.filter(pk=access.enrollment_id).update(
+        progress_pct=pct.quantize(Decimal("0.01")), last_accessed_at=timezone.now(), updated_at=timezone.now()
+    )
 
 
 def component_content(access, component_id):
@@ -244,15 +373,22 @@ def component_content(access, component_id):
         "id": component["id"],
         "title": html.plain(component["title"]),
         "kind": component["type"],
-        "body": activity_body(component),
-        "assets": [{"id": a["id"], "kind": a["kind"]} for a in component.get("assets", [])],
+        "body": activity_body(
+            component,
+            image_url=lambda asset_id: (
+                f"/api/v1/learning/lms/{access.pk}/components/{quote(component_id, safe='')}/images/{asset_id}"
+            ),
+        ),
+        "assets": [
+            {"id": a["id"], "kind": a["kind"]} for a in component.get("assets", []) if a["kind"] != "image"
+        ],
         "position_sec": progress.position_sec if progress else 0,
         "completed": bool(progress and progress.completed_at),
         "response": progress.response if progress else "",
     }
 
 
-def activity_body(component):
+def activity_body(component, *, image_url=None):
     values = component["settings"]
     fields = (
         "shortDescription",
@@ -267,11 +403,16 @@ def activity_body(component):
         "assignmentBrief",
         "submissionInstructions",
     )
-    bodies = [html.clean(component.get("description") or "")]
+    assets = component.get("assets", [])
+    bodies = [source_html(component.get("description") or "", assets, image_url)]
     bodies += [
-        html.clean(values[key]) for key in fields if isinstance(values.get(key), str) and values[key].strip()
+        source_html(values[key], assets, image_url)
+        for key in fields
+        if isinstance(values.get(key), str) and values[key].strip()
     ]
-    normalised = [" ".join(html.plain(body, limit=100_000).split()).casefold() or body for body in bodies]
+    normalised = [
+        " ".join(html.plain(body, limit=8 * 1024 * 1024).split()).casefold() or body for body in bodies
+    ]
     kept = []
     for index, body in enumerate(bodies):
         text = normalised[index]
@@ -293,6 +434,15 @@ def save_progress(*, user, access_id, component_id, position_sec=None, complete=
         raise ServiceError(
             "completion_requires_evidence",
             "This activity must be completed through its assessment or attendance workflow.",
+            status=409,
+        )
+    if complete and any(
+        component.get(flag)
+        for flag in ("workplace_evidence_required", "tutor_validation_required", "coach_validation_required")
+    ):
+        raise ServiceError(
+            "completion_requires_evidence",
+            "Submit this activity for review before it can be completed.",
             status=409,
         )
     if position_sec is not None and (
@@ -370,32 +520,82 @@ def save_progress(*, user, access_id, component_id, position_sec=None, complete=
             "updated_at",
         ]
     )
+    if complete:
+        refresh_enrollment_progress(access)
     return p
 
 
 def _quiz(access, component):
     reference = str(component["settings"].get("linkedQuizId"))
-    quiz = next((q for q in access.revision.payload["quizzes"] if str(q["id"]) == reference), None)
-    if not quiz or quiz.get("engine") != NATIVE_ENGINE:
+    quiz = (
+        component.get("quiz")
+        if is_live(access.revision)
+        else next((q for q in access.revision.payload["quizzes"] if str(q["id"]) == reference), None)
+    )
+    if not quiz or quiz.get("engine") not in {NATIVE_ENGINE, LEGACY_ENGINE}:
         raise ServiceError("unsupported_quiz", "This quiz needs a supported grading definition.", status=409)
     error = quiz_submission_error(quiz, {})
     if error:
         raise ServiceError("invalid_quiz", "The quiz answer key needs review.", status=409)
-    if not quiz_images_supported(_scrub_answer_key(quiz)["questions"]):
+    if is_live(access.revision):
+        quiz = deepcopy(quiz)
+        quiz["image_assets"] = [a for a in component.get("assets", []) if a["kind"] == "image"]
+        scoped_quiz_images(_scrub_answer_key(quiz), quiz["image_assets"])
+    elif not quiz_images_supported(_scrub_answer_key(quiz)["questions"]):
         raise ServiceError(
             "quiz_media_unavailable", "The quiz images need an authorised reading link.", status=409
         )
     return quiz
 
 
+def scoped_quiz_images(result, assets):
+    known = {a["id"] for a in assets}
+    for question in result["questions"]:
+        for item in [question, *question["answers"]]:
+            uri = item.get("imageUrl")
+            if not uri:
+                continue
+            parts = urlsplit(uri)
+            canonical = urlunsplit((parts.scheme, parts.netloc, parts.path, "", ""))
+            identity = hashlib.sha256(("quiz-image\0" + canonical).encode()).hexdigest()[:24]
+            if public_quiz_image(canonical):
+                item["imageUrl"] = canonical
+            elif (
+                identity in known
+                and parts.scheme in {"", "https"}
+                and not parts.username
+                and not parts.password
+            ):
+                item["imageUrl"] = ""
+                item["imageAssetId"] = identity
+            else:
+                raise ServiceError(
+                    "quiz_media_unavailable", "A quiz image is temporarily unavailable.", status=409
+                )
+
+
 def safe_quiz(attempt):
     result = _scrub_answer_key(attempt.question_snapshot)
-    if not quiz_images_supported(result["questions"]):
+    if is_live(attempt.revision):
+        scoped_quiz_images(result, attempt.question_snapshot.get("image_assets", []))
+    elif not quiz_images_supported(result["questions"]):
         raise ServiceError(
             "quiz_media_unavailable", "The quiz images need an authorised reading link.", status=409
         )
     for question in result["questions"]:
         question.pop("explanation", None)
+
+        def image_url(asset_id):
+            return f"/api/v1/learning/lms/{attempt.access_id}/components/{quote(attempt.component_id, safe='')}/images/{asset_id}"
+
+        question["text"] = source_html(
+            question["text"], attempt.question_snapshot.get("image_assets", []), image_url
+        )
+        for answer in question["answers"]:
+            if isinstance(answer.get("text"), str):
+                answer["text"] = source_html(
+                    answer["text"], attempt.question_snapshot.get("image_assets", []), image_url
+                )
     # A compact explicit envelope excludes server policy and answer snapshots.
     return {
         "id": attempt.pk,
@@ -451,16 +651,21 @@ def start_attempt(*, user, access_id, component_id):
 @transaction.atomic
 def _start_attempt(*, user, access_id, component_id):
     access = access_for(user, access_id, lock=True)
-    component = component_for(access, component_id)
-    if component["type"] != "quiz":
-        raise ServiceError("not_quiz", "This activity is not a quiz.")
-    quiz = _quiz(access, component)
     current = LmsAttempt.objects.filter(
         access=access, component_id=component_id, status="in_progress"
     ).first()
     if current:
         if not _expire_attempt(current):
             return current
+    # A running attempt keeps its immutable question definition even when the
+    # author changes the current LMS quiz or the source is temporarily offline.
+    try:
+        component = component_for(access, component_id)
+        if component["type"] != "quiz":
+            raise ServiceError("not_quiz", "This activity is not a quiz.")
+        quiz = _quiz(access, component)
+    except ServiceError as error:
+        return error
     history = LmsAttempt.objects.filter(access=access, component_id=component_id)
     if not quiz.get("retake_after_pass") and history.filter(status="graded", result__passed=True).exists():
         return ServiceError("already_passed", "You have already passed this quiz.", status=409)
@@ -474,6 +679,10 @@ def _start_attempt(*, user, access_id, component_id):
         if count >= allowed:
             return ServiceError("attempt_limit", "You have used the available attempts.", status=409)
     snapshot = deepcopy(quiz)
+    snapshot["completion_requires_review"] = any(
+        component.get(flag)
+        for flag in ("workplace_evidence_required", "tutor_validation_required", "coach_validation_required")
+    )
     return LmsAttempt.objects.create(
         user=user,
         org_id=access.org_id,
@@ -497,21 +706,50 @@ def submit_attempt(*, user, access_id, attempt_id, answers):
     if attempt.revision_id != access.revision_id:
         raise ServiceError("version_mismatch", "This attempt belongs to another content version.", status=409)
     quiz = attempt.question_snapshot
-    if quiz.get("engine") != NATIVE_ENGINE:
+    if quiz.get("engine") not in {NATIVE_ENGINE, LEGACY_ENGINE}:
         raise ServiceError("unsupported_quiz", "The grading engine is unavailable.", status=409)
     error = quiz_submission_error(quiz, answers)
     if error:
         raise ServiceError("invalid_answers", "The selected answers do not match this quiz.")
     if _expire_attempt(attempt):
         return attempt
-    questions = [_grade_question(q, answers.get(str(q["id"]))) for q in quiz["questions"]]
-    earned = sum(Decimal(str(q["earned"])) for q in questions)
-    possible = sum(Decimal(str(q["possible"])) for q in questions)
-    # Native endpoint sums floats and rounds the percentage to one decimal.
-    native_earned = sum(float(q["earned"]) for q in questions)
-    native_possible = sum(float(q["possible"]) for q in questions)
-    percentage = round(native_earned / native_possible * 100, 1) if native_possible else 0.0
-    passed = percentage >= float(quiz.get("passing_grade") or 0)
+    if quiz["engine"] == LEGACY_ENGINE:
+        original = quiz.get("original_quiz") or {}
+        mapped = {}
+        try:
+            for index, q in enumerate(original.get("questions", []), 1):
+                submitted = answers.get(str(index))
+                selected = (
+                    submitted if isinstance(submitted, list) else [] if submitted is None else [submitted]
+                )
+                mapped[q["id"]] = [
+                    q["options"][int(value) - 1]["id"]
+                    for value in selected
+                    if isinstance(value, int)
+                    and not isinstance(value, bool)
+                    and 1 <= value <= len(q["options"])
+                ]
+                if len(mapped[q["id"]]) != len(selected):
+                    raise ValueError()
+            legacy_result = grade_legacy_quiz({"quiz": original}, mapped)
+        except (ValueError, KeyError, TypeError, IndexError):
+            raise ServiceError(
+                "invalid_answers", "Answer every question with valid options before submitting."
+            ) from None
+        questions = legacy_result["review"]
+        earned = Decimal(sum(q["is_correct"] for q in questions))
+        possible = Decimal(len(questions))
+        percentage = legacy_result["score_percent"]
+        passed = legacy_result["passed"]
+    else:
+        questions = [_grade_question(q, answers.get(str(q["id"]))) for q in quiz["questions"]]
+        earned = sum(Decimal(str(q["earned"])) for q in questions)
+        possible = sum(Decimal(str(q["possible"])) for q in questions)
+        # Native endpoint sums floats and rounds the percentage to one decimal.
+        native_earned = sum(float(q["earned"]) for q in questions)
+        native_possible = sum(float(q["possible"]) for q in questions)
+        percentage = round(native_earned / native_possible * 100, 1) if native_possible else 0.0
+        passed = percentage >= float(quiz.get("passing_grade") or 0)
     attempt.answers = answers
     attempt.result = {
         "earned": str(earned),
@@ -523,7 +761,7 @@ def submit_attempt(*, user, access_id, attempt_id, answers):
     attempt.status = "graded"
     attempt.submitted_at = timezone.now()
     attempt.save(update_fields=["answers", "result", "status", "submitted_at", "updated_at"])
-    if passed:
+    if passed and not quiz.get("completion_requires_review"):
         LmsProgress.objects.get_or_create(
             access=access,
             revision=attempt.revision,
@@ -536,6 +774,7 @@ def submit_attempt(*, user, access_id, attempt_id, answers):
             component_id=attempt.component_id,
             completed_at__isnull=True,
         ).update(completed_at=timezone.now())
+        refresh_enrollment_progress(access)
     return attempt
 
 

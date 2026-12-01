@@ -1,11 +1,12 @@
 {
   "source_repository": "aiteamKBC/LMS_v2",
-  "base_main_commit": "7f4e447d7a10b8d632a032b51377e3bd88611531",
+  "base_main_commit": "e74f38b2347731d63fb6a34c8d1caa9824118965",
+  "observed_deployed_commit": "c9068c3f06efba9c0850777a761791a4c09cf387",
   "files": [
     {
       "path": "backend/config/urls.py",
-      "base_blob": "e1c9b7e9b3de193388ff8f2583f2216b4edd57b2",
-      "updated_sha256": "98c398d01c7c2a5a1f7670cee00cd209b283ea12774b589b33d7720943613b2e"
+      "base_blob": "dcb7df8e514a4bd4341d9c553a488b61c95e2f6d",
+      "updated_sha256": "067441b0e396c66b871da739bc689095f7e8c60e0271ff206bd25ec883609821"
     },
     {
       "path": "backend/config/settings.py",
@@ -18,15 +19,27 @@
     },
     {
       "path": "backend/content_export/content.py",
-      "updated_sha256": "2470fde62869c4d6560108a5817b1ab2ea1b57b38e489042e88d3604bbc81b1d"
+      "updated_sha256": "b790f81238445abed95db78209e9a85cfedeebccf70eec8a5957d19c120ba1a0"
     },
     {
       "path": "backend/content_export/contract.py",
       "updated_sha256": "8f8d10e4079a5ee0768869f84d579b6eb894b31a4c8a0a80f194bb578c0c5280"
     },
     {
+      "path": "backend/content_export/legacy.py",
+      "updated_sha256": "31f008f2a700355626bcc7384fa4874ff1f2c20c857a1ddac677bf0db48d5ff4"
+    },
+    {
+      "path": "backend/content_export/live.py",
+      "updated_sha256": "23ca07ef3539b528731a31c02c78fec93c70bb06cdf54a773f5abcbd93370ba9"
+    },
+    {
+      "path": "backend/content_export/live_urls.py",
+      "updated_sha256": "201face1cbe93f9e8d87f7a629107509e8c9f0fe7d182a1ddacc4e7fd42db6a7"
+    },
+    {
       "path": "backend/content_export/middleware.py",
-      "updated_sha256": "06874411cfcf5430970c672c93e94a1c96e63a99de3a3e20b0a0bfe46edff897"
+      "updated_sha256": "ca627c5a39b52fc6ca375154ad7b5a2c4bd1cc8cce77d65c12db77e5151617e4"
     },
     {
       "path": "backend/content_export/selectors.py",
@@ -45,6 +58,14 @@
       "updated_sha256": "ed945ba76e3f40df02b64348da6db0b48fb8c13aa8e0e09e320c6eeec0e7695c"
     },
     {
+      "path": "backend/content_export/test_legacy_no_db.py",
+      "updated_sha256": "e489855f1bf8a8cb91a5f923896bee1e629afa225aadda8e149fade8fe19e06f"
+    },
+    {
+      "path": "backend/content_export/test_live_no_db.py",
+      "updated_sha256": "20b58b28ff8a45720d198709c7bfb857cbec6e2e4b2d6cd35ea38f6a4a789735"
+    },
+    {
       "path": "backend/content_export/urls.py",
       "updated_sha256": "cafd7c91d940fe7f313f340f292feac27888d8264d6fc4ad7b2ac9d48e641313"
     },
@@ -53,14 +74,9 @@
       "updated_sha256": "6efddba7e51c260ab25cd3f564c506db454f082e052e61225b71498e7f0c92ec"
     }
   ],
-  "patch_sha256": "f42da30c721d4a0ac1034372b8a643448b1f2209f5a65367c03884a167dbe663",
-  "published": true,
+  "patch_sha256": "23df73fbe403d05a0921a3cb4d6c58970c5a9609a5154470abaf0902ce739631",
+  "published": false,
   "source_business_writes": false,
   "migration_required": false,
-  "contract_scope": "Read-only curriculum, native quiz definitions and scoped media grants. No LMS tables, migrations, learner writes or source business mutations.",
-  "initial_observed_deployed_commit": "c9068c3f06efba9c0850777a761791a4c09cf387",
-  "current_deployed_commit": "1245b3c6ca6911cfa3afdf46d927e7c990c2b775",
-  "source_pr": 893,
-  "deployment_run": 46719005374,
-  "patch_description": "Historical incremental patch against base_main_commit; full published package lives in source repository"
+  "contract_scope": "Read-only curriculum, native quiz definitions and scoped media grants. No LMS tables, migrations, learner writes or source business mutations."
 }

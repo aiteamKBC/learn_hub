@@ -112,8 +112,8 @@ def inspect_content(bundle):
 
 
 @transaction.atomic
-def _start(source_id):
-    connection, _ = LmsConnection.objects.get_or_create(source_id=source_id)
+def _start(source_id, *, enable_new=False):
+    connection, _ = LmsConnection.objects.get_or_create(source_id=source_id, defaults={"enabled": enable_new})
     connection = LmsConnection.objects.select_for_update().get(pk=connection.pk)
     now = timezone.now()
     if connection.sync_lease and connection.lease_expires_at and connection.lease_expires_at > now:
@@ -205,6 +205,12 @@ def _finish(connection_id, run_id, lease, items, contents, cursor, metrics):
 
 
 def sync_source(*, content_module_ids=(), full=False, source_factory=None):
+    from .lms_live import live_enabled
+
+    if live_enabled():
+        from .lms_registry import sync_registry
+
+        return sync_registry(source_factory=source_factory)
     config = SourceConfig.from_env()
     config.validate()
     connection, run, lease = _start(config.source_id)

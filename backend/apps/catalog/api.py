@@ -14,6 +14,7 @@ from django.db.models import (
     OuterRef,
     Prefetch,
     Q,
+    Subquery,
     Sum,
     Value,
     When,
@@ -63,6 +64,7 @@ class CourseFilters(Schema):
     price: str | None = None  # "free" | "paid"
     rating: float | None = Field(None, ge=0, le=5)  # minimum average rating
     sort: str = "popular"
+    featured: bool = False
     # recorded | live: only courses the platform admin offers that way (a course can be both)
     delivery: Literal["recorded", "live", "both"] | None = None
     currency: str | None = None
@@ -210,6 +212,19 @@ def list_courses(request, f: Query[CourseFilters]):
     limit = max(1, min(f.limit, 60))
     currency = request_currency(request, f.currency)
     qs = _public().select_related("category").prefetch_related(_instructor_names())
+    if f.featured:
+        from .lms_models import LmsCourse
+
+        placements = LmsCourse.objects.filter(
+            course_id=OuterRef("pk"),
+            is_public=True,
+            featured=True,
+            source_present=True,
+            archived_at__isnull=True,
+        ).order_by("sort_order", "id")
+        qs = qs.annotate(home_order=Subquery(placements.values("sort_order")[:1])).filter(
+            home_order__isnull=False
+        )
     if f.category:
         qs = qs.filter(category__slug=f.category)
     if f.programme:
@@ -293,6 +308,16 @@ def list_courses(request, f: Query[CourseFilters]):
         nxt = cursor.encode(offset + limit) if len(rows) > limit else None
         return {"items": _cards(rows[:limit], currency), "next_cursor": nxt, "total": total}
 
+    if f.featured:
+        after = cursor.decode(f.cursor, 2)
+        total = qs.count() if not after else None
+        if after:
+            value, last_id = after
+            qs = qs.filter(Q(home_order__gt=value) | Q(home_order=value, id__gt=last_id))
+        rows = list(qs.order_by("home_order", "id")[: limit + 1])
+        page = rows[:limit]
+        nxt = cursor.encode(page[-1].home_order, page[-1].pk) if len(rows) > limit else None
+        return {"items": _cards(page, currency), "next_cursor": nxt, "total": total}
     field = SORTS.get(f.sort, "student_count")
     after = cursor.decode(f.cursor, 2)
     qs = qs.filter(**{f"{field}__isnull": False}).order_by(F(field).desc(), "-id")
@@ -418,6 +443,20 @@ def course_detail(request, slug: str, currency: str | None = None):
     from .models import LearningPathItem
 
     entry = programmes.entries_for([course]).get(course.id)
+    outline = entry.outline if entry else []
+    if material and material.published_revision_id:
+        from apps.learning.lms_services import content_outline
+
+        source_outline = content_outline(material, material.published_revision)
+        outline = [
+            {
+                "title": week["title"],
+                "description": ", ".join(
+                    c["title"] for c in source_outline["components"] if c["week_id"] == week["id"]
+                ),
+            }
+            for week in source_outline["weeks"]
+        ]
     memberships = LearningPathItem.objects.filter(
         course=course,
         path__status="published",
@@ -432,7 +471,7 @@ def course_detail(request, slug: str, currency: str | None = None):
         "full_course_token_price": derived_token_price,
         "token_pricing_mode": course.token_pricing_mode, "in_subscription": course.in_subscription,
         "access_days": course.access_days,
-        "outline": entry.outline if entry else [],
+        "outline": outline,
         "programmes": [{"slug":item.path.slug,"title":item.path.title} for item in memberships],
         "outcomes": course.outcomes,
         "target_audience": course.target_audience,
