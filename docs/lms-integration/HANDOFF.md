@@ -21,3 +21,19 @@ Run checks through tools/run_check.py; do not run concurrent tests on the same i
 Server /var/www/lms-demo, services lmsdemo-gunicorn/celery/celerybeat, proxy OpenLiteSpeed. Deploy exact merged green main with bash /root/deploy-learnhub.sh after additive owner schema/verified backup. Runtime stays lms_app. Source bearer expires8 December2026 at19:03 Cairo; any later rotation must align both Source day/night refs and destination while preserving AWSCURRENT/business settings, then refresh the credential-bound discovery cursor with a full sync.
 
 Normal backend launcher46820 and frontend26532 were started from the private clean-scoped-release-verified-v2 archive after the shared destination schema application. Verify actual listener PID/command before restarting; the backend launcher can spawn a separate Python process.
+
+
+Direct test workspace entry is deployed in PR45/main b081b23a2057f9fb00c250704848402e2e39b96f. The owner explicitly requested removing private activation while testing. LEARNHUB_WORKSPACE_PREVIEW_PUBLIC=1 is active on the test server and locally, with preview enabled, console mail and test Stripe. Anonymous role selection is intentionally available for the nine existing fixed demo identities; protected APIs still require their real sessions/roles/CSRF/RLS. Fresh direct console links and admin -> personal learner -> admin switching pass actual production browser acceptance. Disable public entry to restore private activation, or disable preview to restore normal production login. See WORKSPACE-DIRECT-PRODUCTION-20261202.json.
+
+The full-page LMS editor request was explicitly stopped before this release. Its local catalog/lms_review*.py and lms_management.py plus the lms_sources/lms_offers refactor are untested WIP and were excluded from PR45. Do not publish them incidentally. Normal8000/5173 now run the clean-workspace-direct-release archive (backend launcher44452, frontend50140; verify actual listener PIDs). The local branch remains unchanged.
+
+
+## Resumed admin review ? current local work
+
+The user resumed the previously stopped full-page editor and requested a calm, readable
+admin first, using Source types/data rather than its authoring UI. The earlier WIP warning
+above describes PR45 only. The new implementation, exact release boundary, verification
+and remaining Source HTTP acceptance are recorded in [ADMIN-REVIEW-20261202](ADMIN-REVIEW-20261202.md).
+No new deployment has occurred. Preview is 5187/8018 with isolated workspace_review.
+Normal5173 and production remain on PR45. Never publish all modified/untracked files;
+use the explicit admin allowlist and review the new Source aggregate/cover endpoints.

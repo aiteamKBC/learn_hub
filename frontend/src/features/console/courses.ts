@@ -1,4 +1,4 @@
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { api, unwrap } from '@/api/client'
 import type { components } from '@/api/schema'
@@ -6,11 +6,11 @@ import type { components } from '@/api/schema'
 // Console > Courses (mockup 45). Keys start with ['console', 'courses', …]; categories
 // under ['console', 'categories'].
 
-export type CourseTab = 'all' | 'company' | 'platform' | 'organization' | 'instructor' | 'archived'
-export type CourseFilters = { tab: CourseTab; status?: string; category?: string; q?: string }
+export type CourseTab = 'all' | 'company' | 'instructor' | 'archived'
+export type CourseFilters = { tab: CourseTab; status?: string; category?: string; q?: string; origin?: string }
 
 const fetchCourses = (f: CourseFilters, cursor?: string) =>
-  unwrap(api.GET('/api/v1/console/courses', { params: { query: { tab: f.tab, status: f.status || undefined, category: f.category || undefined, q: f.q || undefined, cursor, limit: 25 } } }))
+  unwrap(api.GET('/api/v1/console/courses', { params: { query: { tab: f.tab, origin: f.origin, status: f.status || undefined, category: f.category || undefined, q: f.q || undefined, cursor, limit: 25 } } }))
 export type ConsoleCoursePage = Awaited<ReturnType<typeof fetchCourses>>
 export type ConsoleCourseRow = ConsoleCoursePage['items'][number]
 const fetchCourse = (id: string) => unwrap(api.GET('/api/v1/console/courses/{course_id}', { params: { path: { course_id: id } } }))
@@ -48,6 +48,7 @@ export function useConsoleCourses(f: CourseFilters) {
     queryFn: ({ pageParam }) => fetchCourses(f, pageParam),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (last) => last.next_cursor ?? undefined,
+    placeholderData: keepPreviousData,
   })
 }
 
@@ -177,7 +178,7 @@ export function useSetCourseInstalmentEligibility(courseId: string) {
 export function useCreateCompanyCourse() {
   const done = useCoursesChanged()
   return useMutation({
-    mutationFn: (b: { title: string; category_id?: string }) => unwrap(api.POST('/api/v1/console/courses/company', { body: { title: b.title, category_id: b.category_id || null } })),
+    mutationFn: (b: { title: string; category_id?: string; initial_weeks?: number }) => unwrap(api.POST('/api/v1/console/courses/company', { body: { title: b.title, category_id: b.category_id || null, initial_weeks: b.initial_weeks ?? 0 } })),
     onSuccess: done,
   })
 }

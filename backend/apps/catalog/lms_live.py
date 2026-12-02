@@ -79,9 +79,7 @@ def inspect_outline(
 
 class LiveSource(ApprenticeSource):
     operations = frozenset({"capabilities", "catalogue"})
-    operation_pattern = (
-        r"modules/[A-Za-z0-9_.:-]{1,128}/(outline|media|delivery|recording|components/[A-Za-z0-9_.:-]{1,128})"
-    )
+    operation_pattern = r"modules/[A-Za-z0-9_.:-]{1,128}/(outline|media|delivery|recording|cover|components/[A-Za-z0-9_.:-]{1,128})"
     max_response_bytes = 8 * 1024 * 1024
 
     def __init__(self, config=None, **kwargs):
@@ -203,6 +201,25 @@ class LiveSource(ApprenticeSource):
             or len(payload["occurrences"]) > 10000
         ):
             raise SourceError("invalid_live_contract")
+        return result
+
+    def cover(self, module_id):
+        result = self._envelope(self._get(f"modules/{module_id}/cover"), module_id)
+        try:
+            parsed = urlsplit(result["url"])
+            expiry = datetime.fromisoformat(result["expires_at"].replace("Z", "+00:00"))
+            if (
+                result.get("kind") != "image"
+                or parsed.scheme != "https"
+                or not parsed.hostname
+                or parsed.username
+                or parsed.password
+                or expiry.tzinfo is None
+                or not 0 < (expiry - datetime.now(UTC)).total_seconds() <= 600
+            ):
+                raise ValueError()
+        except (ValueError, KeyError, TypeError, AttributeError):
+            raise SourceError("invalid_media_contract") from None
         return result
 
     def recording(self, module_id, occurrence_id, artifact_id):
