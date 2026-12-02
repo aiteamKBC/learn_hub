@@ -67,12 +67,36 @@ class LmsMonthlyAnswers(LmsWorkStrict):
     uploadedPresentation: LmsWorkSelectedFile = Field(default_factory=LmsWorkSelectedFile)
 
 
+class LmsReflectionClaim(LmsWorkStrict):
+    code: str = Field(max_length=80)
+    explanation: str = Field(default="", max_length=20000)
+    before: int | None = Field(default=None, ge=1, le=5)
+    after: int | None = Field(default=None, ge=1, le=5)
+
+
+class LmsReflectionAnswers(LmsWorkStrict):
+    learningReflection: str = Field(default="", max_length=50000)
+    claims: list[LmsReflectionClaim] = Field(default_factory=list, max_length=1000)
+    applicationType: Literal["", "already", "plan", "unsure"] = ""
+    applicationText: str = Field(default="", max_length=20000)
+    evidence: list[str] = Field(default_factory=list, max_length=100)
+    evidenceConsent: bool = False
+    selectedBenefits: list[str] = Field(default_factory=list, max_length=12)
+    benefitExplanation: str = Field(default="", max_length=20000)
+    actualTimeHours: float | None = Field(default=None, ge=0, le=3000)
+    dateCompleted: str = Field(default="", max_length=10)
+    paidHours: Literal["", "yes", "no"] = "yes"
+    otjhConfirmed: bool = False
+    signedDeclaration: bool = False
+
+
 class LmsWorkAnswers(LmsWorkStrict):
     assignmentAnswer: str = Field(default="", max_length=50000)
     whatYouLearned: str = Field(default="", max_length=20000)
     businessImpact: str = Field(default="", max_length=20000)
     actualTimeHours: float = Field(default=0, ge=0, le=3000)
     monthlyAssignment: LmsMonthlyAnswers = Field(default_factory=LmsMonthlyAnswers)
+    reflection: LmsReflectionAnswers | None = None
 
 
 class LmsWorkSaveIn(LmsWorkStrict):
@@ -163,6 +187,27 @@ class LmsWorkPageOut(Schema):
     files: list[LmsWorkFileOut]
 
 
+class LmsReflectionSaveIn(LmsWorkStrict):
+    expected_version: int = Field(ge=0)
+    source_revision: str = Field(max_length=128)
+    answers: LmsReflectionAnswers
+
+
+class LmsReflectionPageOut(Schema):
+    source_revision: str
+    engine: str
+    title: str
+    kind: str
+    prompt: str
+    expected_hours: float
+    ksbs: list[LmsWorkKsbOut]
+    benefits: list[str]
+    evidence_required: bool
+    calendar: LmsWorkCalendarOut
+    document: LmsWorkDocumentOut
+    files: list[LmsWorkFileOut]
+
+
 class LmsWorkReviewIn(LmsWorkVersionIn):
     decision: Literal["accepted", "returned", "partial"]
     feedback: str = Field(min_length=8, max_length=20000)
@@ -187,6 +232,8 @@ class LmsWorkReviewListOut(Schema):
 
 
 class LmsWorkSourceContextOut(Schema):
+    workflow: str = "monthly"
+    kind: str = "assignment"
     source_revision: str
     engine: str
     title: str

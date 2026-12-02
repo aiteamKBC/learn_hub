@@ -37,7 +37,16 @@ TYPES = {
 
 def start(*, user, access_id, component_id, filename, purpose, size_bytes):
     access = access_for(user, access_id)
-    work_component(access, component_id)
+    try:
+        work_component(access, component_id)
+    except ServiceError as error:
+        if error.code != "not_assignment":
+            raise
+        from .lms_reflection import work_component as reflection_component
+
+        reflection_component(access, component_id)
+        if purpose != "evidence":
+            raise ServiceError("file_type", "Use evidence files for this activity reflection.") from None
     if not storage.configured():
         raise ServiceError("files_unavailable", "Private file uploads are not configured.", status=503)
     ext = PurePosixPath(filename.replace("\\", "/")).suffix.lower()

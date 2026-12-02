@@ -376,6 +376,8 @@ def refresh_enrollment_progress(access, *, payload=None, progress=None):
 
 
 def component_content(access, component_id):
+    from .lms_reflection import required as reflection_required
+
     component = component_for(access, component_id)
     progress = LmsProgress.objects.filter(
         access=access, revision=access.revision, component_id=component_id
@@ -396,6 +398,7 @@ def component_content(access, component_id):
         "position_sec": progress.position_sec if progress else 0,
         "completed": bool(progress and progress.completed_at),
         "response": progress.response if progress else "",
+        "reflection_work_required": is_live(access.revision) and reflection_required(component),
     }
 
 
@@ -447,9 +450,27 @@ def save_progress(*, user, access_id, component_id, position_sec=None, complete=
             "This activity must be completed through its assessment or attendance workflow.",
             status=409,
         )
-    if complete and any(
-        component.get(flag)
-        for flag in ("workplace_evidence_required", "tutor_validation_required", "coach_validation_required")
+    from .lms_completion import reviewed
+    from .lms_reflection import required as reflection_required
+
+    has_reflection_work = is_live(access.revision) and reflection_required(component)
+    if complete and has_reflection_work and not reviewed(access, component_id):
+        raise ServiceError(
+            "completion_requires_evidence",
+            "Submit this activity's reflection for review before completing it.",
+            status=409,
+        )
+    if (
+        complete
+        and not has_reflection_work
+        and any(
+            component.get(flag)
+            for flag in (
+                "workplace_evidence_required",
+                "tutor_validation_required",
+                "coach_validation_required",
+            )
+        )
     ):
         raise ServiceError(
             "completion_requires_evidence",
@@ -516,7 +537,7 @@ def save_progress(*, user, access_id, component_id, position_sec=None, complete=
     if response is not None:
         p.response = html.plain(response[:20000], limit=20000)
     if complete and not p.completed_at:
-        if component.get("reflection_required") and not p.response.strip():
+        if component.get("reflection_required") and not has_reflection_work and not p.response.strip():
             raise ServiceError(
                 "reflection_required", "Enter your reflection before completing this activity."
             )
@@ -691,8 +712,13 @@ def _start_attempt(*, user, access_id, component_id):
             return ServiceError("attempt_limit", "You have used the available attempts.", status=409)
     snapshot = deepcopy(quiz)
     snapshot["completion_requires_review"] = any(
-        component.get(flag)
-        for flag in ("workplace_evidence_required", "tutor_validation_required", "coach_validation_required")
+        component.get(flag) and (flag != "reflection_required" or is_live(access.revision))
+        for flag in (
+            "reflection_required",
+            "workplace_evidence_required",
+            "tutor_validation_required",
+            "coach_validation_required",
+        )
     )
     return LmsAttempt.objects.create(
         user=user,
@@ -772,7 +798,9 @@ def submit_attempt(*, user, access_id, attempt_id, answers):
     attempt.status = "graded"
     attempt.submitted_at = timezone.now()
     attempt.save(update_fields=["answers", "result", "status", "submitted_at", "updated_at"])
-    if passed and not quiz.get("completion_requires_review"):
+    from .lms_completion import reviewed
+
+    if passed and (not quiz.get("completion_requires_review") or reviewed(access, attempt.component_id)):
         LmsProgress.objects.get_or_create(
             access=access,
             revision=attempt.revision,

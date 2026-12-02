@@ -91,7 +91,11 @@ settings.PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
 settings.CSRF_TRUSTED_ORIGINS = ["http://127.0.0.1:5187"]
 
 if __name__ == "__main__":
-    if sys.argv[1:] == ["fixture-work"]:
+    if sys.argv[1:] == ["fixture-reflection"]:
+        from lms_reflection_fixture import main
+
+        main()
+    elif sys.argv[1:] == ["fixture-work"]:
         from lms_work_fixture import main
 
         main()

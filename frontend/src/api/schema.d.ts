@@ -901,6 +901,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/learning/lms/{access_id}/components/{component_id}/reflection": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lms Reflection Page */
+        get: operations["apps_learning_lms_work_api_lms_reflection_page"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Lms Reflection Save */
+        patch: operations["apps_learning_lms_work_api_lms_reflection_save"];
+        trace?: never;
+    };
+    "/api/v1/learning/lms/{access_id}/components/{component_id}/reflection/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Lms Reflection Submit */
+        post: operations["apps_learning_lms_work_api_lms_reflection_submit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/learning/lms/{access_id}/components/{component_id}/work": {
         parameters: {
             query?: never;
@@ -12824,6 +12859,103 @@ export interface components {
             answerFile?: components["schemas"]["LmsWorkSelectedFile"];
             uploadedPresentation?: components["schemas"]["LmsWorkSelectedFile"];
         };
+        /** LmsReflectionAnswers */
+        LmsReflectionAnswers: {
+            /**
+             * Learningreflection
+             * @default
+             */
+            learningReflection: string;
+            /** Claims */
+            claims?: components["schemas"]["LmsReflectionClaim"][];
+            /**
+             * Applicationtype
+             * @default
+             * @enum {string}
+             */
+            applicationType: "" | "already" | "plan" | "unsure";
+            /**
+             * Applicationtext
+             * @default
+             */
+            applicationText: string;
+            /** Evidence */
+            evidence?: string[];
+            /**
+             * Evidenceconsent
+             * @default false
+             */
+            evidenceConsent: boolean;
+            /** Selectedbenefits */
+            selectedBenefits?: string[];
+            /**
+             * Benefitexplanation
+             * @default
+             */
+            benefitExplanation: string;
+            /** Actualtimehours */
+            actualTimeHours?: number | null;
+            /**
+             * Datecompleted
+             * @default
+             */
+            dateCompleted: string;
+            /**
+             * Paidhours
+             * @default yes
+             * @enum {string}
+             */
+            paidHours: "" | "yes" | "no";
+            /**
+             * Otjhconfirmed
+             * @default false
+             */
+            otjhConfirmed: boolean;
+            /**
+             * Signeddeclaration
+             * @default false
+             */
+            signedDeclaration: boolean;
+        };
+        /** LmsReflectionClaim */
+        LmsReflectionClaim: {
+            /** Code */
+            code: string;
+            /**
+             * Explanation
+             * @default
+             */
+            explanation: string;
+            /** Before */
+            before?: number | null;
+            /** After */
+            after?: number | null;
+        };
+        /** LmsReflectionPageOut */
+        LmsReflectionPageOut: {
+            /** Source Revision */
+            source_revision: string;
+            /** Engine */
+            engine: string;
+            /** Title */
+            title: string;
+            /** Kind */
+            kind: string;
+            /** Prompt */
+            prompt: string;
+            /** Expected Hours */
+            expected_hours: number;
+            /** Ksbs */
+            ksbs: components["schemas"]["LmsWorkKsbOut"][];
+            /** Benefits */
+            benefits: string[];
+            /** Evidence Required */
+            evidence_required: boolean;
+            calendar: components["schemas"]["LmsWorkCalendarOut"];
+            document: components["schemas"]["LmsWorkDocumentOut"];
+            /** Files */
+            files: components["schemas"]["LmsWorkFileOut"][];
+        };
         /** LmsWorkAnswers */
         LmsWorkAnswers: {
             /**
@@ -12847,6 +12979,7 @@ export interface components {
              */
             actualTimeHours: number;
             monthlyAssignment?: components["schemas"]["LmsMonthlyAnswers"];
+            reflection?: components["schemas"]["LmsReflectionAnswers"] | null;
         };
         /** LmsWorkCalendarOut */
         LmsWorkCalendarOut: {
@@ -12965,33 +13098,6 @@ export interface components {
             /** Description */
             description: string;
         };
-        /** LmsWorkPageOut */
-        LmsWorkPageOut: {
-            /** Source Revision */
-            source_revision: string;
-            /** Engine */
-            engine: string;
-            /** Title */
-            title: string;
-            /** Expected Hours */
-            expected_hours: number;
-            /** Topics */
-            topics: components["schemas"]["LmsWorkTopicOut"][];
-            /** Ksbs */
-            ksbs: components["schemas"]["LmsWorkKsbOut"][];
-            calendar: components["schemas"]["LmsWorkCalendarOut"];
-            /** Documents */
-            documents: components["schemas"]["LmsWorkDocumentOut"][];
-            /** Files */
-            files: components["schemas"]["LmsWorkFileOut"][];
-        };
-        /** LmsWorkResourceOut */
-        LmsWorkResourceOut: {
-            /** Id */
-            id: string;
-            /** Name */
-            name: string;
-        };
         /** LmsWorkSelectedFile */
         LmsWorkSelectedFile: {
             /**
@@ -13036,6 +13142,46 @@ export interface components {
              */
             hours: number;
         };
+        /** LmsReflectionSaveIn */
+        LmsReflectionSaveIn: {
+            /** Expected Version */
+            expected_version: number;
+            /** Source Revision */
+            source_revision: string;
+            answers: components["schemas"]["LmsReflectionAnswers"];
+        };
+        /** LmsWorkVersionIn */
+        LmsWorkVersionIn: {
+            /** Expected Version */
+            expected_version: number;
+        };
+        /** LmsWorkPageOut */
+        LmsWorkPageOut: {
+            /** Source Revision */
+            source_revision: string;
+            /** Engine */
+            engine: string;
+            /** Title */
+            title: string;
+            /** Expected Hours */
+            expected_hours: number;
+            /** Topics */
+            topics: components["schemas"]["LmsWorkTopicOut"][];
+            /** Ksbs */
+            ksbs: components["schemas"]["LmsWorkKsbOut"][];
+            calendar: components["schemas"]["LmsWorkCalendarOut"];
+            /** Documents */
+            documents: components["schemas"]["LmsWorkDocumentOut"][];
+            /** Files */
+            files: components["schemas"]["LmsWorkFileOut"][];
+        };
+        /** LmsWorkResourceOut */
+        LmsWorkResourceOut: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+        };
         /** LmsWorkTopicOut */
         LmsWorkTopicOut: {
             /** Id */
@@ -13056,11 +13202,6 @@ export interface components {
             /** Source Revision */
             source_revision: string;
             answers: components["schemas"]["LmsWorkAnswers"];
-        };
-        /** LmsWorkVersionIn */
-        LmsWorkVersionIn: {
-            /** Expected Version */
-            expected_version: number;
         };
         /** LmsWorkPresentationOut */
         LmsWorkPresentationOut: {
@@ -13275,6 +13416,11 @@ export interface components {
             completed: boolean;
             /** Response */
             response: string;
+            /**
+             * Reflection Work Required
+             * @default false
+             */
+            reflection_work_required: boolean;
         };
         /** LmsProgressOut */
         LmsProgressOut: {
@@ -24652,6 +24798,16 @@ export interface components {
         };
         /** LmsWorkSourceContextOut */
         LmsWorkSourceContextOut: {
+            /**
+             * Workflow
+             * @default monthly
+             */
+            workflow: string;
+            /**
+             * Kind
+             * @default assignment
+             */
+            kind: string;
             /** Source Revision */
             source_revision: string;
             /** Engine */
@@ -29473,6 +29629,83 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LmsRecordingWatchOut"];
+                };
+            };
+        };
+    };
+    apps_learning_lms_work_api_lms_reflection_page: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                access_id: string;
+                component_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LmsReflectionPageOut"];
+                };
+            };
+        };
+    };
+    apps_learning_lms_work_api_lms_reflection_save: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                access_id: string;
+                component_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LmsReflectionSaveIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LmsWorkDocumentOut"];
+                };
+            };
+        };
+    };
+    apps_learning_lms_work_api_lms_reflection_submit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                access_id: string;
+                component_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LmsWorkVersionIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LmsWorkDocumentOut"];
                 };
             };
         };

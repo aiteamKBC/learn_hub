@@ -1,6 +1,6 @@
 # Monthly source assignments and local student work
 
-Source PR904 is merged and deployed at `06b5c93d53f36873eeb87198894cb44dd373f6bd`; CI/CD46778898411 passed. The destination release and learning0011 are pending. This status must be replaced with the verified deployment receipt after rollout.
+Source PR904 is merged and deployed at `06b5c93d53f36873eeb87198894cb44dd373f6bd`; CI/CD46778898411 passed. Destination PR39 is merged and deployed at `24b053ca5d4777cb5e8924e07f19617331906b90`, with green backend/frontend/secrets CI. learning0011 is applied after a verified learning-schema backup, with unchanged existing data signatures. All three services are active; production and both localhost5173 forms pass HTTP/auth checks. Server-to-source assignment and destination storage read access pass. See [deployment](WORK-PRODUCTION-20261202.json) and [schema](WORK-SCHEMA-20261202.json) receipts.
 
 The source reader exposes authored assignment topics, instructions, reflection prompts, resource references and actual programme KSBs. It reads curriculum only through independent READ ONLY SQL. It does not query or write source students, submissions, calendars, meetings or attendance. One sampled source programme has no KSB definitions; its publication stays blocked until the real source data is completed. No substitute KSBs are fabricated.
 
@@ -20,3 +20,5 @@ Acceptance evidence:
 - Local isolated tests cover stale saves/source edits/reviews, return/revise/resubmit/partial decisions, aggregate daily hours including drafts, private-file sealing/rejection, RLS, revocation and owned bookings. Pure policy tests cover all thirteen checks, holidays/weekends/future days and missing/unowned dependencies.
 
 All synthetic actors and database writes are confined to isolated local Postgres. No production or source test learners, submissions, payments or meetings were created. Existing whole-suite baseline failures remain documented in HANDOFF and are not described as green.
+
+Final validation: 24 focused owned-work/policy/API/query/RLS tests pass after the authenticated multipart change, plus the previously executed 56 delivery/current-checkout/grading/work/RLS regression tests. One regression invocation included a nonexistent test-module name; its existing tests passed and the correct API/query module invocation passed separately. The complete project suite retains its documented earlier baseline failures. Clean exact-release lint/format/Django/migration-state checks and final frontend lint/production build pass. The actual browser upload journey and independent private storage probes pass; their unique project test blobs were removed.
