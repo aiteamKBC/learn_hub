@@ -1,5 +1,5 @@
 {
-  "status": "verified_locally_not_deployed",
+  "status": "repairs_verified_locally_release_pending",
   "deployed": false,
   "base": "bf938956ba8446ab7414f9db635ec02c2c500e36",
   "source_writes": false,
@@ -17,7 +17,7 @@
   "pdf_output_limit_bytes": 52428800,
   "expanded_archive_limit_bytes": 157286400,
   "large_ppt_conversion_scope": "13 real originals, private Linux preflight process; production source untouched",
-  "focused_backend_tests": 53,
+  "focused_backend_tests": 88,
   "learner_document_browser": {
     "result": "PASS",
     "checks": [
@@ -32,24 +32,19 @@
   "targeted_lint": true,
   "release_backend_ruff": true,
   "migration_drift": false,
-  "unresolved_source_references": {
-    "wordpress_players_without_attachment_reference": 27,
-    "office_player_without_src": 1,
-    "source_original_identifiers_read": 28,
-    "existing_migrated_attachments_found": 22,
-    "attachment_paths_without_objects": [
-      "COMP-OLDLMS-125608-MATERIAL-168979",
-      "COMP-OLDLMS-125608-MATERIAL-168973",
-      "COMP-OLDLMS-125608-MATERIAL-168981",
-      "COMP-OLDLMS-125608-MATERIAL-168975",
-      "COMP-OLDLMS-125608-MATERIAL-168983",
-      "COMP-OLDLMS-125608-MATERIAL-168977"
-    ],
-    "legacy_schema_credentials_status": 401,
-    "resolution": "Publication and preview now explicitly report incomplete Source references. Do not mark these materials repaired or silently hide them. Source export/read-only file signing must resolve its existing originals; six attachments still need a verified original location."
-  },
   "external_browser_scope": "12 Drive previews plus every distinct external link; Drive pages open but no successful playback claim; provider login remains required on SharePoint",
-  "learner_demo_start_submit_timer": "requested follow-up, not implemented",
+  "learner_demo_start_submit_timer": {
+    "result": "PASS",
+    "checks": [
+      "actual Source quiz Start, running limit, Submit and result",
+      "Source time limit automatically submits once",
+      "retake reset and distinct admin view",
+      "reading time, pause, finish without saved learner work",
+      "local response submission demo without upload"
+    ],
+    "source_writes": false,
+    "learner_attempt_progress_upload_or_token_writes": false
+  },
   "files": [
     {
       "path": "backend/apps/catalog/api.py",
@@ -69,7 +64,7 @@
     },
     {
       "path": "backend/apps/catalog/lms_documents.py",
-      "sha256": "bf4446bf738fa51e1a4b717bd43865bd2c33ddf41c9d89803c9c87cecc48960c"
+      "sha256": "c4d6052c9faf829572fe35b8b1e0d2014ca3dcd105e844874887b1b85e4e9387"
     },
     {
       "path": "backend/apps/catalog/lms_live.py",
@@ -117,11 +112,11 @@
     },
     {
       "path": "backend/apps/catalog/tests/test_lms_bunny_admin.py",
-      "sha256": "9494e456ec1c49eb23c1e8aa436063acf6c3ac26ac3ca25bf4a66cf056f48ceb"
+      "sha256": "0d3736e5bdfa98db8d47396b66343876b01e5616c7c519a088cbbb7a3052eb2a"
     },
     {
       "path": "backend/apps/catalog/tests/test_lms_live.py",
-      "sha256": "d3463fcef7d8cabc176d435460b95ccdffa850bb1a008a7bbc9369d24abbaa30"
+      "sha256": "b46d65bd06e4d0b895148387637730110bc122ac8c3855441b31dad530b74d0c"
     },
     {
       "path": "backend/apps/catalog/tests/test_lms_review.py",
@@ -137,7 +132,7 @@
     },
     {
       "path": "backend/apps/learning/lms_services.py",
-      "sha256": "e5c99396fadcc8266f31264605d650875ed89cb1aa6636583579f458f7bf01ae"
+      "sha256": "8e0bcf186d535e9bad38388afac4ebe554815ec4646511d1d4292fcc76700d74"
     },
     {
       "path": "backend/apps/learning/tests/test_lms_scoped_sales.py",
@@ -153,11 +148,15 @@
     },
     {
       "path": "backend/core/lms_content.py",
-      "sha256": "82c4d5fe237c89ade15775c7c75b0b63279e13d49389394c4b66b99ee324f9b3"
+      "sha256": "66fe970ff78f9bb6abf035b015c7371c66b2bcc3ca6fb4da4d0b8dd7177a4850"
     },
     {
       "path": "frontend/src/api/schema.d.ts",
       "sha256": "bc3049b27cb6693f12c2ccf977d1d0c6603f6bc44c5af45acad9fbe084cf292e"
+    },
+    {
+      "path": "frontend/src/features/console/lms-demo-playback.ts",
+      "sha256": "5df9ca1720e56e3be4ec1e45a2ece7c4067e230ddbb5f11ad8319b20ab675513"
     },
     {
       "path": "frontend/src/features/console/lms-labels.ts",
@@ -177,7 +176,7 @@
     },
     {
       "path": "frontend/src/pages/console/LmsComponentPreview.tsx",
-      "sha256": "3ec3336c455802575e96042f7aa0ed68abd0c9ae22e294823d1b4f2fe4c69f43"
+      "sha256": "dc44722e6a2d3ed189998d8b3b587eca5f49bb1cae1a69b821fea6df787e57db"
     },
     {
       "path": "frontend/src/pages/console/LmsContentEditor.tsx",
@@ -185,11 +184,15 @@
     },
     {
       "path": "frontend/src/pages/console/LmsCourseReviewPage.tsx",
-      "sha256": "73522d98ab6b7ebd7e7f6365fbd9ba355e432900d05594b80073018fb92d651c"
+      "sha256": "d889c6ad3217c7c07b2d0dd043686a6aa967e0c1d327099f6a2a15a00517ccbf"
     },
     {
       "path": "frontend/src/pages/console/LmsDeliveryPreview.tsx",
-      "sha256": "d209e8ac72c298d89355552a922fe29a88144d5d0bd10fb99922f8025a96779d"
+      "sha256": "54fab7fd0ce7bb032e61b76dce01dfc96fa1987a1cd479e1f76f2448f3e2160e"
+    },
+    {
+      "path": "frontend/src/pages/console/LmsLearnerDemo.tsx",
+      "sha256": "6dc1298c7c187c5c678b21b6a3784ce4f186f5d9787ce8bfb43959c2f3c635a2"
     },
     {
       "path": "frontend/src/pages/console/LmsQuizEditor.tsx",
@@ -320,5 +323,93 @@
       "asset_id": "880865d47b2ec907b5206b0f"
     }
   },
-  "source_pdf_repair_applied": false
+  "source_pdf_repair_applied": false,
+  "historical_incomplete_references": {
+    "wordpress_players_without_attachment_reference": 27,
+    "office_player_without_src": 1,
+    "source_original_identifiers_read": 28,
+    "existing_migrated_attachments_found": 22,
+    "attachment_paths_without_objects": [
+      "COMP-OLDLMS-125608-MATERIAL-168979",
+      "COMP-OLDLMS-125608-MATERIAL-168973",
+      "COMP-OLDLMS-125608-MATERIAL-168981",
+      "COMP-OLDLMS-125608-MATERIAL-168975",
+      "COMP-OLDLMS-125608-MATERIAL-168983",
+      "COMP-OLDLMS-125608-MATERIAL-168977"
+    ],
+    "legacy_schema_credentials_status": 401,
+    "resolution": "Publication and preview now explicitly report incomplete Source references. Do not mark these materials repaired or silently hide them. Source export/read-only file signing must resolve its existing originals; six attachments still need a verified original location."
+  },
+  "source_reader_shared_tests": 68,
+  "source_reader_repair": {
+    "number": 934,
+    "url": "https://github.com/aiteamKBC/LMS_v2/pull/934"
+  },
+  "source_code_changed": true,
+  "source_database_or_storage_writes": false,
+  "unresolved_source_references": 0,
+  "source_reference_resolution": "All 28 scoped references resolve through the changed Source reader: 22 existing migrated files and six exact original public attachments. Not yet a deployed Source API claim.",
+  "learner_demo_actual_media": {
+    "result": "PASS",
+    "checks": [
+      "actual Source audio playback starts/pauses preview time",
+      "actual Bunny playback bridge starts/pauses preview time"
+    ],
+    "source_writes": false,
+    "learner_progress_or_token_writes": false
+  },
+  "actual_admin_browser": {
+    "result": "PASS",
+    "checks": [
+      "metadata-only catalogue and four categories",
+      "week headers without eager activity bodies",
+      "one selected week only",
+      "learner demo Start/Submit, answer selection and grade",
+      "actual Source PDF resource",
+      "powerpoint original rendered as authenticated PDF",
+      "reading original rendered as authenticated PDF",
+      "actual Source audio",
+      "local rename, hide/show, remove/restore",
+      "caption and instructor saved to private draft",
+      "lazy price workspace",
+      "discard restored original hidden course",
+      "mobile and dark layout without overflow"
+    ],
+    "real_source": true,
+    "source_writes": false,
+    "meeting_joins": false,
+    "real_attempts": false,
+    "published": false
+  },
+  "recovered_originals": [
+    {
+      "source_database_or_storage_writes": false,
+      "source_file_replaced": false,
+      "read_time_verified_existing_copy": true,
+      "pdf_bytes": 371483,
+      "pypdf_pages": 10,
+      "mupdf_pages": 10,
+      "pages_nonblank": 10,
+      "frame_headers": {
+        "x-frame-options": null,
+        "content-security-policy": null,
+        "content-type": "application/pdf"
+      }
+    },
+    {
+      "source_database_or_storage_writes": false,
+      "source_file_replaced": false,
+      "read_time_verified_existing_copy": true,
+      "pdf_bytes": 9175758,
+      "pypdf_pages": 26,
+      "mupdf_pages": 26,
+      "pages_nonblank": 26,
+      "frame_headers": {
+        "x-frame-options": null,
+        "content-security-policy": null,
+        "content-type": "application/pdf"
+      }
+    }
+  ],
+  "limits": "All known integrity/reference failures have verified original reader repairs. Full rendering of every video/document or a green whole-project suite is not claimed."
 }

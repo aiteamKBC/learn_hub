@@ -356,6 +356,10 @@ class AuthoritativeLmsTests(SchemaTransactionTestCase):
         outline = bundle()["payload"]
         outline["components"][0]["has_body"] = True
         outline["components"][1]["quiz_summary"] = {"question_count": 1, "limit_attempts": False}
+        # The purchase flow completes two required activities. Optional activities
+        # (no expected OTJH) correctly do not count toward Source achievement.
+        for component in outline["components"]:
+            component["expected_otjh"] = 1
         with patch("apps.learning.lms_services.read_live", return_value={"payload": outline}):
             missing_price = self.client.post(
                 url + "/publication", data=json.dumps({"visible": True}), content_type="application/json"

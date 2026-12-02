@@ -4,11 +4,11 @@ Content uploads and edits remain in the LMS database and existing storage. Learn
 
 ## Catalogue and administration
 
-The last verified deployed release is destination PR46 `bf938956`; its recorded Source release is PR928 `0951c9a2` ([production receipt](ADMIN-REVIEW-PRODUCTION-20261202.json)). The previous 399-reference catalogue remains discovery metadata. The user's newer requirement restricts administration/new sales to courses verified against nonempty Bunny collections: 483 collections were checked, qualifying 24 courses. This newer change is in PR47 and is NOT deployed while GitHub Actions is unavailable. Initial F-drive matches remain editable suggestions; no dates or programme/group relationships are invented.
+The last verified deployed release is destination PR46 `bf938956`; its recorded Source release is PR928 `0951c9a2` ([production receipt](ADMIN-REVIEW-PRODUCTION-20261202.json)). The previous 399-reference catalogue remains discovery metadata. The user's newer requirement restricts administration/new sales to courses verified against nonempty Bunny collections: 483 collections were checked, qualifying 24 courses. This newer change is in PR47 and is not yet deployed. Earlier GitHub delays have begun clearing; the repaired candidate needs its own exact checks. Initial F-drive matches remain editable suggestions; no dates or programme/group relationships are invented.
 
 The new catalogue reads metadata only, then week headers, selected-week activity summaries, selected activity and selected file. It supports All courses / Upcoming live / Live & recorded / Recorded and real programme/cohort/group/tutor filters. The 24 currently qualifying courses are Live & recorded according to Source dates; empty categories are valid. Presentation, pricing, instructor assignment, local component edits/protection and learner rights remain local. No curriculum clone or new Source tables.
 
-The complete media audit found 6065 references and 4476 distinct resources. All 3125 distinct Source S3 objects passed bounded range reads without 403/404; this is not a full-rendering claim. All 13 real PPTX files above the old 40MiB limit converted on Hostinger after raising selected-input capacity to 128MiB, retaining archive/output limits. Actual local learner Word/PPT previews and ownership/revocation/cache/range checks pass. However 27 legacy WordPress players and one Office viewer lack their required file identity in the export. Source originals were inspected in an explicit READ ONLY transaction; 22 have migrated storage files, six have no object in the exact migrated attachment paths. The current legacy schema credential returns401. These references now block readiness and show a repair message; they are not fixed or silently removed. See [media audit](BUNNY-ADMIN-MEDIA-AUDIT-20261202.json).
+The complete media audit found 6065 references and 4476 distinct resources. All 3125 distinct Source S3 objects passed bounded range reads without 403/404; this is not a full-rendering claim. All 13 real PPTX files above the old 40MiB limit converted on Hostinger after raising selected-input capacity to 128MiB, retaining archive/output limits. Actual local learner Word/PPT previews and ownership/revocation/cache/range checks pass. The28 incomplete WordPress/Office identities now resolve through Source PR934's read-only adapter:22 existing storage originals and six exact public attachment originals. No Source content/database/storage mutation was needed. See [media audit](BUNNY-ADMIN-MEDIA-AUDIT-20261202.json).
 
 Open `/console/courses?tab=lms-content`. Choose a Source material, adjust its Course/Programme/Category, presentation, delivery, price/free choice, access duration and home-page placement, then publish. Hide/archive, remap and reorder remain available. All production Source listings are initially hidden until the administrator chooses their actual commercial presentation and price; acceptance never invents public production prices.
 
@@ -26,11 +26,21 @@ Open `/console/courses?tab=lms-content`. Choose a Source material, adjust its Co
 |06d|Required-only progress/time reporting and destination completion certificate/PDF/public verification|[Achievement release](ACHIEVEMENT-RELEASE-20261202.md)|
 |07|Explicit activity/stage selection, token pricing/confirmation, receipt-pinned partial/full upgrades and retained history|[Scoped sales release](SCOPED-SALES-RELEASE-20261202.md)|
 
-The table records the implemented integration kits and their historical acceptance, through catalog0016, commerce0015 and learning0014. [Scoped-sales production receipt](SCOPED-SALES-PRODUCTION-20261202.json), [schema receipt](SCOPED-SALES-SCHEMA-20261202.json) and [93 focused tests](validation-scoped-sales-tests-20261202.json) belong to that earlier release. They do not prove completion of the newer Bunny/admin/media requirements. The latest focused admin/media run passes53 tests; the new release still needs real CI, the existing Hostinger updater and production browser acceptance. Source is unchanged by this task.
+The table records the implemented integration kits and their historical acceptance, through catalog0016, commerce0015 and learning0014. [Scoped-sales production receipt](SCOPED-SALES-PRODUCTION-20261202.json), [schema receipt](SCOPED-SALES-SCHEMA-20261202.json) and [93 focused tests](validation-scoped-sales-tests-20261202.json) belong to that earlier release. They do not prove completion of the newer Bunny/admin/media requirements. The repaired release passes88 destination feature/shared tests and68 hermetic
+Source reader/shared tests. The distinct learner demo now has Start/Submit/results,
+Source quiz expiry with one automatic submission, response demos, and running
+reading/audio/Bunny timers. Real playback and admin browser checks pass without
+learner-history or token writes. Source PR934 and LearnHub PR47 still require their
+reviewed, checked merged-main releases and observed production acceptance.
 
-Still open: restore the28 incomplete Source resource references (22 existing migrated files plus six unresolved originals); implement the distinct learner demo with Start/Submit and running action/quiz timers; finish live release acceptance after CI recovers. Existing stateless quiz grading and estimated minutes do not complete that demo. Native fixed-instalment provider collection remains a separate unfinished capability.
+All487 Office packages satisfy the converter's directory, format, encryption,
+macro and expansion guards.1271 of1273 original PDFs had normal endings; the two
+truncated originals now resolve at read time to complete existing originals.
+Every damaged byte matches the full original prefix; both full hashes are pinned.
+All10 Chapter05 pages and26 presentation pages parse and render nonblank. No
+Source file is replaced, and no partial reconstruction is represented as complete.
 
-Later structural audit: all487 Office packages satisfy the converter's directory, format, encryption, macro and expanded-size guards.1271 of1273 PDFs contain their end marker; two originals are truncated. Both fail `pypdf` parsing, and MuPDF recovery renders blank/missing pages. S3 version history contains only the current damaged version for each. An existing complete371483-byte copy of the342890-byte Chapter05 file has an exact matching full342890-byte prefix and a valid ending; it is a verified recovery candidate, not an applied replacement. The other3551232-byte original still needs a complete source. No repaired/partial PDF has been published or represented as complete.
+Native fixed-instalment provider collection remains a separate unfinished capability.
 
 ## Verification and operating limits
 

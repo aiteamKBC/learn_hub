@@ -108,3 +108,20 @@ Never ship an unseeded zero-proof rollout. The updater
 remains the existing one-command Hostinger update. Do not auto-publish any listings.
 
 Exact local release receipt: [BUNNY-ADMIN-LOCAL-20261202.json](BUNNY-ADMIN-LOCAL-20261202.json).
+
+## Repair verification superseding deferred items above
+
+- [x] All28 original legacy file identities and typed grants:22 storage,6 exact
+  public originals. Source adapter PR934; no Source data/storage mutations.
+- [x] Both truncated PDFs: complete byte-verified originals; all10+26 pages parse
+  and render. No guessed substitute, partial reconstruction or file replacement.
+- [x] Distinct learner demo Start/Submit/result/retake and Source time-limit expiry.
+- [x] Activity start/pause/finish and actual audio/Bunny playback timers.
+- [x]88 destination regressions,68 hermetic shared Source tests,13 admin browser
+  checks,5 demo checks and2 real playback checks. The old progress fixture now
+  declares its intended Required activities; production completion rules unchanged.
+- [ ] Paired exact CI/review, Source main release/read acceptance, new Linux
+  candidate preflight, Hostinger update and live browser acceptance.
+
+Earlier50/53-test receipts and deferred-demo/missing-original notes are historical.
+Do not describe this list as deployed until the unchecked release gate is observed.

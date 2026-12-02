@@ -76,6 +76,24 @@ def incomplete_media_reference(uri):
     return False
 
 
+def legacy_file_reference(uri):
+    try:
+        parts = urlsplit(uri)
+        identities = parse_qs(parts.query).get("attachment_id", [])
+        return (
+            parts.scheme == "https"
+            and parts.hostname in {"kentbusinesscollege.org", "www.kentbusinesscollege.org"}
+            and not parts.username
+            and not parts.password
+            and parts.port in {None, 443}
+            and bool(re.fullmatch(r"/wp-json/kbc-lms/v1/material/[0-9]{1,20}/(?:view|embed)", parts.path))
+            and len(identities) == 1
+            and bool(re.fullmatch(r"[0-9]{1,20}", identities[0]))
+        )
+    except (TypeError, ValueError):
+        return False
+
+
 def public_quiz_image(uri):
     """Quiz images have no private grant endpoint; accept known public files only."""
     try:

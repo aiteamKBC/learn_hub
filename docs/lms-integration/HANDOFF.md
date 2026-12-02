@@ -2,32 +2,30 @@
 
 ## Latest task status, 2 December 2026
 
-This paragraph supersedes the older release boundaries below. Destination production
-is last verified at PR46 `bf938956`. PR47 contains the newer Bunny-qualified admin
-change and media fixes; it is NOT deployed because GitHub Actions has a confirmed
-major outage and has not started the required checks. Never bypass or fabricate
-backend/frontend/secrets success. Use the existing `bash /root/deploy-learnhub.sh`
-only after exact merged main passes all three checks.
+The latest repairs are verified locally:88 LearnHub feature/shared tests,68
+Source reader/shared hermetic tests,13 admin browser checks,5 learner demo checks,
+and2 actual audio/Bunny playback timer checks. Both damaged PDFs have exact
+complete originals with every page verified (10 and26 pages). All28 legacy file
+grants resolve through the changed Source helper. No Source database, curriculum,
+student or storage file was changed.
 
-Hostinger prerequisites are already prepared: LibreOffice installed, four selected
-Bunny API/token references added, 24 eligible courses seeded, protected data and
-other environment values checked. Private preflight backup:
-`/var/backups/learnhub/bunny-pr47-preflight-20261202`. Do not rerun one-shot setup
-scripts or treat the old receipt as proof that the updated candidate was deployed.
+The user explicitly ordered all repairs before publishing. Source PR934 contains
+only4 read/export reader/test files on the existing integration branch; no Teams
+files. LearnHub PR47 is being updated with the complete repaired candidate. Normal
+working branches and indices stay untouched; preserve unrelated WIP. The old0aa
+checks are green but cannot approve new code. Require the new exact checks.
 
-See [ROADMAP](ROADMAP.md), [deployment receipt](BUNNY-ADMIN-DEPLOYMENT-20261202.json)
-and [media audit](BUNNY-ADMIN-MEDIA-AUDIT-20261202.json). The latest admin/media run
-passes53 focused backend tests. Actual learner Word/PPT browser previews pass;
-large13 Source PPTX conversions pass on Linux. Of28 incomplete exported legacy
-references,22 have migrated files and six lack files at the inspected exact paths.
-Do not invent file URLs or silently remove them. Source code/database/storage remain
-read-only; any Source export repair must respect that boundary. Separate learner
-demo Start/Submit and running timers are still open. No production learner attempts,
-prices, publication or purchases were created by acceptance.
+Production LearnHub is still last verified atbf938956. Deploy Source checked main
+through its existing CI/CD, verify actual new grants, then the checked LearnHub
+main using `bash /root/deploy-learnhub.sh`. Never bypass freshness/calendar,
+main/check, data-fingerprint or rollback gates. Hostinger prerequisites (LibreOffice,
+four selected Bunny references and24 qualified courses) are already prepared at
+`/var/backups/learnhub/bunny-pr47-preflight-20261202`; do not rerun one-shot setup.
+Rerun the new candidate's private Linux preflight; olda792 evidence is historical.
 
-The active local branch and index must remain unchanged; isolate the exact release
-with temporary Git plumbing. Normal8000/5173 are untouched. Verify the isolated
-5187/8018 listener command before restarting it. No extra agents were authorised.
+Local preview is5187/8018 on isolatedworkspace_review; normal5173/8000 untouched.
+No production course prices/publications, learner attempts or purchases were made.
+No extra agents were authorised. See the current media and deployment receipts.
 
 Read [ROADMAP](ROADMAP.md), [content agreement](AUTHORITATIVE-CONTENT.md) and the latest linked release receipts. The user authorised implementation/configuration/deployment. Do not repeat permission questions or reinstate the old four-material/full-snapshot pilot. Content stays Source-authoritative; local presentation, commercial rights and learner work stay in the destination.
 

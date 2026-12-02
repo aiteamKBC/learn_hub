@@ -1,6 +1,6 @@
 # Source file reference repair proposal
 
-Status: proposed only. Source code/database/storage have not been changed.
+Status: the user authorised fixing the narrow reader adapter, then publishing the complete repair. Implemented in Source PR934; not yet claimed deployed. Source databases, curriculum and storage files remain unchanged.
 
 The complete eligible-course audit identified 27 WordPress attachment players and
 one Office viewer whose export references omit `attachment_id` or `src`.
@@ -30,11 +30,11 @@ Proposed narrow Source adapter change:
 4. Adapt the destination's selected-file preview to the repaired typed grants,
    verify byte ranges and document rendering, and test other-user/revoked access.
 
-Permission boundary: the user requested Source code to be read only. Changing its
-export adapter therefore requires an explicit exception for that code. No Source
-schema, curriculum, student account, storage file or business setting change is
-included in this proposal. Production deployment of any adapter repair needs its
-own real checks and observed acceptance; this document is not that implementation.
+Permission boundary: the later explicit repair-and-publish instruction authorises
+the four reader/test files in Source PR934. No Source schema, curriculum, student,
+storage file, credential or business setting mutation is included. The read-only
+database/storage boundary remains in force. Real checks and merged-main deployment
+remain required.
 
 Separate original-file integrity findings:
 
@@ -49,3 +49,21 @@ Both fail normal parsing and render blank/missing pages during recovery. A parti
 reconstruction must not be sold as the complete original. Repairing Source files or
 changing curriculum attachments is outside the requested adapter-code exception;
 the original read-only boundary still applies to those data/file changes.
+
+## Verified implementation superseding the original findings
+
+All28 scoped grants resolve with the modified helper. The six absent migrated files
+were found by their exact authorised IDs using public WP media metadata; all six
+actual MP3/MP4 originals answer byte ranges. No legacy credential is changed.
+
+Both damaged PDFs now have exact complete originals. Chapter05 uses the existing
+371483-byte stored file, all10 pages verified. The Social Media presentation uses
+the existing9175758-byte public original (attachment178741), all26 pages verified.
+Every byte of each damaged file matches the complete original's prefix, and both
+full hashes are pinned. Recovery reads and validates existing files; it never
+uploads/replaces one. Later author edits bypass recovery. Public recovery is
+bounded to the fixed college upload host, without redirects, with exact bytes/hash.
+
+68 hermetic shared reader tests pass with network/database blocked. No Teams file
+was edited; Teams baseline NOT REQUIRED and live Teams NOT RUN. Deployment and
+observed live Source grants are the remaining release gates.

@@ -12,7 +12,7 @@ import sys
 import tempfile
 from datetime import timedelta
 from pathlib import Path
-from urllib.parse import quote, urlsplit
+from urllib.parse import quote, unquote, urlsplit
 from uuid import uuid4
 from zipfile import BadZipFile, ZipFile
 
@@ -22,6 +22,7 @@ from django.http import HttpResponse
 from django.utils import timezone
 
 from core.errors import ServiceError
+from core.lms_content import legacy_file_reference
 
 # Real Source presentations reach 103 MiB; keep the selected download bounded.
 MAX_INPUT = 128 * 1024 * 1024
@@ -38,18 +39,32 @@ def selected(source_id, component_id, asset_id):
     row = listing(source_id)
     item = component_for(context(row), component_id)
     asset = next((a for a in item.get("assets", []) if a["id"] == asset_id), None)
-    if not asset or asset["kind"] not in {"document", "powerpoint"}:
+    if not asset or not document_asset(asset):
         raise ServiceError("not_found", "Choose a document linked to this activity.", status=404)
     identity = json.dumps([str(row.pk), component_id, asset_id, asset["uri"], row.inventory_revision])
     return row, asset, "lms-document-pdf:" + hashlib.sha256(identity.encode()).hexdigest()
+
+
+def document_asset(asset):
+    return asset["kind"] in {"document", "powerpoint"} or (
+        asset["kind"] == "external_link" and legacy_file_reference(asset["uri"])
+    )
 
 
 def safe_storage_url(url):
     try:
         parts = urlsplit(url)
         host = parts.hostname or ""
-        known = host.endswith(".blob.core.windows.net") or bool(
-            re.fullmatch(r"[a-z0-9.-]+\.s3[.-][a-z0-9-]+\.amazonaws\.com", host)
+        path = unquote(parts.path)
+        if "\\" in path or any(part in {".", ".."} for part in path.split("/")):
+            return False
+        known = (
+            host.endswith(".blob.core.windows.net")
+            or bool(re.fullmatch(r"[a-z0-9.-]+\.s3[.-][a-z0-9-]+\.amazonaws\.com", host))
+            or (
+                host in {"kentbusinesscollege.org", "www.kentbusinesscollege.org"}
+                and parts.path.startswith("/wp-content/uploads/")
+            )
         )
         return (
             parts.scheme == "https"
@@ -220,8 +235,9 @@ def ensure_pdf(asset, key, grant):
                 "document_preparing", "Another document is being prepared. Try again shortly.", status=409
             )
         try:
-            data, mime = read_file(grant()["url"])
-            result = convert(data, extension(data, mime, asset["kind"]))
+            resource = grant()
+            data, mime = read_file(resource["url"])
+            result = convert(data, extension(data, mime, resource.get("kind", asset["kind"])))
             cache.set(key, result, timeout=TTL)
         finally:
             if cache.get(lock) == lease:
@@ -261,7 +277,7 @@ def learner_document(user, access_id, component_id, asset_id, *, content=False):
     access = lms_services.access_for(user, access_id)
     component = lms_services.component_for(access, component_id, refresh=True)
     asset = next((a for a in component.get("assets", []) if a["id"] == asset_id), None)
-    if not asset or asset["kind"] not in {"document", "powerpoint"}:
+    if not asset or not document_asset(asset):
         raise ServiceError("not_found", "Choose a document linked to this activity.", status=404)
     identity = json.dumps([str(access.pk), str(access.revision_id), component_id, asset_id, asset["uri"]])
     key = "lms-learner-document-pdf:" + hashlib.sha256(identity.encode()).hexdigest()

@@ -733,3 +733,42 @@ class BunnyAdminTests(SchemaTransactionTestCase):
                 media(self.row.pk, "c1", "broken")
             self.assertEqual(blocked.exception.code, "source_reference_incomplete")
         self.assertTrue(media_supported("https://www.pmi.org/learning", "external_link"))
+
+    def test_typed_legacy_office_file_uses_the_granted_type_and_rejects_other_external_urls(self):
+        from apps.catalog import lms_documents
+
+        self.payload["components"][0]["assets"] = [
+            {
+                "id": "legacy-file",
+                "kind": "external_link",
+                "uri": "https://kentbusinesscollege.org/wp-json/kbc-lms/v1/material/12/view?attachment_id=34",
+            }
+        ]
+        with (
+            patch(
+                "apps.catalog.lms_review_preview.media",
+                return_value={
+                    "url": "https://kentbusinesscollege.org/wp-content/uploads/slides.ppt",
+                    "kind": "powerpoint",
+                },
+            ),
+            patch.object(
+                lms_documents,
+                "read_file",
+                return_value=(bytes.fromhex("d0cf11e0a1b11ae1"), "application/octet-stream"),
+            ),
+            patch.object(lms_documents, "convert", return_value=b"%PDF-preview") as converter,
+        ):
+            lms_documents.prepare(self.row.pk, "c1", "legacy-file")
+            self.assertEqual(converter.call_args.args[1], ".ppt")
+        self.payload["components"][0]["assets"][0]["uri"] = "https://example.test/notes.docx"
+        with self.assertRaises(ServiceError):
+            lms_documents.selected(self.row.pk, "c1", "legacy-file")
+        self.assertTrue(
+            lms_documents.safe_storage_url("https://kentbusinesscollege.org/wp-content/uploads/slides.ppt")
+        )
+        self.assertFalse(
+            lms_documents.safe_storage_url(
+                "https://kentbusinesscollege.org/wp-content/uploads/%2e%2e/private"
+            )
+        )

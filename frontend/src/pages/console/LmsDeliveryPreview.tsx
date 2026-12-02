@@ -5,12 +5,15 @@ import { ErrorState } from '@/components/ui/misc'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useReviewDelivery, useReviewRecording } from '@/features/console/lms-review'
 import { duration } from '@/lib/format'
+import { DemoBunnyFrame } from './LmsLearnerDemo'
+import { useDemoPlayback } from '@/features/console/lms-demo-playback'
 
 function RecordingPreview({ source, occurrence, artifact }: { source: string; occurrence: string; artifact: string }) {
   const query = useReviewRecording(source, occurrence, artifact, true)
+  const playback = useDemoPlayback()
   if (query.error) return <ErrorState message={query.error.message} onRetry={() => void query.refetch()} />
   if (!query.data) return <Skeleton className="h-64" />
-  return query.data.kind === 'bunny_embed' ? <iframe title="Session recording preview" src={query.data.url} className="aspect-video w-full rounded-xl border border-border" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowFullScreen /> : <video className="aspect-video w-full rounded-xl bg-black" src={query.data.url} controls preload="metadata" />
+  return query.data.kind === 'bunny_embed' ? <DemoBunnyFrame title="Session recording preview" url={query.data.url} className="aspect-video w-full rounded-xl border border-border" /> : <video className="aspect-video w-full rounded-xl bg-black" src={query.data.url} controls preload="metadata" onPlay={playback?.start} onPause={playback?.pause} onEnded={playback?.pause} />
 }
 
 export function LmsDeliveryPreview({ source, component, learnerPreview = false }: { source: string; component: string; learnerPreview?: boolean }) {

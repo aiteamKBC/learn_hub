@@ -323,7 +323,7 @@ def authorised_media(user, access, component_id, asset):
         }
     else:
         key = (
-            "lms-media:"
+            "lms-media:typed-files-v1:"
             + hashlib.sha256(
                 f"{access.source_course.connection_id}:{access.revision_id}:{component_id}:{asset['id']}".encode()
             ).hexdigest()
