@@ -203,5 +203,122 @@
       "path": "frontend/src/pages/learn/LmsLearningPage.tsx",
       "sha256": "80441c97ab6a89bcb33c5d16ae50bb5da15ae3755f425e609eda5ee673422379"
     }
-  ]
+  ],
+  "document_structure_audit": {
+    "source_writes": false,
+    "file_bytes_retained": false,
+    "files_checked": 1760,
+    "formats": {
+      "pdf": 1273,
+      "zip": 487
+    },
+    "errors": [
+      {
+        "module_id": "MOD-2026091512020150578265761A284979",
+        "component_id": "COMP-20261019092224821D2CY10",
+        "asset_id": "53bfb9fd5c66135f5110e760",
+        "format": "pdf",
+        "status": "FAIL",
+        "reason": "pdf_end_marker_missing"
+      },
+      {
+        "module_id": "MOD-20260921085217095815146F2085A499",
+        "component_id": "COMP-20260921134236909CO9ZL3",
+        "asset_id": "ad42a8f77682c1f0151bfb50",
+        "format": "pdf",
+        "status": "FAIL",
+        "reason": "pdf_end_marker_missing"
+      }
+    ],
+    "max_office_expanded_bytes": 111920255,
+    "scope": "PDF end markers and Office central directories/format/encryption/macro/expansion guards; not full visual rendering"
+  },
+  "damaged_pdf_inspection": {
+    "source_writes": false,
+    "original_bytes_retained": false,
+    "results": [
+      {
+        "component_id": "COMP-20261019092224821D2CY10",
+        "module_id": "MOD-2026091512020150578265761A284979",
+        "asset_id": "53bfb9fd5c66135f5110e760",
+        "bytes": 342890,
+        "declared_pages": null,
+        "pypdf_error": "PdfStreamError",
+        "mupdf_pages": 10,
+        "requires_recovery": true,
+        "rendered_pages": [
+          {
+            "page": 1,
+            "image": "E:\\learn_hub\\tmp\\pdfs\\lms-audit-20261202\\file-1-page-1.png",
+            "text_characters": 4729
+          },
+          {
+            "page": 10,
+            "image": "E:\\learn_hub\\tmp\\pdfs\\lms-audit-20261202\\file-1-page-10.png",
+            "text_characters": 0
+          }
+        ],
+        "recovery_warnings": [
+          "format error: cannot find startxref",
+          "trying to repair broken xref",
+          "repairing PDF document",
+          "syntax error: array not closed before end of file",
+          "ignoring broken object (154 0 R)",
+          "format error: non-page object in page tree",
+          "Page tree load failed. Falling back to slow lookup",
+          "non-page object in page tree ()",
+          "... repeated 2 times..."
+        ]
+      },
+      {
+        "component_id": "COMP-20260921134236909CO9ZL3",
+        "module_id": "MOD-20260921085217095815146F2085A499",
+        "asset_id": "ad42a8f77682c1f0151bfb50",
+        "bytes": 3551232,
+        "declared_pages": null,
+        "pypdf_error": "PdfStreamError",
+        "mupdf_pages": 26,
+        "requires_recovery": true,
+        "rendered_pages": [
+          {
+            "page": 1,
+            "image": "E:\\learn_hub\\tmp\\pdfs\\lms-audit-20261202\\file-2-page-1.png",
+            "text_characters": 0
+          },
+          {
+            "page": 26,
+            "image": "E:\\learn_hub\\tmp\\pdfs\\lms-audit-20261202\\file-2-page-26.png",
+            "text_characters": 0
+          }
+        ],
+        "recovery_warnings": [
+          "format error: cannot find startxref",
+          "trying to repair broken xref",
+          "repairing PDF document",
+          "object missing 'endobj' token",
+          "format error: non-page object in page tree",
+          "Page tree load failed. Falling back to slow lookup",
+          "content stream is not a stream (126 0 R)",
+          "... repeated 2 times...",
+          "non-page object in page tree ()",
+          "... repeated 25 times..."
+        ]
+      }
+    ]
+  },
+  "existing_complete_pdf_candidate": {
+    "source_writes": false,
+    "original_bytes": 342890,
+    "candidate_bytes": 371483,
+    "current_sha256": "7a0a0f779820a80e39183d783d475fda4250dd1496045cfd24a515611dfe0558",
+    "candidate_sha256": "971c8c01d829f15f8e45ae2e51ca8ee9735ed74bb1708f07f79d6f596e3b498b",
+    "complete_original_prefix_matches": true,
+    "candidate_has_eof": true,
+    "candidate_reference": {
+      "module_id": "MOD-20260915120636149383B681A6F2D5CF",
+      "component_id": "COMP-20261017103152436F1WORA",
+      "asset_id": "880865d47b2ec907b5206b0f"
+    }
+  },
+  "source_pdf_repair_applied": false
 }

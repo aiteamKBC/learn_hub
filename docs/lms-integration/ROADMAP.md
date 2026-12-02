@@ -30,6 +30,8 @@ The table records the implemented integration kits and their historical acceptan
 
 Still open: restore the28 incomplete Source resource references (22 existing migrated files plus six unresolved originals); implement the distinct learner demo with Start/Submit and running action/quiz timers; finish live release acceptance after CI recovers. Existing stateless quiz grading and estimated minutes do not complete that demo. Native fixed-instalment provider collection remains a separate unfinished capability.
 
+Later structural audit: all487 Office packages satisfy the converter's directory, format, encryption, macro and expanded-size guards.1271 of1273 PDFs contain their end marker; two originals are truncated. Both fail `pypdf` parsing, and MuPDF recovery renders blank/missing pages. S3 version history contains only the current damaged version for each. An existing complete371483-byte copy of the342890-byte Chapter05 file has an exact matching full342890-byte prefix and a valid ending; it is a verified recovery candidate, not an applied replacement. The other3551232-byte original still needs a complete source. No repaired/partial PDF has been published or represented as complete.
+
 ## Verification and operating limits
 
 Actual Source acceptance covers admin publication/home/free checkout, My learning, PDF and a10-question100% quiz; recording playback; private assignment/reflection evidence and staff decisions; attendance correction; certificate PDF/verification; and selected-content wallet purchases with exact debit and locked unpaid activities. Browser journeys run only with synthetic accounts in isolated local Postgres, including mobile/dark and other-user404 checks. Production/source receive no synthetic learners, payments or attempts.
