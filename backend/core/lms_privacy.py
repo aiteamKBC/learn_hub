@@ -9,7 +9,14 @@ class LmsPrivacyMiddleware:
 
     def __call__(self, request):
         response = self.get_response(request)
-        if request.path_info.startswith(("/api/v1/learning/lms", "/api/v1/console/lms-sources")):
+        if request.path_info.startswith(
+            (
+                "/api/v1/learning/lms",
+                "/api/v1/console/lms-sources",
+                "/api/v1/console/lms-work",
+                "/api/v1/console/lms-coaches",
+            )
+        ):
             response["Cache-Control"] = "private, no-store"
             patch_vary_headers(response, ("Cookie",))
         return response

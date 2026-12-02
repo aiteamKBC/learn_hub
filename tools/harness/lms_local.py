@@ -16,6 +16,7 @@ from dotenv import dotenv_values
 
 local_values = dotenv_values(ROOT / "backend/.env", interpolate=False)
 source_media = os.environ.get("LMS_TEST_ALLOW_SOURCE_MEDIA") == "1"
+project_storage = os.environ.get("LMS_TEST_ALLOW_PROJECT_STORAGE") == "1"
 for key in set(local_values) | set(os.environ):
     if key.startswith(
         (
@@ -63,12 +64,16 @@ if source_media:
     os.environ["LMS_SOURCE_ENABLED"] = "1"
     if os.environ.get("LMS_TEST_LIVE_READ") == "1":
         os.environ["LMS_SOURCE_LIVE"] = "1"
+if project_storage:
+    os.environ.update({key: value for key, value in local_values.items() if key.startswith("AZURE_STORAGE_") and isinstance(value, str)})
 resolve = socket.getaddrinfo
 
 
 def isolated_dns(host, *args, **kwargs):
     name = host.decode() if isinstance(host, bytes) else host
     if source_media and name == "lms.kentbusinesscollege.org":
+        return resolve(host, *args, **kwargs)
+    if project_storage and name in {"login.microsoftonline.com", local_values["AZURE_STORAGE_ACCOUNT_NAME"] + ".blob.core.windows.net"}:
         return resolve(host, *args, **kwargs)
     if name not in {"127.0.0.1", "localhost", "::1", socket.gethostname(), None}:
         raise OSError("External network disabled in LMS browser checks")
@@ -86,7 +91,11 @@ settings.PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
 settings.CSRF_TRUSTED_ORIGINS = ["http://127.0.0.1:5187"]
 
 if __name__ == "__main__":
-    if sys.argv[1:] == ["fixture-delivery"]:
+    if sys.argv[1:] == ["fixture-work"]:
+        from lms_work_fixture import main
+
+        main()
+    elif sys.argv[1:] == ["fixture-delivery"]:
         from lms_delivery_fixture import main
 
         main()

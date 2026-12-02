@@ -65,3 +65,7 @@ Screenshots and profiles are kept in the ignored `tmp/lms-integration-*/` direct
 | `phone_business.js` | `phone_check.js` over every business route as the admin of a fresh `e2e_org.py` company (no demo password) |
 | `stop.py` | Stops the harness (processes on :8000/:5173 and the harness Celery worker) so `serve.py` picks up new code |
 | `lib.js` | Shared paths, Python runner, e2e database env |
+
+## Authoritative LMS work acceptance
+
+`e2e_lms_work.mjs --storage` reads an actual Source assignment and exercises admin-published local coaching, an owned student booking, a real private evidence upload, PowerPoint export, submission and staff feedback. Synthetic identities and all learner writes stay in isolated local Postgres. The explicit test-only `LMS_TEST_ALLOW_SOURCE_MEDIA=1` / `LMS_TEST_LIVE_READ=1` opt-ins allow Source reads; `LMS_TEST_ALLOW_PROJECT_STORAGE=1` allows only the destination private Azure account and its sign-in host. No Source storage upload, student, calendar or attendance write is permitted. Project test blobs use uniquely owned access prefixes and must be removed after acceptance. These flags apply only to `lms_local.py`, never the application runtime.

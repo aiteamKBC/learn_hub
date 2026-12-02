@@ -137,6 +137,9 @@ def register(router):
     from .lms_delivery_api import register as register_delivery
 
     register_delivery(router)
+    from .lms_work_api import register as register_work
+
+    register_work(router)
 
     @router.get("/lms", response=LmsLibraryOut)
     def lms_library(request, cursor: UUID | None = None):

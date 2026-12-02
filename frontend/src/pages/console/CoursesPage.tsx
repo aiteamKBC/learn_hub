@@ -19,6 +19,7 @@ import { useSetCourseTemplate, useCertTemplates } from '@/features/console/certi
 import { CourseInstalments } from '@/pages/console/CourseInstalments'
 import { RecordingSources } from '@/pages/console/RecordingSources'
 import { LmsSources } from '@/pages/console/LmsSources'
+import { LmsWorkQueue } from '@/pages/console/LmsWork'
 import { CoverField } from '@/features/catalogue/CoverField'
 import { RichText } from '@/pages/studio/builder/curriculum/RichText'
 import {
@@ -49,9 +50,9 @@ import { cn } from '@/lib/cn'
 import { duration, shortDate } from '@/lib/format'
 import { Link, useNavigate } from '@/lib/router'
 
-const TABS = ['all', 'lms-content', 'recordings', 'company', 'instructor', 'categories', 'archived'] as const
+const TABS = ['all', 'lms-content', 'lms-work', 'recordings', 'company', 'instructor', 'categories', 'archived'] as const
 type PageTab = (typeof TABS)[number]
-const TAB_LABEL: Record<PageTab, string> = { all: 'All courses', 'lms-content': 'LMS content', recordings: 'LMS recordings', company: 'Company courses', instructor: 'Instructor courses', categories: 'Categories', archived: 'Archived courses' }
+const TAB_LABEL: Record<PageTab, string> = { all: 'All courses', 'lms-content': 'LMS content', 'lms-work': 'LMS student work', recordings: 'LMS recordings', company: 'Company courses', instructor: 'Instructor courses', categories: 'Categories', archived: 'Archived courses' }
 const STATUS_LABEL: Record<string, string> = { published: 'Published', draft: 'Draft', unlisted: 'Unpublished', archived: 'Archived', pending: 'Pending approval' }
 const OWNERSHIP: Record<string, string> = { platform: 'Company course', instructor: 'Instructor course', organization: 'Company private' }
 
@@ -764,7 +765,7 @@ export function ConsoleCoursesPage() {
           ))}
         </TabsList>
         {TABS.map((t) => (
-          <TabsContent key={t} value={t}>{t === 'categories' ? <Categories /> : t === 'lms-content' ? <LmsSources /> : t === 'recordings' ? <RecordingSources /> : <CourseList tab={t as CourseTab} />}</TabsContent>
+          <TabsContent key={t} value={t}>{t === 'categories' ? <Categories /> : t === 'lms-content' ? <LmsSources /> : t === 'lms-work' ? <LmsWorkQueue /> : t === 'recordings' ? <RecordingSources /> : <CourseList tab={t as CourseTab} />}</TabsContent>
         ))}
       </Tabs>
       <CompanyCourseDialog open={creating} onOpenChange={setCreating} />

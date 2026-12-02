@@ -1,0 +1,37 @@
+{
+  "monthly_assignment.py": [
+    "assignment_checks",
+    "coaching_booking_bounds",
+    "coaching_booking_windows",
+    "items",
+    "mapping",
+    "month_bounds",
+    "presentation_fingerprint",
+    "text",
+    "valid_presentation",
+    "valid_time_entries",
+    "words"
+  ],
+  "assignment_hours.py": [
+    "DAILY_LIMIT",
+    "daily_limit_error",
+    "daily_totals"
+  ],
+  "booking_calendar.py": [
+    "BookingDateRestriction",
+    "COVERED_YEARS",
+    "ENGLAND_WALES_BANK_HOLIDAYS",
+    "booking_calendar_payload",
+    "booking_date_restriction"
+  ],
+  "assignment_topics.py": [
+    "_RESOURCE_PREFIXES",
+    "_TAGS",
+    "_has_text",
+    "_topic",
+    "definitions",
+    "topic_has_content",
+    "topic_id",
+    "topics_from_settings"
+  ]
+}
