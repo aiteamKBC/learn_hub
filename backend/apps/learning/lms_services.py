@@ -103,10 +103,17 @@ def grant(*, user, source_course, grant_key, org_id=None, enrollment=None, purch
                 not revision.supported
                 or course.archived_at
                 or not course.source_present
-                or course.delivery_kind != "recorded"
+                or (
+                    course.delivery_kind != "recorded"
+                    and not (
+                        is_live(revision)
+                        and course.delivery_kind in {"live", "mix"}
+                        and course.mapping_info.get("delivery_scope")
+                    )
+                )
             )
         )
-        or (paid and paid.lms_scope.get("delivery_kind") != "recorded")
+        or (paid and paid.lms_scope.get("delivery_kind") not in {"recorded", "live", "mix"})
     ):
         raise ServiceError("not_ready", "This material has not been approved for learning.", status=409)
     if enrollment and (
@@ -130,6 +137,8 @@ def grant(*, user, source_course, grant_key, org_id=None, enrollment=None, purch
             current.enrollment = enrollment
             current.save(update_fields=["enrollment", "updated_at"])
         return current
+    from .lms_delivery import scope_for
+
     return LmsAccess.objects.create(
         user=user,
         org_id=org_id,
@@ -137,7 +146,7 @@ def grant(*, user, source_course, grant_key, org_id=None, enrollment=None, purch
         revision=revision,
         enrollment=enrollment,
         grant_key=grant_key,
-        entitlement_scope=deepcopy(paid.lms_scope) if paid else {"delivery_kind": course.delivery_kind},
+        entitlement_scope=deepcopy(paid.lms_scope) if paid else scope_for(course),
         granted_at=timezone.now(),
         access_expires_at=enrollment.access_expires_at if enrollment else None,
     )
@@ -178,7 +187,7 @@ def bind_enrollment(enrollment, *, purchase_item=None):
             archived_at__isnull=True,
             is_public=True,
             source_present=True,
-            delivery_kind="recorded",
+            delivery_kind__in=["recorded", "live", "mix"],
         )[:2]
     )
     if not candidates:
@@ -333,6 +342,8 @@ def player(access):
         "completed_count": completed,
         "component_count": len(ordered),
         "progress_pct": percentage,
+        "has_delivery": bool(access.source_course.source_metadata.get("session_count"))
+        or any(c["type"] in {"live_session", "recording_placeholder"} for c in payload["components"]),
     }
 
 

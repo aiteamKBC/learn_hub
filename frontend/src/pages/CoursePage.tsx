@@ -232,7 +232,7 @@ function BuyBox({ course }: { course: Detail }) {
   const highlights: Array<[LucideIcon, string, string]> = [
     [Clock, 'Duration', duration(course.total_duration_sec)],
     [BarChart3, 'Level', levelLabel(course.level)],
-    [Laptop, 'Delivery', 'Online (self-paced)'],
+    [Laptop, 'Delivery', course.delivery.includes('mix') ? 'Live and self-paced' : course.delivery.includes('live') ? 'Live online' : 'Online (self-paced)'],
     [Globe, 'Access', course.access_days ? `${course.access_days} days` : 'No expiry'],
     [Languages, 'Language', 'English'],
   ]

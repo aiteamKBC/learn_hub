@@ -74,3 +74,14 @@ export function useLmsRevoke(id: string) {
   return useMutation({ mutationFn: (access: string) => unwrap(api.POST('/api/v1/console/lms-sources/{source_id}/grants/{access_id}/revoke', { params: { path: { source_id: id, access_id: access } } })),
     onSuccess: () => { void client.invalidateQueries({ queryKey: ['console', 'lms-grants', id] }); void client.invalidateQueries({ queryKey: ['lms-library'] }) } })
 }
+
+export function useLmsDeliveryPreview(source: string, access: string, enabled: boolean) {
+  return useQuery({ queryKey: ['console', 'lms-delivery-preview', source, access], enabled, staleTime: 0,
+    queryFn: () => unwrap(api.GET('/api/v1/console/lms-sources/{source_id}/grants/{access_id}/delivery-preview', { params: { path: { source_id: source, access_id: access } } })) })
+}
+
+export function useLmsDeliveryUpdate(source: string, access: string) {
+  const client = useQueryClient()
+  return useMutation({ mutationFn: (body: components['schemas']['ConsoleLmsDeliveryRefreshIn']) => unwrap(api.POST('/api/v1/console/lms-sources/{source_id}/grants/{access_id}/delivery', { params: { path: { source_id: source, access_id: access } }, body })),
+    onSuccess: () => { for (const key of [['console', 'lms-grants', source], ['console', 'lms-delivery-preview', source, access], ['lms-delivery', access], ['lms-player', access]]) void client.invalidateQueries({ queryKey: key }) } })
+}

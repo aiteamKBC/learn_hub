@@ -86,6 +86,7 @@ def initial_mapping(row, *, actor, products, programmes, categories, origins):
             "image_url": data.get("cover_image_url") or "",
             "lecturer_name": data.get("tutor_name") or "",
             "group_label": data.get("group_name") or data.get("cohort_name") or "",
+            "delivery_kind": delivery_kind(data),
         }.items():
             if field not in manual:
                 setattr(row, field, value)
@@ -96,6 +97,7 @@ def initial_mapping(row, *, actor, products, programmes, categories, origins):
     reference = reference_match(title)
     key = source_identity({**data, "id": row.external_id})
     exact = [c for c in products if not c.live_version_id and normalise(c.title) == normalise(title)]
+    exact = [c for c in exact if not c.versions.filter(sections__isnull=False).exists()]
     programme_name = normalise(data.get("programme_name")).replace(
         "associate project manager level 4", "associate project management level 4"
     )
@@ -210,6 +212,10 @@ def initial_mapping(row, *, actor, products, programmes, categories, origins):
 
 def delivery_kind(data):
     types = set(data.get("component_types", []))
+    if data.get("session_count"):
+        if not data.get("future_occurrence_count"):
+            return "recorded"
+        return "mix" if types - {"live_session", "recording_placeholder"} else "live"
     live = "live_session" in types
     recorded = bool(types - {"live_session", "recording_placeholder"})
     return "mix" if live and recorded else "live" if live else "recorded" if recorded else "review"
@@ -313,6 +319,15 @@ def sync_registry(*, source_factory=None, actor=None):
                     row = LmsCourse(connection=connection, external_id=item["id"])
                     new += 1
                 row.source_title = item["title"] or ""
+                identity_changed = any(
+                    str(row.source_metadata.get(key) or "") != str(item.get(key) or "")
+                    for key in ("group_id", "cohort_id", "teams_shared_source_module_id")
+                )
+                if row.is_public and identity_changed:
+                    from .lms_publishing import hide_listing
+
+                    row.is_public = False
+                    hide_listing(row)
                 row.source_metadata = item
                 row.source_present = bool(item["source_present"])
                 row.synced_at = timezone.now()

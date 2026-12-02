@@ -1,0 +1,32 @@
+{
+  "result": "PASS",
+  "source_learner_writes": false,
+  "source_calendar_writes": false,
+  "recording_provider": "video",
+  "recording_range_status": 206,
+  "wrong_occurrence_status": 404,
+  "source_modules_with_schedules": 53,
+  "checked_modules": [
+    {
+      "sessions": 38,
+      "linked": 31,
+      "ready_recordings": 28
+    },
+    {
+      "sessions": 10,
+      "linked": 0,
+      "ready_recordings": 0
+    },
+    {
+      "sessions": 40,
+      "linked": 10,
+      "ready_recordings": 10
+    }
+  ],
+  "unavailable_modules": [],
+  "metrics": {
+    "requests": 10,
+    "response_bytes": 441887,
+    "retries": 0
+  }
+}

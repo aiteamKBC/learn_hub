@@ -1,30 +1,31 @@
-# LMS → Evidrise: الحالة الحالية
+# LMS integration — current plan and evidence
 
-المتطلب المعتمد: [مصدر منهج واحد](AUTHORITATIVE-CONTENT.md). كل رفع وتعديل للمحتوى يتم في LMS. Evidrise يقرأه عند الفتح، ويحفظ بيانات العرض والربط والأسعار وحقوق الطالب وتقدمه ونتائج محاولاته فقط. تقارير pilot/النسخ الكامل القديمة أدناه في ملفات الكيتات تاريخية، وليست تصميم التنفيذ الحالي.
+## Agreed architecture
 
-## المصدر المنشور
+All content uploads and edits remain in LMS. Evidrise reads its catalogue, curriculum, quizzes, files and session recordings on demand. Evidrise stores editable initial catalogue mappings, display/pricing, local learner rights, notes, progress and attempts. There is no second persisted curriculum database. See [AUTHORITATIVE-CONTENT](AUTHORITATIVE-CONTENT.md).
 
-[PR 897](https://github.com/aiteamKBC/LMS_v2/pull/897) و[PR 899](https://github.com/aiteamKBC/LMS_v2/pull/899) منشوران في `9b21552849e3b2bd499e8230d6bc92063af4e114`، وCI 46753754717 ناجح. `/login_api/content-export/v2/` يقرأ كل كتالوج المصدر والمنهج والنشاط والميديا. كل SQL مستقل READ ONLY؛ لا جداول أو migrations أو تسجيل طلبة أو progress/attempts/attendance في المصدر. day/night يحملان نفس إعدادات القراءة الصريحة، مع الحفاظ على autoscaling وAWSCURRENT وإعدادات الأعمال.
+## Completed and deployed foundation
 
-فحص HTTPS الفعلي: 399 سجلًا، 272 نشطًا، منها 36 legacy. الإعادة 248 byte. PDF حقيقي 206 وmagic صحيحة، anonymous/bad token=401، POST=403، مورد غير تابع للنشاط=404. 41 اختبار مصدر ناجح. المصدر لم يُكتب فيه أثناء الاختبارات.
+Destination PR37 / main `b2adc0929e1c3ab8be1869a5e825c49d9291b687` is deployed and enabled locally/on the server.399 metadata references,272 active mapped materials,236 programme memberships and272 category links were verified. All source listings were initially hidden pending admin approval. No persisted full curriculum copies remain. Native local course authoring is preserved separately.
 
-## المشروع
+Admin discovery/editable mapping, price/free choice, publication/hide/archive, featured-home placement, paid identity binding, My learning and authoritative native/legacy content reads are implemented. Automatic metadata refresh runs every300 seconds; content has a temporary30-second cache. Manual edits and historical attempts survive source refresh/outages. Initial F-drive/Evidrise references are metadata suggestions, not invented learning material.
 
-- اكتشاف كل السجلات ومعلوماتها فقط، مع مصدر الهوية والحذف الصريح؛ لا أسابيع أو أجسام دروس أو بنوك أسئلة في قاعدة كتالوج ثانية.
-- ربط مبدئي قابل للتعديل بمُعرّف المنهج الأصلي، والبرنامج الفعلي، ومرجع Evidrise المطابق صراحة. المنتجات والبرامج الجديدة بيانات تسويق مخفية لمحتوى حقيقي. لا إدخال كورسات F-drive التجريبية كمحتوى وهمي.
-- الأدمين يختار Course/Programme/Category/type والسعر ومدة الحق وبيانات العرض والهوم والترتيب، وينشر ويخفي ويأرشف ويعدّل ويفك الربط. تعديلاته لا تمحوها المزامنة.
-- مشغّل الطالب يقرأ المنهج والنشاط من LMS، مع PDF/Office والوسائط والـembeds المدعومة والصور الخاصة المصرح بها. التصحيح native وlegacy يطابق محرك المصدر، ومحاولة جارية تحتفظ بتعريف أسئلتها محليًا.
-- الطلب يحجز هوية المصدر وشروط الحق قبل الدفع. الإخفاء أو تغيير الربط لاحقًا لا يبدّل حق شراء سابق. My learning يستعمل التسجيل المعتاد ويعرض تقدم الطالب المحلي.
-- المزامنة الدورية metadata كل خمس دقائق؛ التحديث اليدوي في background مع دمج الطلبات المتزامنة. الكاش المؤقت 30 ثانية للمحتوى؛ لا نسخة منهج دائمة.
+The actual local browser journey passes admin pricing/publication, featured home, free checkout, My learning, a source PDF and a10-question native quiz scoring100%, with another learner rejected404. Desktop/mobile/dark screenshots were reviewed; no overflow/exceptions/API5xx. [Foundation acceptance](validation-authoritative-20261202.json).
 
-## الأدلة الحالية
+## Delivery release
 
-91 اختبارًا متكاملًا للربط والدفع والاشتراكات وRLS وAPI/query budgets ناجحون؛ 3 فحوص إضافية لحماية مصدر المنهج ومحرك legacy ناجحة. TypeScript/lint/build ناجحة. اختبار متصفح حقيقي على Postgres محلي منفصل مرّ من الأدمين إلى تحديد سعر ونشر وfeatured-home ثم تسجيل مجاني وMy learning وPDF وquiz حقيقي من 10 أسئلة بنتيجة100%. طالب آخر رُفض404. صور desktop/390px/dark روجعت، وأُصلح تمدد محتوى المشغل على الموبايل. صفر browser exceptions أو API5xx في الرحلة.
+Source PRs902/903 are merged and deployed at `eef99f6f3884ba1cdbed60951b327760d8482118`; CI/CD46771896067 passed.49 hermetic source tests pass. Actual HTTPS acceptance reads source schedules and obtains scoped recording grants; S3 range206 and wrong occurrence404. [Source evidence](validation-delivery-source-20261202.json).
 
-هذه ليست نتيجة whole-suite خضراء: الفحص الشامل السابق به أخطاء baseline موثقة في HANDOFF. لا synthetic actors أو مشتريات أو محاولات في Neon المشترك/الإنتاج.
+Destination delivery adds scoped Live/Mix/Recorded sessions, source-signed recording playback/resume, honest local watch coverage, and explicit audited same-group date amendments. Checkout pins the reviewed mode/group/dates before payment. Source group/schedule-owner changes require renewed publication review. No source learner, meeting, calendar, attendee or attendance writes are introduced.
 
-## حدود لم تُغلق بعد
+Actual local recording playback/heartbeat and cross-user404 passed in desktop/mobile/dark, without exceptions,5xx or overflow. A Recorded right exposes no live joining. [Browser acceptance](validation-delivery-browser-20261202.json). Destination migration learning0010 adds only one duration field; production deployment/application evidence is recorded in HANDOFF after rollout.
 
-Live/Mix وحضور الجلسات وأدلة العمل ومراجعة المدرس/coach والشهادات/OTJ ورحلات البيع الجزئية تحتاج workflow وقبولًا مستقلين. readiness تمنع نشر المحتوى الذي يتطلب هذه الوظائف؛ لا تختلق نجاحًا أو حضورًا أو OTJ أو تعريف quiz ناقصًا. لا تُعلَن الكيتات كلها مغلقة قبل قبول هذه المسارات.
+## Remaining work
 
-رمز خدمة القراءة ينتهي 8 ديسمبر2026 الساعة19:03 Cairo؛ تجديده منفصل عن صلاحية الطالب، ويجب تحديث مراجع النهار والليل والمشروع معًا. ملفات البيئة والأسرار والروابط الموقعة خارج Git. عمل Bunny المتوقف محفوظ ومستبعد من الإصدار.
+Formal assignments/evidence and tutor/coach review; verified live attendance; source-equivalent apprenticeship OTJ/certification; explicit partial-stage/lecture/token mappings. Readiness continues to block workflows whose requirements are not implemented. Do not claim every kit is closed. Whole-suite baseline failures are recorded in HANDOFF; focused passes do not replace that result.
+
+## Operations
+
+Source SQL is independent READ ONLY, with no source models/migrations/tables or student account intermediary. Keep day/night export references aligned and preserve current autoscaling/routing/business settings. The service bearer expires8 December2026 at19:03 Cairo. Rotation is separate from learner access expiry.
+
+Tests use synthetic users only in separate local Postgres. No production/source synthetic learner, payment or attempt was created. Keep secrets, signed links, local profiles/logs and stopped Bunny work out of releases. Local working branches remain unchanged.

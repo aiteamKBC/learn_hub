@@ -1,3 +1,5 @@
+> Historical discovery only. Current architecture and completion status are in [ROADMAP](../ROADMAP.md) and Kits01–06. The four-material pilot and full curriculum mirrors described in this checkpoint have been superseded by the complete catalogue and on-demand source reads.
+
 > Historical checkpoint: the HOLD and review-only permission scope below describe the initial discovery. The user subsequently authorised implementation and deployment. Deployed HTTPS and separate-project import now PASS; see [ROADMAP](../ROADMAP.md) and [current evidence](../validation-20261201.json). No source database tables were added.
 
 # Kit 00 — اكتشاف Apprentice LMS وعقد الربط مع Evidrise

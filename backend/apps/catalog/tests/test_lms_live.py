@@ -56,6 +56,108 @@ class RegistrySource:
 
 
 class AuthoritativeLmsTests(SchemaTransactionTestCase):
+    def test_recorded_checkout_checks_current_source_readiness_after_publication(self):
+        from apps.catalog.lms_catalog import purchase_bindings
+        from core.errors import ServiceError
+
+        row, _ = self.ready()
+        row.is_public = True
+        row.save()
+        outline = bundle()["payload"]
+        outline["components"][0]["type"] = "assignment"
+        with (
+            tenant_context(user_id=self.learner.pk),
+            patch("apps.learning.lms_services.read_live", return_value={"payload": outline}),
+            self.assertRaises(ServiceError) as blocked,
+        ):
+            purchase_bindings([row.course])
+        self.assertEqual(blocked.exception.code, "source_delivery_not_ready")
+
+    def test_mixed_delivery_is_reviewed_before_payment_and_keeps_its_purchased_scope(self):
+        from datetime import timedelta
+
+        from django.utils import timezone
+
+        from apps.catalog.lms_catalog import purchase_bindings
+        from apps.commerce import services as commerce
+        from apps.commerce.models import CoursePrice, PriceTier
+        from apps.learning.lms_models import LmsAccess
+        from core.errors import ServiceError
+
+        self.sync([metadata(group_id="g1", cohort_id="co1", session_count=1, future_occurrence_count=1)])
+        row = LmsCourse.objects.select_related("latest_revision", "course").get()
+        row.delivery_kind = "mix"
+        row.manual_fields = ["delivery_kind"]
+        row.save()
+        outline = bundle()["payload"]
+        outline["components"] = [{**outline["components"][0], "type": "live_session", "settings": {}}]
+        now = timezone.now()
+        delivery = {
+            "module": {"id": "m1", "group_id": "g1", "cohort_id": "co1", "end_date": "2027-01-31"},
+            "schedule_module_id": "m1",
+            "occurrences": [
+                {
+                    "id": "future",
+                    "series_id": "s1",
+                    "session_number": 1,
+                    "start_at": (now + timedelta(days=5)).isoformat(),
+                    "end_at": (now + timedelta(days=5, hours=1)).isoformat(),
+                    "timezone": "GMT Standard Time",
+                    "status": "scheduled",
+                    "join_url": "https://teams.microsoft.com/l/meeting",
+                    "component_ids": ["c1"],
+                    "recordings": [],
+                }
+            ],
+        }
+        CoursePrice.objects.create(
+            course=row.course, tier=PriceTier.objects.filter(is_active=True, gbp_minor__gt=0).first()
+        )
+        self.client.force_login(self.staff)
+        with (
+            patch("apps.learning.lms_services.read_live", return_value={"payload": outline}),
+            patch(
+                "apps.learning.lms_delivery.source_delivery", side_effect=lambda *a, **k: deepcopy(delivery)
+            ),
+        ):
+            response = self.client.post(
+                f"/api/v1/console/lms-sources/{row.pk}/publication",
+                json.dumps({"visible": True}),
+                content_type="application/json",
+            )
+            self.assertEqual(response.status_code, 200, response.content)
+            row.course.refresh_from_db()
+            with (
+                tenant_context(user_id=self.learner.pk),
+                patch(
+                    "apps.commerce.services.gateway.create_checkout_session",
+                    return_value={"id": "cs_mix_local", "url": "https://checkout.example.test/mix"},
+                ),
+                patch("apps.commerce.services.notify_order_paid"),
+                patch("apps.commerce.services._receipt"),
+            ):
+                order = commerce.create_order(user=self.learner, course_ids=[row.course_id], currency="GBP")[
+                    "order"
+                ]
+                delivery["module"]["end_date"] = "2028-01-31"
+                commerce.fulfil_order(
+                    order_id=order.pk,
+                    payment_intent="pi_mix_local",
+                    amount_minor=order.total_minor,
+                    currency="GBP",
+                )
+                access = LmsAccess.objects.get()
+                self.assertEqual(access.entitlement_scope["delivery_kind"], "mix")
+                self.assertEqual(access.entitlement_scope["end_date"], "2027-01-31")
+                self.assertEqual(access.entitlement_scope["group_id"], "g1")
+                delivery["module"]["group_id"] = "different-group"
+                with self.assertRaises(ServiceError):
+                    purchase_bindings([row.course])
+        self.sync([metadata(group_id="different-group", cohort_id="co1", session_count=1)])
+        row.refresh_from_db()
+        self.assertFalse(row.is_public)
+        self.assertIsNotNone(row.published_revision_id)
+
     def setUp(self):
         self.staff = User.objects.create_user(
             "staff-source@example.test", "x", is_staff=True, is_superuser=True
@@ -119,6 +221,20 @@ class AuthoritativeLmsTests(SchemaTransactionTestCase):
             call_command("sync_lms_source", stdout=output)
         self.assertEqual(json.loads(output.getvalue())["inventory_items"], 1)
         self.assertEqual(Course.objects.count(), 1)
+
+    def test_an_existing_empty_draft_cannot_add_a_second_source_curriculum(self):
+        from apps.catalog.models import CourseVersion
+        from apps.catalog.services import add_section
+        from core.errors import ServiceError
+
+        self.sync()
+        row = LmsCourse.objects.select_related("course").get()
+        with tenant_context(staff=True):
+            draft = CourseVersion.objects.create(course=row.course, number=1)
+            with self.assertRaises(ServiceError) as error:
+                add_section(version=draft, title="A duplicate source lesson")
+            self.assertEqual(error.exception.code, "source_curriculum")
+            self.assertFalse(draft.sections.exists())
 
     def test_explicit_source_identity_reuses_product_and_programme_membership(self):
         self.sync([metadata(), metadata("m2", group_id="other-group")])
@@ -244,6 +360,7 @@ class AuthoritativeLmsTests(SchemaTransactionTestCase):
         self.assertEqual(row.course.live_version.sections.count(), 0)
         with (
             tenant_context(user_id=self.learner.pk),
+            patch("apps.learning.lms_services.read_live", return_value={"payload": outline}),
             patch(
                 "apps.commerce.services.gateway.create_checkout_session",
                 return_value={"id": "cs_local_live_test", "url": "https://checkout.example.test/local"},
@@ -485,6 +602,7 @@ class AuthoritativeLmsTests(SchemaTransactionTestCase):
                 "apps.commerce.services.gateway.create_checkout_session",
                 return_value={"id": "cs_pending_binding", "url": "https://checkout.example.test/pending"},
             ),
+            patch("apps.catalog.lms_readiness.review", return_value=([], None)),
             patch("apps.commerce.services.notify_order_paid"),
             patch("apps.commerce.services._receipt"),
         ):

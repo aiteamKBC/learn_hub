@@ -1,21 +1,9 @@
-# Kit 03 — الإدارة والكتالوج والحقوق
+# Kit 03 — editable catalogue and administration
 
-التبويب `/console/courses?tab=lms-content` منشور. يتيح metadata أو سحب مادة محددة،
-معاينة المنهج، تعديل العنوان والكابشن والنبذة والصورة والمحاضر وصورته والجروب، وربط
-Course/Programme/Category محلي موجود. لا مطابقة بالاسم أو Course وهمي.
+Open `/console/courses?tab=lms-content`. The admin can discover all source metadata, preview current curriculum, change local Course/Programme/Category links, delivery type, display copy/images/lecturer, group label, price/access terms, featured-home placement and order. Programme/category membership and public filters follow those saved links. Initial source/Evidrise identity matches are suggestions the admin can change or remove; refresh preserves manual edits.
 
-الاعتماد يعيد فحص readiness ونسخة محددة. archive يخفي وrestore يتركها مخفية.
-كل العمليات للـstaff ومدققة، بما فيها sync. الحقوق التاريخية لا تُحذف.
+Source products remain hidden until an explicit price/free choice and publication review. Publishing creates an empty local catalogue version that points to source curriculum; it never creates local lessons. Native drafts/lessons are protected from accidental remapping or authoring of a second source curriculum. Multiple deliveries cannot silently replace one published product. Changing its course mapping or mode hides it for renewed review. Archive/hide preserve purchased rights and learner history.
 
-مادة معتمدة مرتبطة بـCourse منشور تحدث بيانات كروته وتفاصيله مع cache invalidation.
-عند تعدد الدفعات لا اختيار عشوائي. هذا لا ينشر Course الأساسي ولا يسعره، وحفظ
-Programme/Category هنا لا يغيّر عضوية البرنامج أو المرشحات تلقائيًا.
+The staff screen searches existing local learners, grants idempotent local rights and revokes them. Live/Mix approvals require a real scoped schedule and source links; Recorded activities require their actual ready recordings. Administrators can preview old/current dates and apply an explicit same-group reschedule, with a reason. Every operation requires staff authentication and audit; local RLS and ownership apply. No source enrolment, payment, email or meeting write is triggered by granting access.
 
-الأدمن يبحث عن طالب محلي موجود، يمنح حقًا واحدًا مثبت الإصدار، ويراجع الحقوق ويسحبها.
-لا تسجيل بالمصدر أو دفع أو بريد. منح personal من محتوى شركة خاص مرفوض.
-فحص الحق قبل وبعد منح الوسائط يمنع تجاوز الإلغاء بواسطة الكاش.
-
-قبول المتصفح المحلي PASS: تعديل ثم refresh، معاينة، بحث طالب، منح مكرر دون حق مكرر،
-وسحب الحق. desktop 1440px وهاتف 390px وdark، بلا overflow أو JS exceptions أو5xx.
-اختبارات كل console routes تمنع غير staff؛ مشكلة ترتيب sync/detail أُصلحت واختُبرت.
-صور المراجعة محلية في `tmp/lms-integration-20261201/browser/` ولا تُنشر معها cookies.
+Accepted browser journeys use synthetic actors only on separate local Postgres. Admin price/publication/featured-home, free checkout, My learning, source PDF and a native10-question quiz passed. Delivery acceptance played an actual S3 recording, saved a local heartbeat, rejected another learner404 and exposed no live-join link to a Recorded right. Desktop/mobile/dark screenshots were reviewed with no page overflow, browser exceptions or API5xx.

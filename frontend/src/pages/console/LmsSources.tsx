@@ -10,7 +10,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Table, Td, Th, Tr } from '@/components/ui/table'
 import { useConsoleCategories, useConsoleCourse, useConsoleCourses, useSetCoursePrice } from '@/features/console/courses'
 import { useConsoleProgrammes } from '@/features/catalogue/api'
-import { type LmsSourceDetail, useLmsActivityPreview, useLmsArchive, useLmsGrant, useLmsGrants, useLmsPatch, useLmsPreview, useLmsPublication, useLmsRevoke, useLmsSource, useLmsSources, useLmsSync } from '@/features/console/lms-sources'
+import { type LmsSourceDetail, useLmsActivityPreview, useLmsArchive, useLmsGrant, useLmsGrants, useLmsPatch, useLmsPreview, useLmsPublication, useLmsRevoke, useLmsDeliveryPreview, useLmsDeliveryUpdate, useLmsSource, useLmsSources, useLmsSync } from '@/features/console/lms-sources'
 import { useStudents } from '@/features/console/people'
 import { toast } from '@/lib/toast'
 import { useDebounced } from '@/features/org/ui'
@@ -24,6 +24,9 @@ const ISSUE_LABELS: Record<string, string> = {
   empty_reading: 'A reading activity has no content.', recording_or_schedule_review: 'Review the session schedule and recording availability.',
   evidence_workflow_required: 'This activity needs the evidence submission workflow.', attempt_policy_review: 'Confirm the source quiz attempt limit.',
   empty_curriculum: 'No learning activities are available.',
+  missing_schedule: 'Link this activity to a valid source session before publishing.',
+  delivery_identity_changed: 'The source delivery group changed. Hide and review this offering before publishing it again.',
+  recording_not_ready: 'A required session recording is still being prepared or hidden.',
   playback_policy_review: 'Confirm the source playback duration and completion percentage.',
   unsupported_media: 'A file provider needs a supported playback method.',
 }
@@ -48,6 +51,18 @@ function ActivityPreview({ source, id, title }: { source: string; id: string; ti
   return <details className="rounded-lg bg-surface-2 p-3" onToggle={event => setOpen(event.currentTarget.open)}><summary className="cursor-pointer text-sm">{title}</summary>{open ? <div className="mt-3">{query.error ? <ErrorState message={query.error.message} onRetry={() => void query.refetch()} /> : !query.data ? <Skeleton className="h-16" /> : <><p className="mb-3 text-xs text-muted">{query.data.kind} · {query.data.asset_count} files · {query.data.question_count} questions</p>{query.data.body ? <div className="prose max-w-none break-words text-sm dark:prose-invert" dangerouslySetInnerHTML={{ __html: query.data.body }} /> : <p className="text-sm text-muted">This activity uses its attached material or assessment.</p>}</>}</div> : null}</details>
 }
 
+function UpdateDelivery({ source, access }: { source: string; access: string }) {
+  const [open, setOpen] = useState(false)
+  const [reason, setReason] = useState('')
+  const preview = useLmsDeliveryPreview(source, access, open)
+  const update = useLmsDeliveryUpdate(source, access)
+  return <><Button size="sm" variant="ghost" onClick={() => setOpen(true)}>Review delivery dates</Button><Dialog open={open} onOpenChange={setOpen}><DialogContent title="Review learner delivery dates" description="Apply the current dates for the same delivery. Purchase expiry and the purchased delivery mode are retained.">
+    {preview.error ? <ErrorState message={preview.error.message} onRetry={() => void preview.refetch()} /> : !preview.data ? <Skeleton className="h-32" /> : <div className="grid gap-4"><dl className="grid gap-3 rounded-xl bg-surface-2 p-4 text-sm"><div><dt className="font-medium">Current delivery</dt><dd>{preview.data.current_start ?? 'No start restriction'} → {preview.data.current_end ?? 'No end restriction'}</dd></div><div><dt className="font-medium">Current source dates</dt><dd>{preview.data.proposed_start ?? 'No start restriction'} → {preview.data.proposed_end ?? 'No end restriction'}</dd></div><div><dt className="font-medium">Purchase access expires</dt><dd>{preview.data.access_expires_at ? new Date(preview.data.access_expires_at).toLocaleDateString('en-GB') : 'No expiry'}</dd></div></dl>
+      <Field label="Reason for updating delivery dates">{props => <Textarea {...props} value={reason} maxLength={500} onChange={event => setReason(event.target.value)} />}</Field><Button disabled={reason.trim().length < 8 || preview.isFetching} loading={update.isPending} onClick={() => update.mutate({ reason, expected_fingerprint: preview.data.fingerprint }, { onSuccess: () => { toast.success('Learner delivery dates updated'); setOpen(false) }, onError: error => { toast.error(error.message); void preview.refetch() } })}>Apply reviewed delivery dates</Button>
+    </div>}
+  </DialogContent></Dialog></>
+}
+
 function LearnerAccess({ source }: { source: LmsSourceDetail }) {
   const [search, setSearch] = useState('')
   const [learner, setLearner] = useState('')
@@ -61,8 +76,8 @@ function LearnerAccess({ source }: { source: LmsSourceDetail }) {
     <Field label="Find learner">{props => <Input {...props} value={search} onChange={event => setSearch(event.target.value)} placeholder="Name or email" />}</Field>
     <Field label="Learner">{props => <NativeSelect {...props} value={learner} onChange={event => setLearner(event.target.value)}><option value="">Choose an existing learner</option>{students.data?.pages.flatMap(page => page.items).map(item => <option key={item.id} value={item.id}>{item.name || item.email} · {item.email}</option>)}</NativeSelect>}</Field>
     {students.hasNextPage ? <Button variant="ghost" size="sm" onClick={() => void students.fetchNextPage()}>Load more learners</Button> : null}
-    <Button disabled={!learner || !source.published_revision_id || source.archived || source.delivery_kind !== 'recorded'} loading={grant.isPending} onClick={() => grant.mutate({ user_id: learner, grant_key: reference }, { onSuccess: () => { setReference(`staff:${crypto.randomUUID()}`); toast.success('Learner access granted') }, onError: error => toast.error(error.message) })}>Grant personal access</Button>
-    {grants.error ? <ErrorState message={grants.error.message} onRetry={() => void grants.refetch()} /> : grants.data?.pages.flatMap(page => page.items).map(item => <div key={item.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-surface-2 p-3"><div className="min-w-0"><p className="break-words text-sm font-medium">{item.learner_name || item.learner_email}</p><p className="break-all text-xs text-muted">{item.learner_email} · {item.status}</p></div>{item.status === 'active' ? <Button size="sm" variant="ghost" disabled={revoke.isPending} onClick={() => revoke.mutate(item.id, { onSuccess: () => toast.success('Learner access revoked'), onError: error => toast.error(error.message) })}>Revoke access</Button> : null}</div>)}
+    <Button disabled={!learner || !source.published_revision_id || source.archived || source.delivery_kind === 'review'} loading={grant.isPending} onClick={() => grant.mutate({ user_id: learner, grant_key: reference }, { onSuccess: () => { setReference(`staff:${crypto.randomUUID()}`); toast.success('Learner access granted') }, onError: error => toast.error(error.message) })}>Grant personal access</Button>
+    {grants.error ? <ErrorState message={grants.error.message} onRetry={() => void grants.refetch()} /> : grants.data?.pages.flatMap(page => page.items).map(item => <div key={item.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-surface-2 p-3"><div className="min-w-0"><p className="break-words text-sm font-medium">{item.learner_name || item.learner_email}</p><p className="break-all text-xs text-muted">{item.learner_email} · {item.status}</p></div>{item.status === 'active' && 'delivery_end_date' in item ? <UpdateDelivery source={source.id} access={item.id} /> : null}{item.status === 'active' ? <Button size="sm" variant="ghost" disabled={revoke.isPending} onClick={() => revoke.mutate(item.id, { onSuccess: () => toast.success('Learner access revoked'), onError: error => toast.error(error.message) })}>Revoke access</Button> : null}</div>)}
     {grants.hasNextPage ? <Button variant="ghost" size="sm" onClick={() => void grants.fetchNextPage()}>Load more access records</Button> : null}
   </div></details>
 }
