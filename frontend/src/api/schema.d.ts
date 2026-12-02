@@ -1363,6 +1363,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/learning/lms/{access_id}/components/{component_id}/assets/{asset_id}/document-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lms Document Preview */
+        get: operations["apps_learning_lms_api_lms_document_preview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learning/lms/{access_id}/components/{component_id}/assets/{asset_id}/preview.pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lms Document Pdf */
+        get: operations["apps_learning_lms_api_lms_document_pdf"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/learning/lms/{access_id}/components/{component_id}/images/{asset_id}": {
         parameters: {
             query?: never;
@@ -14277,6 +14311,13 @@ export interface components {
             url: string;
             /** Kind */
             kind: string;
+            /** Expires At */
+            expires_at: string;
+        };
+        /** LmsDocumentOut */
+        LmsDocumentOut: {
+            /** Url */
+            url: string;
             /** Expires At */
             expires_at: string;
         };
@@ -31803,6 +31844,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LmsMediaOut"];
+                };
+            };
+        };
+    };
+    apps_learning_lms_api_lms_document_preview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                access_id: string;
+                component_id: string;
+                asset_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LmsDocumentOut"];
+                };
+            };
+        };
+    };
+    apps_learning_lms_api_lms_document_pdf: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                access_id: string;
+                component_id: string;
+                asset_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string;
+                };
+            };
+            /** @description Partial Content */
+            206: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string;
+                };
+            };
+            /** @description Requested Range Not Satisfiable */
+            416: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string;
                 };
             };
         };

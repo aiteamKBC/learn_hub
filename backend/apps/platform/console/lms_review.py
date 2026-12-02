@@ -4,7 +4,6 @@ from datetime import datetime
 from typing import Literal
 from uuid import UUID
 
-from django.http import HttpResponse
 from ninja import Field, Schema
 from pydantic import ConfigDict, StrictInt
 
@@ -327,36 +326,10 @@ def lms_review_document(request, source_id: UUID, component_id: str, asset_id: s
     response={200: bytes, 206: bytes, 416: bytes},
 )
 def lms_review_document_pdf(request, source_id: UUID, component_id: str, asset_id: str):
-    import re
-
-    from apps.catalog.lms_documents import pdf
+    from apps.catalog.lms_documents import pdf, pdf_response
 
     staff(request)
-    data = pdf(source_id, component_id, asset_id)
-    headers = {
-        "Cache-Control": "private, no-store",
-        "Content-Disposition": 'inline; filename="learning-material.pdf"',
-        "X-Content-Type-Options": "nosniff",
-        "Accept-Ranges": "bytes",
-        "X-Frame-Options": "SAMEORIGIN",
-    }
-    requested = request.headers.get("Range")
-    if requested:
-        match = re.fullmatch(r"bytes=(\d*)-(\d*)", requested)
-        if not match or not any(match.groups()):
-            return HttpResponse(status=416, headers={**headers, "Content-Range": f"bytes */{len(data)}"})
-        first, last = match.groups()
-        start = int(first) if first else max(0, len(data) - int(last))
-        end = min(int(last), len(data) - 1) if first and last else len(data) - 1
-        if not start <= end or start >= len(data):
-            return HttpResponse(status=416, headers={**headers, "Content-Range": f"bytes */{len(data)}"})
-        return HttpResponse(
-            data[start : end + 1],
-            status=206,
-            content_type="application/pdf",
-            headers={**headers, "Content-Range": f"bytes {start}-{end}/{len(data)}"},
-        )
-    return HttpResponse(data, content_type="application/pdf", headers=headers)
+    return pdf_response(request, pdf(source_id, component_id, asset_id))
 
 
 @router.post(

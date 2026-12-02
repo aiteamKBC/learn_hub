@@ -2,7 +2,7 @@
 
 import math
 import re
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 from uuid import UUID
 
 
@@ -36,7 +36,7 @@ def media_supported(uri, kind=None):
     if kind == "image" and public_quiz_image(uri):
         return True
     if kind == "external_link" and parts.scheme == "https":
-        return True
+        return not incomplete_media_reference(uri)
     if kind in {None, "video", "bunny_embed"} and bunny_reference(uri):
         return True
     embeds = {
@@ -58,6 +58,22 @@ def media_supported(uri, kind=None):
             and parts.path.startswith("/wp-content/uploads/")
         )
     )
+
+
+def incomplete_media_reference(uri):
+    """Known provider players need stable file identities, not just a viewer path."""
+    try:
+        parts = urlsplit(uri)
+        query = parse_qs(parts.query)
+    except (TypeError, ValueError):
+        return False
+    if parts.hostname == "view.officeapps.live.com":
+        return not query.get("src", [""])[0]
+    if parts.hostname in {"kentbusinesscollege.org", "www.kentbusinesscollege.org"} and re.fullmatch(
+        r"/wp-json/kbc-lms/v1/material/\d+/(embed|view)", parts.path
+    ):
+        return not query.get("attachment_id", [""])[0].isdigit()
+    return False
 
 
 def public_quiz_image(uri):

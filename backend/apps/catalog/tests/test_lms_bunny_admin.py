@@ -628,6 +628,33 @@ class BunnyAdminTests(SchemaTransactionTestCase):
                     lms_documents.read_file("https://files.blob.core.windows.net/materials/a.pptx")
         self.assertEqual(blocked.exception.code, "document_too_large")
 
+    def test_document_download_without_length_stays_bounded_and_closes_stream(self):
+        from apps.catalog import lms_documents
+
+        class UnknownLength(httpx.SyncByteStream):
+            closed = False
+
+            def __iter__(self):
+                for _ in range(4):
+                    yield b"A" * (64 * 1024)
+                raise AssertionError("An oversized download must stop reading")
+
+            def close(self):
+                self.closed = True
+
+        stream = UnknownLength()
+        client = httpx.Client(
+            transport=httpx.MockTransport(lambda request: httpx.Response(200, stream=stream))
+        )
+        with (
+            patch.object(lms_documents, "MAX_INPUT", 128 * 1024),
+            patch.object(lms_documents.httpx, "Client", return_value=client),
+            self.assertRaises(ServiceError) as blocked,
+        ):
+            lms_documents.read_file("https://files.blob.core.windows.net/materials/a.pptx")
+        self.assertEqual(blocked.exception.code, "document_too_large")
+        self.assertTrue(stream.closed)
+
     def test_authenticated_pdf_preview_supports_ranges_and_rejects_nonstaff(self):
         base = f"/api/v1/console/lms-sources/{self.row.pk}/review/activities/c1/assets/a1"
         self.client.force_login(self.staff)
@@ -645,3 +672,64 @@ class BunnyAdminTests(SchemaTransactionTestCase):
             self.assertEqual(self.client.get(base + "/preview.pdf").status_code, 403)
             self.assertEqual(self.client.get(base + "/document-preview").status_code, 403)
         file_access.assert_not_called()
+
+    def test_learner_pdf_rechecks_owner_revocation_and_current_asset_on_cache_hits(self):
+        from django.utils import timezone
+
+        from apps.learning.lms_models import LmsAccess, LmsProgress
+
+        access = LmsAccess.objects.create(
+            user=self.learner,
+            source_course=self.row,
+            revision=self.row.latest_revision,
+            granted_at=timezone.now(),
+            grant_key="document-test",
+        )
+        self.payload["components"][0]["assets"] = [
+            {"id": "ppt-a", "kind": "powerpoint", "uri": "/curriculum_api/curriculum/uploads/slides.pptx"}
+        ]
+        base = f"/api/v1/learning/lms/{access.pk}/components/c1/assets/ppt-a"
+        self.client.force_login(self.learner)
+        with (
+            patch("apps.learning.lms_services.authorised_media", return_value={"url": "https://source.test"}),
+            patch(
+                "apps.catalog.lms_documents.read_file", return_value=(b"%PDF-test", "application/pdf")
+            ) as read,
+        ):
+            prepared = self.client.get(base + "/document-preview")
+            self.assertEqual(prepared.status_code, 200, prepared.content)
+            self.assertEqual(prepared.json()["url"], base + "/preview.pdf")
+            for requested, expected in (("bytes=0-4", b"%PDF-"), ("bytes=-4", b"test")):
+                response = self.client.get(base + "/preview.pdf", HTTP_RANGE=requested)
+                self.assertEqual(response.status_code, 206)
+                self.assertEqual(response.content, expected)
+                self.assertEqual(response["X-Frame-Options"], "SAMEORIGIN")
+            self.assertEqual(read.call_count, 1)
+            self.client.force_login(self.staff)
+            self.assertEqual(self.client.get(base + "/preview.pdf").status_code, 404)
+            self.client.force_login(self.learner)
+            self.payload["components"][0]["assets"] = []
+            self.assertEqual(self.client.get(base + "/preview.pdf").status_code, 404)
+            access.status = "revoked"
+            access.save(update_fields=["status"])
+            self.assertEqual(self.client.get(base + "/preview.pdf").status_code, 403)
+            self.assertEqual(read.call_count, 1)
+        self.assertFalse(LmsProgress.objects.filter(access=access).exists())
+        self.assertFalse(LmsAttempt.objects.filter(access=access).exists())
+
+    def test_incomplete_provider_file_references_block_publication_and_preview(self):
+        from apps.catalog.lms_live import inspect_outline
+        from apps.catalog.lms_review_preview import media
+        from core.lms_content import media_supported
+
+        for uri in (
+            "https://view.officeapps.live.com/op/embed.aspx",
+            "https://kentbusinesscollege.org/wp-json/kbc-lms/v1/material/123/embed",
+        ):
+            self.payload["components"][0]["assets"] = [{"id": "broken", "kind": "external_link", "uri": uri}]
+            self.assertFalse(media_supported(uri, "external_link"))
+            self.assertIn("source_reference_incomplete:c1", inspect_outline(self.payload))
+            with self.assertRaises(ServiceError) as blocked:
+                media(self.row.pk, "c1", "broken")
+            self.assertEqual(blocked.exception.code, "source_reference_incomplete")
+        self.assertTrue(media_supported("https://www.pmi.org/learning", "external_link"))

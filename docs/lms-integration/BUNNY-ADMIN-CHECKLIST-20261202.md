@@ -1,5 +1,15 @@
 # Bunny-qualified LMS admin improvements
 
+Deployment was subsequently requested. The prerequisites below were completed on
+Hostinger, but PR47 remains pending real CI during the GitHub Actions outage; new
+application code is not deployed. See the [deployment receipt](BUNNY-ADMIN-DEPLOYMENT-20261202.json).
+The subsequent [media audit](BUNNY-ADMIN-MEDIA-AUDIT-20261202.json) supersedes earlier
+sample-only coverage: selected document input now supports actual103MiB originals,
+and protected conversion is also wired into the real learner.53 focused tests pass.
+Known28 incomplete exported references still need Source resolution; readiness now
+blocks those references. The checklist below records implementation, not an assertion
+that every external provider file works or that the new learner demo is complete.
+
 Current task is local implementation first. Preserve deployed Hostinger site and all
 unrelated WIP. LMS code/data and Bunny content are read-only; no source uploads, collection
 creation/deletion, meeting joins, messages or Source changes. The user separately approved

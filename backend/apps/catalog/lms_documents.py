@@ -18,11 +18,13 @@ from zipfile import BadZipFile, ZipFile
 
 import httpx
 from django.core.cache import cache
+from django.http import HttpResponse
 from django.utils import timezone
 
 from core.errors import ServiceError
 
-MAX_INPUT = 40 * 1024 * 1024
+# Real Source presentations reach 103 MiB; keep the selected download bounded.
+MAX_INPUT = 128 * 1024 * 1024
 MAX_PDF = 50 * 1024 * 1024
 TTL = 240
 
@@ -79,14 +81,14 @@ def read_file(url):
                         status=409,
                     )
                 data = bytearray()
-                for chunk in response.iter_bytes():
-                    data.extend(chunk)
-                    if len(data) > MAX_INPUT:
+                for chunk in response.iter_bytes(chunk_size=64 * 1024):
+                    if len(data) + len(chunk) > MAX_INPUT:
                         raise ServiceError(
                             "document_too_large",
                             "This file is too large for inline preview. Open the original file.",
                             status=409,
                         )
+                    data.extend(chunk)
                 return bytes(data), response.headers.get("Content-Type", "").split(";", 1)[0]
     except (httpx.HTTPError, ValueError):
         raise ServiceError(
@@ -210,10 +212,7 @@ def convert(data, suffix):
             ) from None
 
 
-def prepare(source_id, component_id, asset_id):
-    from .lms_review_preview import media
-
-    row, asset, key = selected(source_id, component_id, asset_id)
+def ensure_pdf(asset, key, grant):
     if cache.get(key) is None:
         lock, lease = "lms-document-converter:lock", uuid4().hex
         if not cache.add(lock, lease, timeout=120):
@@ -221,13 +220,19 @@ def prepare(source_id, component_id, asset_id):
                 "document_preparing", "Another document is being prepared. Try again shortly.", status=409
             )
         try:
-            grant = media(row.pk, component_id, asset_id)
-            data, mime = read_file(grant["url"])
+            data, mime = read_file(grant()["url"])
             result = convert(data, extension(data, mime, asset["kind"]))
             cache.set(key, result, timeout=TTL)
         finally:
             if cache.get(lock) == lease:
                 cache.delete(lock)
+
+
+def prepare(source_id, component_id, asset_id):
+    from .lms_review_preview import media
+
+    row, asset, key = selected(source_id, component_id, asset_id)
+    ensure_pdf(asset, key, lambda: media(row.pk, component_id, asset_id))
     return {
         "url": f"/api/v1/console/lms-sources/{row.pk}/review/activities/{quote(component_id, safe='')}/assets/{quote(asset_id, safe='')}/preview.pdf",
         "expires_at": (timezone.now() + timedelta(seconds=TTL)).isoformat(),
@@ -235,11 +240,75 @@ def prepare(source_id, component_id, asset_id):
 
 
 def pdf(source_id, component_id, asset_id):
-    _, _, key = selected(source_id, component_id, asset_id)
+    from .lms_review_preview import media
+
+    row, asset, key = selected(source_id, component_id, asset_id)
+    return pdf_bytes(asset, key, lambda: media(row.pk, component_id, asset_id))
+
+
+def pdf_bytes(asset, key, grant):
+    ensure_pdf(asset, key, grant)
     data = cache.get(key)
-    if data is None:
-        prepare(source_id, component_id, asset_id)
-        data = cache.get(key)
     if not isinstance(data, bytes):
         raise ServiceError("document_preview_expired", "Refresh the document preview.", status=409)
     return data
+
+
+def learner_document(user, access_id, component_id, asset_id, *, content=False):
+    from apps.learning import lms_services
+
+    # Check current rights and the selected Source association even on cache hits.
+    access = lms_services.access_for(user, access_id)
+    component = lms_services.component_for(access, component_id, refresh=True)
+    asset = next((a for a in component.get("assets", []) if a["id"] == asset_id), None)
+    if not asset or asset["kind"] not in {"document", "powerpoint"}:
+        raise ServiceError("not_found", "Choose a document linked to this activity.", status=404)
+    identity = json.dumps([str(access.pk), str(access.revision_id), component_id, asset_id, asset["uri"]])
+    key = "lms-learner-document-pdf:" + hashlib.sha256(identity.encode()).hexdigest()
+
+    def grant():
+        from redis.exceptions import RedisError
+
+        from .lms_source import SourceError
+
+        try:
+            return lms_services.authorised_media(user, access, component_id, asset)
+        except (SourceError, RedisError, OSError):
+            raise ServiceError(
+                "media_unavailable", "This file is temporarily unavailable. Refresh to try again.", status=503
+            ) from None
+
+    if content:
+        return pdf_bytes(asset, key, grant)
+    ensure_pdf(asset, key, grant)
+    return {
+        "url": f"/api/v1/learning/lms/{access.pk}/components/{quote(component_id, safe='')}/assets/{quote(asset_id, safe='')}/preview.pdf",
+        "expires_at": (timezone.now() + timedelta(seconds=TTL)).isoformat(),
+    }
+
+
+def pdf_response(request, data):
+    headers = {
+        "Cache-Control": "private, no-store",
+        "Content-Disposition": 'inline; filename="learning-material.pdf"',
+        "X-Content-Type-Options": "nosniff",
+        "Accept-Ranges": "bytes",
+        "X-Frame-Options": "SAMEORIGIN",
+    }
+    requested = request.headers.get("Range")
+    if requested:
+        match = re.fullmatch(r"bytes=(\d{0,20})-(\d{0,20})", requested)
+        if not match or not any(match.groups()):
+            return HttpResponse(status=416, headers={**headers, "Content-Range": f"bytes */{len(data)}"})
+        first, last = match.groups()
+        start = int(first) if first else max(0, len(data) - int(last))
+        end = min(int(last), len(data) - 1) if first and last else len(data) - 1
+        if not start <= end or start >= len(data):
+            return HttpResponse(status=416, headers={**headers, "Content-Range": f"bytes */{len(data)}"})
+        return HttpResponse(
+            data[start : end + 1],
+            status=206,
+            content_type="application/pdf",
+            headers={**headers, "Content-Range": f"bytes {start}-{end}/{len(data)}"},
+        )
+    return HttpResponse(data, content_type="application/pdf", headers=headers)

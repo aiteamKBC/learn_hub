@@ -110,6 +110,14 @@ def media(source_id, component_id, asset_id):
     asset = next((a for a in item.get("assets", []) if a["id"] == asset_id), None)
     if asset is None:
         raise ServiceError("not_found", "This file does not belong to the selected activity.", status=404)
+    from core.lms_content import incomplete_media_reference
+
+    if incomplete_media_reference(asset["uri"]):
+        raise ServiceError(
+            "source_reference_incomplete",
+            "The LMS supplied a viewer without its file reference. Restore the original file link in the LMS before publishing.",
+            status=409,
+        )
     from .lms_bunny import playback
 
     if urlsplit(asset["uri"]).hostname in {"iframe.mediadelivery.net", "player.mediadelivery.net"}:

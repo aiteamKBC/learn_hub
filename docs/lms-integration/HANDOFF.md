@@ -1,5 +1,34 @@
 # Continue the authoritative LMS integration
 
+## Latest task status, 2 December 2026
+
+This paragraph supersedes the older release boundaries below. Destination production
+is last verified at PR46 `bf938956`. PR47 contains the newer Bunny-qualified admin
+change and media fixes; it is NOT deployed because GitHub Actions has a confirmed
+major outage and has not started the required checks. Never bypass or fabricate
+backend/frontend/secrets success. Use the existing `bash /root/deploy-learnhub.sh`
+only after exact merged main passes all three checks.
+
+Hostinger prerequisites are already prepared: LibreOffice installed, four selected
+Bunny API/token references added, 24 eligible courses seeded, protected data and
+other environment values checked. Private preflight backup:
+`/var/backups/learnhub/bunny-pr47-preflight-20261202`. Do not rerun one-shot setup
+scripts or treat the old receipt as proof that the updated candidate was deployed.
+
+See [ROADMAP](ROADMAP.md), [deployment receipt](BUNNY-ADMIN-DEPLOYMENT-20261202.json)
+and [media audit](BUNNY-ADMIN-MEDIA-AUDIT-20261202.json). The latest admin/media run
+passes53 focused backend tests. Actual learner Word/PPT browser previews pass;
+large13 Source PPTX conversions pass on Linux. Of28 incomplete exported legacy
+references,22 have migrated files and six lack files at the inspected exact paths.
+Do not invent file URLs or silently remove them. Source code/database/storage remain
+read-only; any Source export repair must respect that boundary. Separate learner
+demo Start/Submit and running timers are still open. No production learner attempts,
+prices, publication or purchases were created by acceptance.
+
+The active local branch and index must remain unchanged; isolate the exact release
+with temporary Git plumbing. Normal8000/5173 are untouched. Verify the isolated
+5187/8018 listener command before restarting it. No extra agents were authorised.
+
 Read [ROADMAP](ROADMAP.md), [content agreement](AUTHORITATIVE-CONTENT.md) and the latest linked release receipts. The user authorised implementation/configuration/deployment. Do not repeat permission questions or reinstate the old four-material/full-snapshot pilot. Content stays Source-authoritative; local presentation, commercial rights and learner work stay in the destination.
 
 ## Current release boundary
@@ -37,3 +66,32 @@ and remaining Source HTTP acceptance are recorded in [ADMIN-REVIEW-20261202](ADM
 No new deployment has occurred. Preview is 5187/8018 with isolated workspace_review.
 Normal5173 and production remain on PR45. Never publish all modified/untracked files;
 use the explicit admin allowlist and review the new Source aggregate/cover endpoints.
+
+
+## Admin update deployed ? 2 December 2026
+
+User explicitly authorised DEPLOY IT, clarified this is an update of the existing
+Hostinger LearnHub site, and requested its existing single-command updater. Destination
+PR46/main/deployed bf938956ba8446ab7414f9db635ec02c2c500e36 was applied with
+`bash /root/deploy-learnhub.sh` on 72.62.133.105. No new installation, migration or
+configuration change. Before/after/post-refresh/post-browser protected row signatures
+and the environment hash match; all three existing services are active.
+
+The separate Source read interface is PR928/main 0951c9a20ace8debe88043b02b3890f6ff45cd25;
+its existing CI/CD46897501349 completed successfully, including schema/calendar guards,
+healthy services and post-deployment monitoring. No Source hosting/settings/scaling were
+changed manually. Actual HTTPS acceptance returned 399 references, 236 native present
+modules with aggregate learner totals, 54 with verifiable teaching dates, and the current
+original cover image. 36 legacy references retain unavailable Source learner counts.
+
+Production browser acceptance passed source hierarchy/title/teaching filters, real learner
+totals, original covers, full-page weeks/content, stateless native quiz grading, pricing/
+display, desktop/mobile/dark, no overflow or exceptions/5xx. Production acceptance did not
+publish courses, purchase, join sessions or write attempts/progress. Local save/publish/hide
+was already verified in isolated Postgres. External video/provider rendering is verified;
+this does not prove playback of every Source resource.
+
+[Production receipt](ADMIN-REVIEW-PRODUCTION-20261202.json) supersedes the local-only
+status in the earlier review record. Normal localhost5173 remains on the pinned PR45
+archive; the new local review remains available on5187. No local branch/HEAD changed.
+User will review admin before requesting the learner journey. Do not auto-publish listings.

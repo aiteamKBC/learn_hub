@@ -1,5 +1,23 @@
 # Build status
 
+## Media audit fixes prepared; release still pending CI (2026-12-02)
+
+Raised the bounded selected Office input to128MiB after13 actual large PPTX files
+converted on Hostinger. Real learner Word/PPT now uses the protected same-origin
+renderer with current access/asset checks, byte ranges and no progress writes.
+53 focused backend tests, actual learner browser previews, generated types/build,
+targeted lint, release Ruff and migration drift pass.3125 Source objects passed
+bounded read/header checks; this does not prove every original renders.
+
+28 legacy viewer references lack required file identities in the Source export.
+22 have existing migrated files; six have none at the inspected exact paths.
+Readiness now blocks these known incomplete references and preview explains the
+Source repair. They are not repaired or silently hidden. Source remains read-only.
+PR47 is not merged/deployed while GitHub Actions has a major outage. Existing
+production remains bf938956; the existing updater has not been bypassed. The
+distinct learner demo Start/Submit and running timers remain open.
+See [audit and limits](lms-integration/BUNNY-ADMIN-MEDIA-AUDIT-20261202.json).
+
 ## Bunny-qualified LMS administration (2026-12-02)
 
 Verified source collections restrict discovery to Bunny-backed LMS courses. Four

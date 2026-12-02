@@ -298,6 +298,14 @@ def component_for(access, component_id, *, refresh=False):
 
 def authorised_media(user, access, component_id, asset):
     """Reuse a scoped file grant only after rechecking the learner's local right."""
+    from core.lms_content import incomplete_media_reference
+
+    if incomplete_media_reference(asset["uri"]):
+        raise ServiceError(
+            "source_reference_incomplete",
+            "The LMS file reference needs repair. Your saved work is preserved; please contact your tutor.",
+            status=409,
+        )
     from apps.catalog.lms_source import ApprenticeSource, SourceConfig, SourceError
 
     from .lms_sale_access import assert_component
