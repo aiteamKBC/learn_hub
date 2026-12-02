@@ -176,11 +176,11 @@
     },
     {
       "path": "frontend/src/pages/console/LmsComponentPreview.tsx",
-      "sha256": "dc44722e6a2d3ed189998d8b3b587eca5f49bb1cae1a69b821fea6df787e57db"
+      "sha256": "72595ec5aa489e57d43368f5eaf47d91acf2f021243e72ce52d4be57ed37f015"
     },
     {
       "path": "frontend/src/pages/console/LmsContentEditor.tsx",
-      "sha256": "b1bc8558c4826bbc561d7a4b81fca188f50f8a5e1db2b9366fb2fe67a3285092"
+      "sha256": "3b05dd3a09103ffd7327897b5feb7e925144b0ce491ff4c29125087126372b84"
     },
     {
       "path": "frontend/src/pages/console/LmsCourseReviewPage.tsx",
@@ -421,5 +421,210 @@
     "sdk_response_delayed": true,
     "source_writes": false,
     "learner_progress_or_token_writes": false
+  },
+  "source_actual_live_acceptance": {
+    "result": "PASS",
+    "source_release": "942a984c362b728f83fbe7aa236a2b8ff70506e0",
+    "ci_run": 46950900358,
+    "ci_monitor_completed": true,
+    "source_database_or_storage_writes": false,
+    "legacy_actual_grants": [
+      {
+        "component_id": "COMP-OLDLMS-125608-MATERIAL-144829",
+        "kind": "podcast",
+        "file_status": 206,
+        "identity_preserved": true
+      },
+      {
+        "component_id": "COMP-OLDLMS-125608-MATERIAL-144832",
+        "kind": "podcast",
+        "file_status": 206,
+        "identity_preserved": true
+      },
+      {
+        "component_id": "COMP-OLDLMS-125608-MATERIAL-144690",
+        "kind": "podcast",
+        "file_status": 206,
+        "identity_preserved": true
+      },
+      {
+        "component_id": "COMP-OLDLMS-125608-MATERIAL-144692",
+        "kind": "podcast",
+        "file_status": 206,
+        "identity_preserved": true
+      },
+      {
+        "component_id": "COMP-OLDLMS-125608-MATERIAL-146587",
+        "kind": "podcast",
+        "file_status": 206,
+        "identity_preserved": true
+      },
+      {
+        "component_id": "COMP-OLDLMS-125608-MATERIAL-146589",
+        "kind": "podcast",
+        "file_status": 206,
+        "identity_preserved": true
+      },
+      {
+        "component_id": "COMP-OLDLMS-125608-MATERIAL-147002",
+        "kind": "reading",
+        "file_status": 206,
+        "identity_preserved": true
+      },
+      {
+        "component_id": "COMP-OLDLMS-125608-MATERIAL-156400",
+        "kind": "video",
+        "file_status": 206,
+        "identity_preserved": true
+      },
+      {
+        "component_id": "COMP-OLDLMS-125608-MATERIAL-156461",
+        "kind": "podcast",
+        "file_status": 206,
+        "identity_preserved": true
+      },
+      {
+        "component_id": "COMP-OLDLMS-125608-MATERIAL-156407",
+        "kind": "video",
+        "file_status": 206,
+        "identity_preserved": true
+      },
+      {
+        "component_id": "COMP-OLDLMS-125608-MATERIAL-156462",
+        "kind": "podcast",
+        "file_status": 206,
+        "identity_preserved": true
+      },
+      {
+        "component_id": "COMP-OLDLMS-125608-MATERIAL-156410",
+        "kind": "video",
+        "file_status": 206,
+        "identity_preserved": true
+      },
+      {
+        "component_id": "COMP-OLDLMS-125608-MATERIAL-156468",
+        "kind": "podcast",
+        "file_status": 206,
+        "identity_preserved": true
+      },
+      {
+        "component_id": "COMP-OLDLMS-125608-MATERIAL-159371",
+        "kind": "video",
+        "file_status": 206,
+        "identity_preserved": true
+      },
+      {
+        "component_id": "COMP-OLDLMS-125608-MATERIAL-159358",
+        "kind": "podcast",
+        "file_status": 206,
+        "identity_preserved": true
+      },
+      {
+        "component_id": "COMP-OLDLMS-125608-MATERIAL-159376",
+        "kind": "video",
+        "file_status": 206,
+        "identity_preserved": true
+      },
+      {
+        "component_id": "COMP-OLDLMS-125608-MATERIAL-159360",
+        "kind": "podcast",
+        "file_status": 206,
+        "identity_preserved": true
+      },
+      {
+        "component_id": "COMP-OLDLMS-125608-MATERIAL-159374",
+        "kind": "video",
+        "file_status": 206,
+        "identity_preserved": true
+      },
+      {
+        "component_id": "COMP-OLDLMS-125608-MATERIAL-159363",
+        "kind": "podcast",
+        "file_status": 206,
+        "identity_preserved": true
+      },
+      {
+        "component_id": "COMP-OLDLMS-125608-MATERIAL-168152",
+        "kind": "video",
+        "file_status": 206,
+        "identity_preserved": true
+      },
+      {
+        "component_id": "COMP-OLDLMS-125608-MATERIAL-168155",
+        "kind": "video",
+        "file_status": 206,
+        "identity_preserved": true
+      },
+      {
+        "component_id": "COMP-OLDLMS-125608-MATERIAL-168157",
+        "kind": "video",
+        "file_status": 206,
+        "identity_preserved": true
+      },
+      {
+        "component_id": "COMP-OLDLMS-125608-MATERIAL-168979",
+        "kind": "video",
+        "file_status": 206,
+        "identity_preserved": true
+      },
+      {
+        "component_id": "COMP-OLDLMS-125608-MATERIAL-168973",
+        "kind": "podcast",
+        "file_status": 206,
+        "identity_preserved": true
+      },
+      {
+        "component_id": "COMP-OLDLMS-125608-MATERIAL-168981",
+        "kind": "video",
+        "file_status": 206,
+        "identity_preserved": true
+      },
+      {
+        "component_id": "COMP-OLDLMS-125608-MATERIAL-168975",
+        "kind": "podcast",
+        "file_status": 206,
+        "identity_preserved": true
+      },
+      {
+        "component_id": "COMP-OLDLMS-125608-MATERIAL-168983",
+        "kind": "video",
+        "file_status": 206,
+        "identity_preserved": true
+      },
+      {
+        "component_id": "COMP-OLDLMS-125608-MATERIAL-168977",
+        "kind": "podcast",
+        "file_status": 206,
+        "identity_preserved": true
+      }
+    ],
+    "recovered_pdf_actual_grants": [
+      {
+        "component_id": "COMP-20261019092224821D2CY10",
+        "bytes": 371483,
+        "complete_sha256_verified": true
+      },
+      {
+        "component_id": "COMP-20260921134236909CO9ZL3",
+        "bytes": 9175758,
+        "complete_sha256_verified": true
+      }
+    ]
+  },
+  "source_asset_refresh_browser": {
+    "result": "PASS",
+    "check": "A removed selected Source asset falls back to the remaining current asset",
+    "network_boundary": "Simulated Source update via browser responses; actual initial Source payload/grant",
+    "requested": [
+      "alpha",
+      "beta"
+    ],
+    "source_writes": false
+  },
+  "actual_drive_sample_playback": {
+    "component_id": "COMP-20261020115411665MIU5B3",
+    "played_seconds": 4.179897,
+    "media_error": null,
+    "scope": "One actual public Drive video played with the provider keyboard control; not every Drive video"
   }
 }

@@ -1,5 +1,12 @@
 # Authoritative LMS integration: current status
 
+
+Latest observed Source release: PR934 /942a984c, CI/CD46950900358 completed
+successfully, including monitoring. Actual HTTPS acceptance passed all28 repaired
+legacy grants and both complete PDF originals. LearnHub's final preview selection
+refresh fix and clear freeze label are included in the updated PR47 candidate.
+Its exact new CI/Linux checks and Hostinger update remain required.
+
 Content uploads and edits remain in the LMS database and existing storage. LearnHub reads the complete authorised catalogue, current curriculum, files, quizzes and recordings on demand. Its own database stores editable catalogue mappings, presentation, prices, purchases, learner work, progress and results. It does not persist a second curriculum or create Source learner tables/accounts. See [content agreement](AUTHORITATIVE-CONTENT.md).
 
 ## Catalogue and administration

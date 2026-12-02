@@ -1,5 +1,12 @@
 # Continue the authoritative LMS integration
 
+
+Latest observed Source release: PR934 /942a984c, CI/CD46950900358 completed
+successfully, including monitoring. Actual HTTPS acceptance passed all28 repaired
+legacy grants and both complete PDF originals. LearnHub's final preview selection
+refresh fix and clear freeze label are included in the updated PR47 candidate.
+Its exact new CI/Linux checks and Hostinger update remain required.
+
 ## Latest task status, 2 December 2026
 
 The latest repairs are verified locally:88 LearnHub feature/shared tests,68
