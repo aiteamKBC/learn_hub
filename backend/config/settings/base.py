@@ -19,6 +19,7 @@ SECRET_KEY = os.getenv("DJANGO_SECRET_KEY", "insecure-dev-key")
 DEBUG = os.getenv("DJANGO_DEBUG", "0") == "1"
 WORKSPACE_PREVIEW_ENABLED = os.getenv("LEARNHUB_WORKSPACE_PREVIEW", "0") == "1"
 WORKSPACE_PREVIEW_SECRET = os.getenv("LEARNHUB_WORKSPACE_PREVIEW_SECRET", "")
+WORKSPACE_PREVIEW_PUBLIC = os.getenv("LEARNHUB_WORKSPACE_PREVIEW_PUBLIC", "0") == "1"
 ALLOWED_HOSTS = env_list("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1")
 
 # One Django app per Postgres schema (see docs/STRUCTURE.md).
