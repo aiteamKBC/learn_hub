@@ -29,7 +29,7 @@ def is_live(revision):
     return getattr(revision, "fingerprint", None) == LIVE_MARKER
 
 
-def inspect_outline(payload):
+def inspect_outline(payload, *, sessions_supported=False):
     """Readiness uses source references; it never saves lesson/quiz definitions."""
     from core.lms_content import media_supported, playback_policy
 
@@ -59,7 +59,7 @@ def inspect_outline(payload):
                 isinstance(values.get("attemptsAllowed"), int) and values["attemptsAllowed"] > 0
             ):
                 errors.append("attempt_policy_review:" + key)
-        if kind in {"live_session", "recording_placeholder"}:
+        if kind in {"live_session", "recording_placeholder"} and not sessions_supported:
             errors.append("recording_or_schedule_review:" + key)
         if (
             kind == "assignment"
@@ -73,7 +73,9 @@ def inspect_outline(payload):
 
 class LiveSource(ApprenticeSource):
     operations = frozenset({"capabilities", "catalogue"})
-    operation_pattern = r"modules/[A-Za-z0-9_.:-]{1,128}/(outline|media|components/[A-Za-z0-9_.:-]{1,128})"
+    operation_pattern = (
+        r"modules/[A-Za-z0-9_.:-]{1,128}/(outline|media|delivery|recording|components/[A-Za-z0-9_.:-]{1,128})"
+    )
     max_response_bytes = 8 * 1024 * 1024
 
     def __init__(self, config=None, **kwargs):
@@ -185,6 +187,50 @@ class LiveSource(ApprenticeSource):
             raise SourceError("invalid_media_contract") from None
         return result
 
+    def delivery(self, module_id):
+        result = self._envelope(self._get(f"modules/{module_id}/delivery"), module_id)
+        payload = result.get("payload")
+        if (
+            not isinstance(payload, dict)
+            or payload.get("module", {}).get("id") != module_id
+            or not isinstance(payload.get("occurrences"), list)
+            or len(payload["occurrences"]) > 10000
+        ):
+            raise SourceError("invalid_live_contract")
+        return result
+
+    def recording(self, module_id, occurrence_id, artifact_id):
+        result = self._envelope(
+            self._get(
+                f"modules/{module_id}/recording",
+                {
+                    "occurrence_id": occurrence_id,
+                    "artifact_id": artifact_id,
+                },
+            ),
+            module_id,
+        )
+        value = result.get("payload") or {}
+        try:
+            url = urlsplit(value["url"])
+            expiry = datetime.fromisoformat(value["expires_at"].replace("Z", "+00:00"))
+            valid = (
+                value["occurrence_id"] == occurrence_id
+                and value["artifact_id"] == artifact_id
+                and value["kind"] in {"video", "bunny_embed"}
+                and url.scheme == "https"
+                and not url.username
+                and not url.password
+                and bool(url.hostname)
+                and expiry.tzinfo is not None
+                and 0 < (expiry - datetime.now(UTC)).total_seconds() <= 600
+            )
+            if not valid:
+                raise ValueError()
+        except (KeyError, ValueError, TypeError, AttributeError):
+            raise SourceError("invalid_media_contract") from None
+        return value
+
 
 def cache_call(operation, *args, **kwargs):
     try:
@@ -193,11 +239,11 @@ def cache_call(operation, *args, **kwargs):
         raise SourceError("content_cache_unavailable") from None
 
 
-def read_live(source_course, component_id=None, *, refresh=False):
+def read_live(source_course, component_id=None, *, refresh=False, _delivery=False):
     config = SourceConfig.from_env()
     if config.source_id != source_course.connection.source_id:
         raise SourceError("wrong_source")
-    operation = "component:" + component_id if component_id else "outline"
+    operation = "delivery" if _delivery else "component:" + component_id if component_id else "outline"
     key = (
         "lms-live:"
         + hashlib.sha256(f"{config.source_id}:{source_course.external_id}:{operation}".encode()).hexdigest()
@@ -217,7 +263,9 @@ def read_live(source_course, component_id=None, *, refresh=False):
     try:
         with LiveSource(config) as source:
             result = (
-                source.activity(source_course.external_id, component_id)
+                source.delivery(source_course.external_id)
+                if _delivery
+                else source.activity(source_course.external_id, component_id)
                 if component_id
                 else source.outline(source_course.external_id)
             )
@@ -230,3 +278,7 @@ def read_live(source_course, component_id=None, *, refresh=False):
                 cache_call("delete", lock)
         except SourceError:
             pass  # The bounded lock expires; this must not mask the source result.
+
+
+def read_delivery(source_course, *, refresh=False):
+    return read_live(source_course, refresh=refresh, _delivery=True)

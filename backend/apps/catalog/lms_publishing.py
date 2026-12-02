@@ -17,7 +17,7 @@ def publish_listing(row, *, actor):
             "course_mapping_required", "Choose a catalogue course before publishing.", status=409
         )
     course = Course.objects.select_for_update().get(pk=row.course_id)
-    if course.live_version_id and course.live_version.sections.exists():
+    if course.versions.filter(sections__isnull=False).exists():
         raise ServiceError(
             "local_curriculum_exists",
             "Map this material to a separate catalogue course to preserve its existing lessons and learners.",

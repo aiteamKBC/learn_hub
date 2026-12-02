@@ -37,6 +37,7 @@ class LmsPlayerOut(Schema):
     completed_count: int
     component_count: int
     progress_pct: float
+    has_delivery: bool
 
 
 class LmsAssetRefOut(Schema):
@@ -120,6 +121,7 @@ class LmsLibraryRowOut(Schema):
     title: str
     version_id: UUID
     enrollment_id: UUID | None
+    group_label: str = ""
 
 
 class LmsLibraryOut(Schema):
@@ -132,6 +134,10 @@ class LmsAttemptHistoryOut(Schema):
 
 
 def register(router):
+    from .lms_delivery_api import register as register_delivery
+
+    register_delivery(router)
+
     @router.get("/lms", response=LmsLibraryOut)
     def lms_library(request, cursor: UUID | None = None):
         rows = (
@@ -155,6 +161,8 @@ def register(router):
                     "title": access.source_course.title or access.source_course.source_title,
                     "version_id": access.revision_id,
                     "enrollment_id": access.enrollment_id,
+                    "group_label": access.entitlement_scope.get("group_label")
+                    or access.source_course.group_label,
                 }
             )
         return {"items": items, "next_cursor": str(page[99].pk) if len(page) > 100 else None}

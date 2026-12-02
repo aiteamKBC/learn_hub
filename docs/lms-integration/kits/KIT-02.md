@@ -1,25 +1,13 @@
-# Kit 02 — المرآة والحقوق المحلية المنشورة
+# Kit 02 — local catalogue references and learner state
 
-الجداول السبعة في قاعدة Evidrise فقط: `catalog.lms_connections`, `catalog.lms_courses`,
-`catalog.lms_content_revisions`, `catalog.lms_sync_runs`, `learning.lms_access`,
-`learning.lms_progress`, `learning.lms_attempts`. جداول الطالب الثلاثة FORCE RLS؛
-المحاولات والتقدم تورث هوية صاحب الحق. لا cross-database foreign keys.
+Curriculum remains in LMS and is read on demand. The original full-snapshot pilot is retired. `catalog.lms_content_revisions` now contains stable module descriptors only (`storage`, `module_id`), not lesson bodies, weeks, quiz banks or copied files. A bounded30-second request cache is temporary. A running learner attempt retains its own questions/answers so later source edits or outages cannot rewrite that attempt.
 
-migrations catalog.0014 وlearning.0007/0008 مطبقة بدور owner بعد التحقق من بصمة
-قاعدة المشروع. التطبيق يعمل بدور lms_app. كل الإضافات في المشروع المنفصل، بلا تغيير schema المصدر.
+Destination-only tables: catalogue connections, course references, descriptors and sync runs; learner access, progress and attempts. All learner tables enforce FORCE RLS and inherit the local learner/organisation identity. There are no cross-database foreign keys or source learner writes.
 
-السحب يحفظ snapshot كاملًا قبل commit ثم delta، وlease يمنع التداخل، والحذف صريح.
-المؤشر لا يتقدم عند الفشل، وآخر نسخة سليمة تبقى. تعديل المصدر لا يبدل تسويق الأدمن،
-ولا ينقل حق الطالب أو يعيد حساب محاولاته القديمة. لا انتهاء افتراضي جديد للحق.
+The live catalogue contains399 references. Initial editable mappings cover272 active materials,236 programme memberships and272 category links. All source listings were hidden at production activation, pending admin pricing/approval. Two unused pilot curriculum copies were retired only after confirming no order, publication or learner history referred to them. Production synthetic users, purchases and attempts were not created.
 
-القبول الفعلي من سيرفر Evidrise إلى LMS HTTPS PASS:
+Metadata refresh runs every300 seconds. Manual refresh is coalesced in the background. Explicit removals hide new sales without deleting existing rights or attempt history. Staff presentation and mapping edits survive refresh. Source group/cohort/schedule-owner changes hide a public listing for review.
 
-- أول سحب: 4 مواد ونسختا محتوى، 7 طلبات/1,058,499 byte/صفر retries.
-- إعادة السحب: طلبان/1,138 byte/صفر مواد أو نسخ أو محتوى مكرر.
-- المادة الأولى: 11 أسبوعًا/57 نشاطًا، ناقصة وتظل غير جاهزة.
-- Recorded: 18 فصلًا/90 نشاطًا/18 اختبارًا، جاهز فنيًا ويظل مخفيًا حتى اعتماد الأدمن.
-- المادتان الأخريان metadata فقط. لا حسابات مصدر منسوخة، ولا مستخدم جديد أو حق حقيقي في الإنتاج.
+Checkout pins source identity, descriptor, delivery mode, group/cohort, delivery dates and purchased access terms before payment. Later remapping/hiding cannot substitute a buyer's curriculum. A source reschedule does not silently extend historical delivery rights. An active administrator may preview and explicitly amend dates for the same group, with a reason, optimistic preview fingerprint and retained amendment history. Purchased mode and commercial expiry remain intact.
 
-الجدولة مفعلة كل خمس دقائق ولا توسع نطاق الخدمة أو تنشر مادة أو تمنح طالبًا تلقائيًا.
-أدلة الفشل/الاستئناف والحذف والنسخ والحقوق وRLS في focused regressions؛ الأدلة العددية
-في `../validation-20261201.json`. رفض المصدر أو انتهاء رمزه يظهر كخطأ مزامنة ويحفظ النسخة السابقة.
+Applied phase1 migrations: catalog0015, commerce0014, learning0009, in addition to the earlier additive catalogue/learning migrations. Delivery playback adds learning0010 (one integer duration field); its release receipt records the production application. Runtime uses lms_app; schema changes use the verified owner connection.

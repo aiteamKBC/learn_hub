@@ -86,7 +86,11 @@ settings.PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
 settings.CSRF_TRUSTED_ORIGINS = ["http://127.0.0.1:5187"]
 
 if __name__ == "__main__":
-    if sys.argv[1:] == ["fixture-live"]:
+    if sys.argv[1:] == ["fixture-delivery"]:
+        from lms_delivery_fixture import main
+
+        main()
+    elif sys.argv[1:] == ["fixture-live"]:
         from lms_live_fixture import main
 
         main()

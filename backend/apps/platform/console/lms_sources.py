@@ -13,10 +13,10 @@ from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from ninja import Schema
 
-from apps.catalog.lms_live import inspect_outline, is_live, live_enabled
+from apps.catalog.lms_live import is_live, live_enabled
 from apps.catalog.lms_models import LmsConnection, LmsContentRevision, LmsCourse
 from apps.catalog.lms_source import SourceError
-from apps.catalog.lms_sync import inspect_content, sync_source
+from apps.catalog.lms_sync import sync_source
 from apps.identity.models import User
 from apps.learning import lms_services
 from apps.learning.lms_models import LmsAccess
@@ -129,6 +129,23 @@ class ConsoleLmsAccessRowOut(ConsoleLmsGrantOut):
     learner_name: str
     learner_email: str
     granted_at: datetime
+    delivery_start_date: str | None
+    delivery_end_date: str | None
+    access_expires_at: datetime | None
+
+
+class ConsoleLmsDeliveryRefreshIn(Schema):
+    reason: str
+    expected_fingerprint: str
+
+
+class ConsoleLmsDeliveryPreviewOut(Schema):
+    current_start: str | None
+    current_end: str | None
+    proposed_start: str | None
+    proposed_end: str | None
+    access_expires_at: datetime | None
+    fingerprint: str
 
 
 class ConsoleLmsAccessPageOut(Schema):
@@ -281,9 +298,9 @@ def lms_detail(request, source_id: UUID):
     fields = _row(row)
     if row.latest_revision and is_live(row.latest_revision) and row.source_present:
         try:
-            fields["readiness_errors"] = inspect_outline(
-                lms_services.content_outline(row, row.latest_revision)
-            )
+            from apps.catalog.lms_readiness import review
+
+            fields["readiness_errors"], _ = review(row, row.latest_revision)
         except ServiceError:
             fields["readiness_errors"] = ["source_temporarily_unavailable"]
     return {
@@ -412,7 +429,10 @@ def lms_patch(request, source_id: UUID, data: ConsoleLmsPatchIn):
     row = get_object_or_404(LmsCourse.objects.select_for_update(), pk=source_id)
     old_programme_id, old_course_id = row.programme_id, row.course_id
     changes = data.model_dump(exclude_unset=True)
-    if "course_id" in changes and changes["course_id"] != row.course_id and row.is_public:
+    if row.is_public and (
+        ("course_id" in changes and changes["course_id"] != row.course_id)
+        or ("delivery_kind" in changes and changes["delivery_kind"] != row.delivery_kind)
+    ):
         from apps.catalog.lms_publishing import hide_listing
 
         hide_listing(row)
@@ -461,28 +481,29 @@ def lms_publication(request, source_id: UUID, data: ConsoleLmsPublishIn):
         revision = get_object_or_404(
             LmsContentRevision, pk=data.revision_id or row.latest_revision_id, source_course=row
         )
-        errors = (
-            inspect_outline(lms_services.content_outline(row, revision, refresh=True))
-            if is_live(revision)
-            else inspect_content({"payload": revision.payload})
-        )
+        from apps.catalog.lms_readiness import review
+
+        errors, delivery_scope = review(row, revision, refresh=True)
         if (
             not row.source_present
             or row.archived_at
             or not revision.supported
             or errors
-            or row.delivery_kind != "recorded"
+            or row.delivery_kind == "review"
+            or (not is_live(revision) and row.delivery_kind != "recorded")
         ):
             raise ServiceError(
                 "not_ready", "Resolve the source content and delivery review before publication.", status=409
             )
         row.published_revision = revision
+        if delivery_scope:
+            row.mapping_info = {**row.mapping_info, "delivery_scope": delivery_scope}
         if is_live(revision):
             from apps.catalog.lms_publishing import publish_listing
 
             publish_listing(row, actor=request.user)
     row.is_public = data.visible
-    row.save(update_fields=["published_revision", "is_public", "updated_at"])
+    row.save(update_fields=["published_revision", "is_public", "mapping_info", "updated_at"])
     if not data.visible:
         from apps.catalog.lms_publishing import hide_listing
 
@@ -545,6 +566,9 @@ def lms_grants(request, source_id: UUID, cursor: UUID | None = None):
                 "granted_at": row.granted_at,
                 "learner_name": row.user.full_name,
                 "learner_email": row.user.email,
+                "delivery_start_date": row.entitlement_scope.get("start_date"),
+                "delivery_end_date": row.entitlement_scope.get("end_date"),
+                "access_expires_at": row.access_expires_at,
             }
             for row in page[:50]
         ],
@@ -562,3 +586,51 @@ def lms_revoke(request, source_id: UUID, access_id: UUID):
         request, "lms_access.revoked", "lms_access", access.pk, {"source_course_id": str(source_id)}
     )
     return access
+
+
+@router.post("/lms-sources/{source_id}/grants/{access_id}/delivery", response=ConsoleLmsGrantOut)
+def lms_refresh_delivery(request, source_id: UUID, access_id: UUID, data: ConsoleLmsDeliveryRefreshIn):
+    staff(request)
+    from apps.learning.lms_delivery import refresh_scope
+
+    access = get_object_or_404(LmsAccess, pk=access_id, source_course_id=source_id)
+    reason = html.plain(data.reason, limit=500)
+    result = refresh_scope(
+        access, by=request.user, reason=reason, expected_fingerprint=data.expected_fingerprint
+    )
+    audit_request(
+        request,
+        "lms_access.delivery_updated",
+        "lms_access",
+        result.pk,
+        {
+            "source_course_id": str(source_id),
+            "reason": reason,
+            "start_date": result.entitlement_scope.get("start_date"),
+            "end_date": result.entitlement_scope.get("end_date"),
+        },
+    )
+    return result
+
+
+@router.get(
+    "/lms-sources/{source_id}/grants/{access_id}/delivery-preview", response=ConsoleLmsDeliveryPreviewOut
+)
+def lms_delivery_preview(request, source_id: UUID, access_id: UUID):
+    staff(request)
+    from apps.learning.lms_delivery import scope_proposal
+
+    access = get_object_or_404(
+        LmsAccess.objects.select_related("source_course__connection", "revision"),
+        pk=access_id,
+        source_course_id=source_id,
+    )
+    proposal, fingerprint = scope_proposal(access)
+    return {
+        "current_start": access.entitlement_scope.get("start_date"),
+        "current_end": access.entitlement_scope.get("end_date"),
+        "proposed_start": proposal.get("start_date"),
+        "proposed_end": proposal.get("end_date"),
+        "access_expires_at": access.access_expires_at,
+        "fingerprint": fingerprint,
+    }

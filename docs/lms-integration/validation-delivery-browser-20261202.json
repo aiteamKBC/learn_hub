@@ -1,0 +1,15 @@
+{
+  "result": "PASS",
+  "actual_source_recording": true,
+  "player_kind": "video",
+  "local_playback_heartbeat": true,
+  "sessions": 38,
+  "recorded_cannot_join_live": true,
+  "other_learner_status": 404,
+  "source_learner_writes": false,
+  "source_meeting_joins": false,
+  "desktop_mobile_dark": true,
+  "no_page_overflow": true,
+  "browser_errors": [],
+  "server_errors": []
+}

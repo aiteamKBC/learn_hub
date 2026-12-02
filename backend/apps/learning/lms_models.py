@@ -43,6 +43,7 @@ class LmsProgress(MixedTenantModel):
     revision = models.ForeignKey("catalog.LmsContentRevision", on_delete=models.PROTECT, related_name="+")
     component_id = models.CharField(max_length=128)
     position_sec = models.PositiveIntegerField(default=0)
+    duration_seconds = models.PositiveIntegerField(default=0)
     watched_intervals = models.JSONField(default=list)
     last_heartbeat_at = models.DateTimeField(null=True, blank=True)
     completed_at = models.DateTimeField(null=True, blank=True)

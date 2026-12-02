@@ -32,7 +32,7 @@ def overlay(card, material):
         "instructor_avatars": [material.lecturer_image_url]
         if material.lecturer_name
         else card["instructor_avatars"],
-        "delivery": sorted(set(card["delivery"]) | {material.delivery_kind}),
+        "delivery": [material.delivery_kind],
     }
 
 
@@ -70,10 +70,39 @@ def purchase_bindings(courses):
     for row in rows:
         if row.published_revision.source_course_id != row.pk:
             raise ServiceError("invalid_binding", "The course delivery needs review.", status=409)
+        if row.delivery_kind in {"live", "mix"} and not row.mapping_info.get("delivery_scope"):
+            raise ServiceError(
+                "delivery_required", "Review the current delivery before taking payment.", status=409
+            )
+        fresh_scope = None
+        from .lms_live import is_live
+
+        if (
+            is_live(row.published_revision)
+            or row.delivery_kind in {"live", "mix"}
+            or row.source_metadata.get("session_count")
+            or set(row.source_metadata.get("component_types", []))
+            & {
+                "live_session",
+                "recording_placeholder",
+            }
+        ):
+            from .lms_readiness import review
+
+            errors, fresh_scope = review(row, row.published_revision)
+            if errors:
+                raise ServiceError(
+                    "source_delivery_not_ready",
+                    "The course content or delivery needs review before purchase. Please try again later.",
+                    status=409,
+                )
+        from apps.learning.lms_delivery import scope_for
+
         result[row.course_id] = {
             "lms_source_course_id": row.pk,
             "lms_source_revision_id": row.published_revision_id,
             "lms_scope": {
+                **(fresh_scope or scope_for(row)),
                 "approved": True,
                 "delivery_kind": row.delivery_kind,
                 "access_days": by_id[row.course_id].access_days,

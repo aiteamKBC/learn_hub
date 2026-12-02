@@ -106,6 +106,21 @@ def create_course(
 def _editable(version: CourseVersion) -> None:
     if version.status not in EDITABLE:
         raise ServiceError("version_locked", "Only a draft version can be edited. Create a draft first.")
+    _source_authoring_guard(version.course_id)
+
+
+def _source_authoring_guard(course_id):
+    from .lms_live import LIVE_MARKER
+    from .lms_models import LmsCourse
+
+    if LmsCourse.objects.filter(
+        course_id=course_id, archived_at__isnull=True, latest_revision__fingerprint=LIVE_MARKER
+    ).exists():
+        raise ServiceError(
+            "source_curriculum",
+            "Edit lessons, quizzes and files in the LMS. Manage this course's display and price here.",
+            status=409,
+        )
 
 
 # ---------------------------------------------------------------- curriculum
@@ -258,17 +273,7 @@ def create_draft(*, course: Course, by) -> CourseVersion:
     copied (sections, lectures with the SAME lecture keys, quizzes, questions, options,
     assignments, resources); videos are shared, never re-uploaded."""
     course = Course.objects.select_for_update().get(pk=course.pk)  # one draft at a time
-    from .lms_live import LIVE_MARKER
-    from .lms_models import LmsCourse
-
-    if LmsCourse.objects.filter(
-        course=course, archived_at__isnull=True, latest_revision__fingerprint=LIVE_MARKER
-    ).exists():
-        raise ServiceError(
-            "source_curriculum",
-            "Edit lessons, quizzes and files in the LMS. Manage this course's display and price here.",
-            status=409,
-        )
+    _source_authoring_guard(course.pk)
     open_version = course.versions.filter(status__in=["draft", "in_review", "changes_requested"]).first()
     if open_version:
         return open_version
