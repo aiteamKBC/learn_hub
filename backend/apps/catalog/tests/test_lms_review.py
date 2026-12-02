@@ -56,6 +56,17 @@ class LmsReviewTests(SchemaTransactionTestCase):
         with patch("apps.catalog.lms_registry.SourceConfig.from_env", return_value=CONFIG):
             sync_registry(source_factory=lambda: RegistrySource([metadata()]), actor=self.staff)
         self.row = LmsCourse.objects.get(external_id="m1")
+        self.row.mapping_info["bunny_verification"] = {
+            "eligible": True,
+            "collections": [
+                {
+                    "library_id": "798153",
+                    "collection_id": "11111111-1111-1111-1111-111111111111",
+                    "video_count": 1,
+                }
+            ],
+        }
+        self.row.save(update_fields=["mapping_info"])
         self.payload = bundle()["payload"]
         self.read = patch("apps.learning.lms_services.read_live", side_effect=self.source)
         self.read.start()

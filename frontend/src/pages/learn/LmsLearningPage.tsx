@@ -8,7 +8,7 @@ import { Card } from '@/components/ui/card'
 import { NativeSelect, Textarea } from '@/components/ui/input'
 import { EmptyState, ErrorState } from '@/components/ui/misc'
 import { Skeleton } from '@/components/ui/skeleton'
-import { type LmsQuestion, type LmsQuiz, useLmsActivity, useLmsAsset, useLmsAttempts, useLmsLibrary, useLmsPlayer, useLmsProgress, useLmsStartQuiz, useLmsSubmitQuiz } from '@/features/learning/lms'
+import { type LmsQuestion, type LmsQuiz, useLmsActivity, useLmsAsset, useLmsAttempts, useLmsDocument, useLmsLibrary, useLmsPlayer, useLmsProgress, useLmsStartQuiz, useLmsSubmitQuiz } from '@/features/learning/lms'
 import { Link } from '@/lib/router'
 import { toast } from '@/lib/toast'
 import { LmsYouTube } from './LmsYouTube'
@@ -74,6 +74,13 @@ function ActiveQuiz({ quiz, access, component }: { quiz: LmsQuiz; access: string
   return <form className="grid gap-5" onSubmit={event => { event.preventDefault(); send({ attempt: quiz.id, answers }, { onError: error => toast.error(error.message) }) }}><p className="text-sm text-muted">Attempt {quiz.attempt_no}{quiz.duration_seconds ? ` · ${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')} remaining` : ''}</p>{submit.error ? <ErrorState message={submit.error.message} onRetry={() => send({ attempt: quiz.id, answers })} /> : null}{quiz.questions.map(question => <Question key={question.id} access={access} component={component} question={question} value={answers[String(question.id)]} change={value => setAnswers(previous => ({ ...previous, [String(question.id)]: value }))} />)}<Button type="submit" loading={submit.isPending}>Submit answers</Button></form>
 }
 
+function LearningDocument({ access, component, asset }: { access: string; component: string; asset: string }) {
+  const query = useLmsDocument(access, component, asset)
+  if (query.error) return <ErrorState message={query.error.message} onRetry={() => void query.refetch()} />
+  if (!query.data) return <div className="grid gap-3"><p role="status" className="text-sm text-muted">Preparing document preview…</p><Skeleton className="h-80" /></div>
+  return <iframe className="h-[65vh] min-h-80 w-full rounded-xl border border-border" title="Learning document preview" src={query.data.url} />
+}
+
 function Asset({ access, component, asset, position, refresh }: { access: string; component: string; asset: string; position: number; refresh: () => void }) {
   const query = useLmsAsset(access, component, asset)
   const save = useLmsProgress(access, component)
@@ -96,7 +103,8 @@ function Asset({ access, component, asset, position, refresh }: { access: string
       : query.data.kind === 'external_link' ? <p className="rounded-xl bg-surface-2 p-5 text-sm text-muted">Open this learning resource in a new tab. The provider may ask you to sign in.</p>
     : query.data.kind === 'video' ? <video className="aspect-video w-full rounded-xl bg-black" controls src={url} onLoadedMetadata={event => { event.currentTarget.currentTime = resume.current; update(event.currentTarget) }} onTimeUpdate={event => update(event.currentTarget)} onEnded={event => update(event.currentTarget, true)} />
       : query.data.kind === 'podcast' ? <audio className="w-full" controls src={url} onLoadedMetadata={event => { event.currentTarget.currentTime = resume.current; update(event.currentTarget) }} onTimeUpdate={event => update(event.currentTarget)} onEnded={event => update(event.currentTarget, true)} />
-        : <iframe className="h-[65vh] min-h-80 w-full rounded-xl border border-border" title="Learning resource" src={['powerpoint', 'document'].includes(query.data.kind) ? `https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(url)}` : url} />}
+        : ['powerpoint', 'document'].includes(query.data.kind) ? <LearningDocument access={access} component={component} asset={asset} />
+          : <iframe className="h-[65vh] min-h-80 w-full rounded-xl border border-border" title="Learning resource" src={url} />}
     <div className="flex flex-wrap gap-2"><Button variant="ghost" size="sm" onClick={() => { refresh(); void query.refetch() }}><RefreshCw /> Refresh file</Button><Button asChild variant="ghost" size="sm"><a href={url} target="_blank" rel="noopener noreferrer"><ExternalLink /> Open resource</a></Button></div>
   </div>
 }

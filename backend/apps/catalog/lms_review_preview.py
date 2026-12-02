@@ -2,7 +2,7 @@
 
 from decimal import Decimal
 from types import SimpleNamespace
-from urllib.parse import quote
+from urllib.parse import quote, urlsplit
 from uuid import uuid4
 
 from django.utils import timezone
@@ -81,14 +81,55 @@ def component(source_id, component_id):
         "quiz": quiz,
         "quiz_fingerprint": quiz_fingerprint,
         "requirements": requirements,
+        "settings": {
+            k: v
+            for k, v in item.get("settings", {}).items()
+            if k
+            in {
+                "attemptsAllowed",
+                "passMarkPercentage",
+                "requiredProgressPercentage",
+                "completionRule",
+                "evidenceRequired",
+                "completionConfirmationRequired",
+            }
+        },
+        "has_delivery": item["type"] in {"live_session", "recording_placeholder"}
+        or bool(
+            item.get("settings", {}).get("recordingSeriesId")
+            or item.get("settings", {}).get("teamsLiveSessionId")
+        ),
+        "hidden": bool(item.get("local_hidden")),
+        "removed": bool(item.get("local_removed")),
     }
 
 
 def media(source_id, component_id, asset_id):
     row = listing(source_id)
-    item = lms_services.component_for(context(row), component_id, refresh=True)
-    if not any(a["id"] == asset_id for a in item.get("assets", [])):
+    item = lms_services.component_for(context(row), component_id)
+    asset = next((a for a in item.get("assets", []) if a["id"] == asset_id), None)
+    if asset is None:
         raise ServiceError("not_found", "This file does not belong to the selected activity.", status=404)
+    from core.lms_content import incomplete_media_reference
+
+    if incomplete_media_reference(asset["uri"]):
+        raise ServiceError(
+            "source_reference_incomplete",
+            "The LMS supplied a viewer without its file reference. Restore the original file link in the LMS before publishing.",
+            status=409,
+        )
+    from .lms_bunny import playback
+
+    if urlsplit(asset["uri"]).hostname in {"iframe.mediadelivery.net", "player.mediadelivery.net"}:
+        # Source signs other file grants against its current activity itself.
+        # A locally signed Bunny link needs this additional fresh association check.
+        current = lms_services.component_for(context(row), component_id, refresh=True)
+        asset = next((a for a in current.get("assets", []) if a["id"] == asset_id), None)
+        if asset is None:
+            raise ServiceError("not_found", "This resource is no longer linked to this activity.", status=404)
+    bunny = playback(asset["uri"])
+    if bunny:
+        return bunny
     config = SourceConfig.from_env()
     if config.source_id != row.connection.source_id:
         raise ServiceError("wrong_source", "The source connection needs review.", status=503)
@@ -148,8 +189,14 @@ def try_quiz(source_id, component_id, *, answers, fingerprint):
     }
 
 
-def delivery(source_id, mode="mix"):
-    from apps.learning.lms_delivery import instant, scope_for, scoped_occurrences, source_delivery
+def delivery(source_id, mode="mix", component_id=""):
+    from apps.learning.lms_delivery import (
+        TIMEZONE_ALIASES,
+        instant,
+        scope_for,
+        scoped_occurrences,
+        source_delivery,
+    )
 
     if mode not in {"live", "mix", "recorded"}:
         raise ServiceError("invalid_delivery", "Choose Live, Mix or Recorded.")
@@ -159,6 +206,8 @@ def delivery(source_id, mode="mix"):
     scope = {**scope_for(row, delivery=payload), "delivery_kind": mode}
     sessions = []
     for item in scoped_occurrences(scope, payload):
+        if component_id and component_id not in item.get("component_ids", []):
+            continue
         groups = {}
         for asset in item.get("recordings", []):
             groups.setdefault(asset.get("media_identity") or asset["id"], []).append(asset)
@@ -171,10 +220,11 @@ def delivery(source_id, mode="mix"):
                 "session_number": item["session_number"],
                 "start_at": item["start_at"],
                 "end_at": item["end_at"],
-                "timezone": item["timezone"],
+                "timezone": TIMEZONE_ALIASES.get(item["timezone"], item["timezone"]),
+                "join_url": safe_join_url(item.get("join_url")),
                 "can_join": mode in {"live", "mix"}
                 and instant(item["end_at"]) > timezone.now()
-                and bool(item.get("join_url")),
+                and bool(safe_join_url(item.get("join_url"))),
                 "component_ids": item.get("component_ids", []),
                 "recordings": [
                     {"id": a["id"], "state": a["state"], "duration_seconds": a.get("duration_seconds")}
@@ -205,3 +255,17 @@ def recording(source_id, occurrence_id, artifact_id):
         raise ServiceError(
             "recording_unavailable", "This recording is temporarily unavailable.", status=503
         ) from None
+
+
+def safe_join_url(value):
+    from urllib.parse import urlsplit
+
+    parsed = urlsplit(str(value or ""))
+    return (
+        str(value)
+        if parsed.scheme == "https"
+        and parsed.hostname in {"teams.microsoft.com", "teams.live.com", "teams.cloud.microsoft"}
+        and not parsed.username
+        and not parsed.password
+        else None
+    )

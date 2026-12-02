@@ -273,13 +273,16 @@ def component_for(access, component_id, *, refresh=False):
         else None
     )
     if frozen is not None:
-        return frozen
+        return _check_local_removal(access, frozen)
     if is_live(access.revision):
         try:
-            return apply_component(
-                access.source_course,
-                read_live(access.source_course, component_id, refresh=refresh)["payload"],
-                draft=preview,
+            return _check_local_removal(
+                access,
+                apply_component(
+                    access.source_course,
+                    read_live(access.source_course, component_id, refresh=refresh)["payload"],
+                    draft=preview,
+                ),
             )
         except SourceError as exc:
             raise ServiceError(
@@ -295,6 +298,14 @@ def component_for(access, component_id, *, refresh=False):
 
 def authorised_media(user, access, component_id, asset):
     """Reuse a scoped file grant only after rechecking the learner's local right."""
+    from core.lms_content import incomplete_media_reference
+
+    if incomplete_media_reference(asset["uri"]):
+        raise ServiceError(
+            "source_reference_incomplete",
+            "The LMS file reference needs repair. Your saved work is preserved; please contact your tutor.",
+            status=409,
+        )
     from apps.catalog.lms_source import ApprenticeSource, SourceConfig, SourceError
 
     from .lms_sale_access import assert_component
@@ -312,7 +323,7 @@ def authorised_media(user, access, component_id, asset):
         }
     else:
         key = (
-            "lms-media:"
+            "lms-media:typed-files-v1:"
             + hashlib.sha256(
                 f"{access.source_course.connection_id}:{access.revision_id}:{component_id}:{asset['id']}".encode()
             ).hexdigest()
@@ -334,8 +345,12 @@ def authorised_media(user, access, component_id, asset):
             else:
                 try:
                     source_class = LiveSource if is_live(access.revision) else ApprenticeSource
-                    with source_class(SourceConfig.from_env()) as source:
-                        data = source.media(access.source_course.external_id, component_id, asset["id"])
+                    from apps.catalog.lms_bunny import playback
+
+                    data = playback(asset["uri"])
+                    if data is None:
+                        with source_class(SourceConfig.from_env()) as source:
+                            data = source.media(access.source_course.external_id, component_id, asset["id"])
                     result = {field: data[field] for field in ("url", "kind", "expires_at")}
                     try:
                         ttl = (
@@ -366,7 +381,11 @@ def player(access):
     for week in payload["weeks"]:
         children = []
         for component in payload["components"]:
-            if component["week_id"] != week["id"]:
+            if component["week_id"] != week["id"] or component.get("local_hidden"):
+                continue
+            try:
+                _check_local_removal(access, component)
+            except ServiceError:
                 continue
             p = progress.get(component["id"])
             children.append(
@@ -926,3 +945,16 @@ def attempt_result(attempt):
     if attempt.status == "graded" and attempt.question_snapshot.get("show_correct_answer"):
         result["questions"] = attempt.result.get("questions", [])
     return {"id": attempt.pk, "status": attempt.status, "attempt_no": attempt.attempt_no, "result": result}
+
+
+def _check_local_removal(access, item):
+    if item.get("local_removed") and not getattr(access, "review_workspace", False):
+        from django.utils.dateparse import parse_datetime
+
+        removed = parse_datetime(item.get("local_removed_at") or "")
+        granted = getattr(access, "granted_at", None)
+        if not removed or not granted or granted >= removed:
+            raise ServiceError(
+                "activity_removed", "This activity is no longer included for new learners.", status=404
+            )
+    return item

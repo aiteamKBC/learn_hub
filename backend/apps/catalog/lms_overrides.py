@@ -68,7 +68,9 @@ def apply_component(row, item, *, draft=False):
             item["title"] = specific["title"]
         if specific.get("body") is not None:
             item["local_body"] = specific["body"]
-    return item
+    from .lms_component_edits import apply
+
+    return apply(item, specific or {})
 
 
 def apply_outline(row, payload, *, draft=False):
@@ -131,6 +133,12 @@ def editor(row, identity):
     current = raw_component(row, identity)
     item = apply_component(row, current, draft=True)
     rule = rules(row, draft=True).get("component:" + identity) or {}
+    values = dict(item.get("settings", {}))
+    if item.get("quiz"):
+        values.setdefault("durationMinutes", lms_services._duration(item["quiz"]) / 60)
+        values.setdefault("passMarkPercentage", item["quiz"].get("passing_grade", 0))
+        if not item["quiz"].get("limit_attempts"):
+            values.setdefault("attemptsAllowed", 0)
     return {
         "component_id": identity,
         "source_fingerprint": digest(current),
@@ -138,12 +146,53 @@ def editor(row, identity):
         "title": html.plain(item["title"], 160),
         "body": lms_services.activity_body(item),
         "source_kind": current["type"],
+        "settings": {
+            key: value
+            for key, value in values.items()
+            if key
+            in {
+                "durationMinutes",
+                "durationSeconds",
+                "passMarkPercentage",
+                "attemptsAllowed",
+                "required",
+                "optional",
+                "evidenceRequired",
+            }
+        },
+        "hidden": bool(item.get("local_hidden")),
+        "removed": bool(item.get("local_removed")),
+        "questions": [
+            {
+                "id": str(q["id"]),
+                "text": html.clean(q["text"]),
+                "type": q["type"],
+                "points": q.get("points") or 1,
+                "answers": [
+                    {"id": str(a["id"]), "text": a["text"], "is_correct": bool(a.get("isCorrect"))}
+                    for a in q.get("answers", [])
+                ],
+            }
+            for q in (item.get("quiz") or {}).get("questions", [])
+        ],
     }
 
 
 @transaction.atomic
 def save(
-    *, source_id, expected_version, scope, target_id, mode, source_fingerprint="", title=None, body=None
+    *,
+    source_id,
+    expected_version,
+    scope,
+    target_id,
+    mode,
+    source_fingerprint="",
+    title=None,
+    body=None,
+    settings=None,
+    question_edits=None,
+    hidden=None,
+    removed=None,
 ):
     from . import lms_review
 
@@ -154,6 +203,24 @@ def save(
     key = scope + ":" + target_id
     if mode == "follow":
         policy.pop(key, None)
+    elif (
+        scope == "component"
+        and title is None
+        and body is None
+        and settings is None
+        and question_edits is None
+        and mode != "freeze"
+    ):
+        if not any(c["id"] == target_id for c in payload["components"]):
+            raise ServiceError("activity_changed", "Choose a current activity.", status=409)
+        entry = policy.get(key) or {"mode": "protect"}
+        if hidden is not None:
+            entry["hidden"] = hidden
+        if removed is not None:
+            entry["removed"] = removed
+            entry["removed_at"] = timezone.now().isoformat() if removed else None
+        entry["saved_at"] = timezone.now().isoformat()
+        policy[key] = entry
     elif scope == "component":
         if not any(c["id"] == target_id for c in payload["components"]):
             raise ServiceError("activity_changed", "Reload the current LMS activity.", status=409)
@@ -166,9 +233,10 @@ def save(
         if title == "":
             raise ServiceError("title_required", "Enter an activity title.")
         entry = {
+            **{k: v for k, v in policy.get(key, {}).items() if k in {"settings", "questions"}},
             "mode": mode,
-            "title": title,
-            "body": html.clean(body) if body is not None else None,
+            "title": title if title is not None else policy.get(key, {}).get("title"),
+            "body": html.clean(body) if body is not None else policy.get(key, {}).get("body"),
             "source_fingerprint": source_fingerprint,
             "saved_at": timezone.now().isoformat(),
         }
@@ -182,6 +250,23 @@ def save(
                 entry["body"] = None
             if entry["title"] == current["title"]:
                 entry["title"] = None
+        from .lms_component_edits import quiz_patches, settings_patch
+
+        if settings is not None:
+            entry["settings"] = {**(policy.get(key) or {}).get("settings", {}), **settings_patch(settings)}
+        if question_edits is not None:
+            week_rule = policy.get("week:" + str(current.get("week_id"))) or {}
+            # Compare with the immutable week base, before earlier component
+            # patches, so saving an unchanged edited question cannot erase it.
+            base = entry.get("snapshot") or week_rule.get("components", {}).get(target_id) or current
+            entry["questions"] = quiz_patches(base.get("quiz"), question_edits)
+        for field, value in (("hidden", hidden), ("removed", removed)):
+            if value is not None:
+                entry[field] = value
+            elif field in policy.get(key, {}):
+                entry[field] = policy[key][field]
+        if entry.get("removed"):
+            entry["removed_at"] = (policy.get(key) or {}).get("removed_at") or timezone.now().isoformat()
         policy[key] = entry
     else:
         week = next((w for w in payload["weeks"] if w["id"] == target_id), None)

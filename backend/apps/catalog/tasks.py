@@ -34,7 +34,17 @@ def sync_lms_content_task():
     )
     try:
         with tenant_context(staff=True):
-            return sync_source(content_module_ids=modules)
+            result = sync_source(content_module_ids=modules)
+            from .lms_live import live_enabled
+
+            if live_enabled():
+                from .lms_bunny import refresh
+
+                try:
+                    result.update(refresh(source_id=config.source_id))
+                except ServiceError as error:
+                    result["bunny_error"] = error.code
+            return result
     except (SourceError, ServiceError) as exc:
         return {"status": "deferred", "code": exc.code}
 
@@ -59,7 +69,16 @@ def sync_lms_catalogue_requested_task(*, source_id, actor_id, lease):
         if actor is None:
             return {"status": "forbidden"}
         with tenant_context(staff=True):
-            return sync_registry(actor=actor)
+            result = sync_registry(actor=actor)
+            from .lms_bunny import refresh
+
+            try:
+                result.update(refresh(source_id=source_id))
+                cache.delete("lms-bunny-error:" + source_id)
+            except ServiceError as error:
+                cache.set("lms-bunny-error:" + source_id, error.code, timeout=600)
+                result["bunny_error"] = error.code
+            return result
     except (SourceError, ServiceError) as error:
         return {"status": "deferred", "code": error.code}
     finally:

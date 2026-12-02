@@ -1,5 +1,69 @@
 # Build status
 
+## Original media and learner-demo repairs verified; paired release pending (2026-12-02)
+
+All28 broken legacy references now have typed grants through Source PR934. Both
+truncated PDFs resolve read-only to complete existing originals, all10+26 pages
+verified. Distinct demo Start/Submit/result/retake, quiz expiry and activity timers
+are implemented; actual audio/Bunny playback starts/pauses time.88 destination
+tests,68 hermetic shared Source tests and13+5+2 browser checks pass. Source
+curriculum/database/storage and real learner attempts/tokens remain unchanged.
+The previous purchase fixture explicitly declares Required activities; production
+completion policy is unchanged. Source PR934 and updated LearnHub PR47 require
+exact checked-main deployments and live acceptance. Production is stillbf938956;
+the Hostinger updater has not run for this repaired release.
+
+## Media audit fixes prepared; release still pending CI (2026-12-02)
+
+Raised the bounded selected Office input to128MiB after13 actual large PPTX files
+converted on Hostinger. Real learner Word/PPT now uses the protected same-origin
+renderer with current access/asset checks, byte ranges and no progress writes.
+53 focused backend tests, actual learner browser previews, generated types/build,
+targeted lint, release Ruff and migration drift pass.3125 Source objects passed
+bounded read/header checks; this does not prove every original renders.
+
+28 legacy viewer references lack required file identities in the Source export.
+22 have existing migrated files; six have none at the inspected exact paths.
+Readiness now blocks these known incomplete references and preview explains the
+Source repair. They are not repaired or silently hidden. Source remains read-only.
+PR47 is not merged/deployed while GitHub Actions has a major outage. Existing
+production remains bf938956; the existing updater has not been bypassed. The
+distinct learner demo Start/Submit and running timers remain open.
+See [audit and limits](lms-integration/BUNNY-ADMIN-MEDIA-AUDIT-20261202.json).
+
+## Bunny admin deployment prepared; external CI pending (2026-12-02)
+
+User requested deployment to the existing Hostinger site. PR47 contains exactly the
+validated 33 application/test files and four evidence/scope documents, with the local
+branch/index and unrelated WIP untouched. Installed the Ubuntu Office converter,
+added only four selected Bunny environment references, and seeded all 24 eligible
+courses before changing the filtered application. Unrelated environment values and
+protected data were verified unchanged. Linux production checks, lint/build and real
+Word/PPT conversion passed. GitHub's confirmed Actions/Webhooks incident currently
+prevents PR checks from starting. Main/production remain bf938956; the updater has
+not been invoked and no gate has been bypassed. See the
+[deployment progress receipt](lms-integration/BUNNY-ADMIN-DEPLOYMENT-20261202.json).
+
+## Bunny-qualified LMS catalogue and incremental review (2026-12-02, local only)
+
+Implemented verified Bunny-only discovery, four teaching categories, metadata/week/
+activity/resource loading on selection, local component visibility/removal/quiz/settings
+edits and real instructor assignment. LMS and Bunny content remain read-only. Actual
+Word/PPT/MP3/PDF, a 20-question quiz and 14 Teams links verified. Fixed Office Online
+failure using selected, protected PDF conversion, and hidden/removed readiness checks.
+50 focused tests and 13 real-source browser checks pass; media acceptance also passed.
+Clean build/types/format/lint and migration drift checks completed. The broader suite
+retains its known progress-fixture failure. With specific user approval, added only
+LearnHub/local domains to both Bunny libraries; preserved Source domains and token
+protection, then verified actual players. This new application work is NOT DEPLOYED.
+See [checklist and exact limits](lms-integration/BUNNY-ADMIN-CHECKLIST-20261202.md) and
+[local receipt](lms-integration/BUNNY-ADMIN-LOCAL-20261202.json). Isolated preview 5187/8018;
+production remains bf938956. No new models, migrations, dependency files or Source changes.
+Hostinger has no Office converter: an approved LibreOffice installation is required for
+Word/PPT inline preview before deployment. No server installation/change was made here.
+The new demo Start/Submit and running learner timers remain the requested next step:
+[learner demo follow-up](lms-integration/LEARNER-DEMO-NEXT-20261202.md).
+
 ## Admin LMS course review (2026-12-02, local only)
 
 Implemented a readable full-page Source course workspace, hierarchy filters, actual

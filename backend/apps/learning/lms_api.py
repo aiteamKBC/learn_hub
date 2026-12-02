@@ -120,6 +120,11 @@ class LmsMediaOut(Schema):
     expires_at: str
 
 
+class LmsDocumentOut(Schema):
+    url: str
+    expires_at: str
+
+
 class LmsLibraryRowOut(Schema):
     id: UUID
     title: str
@@ -268,6 +273,26 @@ def register(router):
                 "This file is temporarily unavailable. Your saved progress is preserved.",
                 status=503,
             ) from None
+
+    @router.get(
+        "/lms/{access_id}/components/{component_id}/assets/{asset_id}/document-preview",
+        response=LmsDocumentOut,
+    )
+    def lms_document_preview(request, access_id: UUID, component_id: str, asset_id: str):
+        from apps.catalog.lms_documents import learner_document
+
+        return learner_document(request.user, access_id, component_id, asset_id)
+
+    @router.get(
+        "/lms/{access_id}/components/{component_id}/assets/{asset_id}/preview.pdf",
+        response={200: bytes, 206: bytes, 416: bytes},
+    )
+    def lms_document_pdf(request, access_id: UUID, component_id: str, asset_id: str):
+        from apps.catalog.lms_documents import learner_document, pdf_response
+
+        return pdf_response(
+            request, learner_document(request.user, access_id, component_id, asset_id, content=True)
+        )
 
     @router.get(
         "/lms/{access_id}/components/{component_id}/images/{asset_id}", response={200: bytes, 302: None}
