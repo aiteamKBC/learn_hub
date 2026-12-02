@@ -6,7 +6,7 @@ export type LmsSession = components['schemas']['LmsSessionOut']
 export type LmsRecording = components['schemas']['LmsRecordingStateOut']
 
 export function useLmsDelivery(access: string, enabled = true) {
-  return useQuery({ queryKey: ['lms-delivery', access], enabled, staleTime: 30_000,
+  return useQuery({ queryKey: ['lms-delivery', access], enabled, staleTime: 30_000, refetchInterval: enabled ? 60_000 : false,
     queryFn: () => unwrap(api.GET('/api/v1/learning/lms/{access_id}/delivery', { params: { path: { access_id: access } } })) })
 }
 

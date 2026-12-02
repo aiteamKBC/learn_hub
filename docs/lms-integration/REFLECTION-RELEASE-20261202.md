@@ -1,6 +1,6 @@
 # Source activity reflection and review
 
-Source PR905 is merged and deployed at `fc73002aa6fd54f22748eac0eb91d6c85f236136`. CI/CD46788741777, including deployment, calendar/freshness gates, service health and five-minute monitoring, passed. The separate video-worker monitor46790967696 passed. Destination rollout is pending.
+Source PR905 is merged and deployed at `fc73002aa6fd54f22748eac0eb91d6c85f236136`. CI/CD46788741777, including deployment, calendar/freshness gates, service health and five-minute monitoring, passed. The separate video-worker monitor46790967696 passed. Destination PR40 is merged/deployed at `0494793093819d81b9cc2bfa6f2a3afa584f820c`, with green backend/frontend/secrets CI and no new schema/environment changes. Production and both local5173 forms pass health/readiness/auth; Source reflection/monthly/delivery reads and private storage read access pass. All services are active. See [production receipt](REFLECTION-PRODUCTION-20261202.json).
 
 Source authored activities frequently require reflection or tutor/coach review. The destination implements the seven-step source form:100-word learning reflection, actual programme/component KSB choices with before/after confidence, workplace application or support, owned private evidence with consent, employer benefit, self-reported time/date/declarations, and review. The source export queries curriculum only; it creates no source student, submission, file, attendance or calendar. All local work uses the existing RLS-protected submissions/revisions/file tables; no new migration is needed.
 

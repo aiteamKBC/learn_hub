@@ -411,5 +411,5 @@ def review(*, by, submission_id, expected_version, decision, feedback):
         )
         progress.completed_at = progress.completed_at or timezone.now()
         progress.save(update_fields=["completed_at", "updated_at"])
-        refresh_enrollment_progress(row.access)
+        refresh_enrollment_progress(row.access, touch_access=False)
     return row
