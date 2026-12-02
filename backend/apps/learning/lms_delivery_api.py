@@ -8,6 +8,7 @@ from ninja import Schema
 from pydantic import StrictInt
 
 from . import lms_delivery as service
+from .lms_attendance_schemas import LmsAttendancePageOut
 from .lms_services import access_for
 
 
@@ -29,6 +30,9 @@ class LmsSessionOut(Schema):
     can_join: bool
     recordings: list[LmsRecordingStateOut]
     component_ids: list[str]
+    attendance_status: str = "unconfirmed"
+    attendance_verified_at: datetime | None = None
+    attendance_method: str | None = None
 
 
 class LmsDeliveryOut(Schema):
@@ -61,6 +65,12 @@ class LmsRecordingWatchOut(Schema):
 
 
 def register(router):
+    @router.get("/lms/{access_id}/attendance", response=LmsAttendancePageOut)
+    def attendance(request, access_id: UUID):
+        from .lms_attendance import page
+
+        return page(user=request.user, access_id=access_id)
+
     @router.get("/lms/{access_id}/delivery", response=LmsDeliveryOut)
     def delivery(request, access_id: UUID):
         return service.player(access_for(request.user, access_id))

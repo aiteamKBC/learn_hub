@@ -347,7 +347,7 @@ def player(access):
     }
 
 
-def refresh_enrollment_progress(access, *, payload=None, progress=None):
+def refresh_enrollment_progress(access, *, payload=None, progress=None, touch_access=True):
     if not access.enrollment_id:
         return
     if payload is None:
@@ -370,9 +370,10 @@ def refresh_enrollment_progress(access, *, payload=None, progress=None):
     pct = Decimal(len(ids & completed) * 100) / len(ids) if ids else Decimal(0)
     from .models import Enrollment
 
-    Enrollment.objects.filter(pk=access.enrollment_id).update(
-        progress_pct=pct.quantize(Decimal("0.01")), last_accessed_at=timezone.now(), updated_at=timezone.now()
-    )
+    updates = {"progress_pct": pct.quantize(Decimal("0.01")), "updated_at": timezone.now()}
+    if touch_access:
+        updates["last_accessed_at"] = timezone.now()
+    Enrollment.objects.filter(pk=access.enrollment_id).update(**updates)
 
 
 def component_content(access, component_id):

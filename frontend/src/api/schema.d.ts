@@ -833,6 +833,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/learning/lms/{access_id}/attendance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Attendance */
+        get: operations["apps_learning_lms_delivery_api_attendance"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/learning/lms/{access_id}/delivery": {
         parameters: {
             query?: never;
@@ -8704,6 +8721,40 @@ export interface paths {
         patch: operations["apps_platform_console_enrolments_update_enrolment"];
         trace?: never;
     };
+    "/api/v1/console/lms-sources/{source_id}/grants/{access_id}/attendance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lms Staff Attendance */
+        get: operations["apps_platform_console_lms_attendance_lms_staff_attendance"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/lms-sources/{source_id}/grants/{access_id}/attendance/{occurrence_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Lms Staff Verify Attendance */
+        post: operations["apps_platform_console_lms_attendance_lms_staff_verify_attendance"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/console/lms-sources": {
         parameters: {
             query?: never;
@@ -12670,6 +12721,79 @@ export interface components {
             /** Programmes */
             programmes: components["schemas"]["CatalogueProgrammeCard"][];
         };
+        /** LmsAttendanceHistoryOut */
+        LmsAttendanceHistoryOut: {
+            /** Version */
+            version: number;
+            /**
+             * Changed At
+             * Format: date-time
+             */
+            changed_at: string;
+            /** Snapshot */
+            snapshot: {
+                [key: string]: unknown;
+            };
+        };
+        /** LmsAttendancePageOut */
+        LmsAttendancePageOut: {
+            /**
+             * Access Id
+             * Format: uuid
+             */
+            access_id: string;
+            /** Learner Name */
+            learner_name: string;
+            /** Delivery Kind */
+            delivery_kind: string;
+            /** Items */
+            items: components["schemas"]["LmsAttendanceRowOut"][];
+        };
+        /** LmsAttendanceRowOut */
+        LmsAttendanceRowOut: {
+            /** Occurrence Id */
+            occurrence_id: string;
+            /** Session Number */
+            session_number: number;
+            /**
+             * Start At
+             * Format: date-time
+             */
+            start_at: string;
+            /**
+             * End At
+             * Format: date-time
+             */
+            end_at: string;
+            /** Timezone */
+            timezone: string;
+            /** Status */
+            status: string;
+            /** Previous Status */
+            previous_status: string | null;
+            /** Attended Seconds */
+            attended_seconds: number | null;
+            /** Verification Method */
+            verification_method: string | null;
+            /** Verified At */
+            verified_at: string | null;
+            /** Stale */
+            stale: boolean;
+            /** Completion Override */
+            completion_override: boolean;
+            /** Version */
+            version: number;
+            /** Can Record */
+            can_record: boolean;
+            /** Fingerprint */
+            fingerprint: string;
+            /** Reason */
+            reason: string;
+            /** Evidence Reference */
+            evidence_reference: string;
+            /** History */
+            history: components["schemas"]["LmsAttendanceHistoryOut"][];
+        };
         /** LmsDeliveryOut */
         LmsDeliveryOut: {
             /** Delivery Kind */
@@ -12722,6 +12846,15 @@ export interface components {
             recordings: components["schemas"]["LmsRecordingStateOut"][];
             /** Component Ids */
             component_ids: string[];
+            /**
+             * Attendance Status
+             * @default unconfirmed
+             */
+            attendance_status: string;
+            /** Attendance Verified At */
+            attendance_verified_at?: string | null;
+            /** Attendance Method */
+            attendance_method?: string | null;
         };
         /** LmsMeetingLinkOut */
         LmsMeetingLinkOut: {
@@ -24368,6 +24501,49 @@ export interface components {
             /** Progress Pct */
             progress_pct: number;
         };
+        /** LmsAttendanceSavedOut */
+        LmsAttendanceSavedOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Version */
+            version: number;
+            /** Status */
+            status: string;
+            /**
+             * Verified At
+             * Format: date-time
+             */
+            verified_at: string;
+        };
+        /** LmsAttendanceIn */
+        LmsAttendanceIn: {
+            /** Expected Version */
+            expected_version: number;
+            /** Expected Fingerprint */
+            expected_fingerprint: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "present" | "absent";
+            /** Attended Seconds */
+            attended_seconds?: number | null;
+            /**
+             * Completion Override
+             * @default false
+             */
+            completion_override: boolean;
+            /** Reason */
+            reason: string;
+            /**
+             * Evidence Reference
+             * @default
+             */
+            evidence_reference: string;
+        };
         /** ConsoleLmsPageOut */
         ConsoleLmsPageOut: {
             /** Items */
@@ -29525,6 +29701,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": string;
+                };
+            };
+        };
+    };
+    apps_learning_lms_delivery_api_attendance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                access_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LmsAttendancePageOut"];
                 };
             };
         };
@@ -41713,6 +41911,57 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ConsoleOkOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_lms_attendance_lms_staff_attendance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: string;
+                access_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LmsAttendancePageOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_lms_attendance_lms_staff_verify_attendance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: string;
+                access_id: string;
+                occurrence_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LmsAttendanceIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LmsAttendanceSavedOut"];
                 };
             };
         };

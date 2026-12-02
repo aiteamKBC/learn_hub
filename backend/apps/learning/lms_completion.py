@@ -15,18 +15,24 @@ def reviewed(access, component_id):
     ).exists()
 
 
-def complete_reviewed(access, component):
+def complete_reviewed(access, component, *, touch_access=False):
     from .lms_reflection import required
     from .lms_services import refresh_enrollment_progress
 
     if required(component) and not reviewed(access, component["id"]):
         return False
     kind = component["type"]
-    if kind in {"live_session", "recording_placeholder"}:
+    if kind == "live_session":
+        from .lms_attendance import reconcile
+
+        return reconcile(access, component, touch_access=touch_access)
+    if kind == "recording_placeholder":
         from .lms_delivery import complete_watched_components, rows_for
 
         scope, _, rows = rows_for(access)
-        complete_watched_components(user=access.user, access=access, scope=scope, rows=rows)
+        complete_watched_components(
+            user=access.user, access=access, scope=scope, rows=rows, touch_access=touch_access
+        )
         return LmsProgress.objects.filter(
             access=access, component_id=component["id"], completed_at__isnull=False
         ).exists()
@@ -62,5 +68,5 @@ def complete_reviewed(access, component):
     if not progress.completed_at:
         progress.completed_at = timezone.now()
         progress.save(update_fields=["completed_at", "updated_at"])
-    refresh_enrollment_progress(access)
+    refresh_enrollment_progress(access, touch_access=touch_access)
     return True

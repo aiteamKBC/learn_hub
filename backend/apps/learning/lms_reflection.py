@@ -101,7 +101,7 @@ def page(*, user, access_id, component_id):
         from .lms_completion import complete_reviewed
 
         try:
-            complete_reviewed(access, component)
+            complete_reviewed(access, component, touch_access=True)
         except ServiceError:
             # A temporarily unavailable recording/schedule must not hide feedback.
             pass

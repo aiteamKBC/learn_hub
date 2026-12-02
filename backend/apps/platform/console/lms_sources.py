@@ -214,7 +214,8 @@ def lms_list(request, cursor: UUID | None = None, q: str = "", state: str = "", 
     )
     if q:
         query = query.filter(
-            Q(source_title__icontains=q[:160])
+            Q(external_id__icontains=q[:160])
+            | Q(source_title__icontains=q[:160])
             | Q(title__icontains=q[:160])
             | Q(group_label__icontains=q[:160])
         )

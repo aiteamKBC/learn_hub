@@ -222,13 +222,19 @@ def state(rows, now=None):
 
 
 def player(access):
+    from .lms_attendance import fingerprint
+    from .lms_attendance_models import LmsAttendance
+
     scope, _, rows = rows_for(access)
     now = timezone.now()
     progress = {
         p.component_id: p for p in LmsProgress.objects.filter(access=access, revision=access.revision)
     }
     result = []
+    attendance = {row.occurrence_id: row for row in LmsAttendance.objects.filter(access=access)}
     for row in rows:
+        verified = attendance.get(row["id"])
+        current = bool(verified and verified.occurrence_fingerprint == fingerprint(access, scope, row))
         recordings = []
         groups = {}
         for recording in row.get("recordings", []):
@@ -263,6 +269,9 @@ def player(access):
                 and bool(row.get("join_url")),
                 "recordings": recordings,
                 "component_ids": row.get("component_ids", []),
+                "attendance_status": verified.status if current else "unconfirmed",
+                "attendance_verified_at": verified.verified_at if current else None,
+                "attendance_method": "staff_verified" if current else None,
             }
         )
     return {
@@ -417,7 +426,9 @@ def save_watch(*, user, access_id, occurrence_id, artifact_id, position_sec, dur
     }
 
 
-def complete_watched_components(*, user, access, scope, rows, now=None):
+def complete_watched_components(
+    *, user, access, scope, rows, now=None, touch_access=True, refresh_projection=True
+):
     """Only actual completed recordings plus required tutor decisions count."""
     from .lms_services import component_for, refresh_enrollment_progress
 
@@ -466,4 +477,5 @@ def complete_watched_components(*, user, access, scope, rows, now=None):
         LmsProgress.objects.filter(
             access=access, revision=access.revision, component_id=component_id, completed_at__isnull=True
         ).update(completed_at=now, updated_at=now)
-    refresh_enrollment_progress(access)
+    if refresh_projection:
+        refresh_enrollment_progress(access, touch_access=touch_access)

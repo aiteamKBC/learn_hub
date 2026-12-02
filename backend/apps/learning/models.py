@@ -257,5 +257,6 @@ class Certificate(MixedTenantModel):
         ]
 
 
+from .lms_attendance_models import LmsAttendance, LmsAttendanceRevision  # noqa: E402,F401
 from .lms_models import LmsAccess, LmsAttempt, LmsProgress  # noqa: E402,F401
 from .lms_work_models import LmsCoachingBooking, LmsCoachingSlot, LmsSubmission, LmsWorkFile, LmsWorkRevision  # noqa: E402,F401
