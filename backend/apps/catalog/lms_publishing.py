@@ -67,6 +67,9 @@ def publish_listing(row, *, actor):
     ):
         if getattr(row, source):
             setattr(course, target, getattr(row, source))
+    from .lms_covers import image_url
+
+    course.thumbnail_url = image_url(row)
     if row.category_id:
         course.category_id = row.category_id
         Category.objects.filter(pk=row.category_id).update(in_catalogue=True)

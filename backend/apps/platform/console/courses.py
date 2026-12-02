@@ -186,6 +186,7 @@ class ConsoleBulkOut(Schema):
 class ConsoleCompanyCourseIn(Schema):
     title: str = Field(..., min_length=3, max_length=160)
     category_id: UUID | None = None
+    initial_weeks: int = Field(0, ge=0, le=104)
 
 
 class ConsoleCategoryOut(Schema):
@@ -234,8 +235,12 @@ class ConsoleCategoryOrderIn(Schema):
 
 
 # ---------------------------------------------------------------- reads
-def _filtered(tab: str, status: str, category: UUID | None, q: str):
+def _filtered(tab: str, status: str, category: UUID | None, q: str, origin: str = ""):
     qs = Course.objects.all()
+    if origin == "local":
+        from apps.catalog.lms_models import LmsCourse
+
+        qs = qs.exclude(id__in=LmsCourse.objects.filter(course_id__isnull=False).values("course_id"))
     if tab == "archived":
         qs = qs.filter(Q(status="archived") | Q(deleted_at__isnull=False))
     else:
@@ -297,13 +302,22 @@ def _rows(courses: list[Course]) -> list[dict]:
 
 
 @router.get("/courses", response=ConsoleCoursePageOut)
-def courses(request, tab: str = "all", status: str = "", category: UUID | None = None, q: str = "",
+def courses(request, tab: str = "all", status: str = "", category: UUID | None = None, q: str = "", origin: str = "",
             cursor: str | None = None, limit: int = 25):  # fmt: skip
     staff(request)
     if tab not in TABS or (status and status not in STATUSES):
         raise ServiceError("bad_filter", "Unknown filter.")
+    if origin not in {"", "local"}:
+        raise ServiceError("bad_filter", "Unknown course origin.")
     limit = clamp(limit, 100)
-    k = Course.objects.aggregate(
+    counted = Course.objects.all()
+    if origin == "local":
+        from apps.catalog.lms_models import LmsCourse
+
+        counted = counted.exclude(
+            id__in=LmsCourse.objects.filter(course_id__isnull=False).values("course_id")
+        )
+    k = counted.aggregate(
         total=Count("id", filter=Q(deleted_at__isnull=True)),
         published=Count("id", filter=Q(deleted_at__isnull=True, status="published")),
         drafts=Count("id", filter=Q(deleted_at__isnull=True, status="draft")),
@@ -311,8 +325,10 @@ def courses(request, tab: str = "all", status: str = "", category: UUID | None =
             "id", filter=Q(status="archived", deleted_at__isnull=True) | Q(deleted_at__isnull=False)
         ),
     )
-    k["pending"] = CourseVersion.objects.filter(status="in_review", course__deleted_at__isnull=True).count()
-    qs = _filtered(tab, status, category, q).distinct()
+    k["pending"] = CourseVersion.objects.filter(
+        status="in_review", course__deleted_at__isnull=True, course_id__in=counted.values("id")
+    ).count()
+    qs = _filtered(tab, status, category, q, origin).distinct()
     after = keyset.decode(cursor, 1)
     if after:
         qs = qs.filter(id__lt=after[0])
@@ -503,6 +519,7 @@ def bulk(request, body: ConsoleBulkIn):
 
 
 @router.post("/courses/company", response=ConsoleIdOut)
+@transaction.atomic
 def create_company_course(request, body: ConsoleCompanyCourseIn):
     """A platform-owned course (the client's own library). The studio builder opens it in
     staff mode; platform courses publish without review."""
@@ -519,7 +536,17 @@ def create_company_course(request, body: ConsoleCompanyCourseIn):
     c = catalog.create_course(title=title, slug=f"{slugify(title)[:100] or 'course'}-{secrets.token_hex(3)}",
                               ownership=Course.Ownership.PLATFORM, created_by=request.user,
                               category_id=body.category_id)  # fmt: skip
-    audit_request(request, "course.create", "course", c.id, {"ownership": "platform"})
+    if body.initial_weeks:
+        version = c.versions.get(number=1)
+        for number in range(1, body.initial_weeks + 1):
+            catalog.add_section(version=version, title=f"Week {number}")
+    audit_request(
+        request,
+        "course.create",
+        "course",
+        c.id,
+        {"ownership": "platform", "initial_weeks": body.initial_weeks},
+    )
     return {"id": c.id}
 
 

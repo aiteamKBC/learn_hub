@@ -54,6 +54,19 @@ def save(*, by, source_id, offer_id=None, expected_version, title, component_ids
         raise ServiceError(
             "source_not_published", "Publish the LMS course before enabling its token offers.", status=409
         )
+    return write_reviewed(
+        material=material,
+        offer_id=offer_id,
+        expected_version=expected_version,
+        title=title,
+        ids=ids,
+        token_price=token_price,
+        is_active=is_active,
+    )
+
+
+def write_reviewed(*, material, offer_id, expected_version, title, ids, token_price, is_active):
+    """Internal batch writer after one current Source selection/publication review."""
     with transaction.atomic():
         row = (
             get_object_or_404(LmsTokenOffer.objects.select_for_update(), pk=offer_id, source_course=material)

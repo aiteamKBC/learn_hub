@@ -98,6 +98,7 @@ const StudioCertificatesPage2 = named(() => import('@/pages/studio/CertificatesP
 const ConsoleShell = named(() => import('@/pages/console/ConsoleShell'), 'ConsoleShell')
 const ConsoleDashboardPage = named(() => import('@/pages/console/DashboardPage'), 'ConsoleDashboardPage')
 const ConsoleCoursesPage = named(() => import('@/pages/console/CoursesPage'), 'ConsoleCoursesPage')
+const LmsCourseReviewPage = named(() => import('@/pages/console/LmsCourseReviewPage'), 'LmsCourseReviewPage')
 const ConsoleInstructorsPage = named(() => import('@/pages/console/InstructorsPage'), 'ConsoleInstructorsPage')
 const ConsoleStudentsPage = named(() => import('@/pages/console/StudentsPage'), 'ConsoleStudentsPage')
 const ConsoleEnrolmentsPage = named(() => import('@/pages/console/EnrolmentsPage'), 'ConsoleEnrolmentsPage')
@@ -375,6 +376,7 @@ export const router = createBrowserRouter([{ element: <SiteRoot />, children: [
     children: [
       { index: true, element: page(<ConsoleDashboardPage />) },
       { path: 'courses', element: page(<ConsoleCoursesPage />), handle: { art: 'mosaic' } },
+      { path: 'courses/lms/:sourceId', element: page(<LmsCourseReviewPage />), handle: { art: 'mosaic' } },
       { path: 'categories/archive', element: page(<CategoryArchivePage />), handle: { art: 'mosaic' } },
       { path: 'catalogue', element: page(<ConsoleCataloguePage />), handle: { art: 'mosaic' } },
       { path: 'instructors', element: page(<ConsoleInstructorsPage />), handle: { art: 'orgchart' } },

@@ -33,7 +33,7 @@ export function useLmsPreview(id: string, revision: string | null) {
 function useChanged() {
   const client = useQueryClient()
   return () => {
-    for (const key of [['console', 'lms-sources'], ['console', 'lms-source'], ['console', 'lms-preview'], ['console', 'courses'], ['console', 'programmes'], ['programmes'], ['categories'], ['lms-library'], ['courses'], ['course'], ['catalogue'], ['catalog-stats']]) void client.invalidateQueries({ queryKey: key })
+    for (const key of [['console', 'lms-catalogue'], ['console', 'lms-review'], ['console', 'lms-facets'], ['console', 'lms-sources'], ['console', 'lms-source'], ['console', 'lms-preview'], ['console', 'courses'], ['console', 'programmes'], ['programmes'], ['categories'], ['lms-library'], ['courses'], ['course'], ['catalogue'], ['catalog-stats']]) void client.invalidateQueries({ queryKey: key })
   }
 }
 

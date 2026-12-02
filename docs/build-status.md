@@ -1,5 +1,21 @@
 # Build status
 
+## Admin LMS course review (2026-12-02, local only)
+
+Implemented a readable full-page Source course workspace, hierarchy filters, actual
+material/quiz previews, local review drafts, pricing/home placement, local text overrides
+and explicit week/component freeze. Native creation retains weekly authoring. See
+[LMS admin review](lms-integration/ADMIN-REVIEW-20261202.md) for scope, evidence and limits.
+
+42 distinct isolated destination checks and 21 hermetic Source checks pass, alongside
+actual-source browser review, local save/publish/hide, types/build/lint/format and no
+migration drift. These are focused results; historic whole-suite failures remain.
+
+NOT DEPLOYED: public and normal local 5173 remain on PR45. New preview runs on 5187
+against isolated local Postgres. Aggregate Source learner/date/recording facts and the
+cover grant require the prepared read-only Source extension before deployed acceptance.
+The learner journey is deliberately deferred until the user reviews the admin.
+
 ## Public KBC programmes and information-only modules (2026-12-01)
 
 Added three editable learning areas, seven programmes and 37 real KBC course/module
@@ -1341,4 +1357,4 @@ PR43/main 3be7ba4c240c27024749e5ccdfbff273dcde1b75 is deployed. Explicit Source-
 
 ### Direct test workspace entry:2 December2026
 
-At the owner's explicit request, the test installation can skip private-link activation with LEARNHUB_WORKSPACE_PREVIEW_PUBLIC=1. Existing nine allowlisted roles still use normal sessions, CSRF, role permissions and RLS. Direct console/studio/business/personal links select an appropriate demo role and the Workspace menu remains available. Private mode and ordinary login can be restored with their existing environment toggles. No Source changes, database migration or course/publication/payment mutation. The paused full-page LMS editor is excluded from this release. Validation/deployment are pending in this entry until final acceptance.
+At the owner's explicit request, the test installation can skip private-link activation with LEARNHUB_WORKSPACE_PREVIEW_PUBLIC=1. Existing nine allowlisted roles still use normal sessions, CSRF, role permissions and RLS. Direct console/studio/business/personal links select an appropriate demo role and the Workspace menu remains available. Private mode and ordinary login can be restored with their existing environment toggles. No Source changes, database migration or course/publication/payment mutation. The paused full-page LMS editor is excluded from this release. Deployed in PR45/main b081b23a2057f9fb00c250704848402e2e39b96f.16 focused workspace tests,7 frontend logic checks,14 deployer tests (2 platform skips), clean exact-release checks and production/local API/browser acceptance PASS. All nine roles are available without an activation key; a fresh browser opens the admin link directly and can switch to a non-staff learner. See docs/lms-integration/WORKSPACE-DIRECT-PRODUCTION-20261202.json.
