@@ -411,6 +411,36 @@ def verify_workspace_access(values):
             "Development actor switcher must be unavailable",
         )
         return
+    if values.get("LEARNHUB_WORKSPACE_PREVIEW_PUBLIC") == "1":
+        require(values.get("MAIL_MODE") == "console", "Direct workspace entry requires console mail")
+        require(
+            values.get("STRIPE_SECRET_KEY", "").startswith("sk_test_"),
+            "Direct workspace entry requires test payments",
+        )
+        code, body = status("/api/v1/dev/actors")
+        try:
+            actors = json.loads(body)
+        except (ValueError, UnicodeDecodeError):
+            actors = None
+        require(
+            code == 200 and isinstance(actors, list) and len(actors) == 9,
+            "Direct workspace picker must expose exactly the fixed demo roles",
+        )
+        code, body = status("/api/v1/dev/status")
+        require(
+            code == 200
+            and json.loads(body) == {"enabled": True, "unlocked": True, "actor": None, "direct_entry": True},
+            "Direct workspace entry must be enabled in test mode",
+        )
+        require(
+            status("/api/v1/identity/me")[0] == 401,
+            "An anonymous browser must still select a real workspace session",
+        )
+        require(
+            status("/api/v1/console/lms-sources")[0] == 401,
+            "Direct workspace entry must preserve API authentication",
+        )
+        return
     require(
         status("/api/v1/dev/actors")[0] == 403,
         "Private workspace accounts must be inaccessible anonymously",

@@ -17,7 +17,7 @@ import { setCurrentOrgId, setStaffOrgWorkspace } from '@/lib/workspace'
 // Kept for the legacy account menu; actual workspace availability comes from the server.
 export const DEV_SWITCH = import.meta.env.DEV
 export type WorkspaceActor = { key: string; label: string; org_name: string | null; org_id: string | null; home: string; available: boolean }
-type PreviewStatus = { enabled: boolean; unlocked: boolean; actor: string | null }
+type PreviewStatus = { enabled: boolean; unlocked: boolean; actor: string | null; direct_entry?: boolean }
 const STATUS = ['workspace-preview', 'status'] as const
 const ACTORS = ['workspace-preview', 'actors'] as const
 
@@ -42,7 +42,15 @@ export function useWorkspacePreview() {
   const { settings, isLoading } = usePublicSettings()
   const enabled = settings['workspace.preview_enabled']
   const status = useQuery({ queryKey: STATUS, queryFn: ({ signal }) => call<PreviewStatus>('status', { signal }), enabled, retry: false, retryOnMount: false, staleTime: 15_000, refetchOnWindowFocus: 'always', refetchInterval: 60_000 })
-  return { enabled, unlocked: enabled && !status.isError && !!status.data?.unlocked, actor: status.data?.actor ?? null, loading: isLoading || (enabled && status.isLoading) }
+  return { enabled, unlocked: enabled && !status.isError && !!status.data?.unlocked, directEntry: enabled && status.data?.direct_entry === true, actor: status.data?.actor ?? null, loading: isLoading || (enabled && status.isLoading) }
+}
+
+/** Direct links choose a fixed demo role; the server still validates its permissions. */
+export function workspaceForPath(pathname: string) {
+  if (/^\/console(?:\/|$)/.test(pathname)) return 'admin'
+  if (/^\/studio(?:\/|$)/.test(pathname)) return 'instructor'
+  if (/^\/business(?:\/|$)/.test(pathname)) return 'employer'
+  return 'b2c_learner'
 }
 
 export function useWorkspaceActors() {
@@ -123,7 +131,7 @@ export function ActorSwitcher({ className }: { className?: string }) {
         {!DEV_SWITCH ? <MenuItem disabled={busy} onSelect={() => {
           setBusy(true)
           void call('exit', { method: 'POST' }).then(() => { setStaffOrgWorkspace(null); setCurrentOrgId(null); announceSignOut(); window.location.assign('/') }).catch((error: Error) => { toast.error(error.message); setBusy(false) })
-        }}><LogOut /> Exit workspace preview</MenuItem> : null}
+        }}><LogOut /> {preview.directEntry ? 'Leave workspace' : 'Exit workspace preview'}</MenuItem> : null}
       </MenuContent>
     </Menu>
   )

@@ -25,6 +25,7 @@ PREVIEW_SETTINGS = {
     "DEV_ACTOR_SWITCH": False,
     "WORKSPACE_PREVIEW_ENABLED": True,
     "WORKSPACE_PREVIEW_SECRET": SECRET,
+    "WORKSPACE_PREVIEW_PUBLIC": False,
     "MAIL_MODE": "console",
     "STRIPE_SECRET_KEY": "",
 }
@@ -68,6 +69,18 @@ class WorkspaceProductionSettingsTests(SimpleTestCase):
 
 @override_settings(**PREVIEW_SETTINGS)
 class PreviewGrantTests(SimpleTestCase):
+    def test_direct_entry_is_explicit_and_only_applies_to_test_integrations(self):
+        request = RequestFactory().get("/")
+        self.assertFalse(allowed(request))
+        with override_settings(WORKSPACE_PREVIEW_PUBLIC=True):
+            self.assertTrue(allowed(request))
+            with override_settings(MAIL_MODE="graph"):
+                self.assertFalse(allowed(request))
+            with override_settings(STRIPE_SECRET_KEY="sk_live_local_settings_placeholder"):
+                self.assertFalse(allowed(request))
+            with override_settings(WORKSPACE_PREVIEW_ENABLED=False):
+                self.assertFalse(allowed(request))
+
     def test_grant_expires_and_cannot_be_tampered_with_or_reused_after_rotation(self):
         from django.http import JsonResponse
 
@@ -230,3 +243,39 @@ class WorkspaceSwitchTests(SchemaTransactionTestCase):
         me = self.client.get("/api/v1/identity/me", secure=True).json()
         self.assertNotEqual(me["id"], str(existing.id))
         self.assertTrue(me["is_instructor"])
+
+
+@override_settings(**{**PREVIEW_SETTINGS, "WORKSPACE_PREVIEW_PUBLIC": True})
+class DirectWorkspaceSwitchTests(SchemaTransactionTestCase):
+    setUp = WorkspaceSwitchTests.setUp
+    post = WorkspaceSwitchTests.post
+
+    def test_direct_picker_needs_no_activation_but_creates_no_anonymous_privileges(self):
+        response = self.client.get("/api/v1/dev/status", secure=True)
+        self.assertEqual(
+            response.json(), {"enabled": True, "unlocked": True, "actor": None, "direct_entry": True}
+        )
+        actors = self.client.get("/api/v1/dev/actors", secure=True)
+        self.assertEqual(actors.status_code, 200)
+        self.assertEqual(len(actors.json()), 9)
+        self.assertNotIn(COOKIE, self.client.cookies)
+        self.assertEqual(self.client.get("/api/v1/identity/me", secure=True).status_code, 401)
+        self.assertEqual(self.client.get("/api/v1/console/lms-sources", secure=True).status_code, 401)
+        self.assertEqual(self.post("switch", {"actor": "admin"}, csrf=False).status_code, 403)
+
+    def test_switching_admin_to_personal_student_preserves_server_permissions(self):
+        self.assertEqual(self.post("switch", {"actor": "admin"}).status_code, 200)
+        self.assertTrue(self.client.get("/api/v1/identity/me", secure=True).json()["is_staff"])
+        self.assertEqual(self.client.get("/api/v1/console/lms-sources", secure=True).status_code, 200)
+        self.assertEqual(self.post("switch", {"actor": "b2c_learner"}).status_code, 200)
+        self.assertFalse(self.client.get("/api/v1/identity/me", secure=True).json()["is_staff"])
+        self.assertEqual(self.client.get("/api/v1/console/lms-sources", secure=True).status_code, 403)
+        self.assertEqual(self.post("switch", {"actor": "arbitrary@example.test"}).status_code, 400)
+
+    def test_turning_off_direct_entry_invalidates_an_unactivated_demo_session(self):
+        self.assertEqual(self.post("switch", {"actor": "admin"}).status_code, 200)
+        with override_settings(WORKSPACE_PREVIEW_PUBLIC=False):
+            self.assertEqual(self.client.get("/api/v1/identity/me", secure=True).status_code, 401)
+            self.assertEqual(self.client.get("/api/v1/dev/actors", secure=True).status_code, 403)
+        with override_settings(WORKSPACE_PREVIEW_ENABLED=False):
+            self.assertEqual(self.client.get("/api/v1/dev/actors", secure=True).status_code, 404)
