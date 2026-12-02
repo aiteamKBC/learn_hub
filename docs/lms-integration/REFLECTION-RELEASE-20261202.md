@@ -8,7 +8,7 @@ The pure reflection policy carries an AST hash and the actual Source ReflectionW
 
 Students can save versioned drafts, submit, see feedback and revise returned/partial work. Submitted and accepted reflections are read-only. Unlike monthly assignments, partial activity reflections require revision. Staff review exposes only files actually referenced in the saved submission. The saved activity prompt is evidence context for that student's work, not a second curriculum database.
 
-Tutor acceptance and activity proof remain separate. Readings/slides can complete after accepted work; quiz completion additionally requires an owned passed attempt, and required video/audio playback additionally requires measured watch coverage. Recorded sessions require the existing scoped unique recording coverage plus the reflection decision. Live replay never creates attendance. A source outage does not undo a saved tutor decision. Historical descriptor/attempt behaviour remains compatible.
+Tutor acceptance and activity proof remain separate. Readings/slides can complete after accepted work; quiz completion additionally requires an owned passed attempt, and required video/audio playback additionally requires measured watch coverage. Recorded sessions require the existing scoped unique recording coverage plus the reflection decision. Live replay never creates attendance. A source outage does not undo a saved tutor decision; completion reconciles when the learner returns after Source recovers. Historical descriptor/attempt behaviour remains compatible.
 
 Validation:
 

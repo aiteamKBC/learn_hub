@@ -164,6 +164,23 @@ class LocalReflectionTests(SchemaTransactionTestCase):
         self.assertEqual(revised.status_code, 200, revised.content)
         self.assertEqual(revised.json()["status"], "draft")
 
+    def test_source_outage_does_not_undo_review_and_completion_recovers_on_return(self):
+        submitted = self.submit()
+        with patch(
+            "apps.learning.lms_work.component_for",
+            side_effect=ServiceError("source_unavailable", "Unavailable", status=503),
+        ):
+            self.mark(submitted)
+        with tenant_context(staff=True):
+            self.assertEqual(LmsSubmission.objects.get().status, "accepted")
+            self.assertFalse(LmsProgress.objects.exists())
+        self.client.force_login(self.user)
+        response = self.client.get(self.url)
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual(response.json()["document"]["status"], "accepted")
+        with tenant_context(user_id=self.user.pk):
+            self.assertIsNotNone(LmsProgress.objects.get().completed_at)
+
     def test_tutor_acceptance_does_not_replace_a_passed_quiz_or_watched_video(self):
         self.component["type"] = "quiz"
         self.mark(self.submit())

@@ -97,6 +97,14 @@ def page(*, user, access_id, component_id):
         .prefetch_related("revisions")
         .first()
     )
+    if row and row.status == "accepted":
+        from .lms_completion import complete_reviewed
+
+        try:
+            complete_reviewed(access, component)
+        except ServiceError:
+            # A temporarily unavailable recording/schedule must not hide feedback.
+            pass
     document = document_out(row, topic_id="", component=component)
     if document["answers"]["reflection"] is None:
         document["answers"]["reflection"] = LmsReflectionAnswers().model_dump()
