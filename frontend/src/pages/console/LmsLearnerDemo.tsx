@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
 import { ErrorState } from '@/components/ui/misc'
+import { Skeleton } from '@/components/ui/skeleton'
 import { useReviewActivity, useReviewQuiz } from '@/features/console/lms-review'
 import { DemoPlaybackContext, useDemoPlayback } from '@/features/console/lms-demo-playback'
 import { clock, loadPlayerJs, type BunnyPlayer } from '@/features/learning/bunny'
@@ -12,26 +13,29 @@ type PreviewQuiz = NonNullable<Activity['quiz']>
 export function DemoBunnyFrame({ url, title, className }: { url: string; title: string; className: string }) {
   const frame = useRef<HTMLIFrameElement>(null)
   const playback = useDemoPlayback()
+  const [bridge, setBridge] = useState<'loading' | 'ready' | 'unavailable'>(() => window.playerjs ? 'ready' : 'loading')
   useEffect(() => {
     if (!playback) return
     let active = true
-    let player: (BunnyPlayer & { getPaused?: (callback: (paused: boolean) => void) => void }) | undefined
-    void loadPlayerJs().then(() => {
-      if (!active || !frame.current || !window.playerjs) return
-      player = new window.playerjs.Player(frame.current)
-      // The ready subscription also handshakes when the iframe loaded before the SDK.
-      player.on('ready', () => {
-        if (!active) return
-        player?.on('play', () => { if (active) playback.start() })
-        player?.on('pause', () => { if (active) playback.pause() })
-        player?.on('ended', () => { if (active) playback.pause() })
-        // Playback can start while the bridge is still loading.
-        player?.getPaused?.(paused => { if (active && !paused) playback.start() })
-      })
-    }).catch(() => { if (active) playback.pause() })
-    return () => { active = false; for (const event of ['ready', 'play', 'pause', 'ended']) player?.off(event); playback.pause() }
-  }, [url, playback])
-  return <iframe ref={frame} src={url} title={title} className={className} allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowFullScreen />
+    void loadPlayerJs().then(() => { if (active) setBridge('ready') }).catch(() => { if (active) setBridge('unavailable') })
+    return () => { active = false }
+  }, [playback])
+  useEffect(() => {
+    if (!playback || bridge !== 'ready' || !frame.current || !window.playerjs) return
+    let active = true
+    const player = new window.playerjs.Player(frame.current) as BunnyPlayer & { getPaused?: (callback: (paused: boolean) => void) => void }
+    player.on('ready', () => {
+      if (!active) return
+      player.on('play', () => { if (active) playback.start() })
+      player.on('pause', () => { if (active) playback.pause() })
+      player.on('ended', () => { if (active) playback.pause() })
+      player.getPaused?.(paused => { if (active && !paused) playback.start() })
+    })
+    return () => { active = false; for (const event of ['ready', 'play', 'pause', 'ended']) player.off(event); playback.pause() }
+  }, [url, playback, bridge])
+  // Load the bridge before mounting its iframe so the initial ready event cannot be lost.
+  if (playback && bridge === 'loading') return <Skeleton className={className} />
+  return <div className="grid gap-3"><iframe ref={frame} src={url} title={title} className={className} allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowFullScreen />{playback && bridge === 'unavailable' ? <p role="status" className="text-sm text-muted">The video timer could not connect. Use Start activity to time this preview.</p> : null}</div>
 }
 
 export function DemoActivity({ children }: { children: ReactNode }) {

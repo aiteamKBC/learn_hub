@@ -192,7 +192,7 @@
     },
     {
       "path": "frontend/src/pages/console/LmsLearnerDemo.tsx",
-      "sha256": "6dc1298c7c187c5c678b21b6a3784ce4f186f5d9787ce8bfb43959c2f3c635a2"
+      "sha256": "83f955de3474636b3b024d31b0456694ecb801d43b164315a7cfd2148d11165d"
     },
     {
       "path": "frontend/src/pages/console/LmsQuizEditor.tsx",
@@ -411,5 +411,15 @@
       }
     }
   ],
-  "limits": "All known integrity/reference failures have verified original reader repairs. Full rendering of every video/document or a green whole-project suite is not claimed."
+  "limits": "All known integrity/reference failures have verified original reader repairs. Full rendering of every video/document or a green whole-project suite is not claimed.",
+  "delayed_bunny_sdk_browser": {
+    "result": "PASS",
+    "checks": [
+      "actual Source audio playback starts/pauses preview time",
+      "actual Bunny playback bridge starts/pauses preview time"
+    ],
+    "sdk_response_delayed": true,
+    "source_writes": false,
+    "learner_progress_or_token_writes": false
+  }
 }
