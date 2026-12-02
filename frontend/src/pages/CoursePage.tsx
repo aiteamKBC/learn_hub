@@ -2,6 +2,8 @@ import { Award, BarChart3, BookOpen, Check, ChevronRight, CircleHelp, Clock, Coi
 import { useState } from 'react'
 import { useLocation, useParams } from 'react-router-dom'
 import { toast } from '@/lib/toast'
+import { InformationCoursePage } from '@/pages/CataloguePages'
+import { LmsOffers } from '@/pages/shop/LmsOffers'
 
 import { Backdrop } from '@/components/art/backdrops'
 import { Avatar } from '@/components/ui/avatar'
@@ -13,11 +15,9 @@ import { CourseThumb } from '@/components/ui/course-thumb'
 import { ErrorState, Rating } from '@/components/ui/misc'
 import { Progress } from '@/components/ui/progress'
 import { Skeleton } from '@/components/ui/skeleton'
-import { useCategories, useCourse, useCourses, usePreview, useRelatedCourses, useReviews } from '@/features/catalog/api'
+import { useCategories, useCourse, useCourses, usePreview, useRelatedCourses } from '@/features/catalog/api'
 import { CourseCard, CourseCardSkeleton } from '@/features/catalog/CourseCard'
 import { useAddToCart, useCheckout, useCourseInstalmentOffer, usePlanEnroll, useStartCourseInstalments } from '@/features/commerce/api'
-import { ReportButton } from '@/features/engagement/ReportButton'
-import { relativeDate } from '@/lib/format'
 import { WishlistHeart } from '@/features/commerce/WishlistHeart'
 import { useAccess } from '@/features/b2c/api'
 import { UnlockButton } from '@/features/b2c/UnlockButton'
@@ -128,50 +128,6 @@ function Curriculum({ sections, onPreview }: { sections: Detail['sections']; onP
   )
 }
 
-function ReviewList({ courseId }: { courseId: string }) {
-  const { data, hasNextPage, fetchNextPage, isFetchingNextPage, isLoading, error, refetch } = useReviews(courseId)
-  const items = data?.pages.flatMap((p) => p.items) ?? []
-  if (isLoading) return <Skeleton className="mt-4 h-32 rounded-lg" />
-  if (error && !items.length) return <ErrorState message={error.message} onRetry={() => void refetch()} />
-  if (!items.length) return <p className="mt-4 text-sm text-muted">No public reviews yet.</p>
-  return (
-    <>
-      <ul className="stagger mt-4 grid gap-3 sm:grid-cols-2">
-        {items.map((r) => (
-          <li key={r.id} className="rounded-lg border border-border bg-surface p-4">
-            <div className="flex items-center gap-3">
-              <Avatar name={r.author.name || 'Learner'} size="sm" />
-              <div className="min-w-0">
-                <p className="truncate text-sm font-medium">{r.author.name || 'LearnHub learner'}</p>
-                <p className="text-xs text-muted">{relativeDate(r.created_at)}</p>
-              </div>
-              <span className="ml-auto">
-                <Rating value={r.rating} />
-              </span>
-            </div>
-            {r.body ? <p className="mt-3 text-sm leading-relaxed text-muted">{r.body}</p> : null}
-            {r.instructor_reply ? (
-              <div className="mt-3 rounded-md border-l-2 border-primary bg-primary-soft/50 px-3 py-2 text-sm">
-                <p className="text-xs font-medium text-primary-soft-text">Instructor reply</p>
-                <p className="mt-1 text-muted">{r.instructor_reply}</p>
-              </div>
-            ) : null}
-            <div className="mt-2 flex justify-end">
-              <ReportButton kind="review" id={r.id} authorId={r.author.id} />
-            </div>
-          </li>
-        ))}
-      </ul>
-      {error ? <ErrorState message={error.message} onRetry={() => void fetchNextPage()} /> : null}
-      {hasNextPage ? (
-        <Button variant="secondary" className="mt-4" loading={isFetchingNextPage} onClick={() => void fetchNextPage()}>
-          Show more reviews
-        </Button>
-      ) : null}
-    </>
-  )
-}
-
 function Reviews({ course }: { course: Detail }) {
   const total = Object.values(course.rating_breakdown).reduce((a, b) => a + b, 0)
   return (
@@ -195,7 +151,6 @@ function Reviews({ course }: { course: Detail }) {
           </div>
         </div>
       )}
-      <ReviewList courseId={course.id} />
     </section>
   )
 }
@@ -237,7 +192,7 @@ function CourseStats({ course }: { course: Detail }) {
   const quizzes = activities.filter((activity) => activity.kind === 'quiz').length
   const assignments = activities.filter((activity) => activity.kind === 'assignment').length
   const hasAssessment = quizzes + assignments > 0
-  const hasCertificate = course.certificate_available
+  const hasCertificate = !!course.cpd_hours
   const stats = [
     [Layers3, course.sections.length, 'Modules'],
     [PlayCircle, lessons, 'Lessons'],
@@ -255,7 +210,7 @@ function CourseStats({ course }: { course: Detail }) {
   )
 }
 
-function BuyBox({ course, companyAccount = false }: { course: Detail; companyAccount?: boolean }) {
+function BuyBox({ course }: { course: Detail }) {
   const { data: me } = useMe()
   const navigate = useNavigate()
   const location = useLocation()
@@ -278,13 +233,11 @@ function BuyBox({ course, companyAccount = false }: { course: Detail; companyAcc
   const highlights: Array<[LucideIcon, string, string]> = [
     [Clock, 'Duration', duration(course.total_duration_sec)],
     [BarChart3, 'Level', levelLabel(course.level)],
-    [Laptop, 'Delivery', course.delivery.includes('recorded') ? 'Online (self-paced)' : 'Not sold individually'],
-    [Globe, 'Purchase access', course.access_days ? `${course.access_days} days` : 'No expiry'],
-    [Languages, 'Language', course.language || 'Not specified'],
+    [Laptop, 'Delivery', course.delivery.includes('mix') ? 'Live and self-paced' : course.delivery.includes('live') ? 'Live online' : 'Online (self-paced)'],
+    [Globe, 'Access', course.access_days ? `${course.access_days} days` : 'No expiry'],
+    [Languages, 'Language', 'English'],
   ]
-  highlights.push([Award, 'Certificate', course.certificate_available ? 'On completion' : 'Not available'])
-  highlights.push([BookOpen, 'Subscription', course.in_subscription ? 'Eligible for unlimited plans' : 'Not included'])
-  if (course.cpd_hours) highlights.push([Clock, 'CPD', `${course.cpd_hours} hours`])
+  if (course.cpd_hours) highlights.push([Award, 'Certificate', `${course.cpd_hours} CPD hours`])
 
   // Buying with cash unlocks the whole course, and replay is free for as long as access
   // lasts. `access_days` is admin-configured; none set means no expiry.
@@ -351,8 +304,6 @@ function BuyBox({ course, companyAccount = false }: { course: Detail; companyAcc
               </Link>
             </Button>
           </>
-        ) : companyAccount ? (
-          <p className="text-sm text-muted">This is a company account. To buy this course for yourself, sign up with a personal email. Existing personal access is unchanged.</p>
         ) : free ? (
           <>
             <p className="text-[28px] font-bold tracking-tight">Free</p>
@@ -374,14 +325,14 @@ function BuyBox({ course, companyAccount = false }: { course: Detail; companyAcc
             <p className="mt-3 text-center text-xs text-muted">{accessLine} · refunds reviewed by our team</p>
             {tokenCoursePrice ? (
               <div className="mt-4 border-t border-border pt-4">
-                <p className="mb-2 text-xs font-medium text-muted">Token course unlocks are temporarily unavailable</p>
+                <p className="mb-2 text-xs font-medium text-muted">Or unlock the whole course with tokens</p>
                 <UnlockButton scope="course" targetId={course.id} tokenPrice={tokenCoursePrice} title={course.title} size="lg" className="w-full" onUnlocked={() => navigate(`/learn/${course.slug}`)} />
               </div>
             ) : null}
           </>
         ) : tokenCoursePrice ? (
           <>
-            <p className="text-sm text-muted">New token unlocks are temporarily unavailable. Existing access is unchanged.</p>
+            <p className="text-sm text-muted">Unlock this course with tokens.</p>
             <div className="mt-3">
               <UnlockButton scope="course" targetId={course.id} tokenPrice={tokenCoursePrice} title={course.title} size="lg" className="w-full" onUnlocked={() => navigate(`/learn/${course.slug}`)} />
             </div>
@@ -390,7 +341,7 @@ function BuyBox({ course, companyAccount = false }: { course: Detail; companyAcc
           <p className="text-sm text-muted">This course is not sold on its own.</p>
         )}
         {!v.enrollment_id && !v.is_instructor ? <WishlistHeart courseId={course.id} slug={course.slug} title={course.title} initialSaved={v.in_wishlist} label="Save to wishlist" className="mt-3 !h-12 !w-full px-5" /> : null}
-        {!companyAccount && instalmentOffer.data?.enabled && (!alreadyHasAccess || instalmentOffer.data.existing_learner_allowed) && (!v.enrollment_id || instalmentOffer.data.existing_learner_allowed) ? (
+        {instalmentOffer.data?.enabled && (!alreadyHasAccess || instalmentOffer.data.existing_learner_allowed) && (!v.enrollment_id || instalmentOffer.data.existing_learner_allowed) ? (
           <div className="mt-4 rounded-lg border border-border bg-surface-2/60 p-4">
             <p className="font-semibold">Pay in fixed monthly instalments</p>
             <p className="mt-1 text-sm text-muted">{instalmentOffer.data.instalment_count} payments totalling {money(instalmentOffer.data.total_minor, instalmentOffer.data.currency, instalmentOffer.data.exponent)}. This is a fixed course purchase, not a subscription.</p>
@@ -405,7 +356,6 @@ function BuyBox({ course, companyAccount = false }: { course: Detail; companyAcc
             <p className="mt-2 text-xs text-muted">Payments are not collected here yet. Paid stages become available after payment is confirmed.</p>
           </div>
         ) : null}
-        <p className="mt-4 text-xs text-muted">Purchase access follows the period below. Subscription access lasts only while the subscription and course remain eligible. Existing purchases keep their original access terms.</p>
         <h3 className="mt-6 border-t border-border pt-5 text-lg font-bold">Course highlights</h3>
         <ul className="mt-2 divide-y divide-border text-[15px]">
           {highlights.map(([Icon, label, value]) => {
@@ -419,9 +369,9 @@ function BuyBox({ course, companyAccount = false }: { course: Detail; companyAcc
             )
           })}
         </ul>
-        {course.certificate_available ? <div className="mt-4 flex gap-3 rounded-xl bg-primary-soft/55 p-4">
+        {course.cpd_hours ? <div className="mt-4 flex gap-3 rounded-xl bg-primary-soft/55 p-4">
           <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-surface text-primary"><Medal className="size-5" /></span>
-          <div><p className="text-sm font-bold">Certificate included</p><p className="mt-1 text-xs leading-relaxed text-muted">Earn a course certificate {course.cpd_hours ? `(${course.cpd_hours} CPD hours)` : ''} after successful completion.</p></div>
+          <div><p className="text-sm font-bold">Certificate included</p><p className="mt-1 text-xs leading-relaxed text-muted">Earn a course certificate ({course.cpd_hours} CPD hours) after successful completion.</p></div>
         </div> : null}
       </div>
     </Card>
@@ -454,6 +404,7 @@ export function CoursePage() {
   // Return to the previous page (e.g. the courses list); fall back to the catalogue.
   if (isLoading) return <CourseSkeleton />
   if (error || !c) return <ErrorState message={(error as Error)?.message} onRetry={() => void refetch()} />
+  if (c.catalogue_only) return <InformationCoursePage course={c} />
   const firstPreview = c.sections.flatMap((s) => s.lectures).find((l) => l.is_preview && l.kind === 'video')
   const catSlug = cats?.find((x) => x.name === c.category)?.slug
   const relatedCourses = [...(related.data ?? []), ...(relatedFallback.data?.items ?? [])]
@@ -512,7 +463,10 @@ export function CoursePage() {
           </section>
 
           <aside aria-label="Purchase course" className="min-w-0 lg:sticky lg:top-20 lg:col-start-2 lg:row-start-1 lg:row-span-4 lg:self-start">
-            <BuyBox course={c} companyAccount={companyAccount} />
+            {companyAccount ? (
+              <p className="rounded-xl border border-border bg-surface p-4 text-sm text-muted">This is a company account. To buy this course for yourself, sign up with a personal email.</p>
+            ) : <BuyBox course={c} />}
+            {!companyAccount ? <LmsOffers course={c} /> : null}
             <TeamBuy courseId={c.id} title={c.title} />
           </aside>
 
@@ -536,7 +490,7 @@ export function CoursePage() {
             </section>
             <section id="learning-outcomes" className="scroll-mt-24 overflow-hidden rounded-2xl border border-primary/15 bg-surface shadow-sm">
               <div className="flex items-center gap-3 bg-primary-soft/55 px-5 py-4"><Target className="size-6 text-primary" /><h2 className="text-lg font-bold tracking-tight">What you’ll learn</h2></div>
-              {c.outcomes.length ? <ul className="grid gap-3 p-5">{c.outcomes.map((topic) => <li key={topic} className="flex items-start gap-3 text-[15px] leading-relaxed"><Check className="mt-0.5 size-4 shrink-0 text-success" strokeWidth={3} /> <span>{topic}</span></li>)}</ul> : <p className="p-5 text-[15px] text-muted">Learning outcomes have not been added yet.</p>}
+              {c.topics.length ? <ul className="grid gap-3 p-5">{c.topics.map((topic) => <li key={topic} className="flex items-start gap-3 text-[15px] leading-relaxed"><Check className="mt-0.5 size-4 shrink-0 text-success" strokeWidth={3} /> <span>{topic}</span></li>)}</ul> : <p className="p-5 text-[15px] text-muted">Learning outcomes have not been added yet.</p>}
             </section>
             <section id="instructors" aria-labelledby="instructors-title" className="scroll-mt-24 rounded-2xl border border-border bg-surface p-5 shadow-sm">
               <div className="flex items-center gap-3"><span className="flex size-9 items-center justify-center rounded-full bg-primary-soft text-primary"><Users className="size-5" /></span><h2 id="instructors-title" className="text-lg font-bold tracking-tight">Instructor{c.instructor_profiles.length > 1 ? 's' : ''}</h2></div>

@@ -1,0 +1,17 @@
+{
+  "result": "PASS",
+  "actual_source_schedule": true,
+  "synthetic_local_staff_attestation": true,
+  "explicit_completion_override": true,
+  "absence_correction_recalculates_completion": true,
+  "student_sees_staff_verified_status": true,
+  "private_roster_hidden": true,
+  "other_learner_status": 404,
+  "source_attendance_writes": false,
+  "teams_calls": false,
+  "production_synthetic_actors": false,
+  "desktop_mobile_dark": true,
+  "no_page_overflow": true,
+  "browser_errors": [],
+  "server_errors": []
+}

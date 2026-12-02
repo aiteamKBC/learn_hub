@@ -1,0 +1,14 @@
+{
+  "result": "PASS",
+  "commit": "24b053ca5d4777cb5e8924e07f19617331906b90",
+  "migration": "learning.0011_lms_student_work",
+  "destination_new_tables": 5,
+  "new_learner_force_rls_tables": 4,
+  "new_parent_identity_triggers": 4,
+  "learning_backup_verified": true,
+  "owner_migration_and_app_read_verified": true,
+  "preexisting_data_signatures_unchanged": true,
+  "new_tables_empty": true,
+  "source_database_changes": false,
+  "synthetic_production_rows": false
+}

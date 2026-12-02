@@ -1,0 +1,19 @@
+{
+  "result": "PASS",
+  "actual_source_reading_quiz_video": true,
+  "admin_explicit_source_id_selection": true,
+  "token_confirmations_and_exact_debit": true,
+  "paid_offer_revision_preserves_old_rights_and_notes": true,
+  "one_learning_history_across_parts_and_full_upgrade": true,
+  "unpaid_quiz_and_video_status": 404,
+  "other_learner_status": 404,
+  "source_stage_ledger_uses_exact_ids": true,
+  "synthetic_local_stage_settlement": true,
+  "actual_stage_funds_collected": false,
+  "source_writes": false,
+  "production_synthetic_actors": false,
+  "desktop_mobile_dark": true,
+  "no_page_overflow": true,
+  "browser_errors": [],
+  "server_errors": []
+}

@@ -1,5 +1,41 @@
 # Build status
 
+## Public KBC programmes and information-only modules (2026-12-01)
+
+Added three editable learning areas, seven programmes and 37 real KBC course/module
+information entries, with 32 ordered relationships. PCP retains one programme and three
+pathways; Marketing Technology Executive shares Marketing Technology, while the two
+Social Media entries remain separate as requested. Source URLs/checksums are retained.
+
+Home/category/programme/course pages and filters use the typed API. Console > Programmes
+& modules edits titles, captions, descriptions, covers, publication, module relationships
+and order; Course management > Categories edits the homepage cards. Uploaded public
+covers are size/type bounded, stripped of metadata and served as cached WebP. The ten
+approved book-style covers use the exact brand **Evidrise**; individual Bunny/live course
+artwork is deferred. Prompt recipes and the reusable template are saved in the repository.
+
+New listings are browse-only drafts with no live version, price, lecturer or enrolment.
+Their overview, actual outline and related programmes are public; checkout and learning
+remain blocked. The fingerprint/actor-guarded, atomic import skips existing source rows
+and every admin edit. KBC catalogue activation does not mutate the old course records.
+Migration 0013 is additive; it creates three global catalogue tables and seven columns.
+
+Validation: 39 isolated focused catalogue/archive/console/API/RLS/query-budget tests
+passed. Complete local import and public detail/cover checks passed, including admin
+edit reflection and unchanged old data. Frontend lint/build, backend lint/format,
+generated types, migration drift and all three CI checks passed. PR 27 was merged and
+deployed as `5f3b204`; migration 0013 preserved existing row signatures. The live bundle
+and nine-role console permissions passed. The exact approved 17 legacy courses and six
+categories were archived after readiness checks, with no deletion or video activation.
+
+The 652-test full suite is not green: eight failures, 73 errors and one skip. It includes
+publishing-fixture, pricing/payment and account-policy failures outside this feature.
+An isolated baseline comparison at `0cd4779` reproduced catalogue query-budget and
+company-purchase failures. The catalogue initially added one query; joined metadata now
+restores the baseline count of ten (the older test still expects eight). Focused feature
+tests and live checks remain the release evidence; do not claim the whole suite passed.
+Native-browser visual verification is still pending.
+
 ## Workspace recovery, intro stalls and editable category cards (2026-11-30)
 
 The locked workspace page now explains per-browser access and accepts the private
@@ -1096,161 +1132,6 @@ Follow-up to the read-only B2C-01 Home & Course Discovery audit. No reset, no re
   ```
   Safe to re-run. Idempotent. No destructive SQL.
 
-## 2026-11-28 — Commissions acceptance follow-up (static verification only)
-
-Continues the Admin audit across all five existing tabs. No database configuration,
-historical earnings, migrations, payout schedules or feature flags were changed.
-The user-reported configured shares (37% marketplace, 97% instructor coupon, 25% pool)
-remain database values; they were not overwritten or independently runtime-verified.
-
-| Tab | Source review and confirmed fixes | Acceptance still pending |
-| --- | --- | --- |
-| Overview | Invalidate the overview after rule edits and legacy default-fee edits. KPI reads sale/refund ledger lines. | Browser refresh and reconciliation against real orders, refunds and payouts. |
-| Instructor commissions | Select the highest-priority, newest live instructor rule, matching the resolver; invalidate list caches after settings/legacy fee edits. Reject blank rate input. | Runtime checks for custom/default rates and scheduled rule boundaries. |
-| Course commissions | Preview uses `preview_rate`, `match_rule` and `marketplace_rate`, also used by cash-sale recording. Reject unlinked instructors, deleted courses, timezone-less/reversed dates, and instructor IDs on non-course rules. Remove the UI's blanket duplicate-active-rule rejection: existing rules intentionally support priority and date overlaps. Clarify that the preview is a marketplace list-price rate on the instructor's allocation, not a coupon quote. | API/browser execution of overlap, relationship and date-boundary cases. |
-| Subscription revenue pool | Serialize legacy monthly settlement's check/write with a transaction advisory lock; per-line uniqueness alone did not serialize the month. Paid invoice selection already filters personal plans. | Eligibility, historical access provenance, recorded-only time, retry/concurrency and invoice-to-ledger reconciliation are NOT accepted. See below. |
-| Settings | Preserve database-driven rates and discount toggle. Invalidate dependent instructor summaries. | Runtime discount, coupon, promotion and historical-earning checks. |
-
-Existing precedence from `docs/client-questions.md` and the resolver is course rule
-(instructor-specific course rule before a general course rule), instructor rule,
-category rule, price-band rule, instructor's saved rate, default. Within a specificity
-level: higher priority, then newer rule. Own-instructor coupon sales bypass marketplace
-rules. Fixed a confirmed basket bug: a coupon scoped to one course incorrectly selected
-the coupon commission channel for another course by the same instructor.
-
-Multi-instructor cash sales normalize configured weights (equal split if all are zero),
-floor each allocated gross, and cap each earning at its allocated paid gross. Thus the
-sum cannot exceed the paid item amount. With shared discounts on, commission uses paid
-gross; off, it uses reconstructed undiscounted gross, capped at paid gross. Coupon sales
-retain their separate discounted-base calculation. Refund lines negate original sale
-snapshots rather than recalculating rates. These are source findings, not runtime passes.
-
-Outstanding functional acceptance gaps, not merely missing tests:
-
-- Cash-package fulfilment currently grants entitlements/enrolments without the Order,
-  per-course OrderItems and commission snapshots required by the existing package spec
-  (`docs/features/b2c-monetization-v2/spec.md`, AC-P-01). Consequently package commissions,
-  refunds and financial reports cannot yet be certified. The spec already describes
-  list-price pro-rata allocation; it should not be replaced with an invented policy.
-  This follow-up does not implement or activate a new package settlement path.
-- Legacy pool usage selects progress events by the enrolment's **current** subscription
-  source. It does not establish event-time paid-personal eligibility or recorded-lecture
-  eligibility. Purchase/source transitions can change which historical events qualify.
-  Heartbeat caps do not establish end-to-end absence of duplicate learning credit.
-  The new lock protects concurrent settlement writes, not these eligibility problems.
-- Pool settlement has no explicit closed-period record when no earnings are produced;
-  an empty run can be recalculated later. No zero-pool closing policy was invented.
-  The separate v2 weighted-share specification remains policy-blocked; no flag was enabled.
-- Flooring instructor gross allocations can leave minor-unit remainders outside the
-  earnings ledger. Overview commission sums allocated gross minus earnings, whereas
-  sales reports read order items/invoices. Full financial reconciliation therefore
-  remains open, including package revenue and rounding treatment.
-
-Validation: targeted Ruff checks passed; frontend `npm.cmd run typecheck` passed;
-`git diff --check` passed. Targeted Oxlint reported one existing unused-expression warning
-in the rate dialog state initialization. Added regression cases for winning instructor
-rules, relationship/date validation, overview invalidation and course-scoped coupon
-isolation. Tests were not executed against a database in this static-only follow-up.
-No browser, payment-provider, concurrent-settlement or end-to-end financial verification
-was performed. All five tabs still require runtime acceptance; the gaps above prevent
-claiming completion of Commissions financial acceptance.
-
-### B2C Commissions blocker follow-up — 2026-11-28
-
-Supersedes the package/pool implementation findings above; runtime acceptance remains pending.
-
-- New package checkouts freeze canonical Order/OrderItem consideration, FX and original GBP
-  list-price snapshots before payment. P05 pro-rata allocation conserves the order total
-  in both currencies; fractional minor units use deterministic largest-remainder allocation.
-  Fulfilment validates the stored checkout session and payment amount/currency through the
-  existing payment service, then records commission in the same transaction. The course
-  set comes from the stored order rather than mutable package contents. No schema change.
-- Sale recording locks the order and skips items with existing sale snapshots. Replayed
-  fulfilment cannot add instructors introduced later or reprice old earnings. Refund
-  earnings still reverse those snapshots. Already refunded package orders are not
-  re-granted by checkout retries. Existing legacy package purchases without an order
-  snapshot retain their entitlement path; no historical financial reconstruction occurs.
-- New subscription pool settlement is explicitly withheld with a warning (zero rows
-  written, **not** a zero-revenue settlement). Existing settled earnings remain untouched,
-  and unrelated cash payout scheduling can continue. F03/C06 weighting is unapproved;
-  current enrolment source is not historical eligibility evidence. ProgressEvent lacks
-  event identity, session identity and covered time intervals; SubscriptionAccessEvent
-  also lacks replay identity and paid coverage evidence. Repeated or overlapping learning
-  events therefore cannot create new pool credits. Raw learning-event deduplication and
-  historical eligible-time reconstruction remain blocked by missing evidence under the
-  no-schema-change constraint; no heuristic capping, DISTINCT-based deduplication, trial
-  inclusion, invoice-period guess or retroactive reclassification was introduced.
-- `payouts.reconciliation.reconcile_order` compares stored discounts, order/item totals,
-  successful Refund records and signed earnings. It reports missing snapshots, over-credit,
-  refund mismatches and rounding discrepancies without repairing history. Platform residual
-  is canonical net consideration minus instructor earnings, including rounding remainder;
-  discounts are not deducted twice. `subscription_snapshot_totals` keeps existing frozen
-  allocations separate from paid personal invoices by currency and explicitly marks
-  eligibility unverified; it does not invent historical FX or revalue settled earnings.
-- Remaining policy/evidence blockers: F03/C06; historical package transactions with no
-  purchase-time financial snapshots; event-time eligibility and overlap identity; and P06
-  certificate/refund-entitlement handling. New package order records use the existing cash
-  refund ledger, but package entitlement/certificate revocation is not certified by this
-  commission-only change. K02 and F02 safeguards were not changed. No real payments,
-  database writes, environment setup or browser automation were performed.
-- Focused regression coverage added for P05 allocation/conservation, frozen list prices,
-  instructor/rule mutation followed by sale retries, refund reversal/reconciliation,
-  checkout mismatch, blocked repeated pool credit and preservation of settled history.
-  Existing pool test now expects no writes from unverifiable historical minutes.
-  Coverage is added but not executed against a database. Targeted Ruff and Python AST
-  checks pass; frontend TypeScript and diff whitespace checks pass. No full suite run.
-- Course Payments, Payouts and Reports concurrent edits are preserved. Only this session's
-  changes are included in its commit, including partial staging of the shared package file.
-
-### Final scoped Commissions corrections — 2026-11-28
-
-- Admin Commissions now exposes and displays the backend's blocked subscription settlement
-  status, including when overview data came from an older cache. Removed the hypothetical
-  distribution example; historical pool earnings are labelled allocations, not completed
-  payouts. F03/C06 remains blocked and the configured pool percentage is unchanged.
-- P06 guard rejects package refunds before provider, Refund, earning, enrolment, entitlement
-  or certificate changes. It recognizes both new explicit package markers and older package
-  order snapshots. Independent cash orders are not classified using current entitlements.
-  No automatic package refund or historical access repair is introduced.
-- Checkout takes a transaction lock per buyer/package, persists an order and package marker,
-  and publishes one immutable checkout request through the existing transactional outbox.
-  Provider calls occur only after reservation commit. Concurrent clicks and retries resume
-  the same saved checkout; changing currency does not create another attempt. The worker
-  locks the order and reuses the same provider arguments/idempotency key. Completed attempts
-  do not call the provider again. An ambiguous attempt older than one hour fails closed
-  rather than reissuing a charge; closed/legacy-uncertain attempts require manual review.
-  No schema, rate, historical earning, K02 or F02 changes.
-- The frontend waits for the reserved checkout URL for up to 30 seconds. It can safely
-  resume the same reservation on a later click. This uses the existing outbox worker;
-  worker availability was not changed or provisioned in this task.
-- Coordination: the agent registry exposed only this agent. Other sessions' shared-file
-  and staged edits were preserved; this session uses an isolated index to commit only
-  its own changes, without resetting or staging their work.
-- Validation: targeted database-free tests (dummy DB backend, dotenv loading disabled,
-  socket connections blocked), Ruff, TypeScript and whitespace checks. No database writes,
-  provider requests, browser automation, environment setup or full suite run.
-- Remaining acceptance: F03/C06 weighting and historical usage evidence; P06 certificate,
-  package refund and independent-rights policy; provider reconciliation for legacy or
-  ambiguous attempts; real PostgreSQL transaction/RLS concurrency, worker failure/recovery,
-  webhook ordering and sandbox-payment/UI acceptance. These were not runtime-verified.
-
-## Reports and analytics corrections — 2026-11-28
-
-Implemented Reports-only receipt projections, explicit financial-data limitations, personal/company scopes, activity evidence, historical course rows, current subscription billing status, applied-filter exports with complete rows and native-currency totals, and chart date-label correction. See [reports-completion.md](reports-completion.md) for five-tab status, reconciliation differences, validation and unresolved financial-data/runtime blockers. Ten offline regression tests pass; database and browser acceptance remain pending. No schema changes or external writes; K02/F02 unchanged.
-
-### Package direct pricing (partial; 2026-11-29)
-
-Implemented direct fixed package prices, course-first selection, currency overrides and one backend quote across Admin, public packages and checkout. Comparisons use current public individual offers in the same currency/region. Existing allocation, reservation replay, K02/F02/P06 and historical snapshots remain protected. Percentage persistence/UI is blocked pending the explicit schema proposal; no package-mode migration was added or run. See [package-pricing-completion.md](package-pricing-completion.md) and [package-pricing-migration-proposal.md](package-pricing-migration-proposal.md). Validation: 24 focused offline tests, TypeScript, scoped Ruff/Oxlint. No shared-database or payment activity.
-
-
-### Package percentage pricing completed (2026-11-29)
-
-Completed the approved explicit package modes and migration 0015, depending on 0014, without executing migrations. Admin fixed/percentage selection, strict mode validation, nullable-tier-safe PostgreSQL locks, public package quotes and checkout now support dynamic percentage pricing. Fixed currency overrides and existing reservation/allocation/K02/F02/P06 safeguards remain intact. Validation: 33 focused offline tests, TypeScript and scoped Ruff/Oxlint. Deployment still requires separately authorized migration application; no shared database or payment activity. See [package-pricing-completion.md](package-pricing-completion.md).
-
-### Admin Instructor Management — 2026-11-29
-
-Improved the three instructor tabs and existing detail tabs, distinct learner counts, account-versus-teaching status, server-side multi-course selection and atomic assignments, canonical effective financial previews, invitation lifecycle/identity reuse, Studio permission enforcement, confirmations and audit records. No schema changes, shared DB writes, real emails or payments. Focused offline tests and static/build checks pass; PostgreSQL/RLS/concurrency and live browser/provider acceptance remain pending. See [instructor-management-completion.md](instructor-management-completion.md) for details and limits. Pre-existing staged work is excluded from the scoped commit.
-
 
 ## Nieer branch integration (2026-11-28)
 
@@ -1317,44 +1198,147 @@ and server SSH access remain separate; no credentials or environment backups are
 included. The backend CI job now checks updater lint/format, runs all nine isolated
 tests on Linux, and checks the shell entry point syntax.
 
-## Main integration into enhance_diaa (2026-11-29)
 
-Resolved eight merge conflicts while retaining canonical package pricing, pending
-checkout responses, subscription currency validation, commission safeguards and
-distinct course lifecycle totals. Incoming personal-account checkout restrictions
-are retained alongside those protections. Package price edits and reactivation
-validate course eligibility without rewriting historical membership snapshots;
-deactivation remains possible when a package is no longer eligible.
+## Category archive (2026-12-01)
 
-The reviewed integration keeps incoming main UI, learner-player content, development
-actor-switching behavior and B2B functionality as requested. Both branches' build
-history is retained. Incoming migration files are included but were not executed.
+Course management > Categories now has an Archive action per category and a
+separate Category archive page at `/console/categories/archive`. Archiving removes
+the home card and the category from course category choices without changing its
+courses, publication status or learner access. Restore retains the previous
+visibility and appends the category to its current sibling group. Subcategories
+must be archived before their parent and restored after it.
 
-Focused offline validation: 33 package/commission tests, seven merge-checkout/API
-contract tests and 12 admin-management tests passed with database/network disabled.
-TypeScript and scoped Ruff passed. CoursesPage Oxlint has no errors and five existing
-set-state-in-effect warnings. No shared database writes or payment calls were made.
+The archive offers deletion only when no courses (including removed courses) or
+remaining subcategories reference the category. It requires a typed confirmation,
+records a deletion timestamp and retains the database row for history. All archive,
+restore and delete writes require platform staff and produce audit records.
 
-Runtime verification remains outstanding: database-backed tenant isolation,
-checkout and learner playback have not been exercised for this merged tree.
-Previously observed package-schema mismatch and inactive/unconfigured EGP pricing
-are not repaired by this merge; migration and currency configuration require a
-separate authorized operation. Incoming B2B migrations also need environment-specific
-review before deployment. This integration does not assert a full-suite pass.
+Migration `catalog.0012_category_archived_at_category_deleted_at` adds two nullable
+timestamps only; it does not archive, remove or rewrite any existing categories.
+The generated API schema includes the archive metadata and typed mutation routes.
+All 23 focused category, console-course and API-contract tests passed against
+isolated local PostgreSQL. Frontend lint and production type-check/build passed
+with existing repository warnings.
 
-## B2C post-merge regressions (2026-11-30)
+## Apprentice content integration (2026-12-01)
 
-Scoped fixes on `enhance_diaa` retain the merged visual design, branding, navigation,
-company purchase restriction and existing financial/access safeguards. See
-[`b2c-post-merge-regressions.md`](b2c-post-merge-regressions.md) for the page-by-page
-report, policy impact and offline verification. No migration is required. No shared
-database, payment provider or live application endpoint was used for verification.
+LMS is a read-only source. Source PRs 886/887/891/893 are merged and deployed as
+1245b3c6 (workflow 46719005374, login-api:32 healthy 3/3). No source models, tables,
+migrations, student accounts or learner writes. The actual deployed HTTPS contract,
+scope rejection and PDF range bytes pass. Independent read-only SQL uses its own
+JSON adapter context so Django's global text loaders cannot break content export.
 
-## Main-preferred integration (2026-11-30)
+Evidrise owns seven mirror/rights/history tables. Additive catalog 0014 and learning
+0007/0008 migrations are applied to its verified separate database; learner tables
+FORCE RLS. Deployed import from the VPS: four hidden materials, two content versions,
+7 requests/1,058,499 bytes; repeat 2 requests/1,138 bytes and zero new versions/content.
+Scheduled read sync is enabled. No new users, real grants, sales or publications.
 
-After reviewing the conflict tradeoffs, the user requested all incoming `main`
-changes. The merge retains main's recording-source features, UI changes and incoming
-conflict choices, with API/import/type compatibility repairs. This supersedes the
-B2C-only delivery filter and configured learner certificate preview from `72c575f`.
-See [main-merge-2026-11-30.md](main-merge-2026-11-30.md) for checks, known test failures
-and the unapplied `0010_recordingsource` migration requirement.
+Console LMS content manages preview, display fields, explicit catalogue mappings,
+approval/hide/archive/restore and existing-learner grant/revoke. Rights pin a local
+content version. All progress and native quiz attempts/results stay local. Full
+ordinary enrolments can bind one approved Recorded delivery. Staff sync is audited;
+static sync precedes dynamic detail routes so staff guards run on every method.
+
+The real Recorded curriculum has 18 chapters/90 activities, 18 quizzes/180 single-choice
+questions. Local synthetic learner acceptance passes real PDF rendering, YouTube,
+native grading, all 90 activity DTOs/completions and all 18 quizzes at 100%. All 18 primary
+PDFs return actual PDF bytes. Desktop/mobile/dark browser checks pass with no app
+exceptions, 5xx or overflow. Test records are local only, without certificates/OTJ.
+
+Player hardening selects one media resource at a time, shows it before long text,
+deduplicates source summaries and preserves notes up to 20,000 characters. Public pinned YouTube needs no
+LMS request; private grants are briefly cached/coalesced with rights rechecked before
+and after access. Unrelated snapshots are deferred on library/admin-list reads.
+
+Validation: 30 source tests, 47 focused destination regressions, query-growth and release
+migration-state checks PASS; frontend types/lint/build PASS with existing bundle/GSAP
+warnings. The full 683 tests are NOT GREEN: 10 failures, 73 errors, 1 skip versus the recorded
+652-test baseline with 8 failures, 73 errors and 1 skip. No new errors; three added non-staff sync subtests
+failed due route ordering, were fixed and pass in the focused all-console guard.
+One older pricing failure did not recur; remaining failures/errors match baseline.
+Both catalogue query assertions use 11 queries against an old budget of 8. Do not claim
+the full suite passes. Evidence, source/runtime identifiers and scope are recorded
+in docs/lms-integration/validation-20261201.json.
+
+Legacy/evidence/tutor review, partial/token/subscription purchases, mirrored-content
+certificate completion and full commercial rollout, Live/Mix and automated Programme/category placement
+remain incomplete. Readiness blocks unsupported content. Source service credential
+expires 8 December 2026 at 19:03 Cairo and needs operational renewal; learner rights have no
+new default expiry. Local branches and stopped Bunny work remain preserved/excluded.
+
+
+Bound enrolments now return their authorised LmsAccess ID from the existing typed
+player API. The old course URL redirects to the pinned local material before any
+legacy lecture is fetched. Bound enrolments cannot fetch/complete legacy lectures,
+so that route cannot award an unrelated old-course completion. Revoked local rights
+return 403 without a legacy fallback; another learner receives 404. HTTP checks,
+constant-query growth and the desktop/mobile browser redirect pass. Existing
+unbound enrolments retain their player. No migration or source change is required.
+Certificate/OTJ issuance for mirrored curricula remains excluded pending its own
+completion policy and acceptance, without changing independent staff grants.
+
+Production receipt: PR 33 is merged, main CI 46729063674 succeeds, and release
+874df58e is deployed. Post-deployment read-only checks pass: healthy services, RLS,
+all migrations, four hidden materials/two versions, no real grants or learner attempts,
+and scheduled sync without errors. See docs/lms-integration/PRODUCTION-20261201.json.
+
+
+Final readiness review also rejects private/unrecognised native quiz images until
+question/pair asset grants exist. Attempt creation and safe question output repeat
+that gate for older approved snapshots. Known public quiz images still render;
+non-HTTPS or credential-bearing media references fail readiness. The actual pilot
+remains ready and all 29 final mirror/native tests pass. No source or schema change.
+
+
+A final timed-out native attempt is committed before a refused retake is raised.
+Previously the attempt-limit error could roll back the saved timeout result.
+Both allowed-retake and exhausted-limit regressions pass, along with all 30 final
+mirror/native tests and lint/format. No source, schema or API-contract changes.
+
+
+Live production check caught a scheduled ECS handover: login-api scales to zero
+at night while night-api serves the same target groups. The latter lacked the five
+export references and returned export_disabled/503. Only those existing pinned
+references were added to night-api:11. Its image, roles, business settings, routing,
+desired counts and scaling policies were preserved. The night rollout and full HTTPS
+contract/media boundaries pass. Automatic beat sync recovered its expired checkpoint
+with 3 requests/3,448 bytes and no duplicate content; the error cleared. Future source
+CI already restarts current service task definitions, preserving both variants.
+
+The verified app release is PR35/457f4017, main CI46732397525. Production services,
+separate DB/RLS, all migrations, four hidden materials/two versions and no real grants
+or attempts pass. Publication additionally permits only supported Recorded materials;
+Live/Mix/Review remain blocked until their workflows exist, including for complete
+static content. Focused publication positive/negative and archive/edit checks pass.
+See docs/lms-integration/SOURCE-NIGHT-20261201.json and PRODUCTION-20261201.json.
+
+
+## 2026-12-02 — Authoritative LMS catalogue and learner flow
+
+Supersedes the pilot mirror architecture at the user's explicit request. The deployed source v2 read-only adapter discovers all 399 source records (272 active, 36 legacy) and serves outlines/activities/media on demand. Evidrise stores descriptors and marketing/mappings/prices/local learner history, with no second persisted curriculum. Source PRs897/899 and41 source contract tests passed; deployed HTTPS validated PDF206, access boundaries and248-byte unchanged discovery. No source business database or learner writes.
+
+Initial editable catalogue/programme/category associations use explicit source identity and reference matches; actual missing products/programmes start hidden. Staff can edit/unlink, choose price and home placement, preview source activities, publish/hide and keep student rights. A local commercial release contains no lessons. Orders reserve source identity and access terms before payment, and fulfilment creates one local source right; remapping during payment does not substitute content. Background refresh is coalesced. Offline marketing editing and unused-pilot retirement protect learner/order history.
+
+Validation:91 focused integration/commerce/subscription/API/RLS/query tests passed, plus3 source-authoring/legacy guards. Real browser acceptance used synthetic actors only in verified local Postgres: admin edit/price/publication, featured home, free checkout, My learning, real source PDF,10-question native quiz100%, cross-student404, desktop/mobile/dark. Mobile content sizing and a home-page skeleton nesting error were corrected. TypeScript/lint/production build passed. Earlier full-suite baseline failures remain documented; this is not a whole-suite green claim.
+
+Additive migrations: catalog0015_lms_catalogue_mapping; commerce0014_lms_order_binding; learning0009_lms_entitlement_scope. Production application/deployment receipts are recorded separately after the pinned green release. Live/Mix, evidence/review, partial purchase and certificate/OTJ acceptance remain explicit unfinished kit work, blocked by readiness. Stopped Bunny changes and all private tooling/profiles/env files are excluded.
+
+
+### LMS delivery references — 2 December2026
+
+Source delivery/recording GET adapters are merged/deployed in PRs902/903 (eef99f6), CI/CD46771896067 success;49 source tests and actual HTTPS/S3 range206/occurrence404 pass. No source models, migrations, learner or calendar writes.
+
+The destination delivery release adds scoped Live/Mix/Recorded schedules, existing source recordings, short-lived renewable playback, local bounded watch coverage, paid group/date/mode snapshots and audited same-group date review. Source Windows timezone aliases preserve DST/local-date boundaries. Recorded never exposes live joining and replay never fabricates attendance. Existing native drafts are protected against a second source curriculum. Additive learning0010 stores one recording-duration integer. Real local recording browser acceptance passes playback heartbeat, other-student404, desktop/mobile/dark and no overflow/exceptions/API5xx. Final focused test and deployment receipts are linked in the integration handoff; whole-suite baseline failures and remaining formal evidence/review/OTJ/partial-sale workflows remain explicit.
+
+
+### Authoritative LMS current boundary:2 December2026
+
+See [current integration roadmap](lms-integration/ROADMAP.md). Delivery PR38, monthly work39, reflection40, attendance41 and Required-time/destination certificates42 are deployed, through learning0013. Older pilot and pending statements above are dated history. Explicit Source-ID token/stage purchases now pass the actual Source browser journey; final regression and destination-only rollout are pending. Source remains read-only and no second curriculum is persisted. Official Source student OTJ/qualification awards are not fabricated. Existing native fixed-instalment provider collection is not claimed complete.
+
+PR43/main 3be7ba4c240c27024749e5ccdfbff273dcde1b75 is deployed. Explicit Source-ID token/stage rights, preserved histories/full cash-token upgrades, refunds/expiry/subscriptions and all protected reads have93 focused tests plus actual Source browser acceptance. catalog0016/commerce0015/learning0014 are applied; backup and unchanged previous data signatures verified.11 learner FORCE RLS tables, all services active and production/local/source checks PASS. See docs/lms-integration/SCOPED-SALES-PRODUCTION-20261202.json. No Source writes or production synthetic records.
+
+
+### Direct test workspace entry:2 December2026
+
+At the owner's explicit request, the test installation can skip private-link activation with LEARNHUB_WORKSPACE_PREVIEW_PUBLIC=1. Existing nine allowlisted roles still use normal sessions, CSRF, role permissions and RLS. Direct console/studio/business/personal links select an appropriate demo role and the Workspace menu remains available. Private mode and ordinary login can be restored with their existing environment toggles. No Source changes, database migration or course/publication/payment mutation. The paused full-page LMS editor is excluded from this release. Validation/deployment are pending in this entry until final acceptance.

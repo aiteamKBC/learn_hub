@@ -5,6 +5,8 @@ from uuid import UUID
 
 from ninja import Schema
 
+from .programme_schemas import CatalogueCourseProgramme, CatalogueOutlineOut
+
 
 class CategoryOut(Schema):
     id: UUID
@@ -12,6 +14,9 @@ class CategoryOut(Schema):
     name: str
     icon: str
     description: str | None
+    image_url: str = ""
+    overview: str = ""
+    in_catalogue: bool = False
 
 
 class PriceOut(Schema):
@@ -49,6 +54,11 @@ class CourseCard(Schema):
     delivery: list[str] = []
     recording_year: int | None = None
     instructor_avatars: list[str] = []
+    catalogue_only: bool = False
+    provider: str = ""
+    academic_level: str = ""
+    study_duration: str = ""
+    study_format: str = ""
 
 
 class CoursePage(Schema):
@@ -122,6 +132,10 @@ class CourseDetail(CourseCard):
     # How long a cash purchase grants access for, so the learner can see the replay window
     # before buying. None = open-ended access (no expiry configured).
     access_days: int | None = None
+    outline: list[CatalogueOutlineOut] = []
+    programmes: list[CatalogueCourseProgramme] = []
+    outcomes: list[str] = []
+    target_audience: list[str] = []
 
 
 class PlaybackOut(Schema):

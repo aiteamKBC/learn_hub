@@ -17,6 +17,27 @@ const fetchCourse = (id: string) => unwrap(api.GET('/api/v1/console/courses/{cou
 export type ConsoleCourseDetail = Awaited<ReturnType<typeof fetchCourse>>
 const fetchCategories = () => unwrap(api.GET('/api/v1/console/categories'))
 export type ConsoleCategory = Awaited<ReturnType<typeof fetchCategories>>[number]
+const fetchCategoryArchive = () => unwrap(api.GET('/api/v1/console/categories/archive'))
+export type ArchivedCategory = Awaited<ReturnType<typeof fetchCategoryArchive>>[number]
+
+export function useCategoryArchive() {
+  return useQuery({ queryKey: ['console', 'categories', 'archive'], queryFn: fetchCategoryArchive })
+}
+
+export function useArchiveCategory() {
+  const done = useCoursesChanged()
+  return useMutation({ mutationFn: (id: string) => unwrap(api.POST('/api/v1/console/categories/{category_id}/archive', { params: { path: { category_id: id } } })), onSuccess: done })
+}
+
+export function useRestoreCategory() {
+  const done = useCoursesChanged()
+  return useMutation({ mutationFn: (id: string) => unwrap(api.POST('/api/v1/console/categories/{category_id}/restore', { params: { path: { category_id: id } } })), onSuccess: done })
+}
+
+export function useDeleteArchivedCategory() {
+  const done = useCoursesChanged()
+  return useMutation({ mutationFn: (id: string) => unwrap(api.DELETE('/api/v1/console/categories/{category_id}', { params: { path: { category_id: id } } })), onSuccess: done })
+}
 
 export type BulkAction = 'publish' | 'unpublish' | 'archive' | 'duplicate' | 'category' | 'delete'
 export type StatusAction = 'publish' | 'unpublish' | 'archive' | 'relist'
@@ -46,6 +67,7 @@ function useCoursesChanged() {
     void qc.invalidateQueries({ queryKey: ['console', 'approvals'] })
     void qc.invalidateQueries({ queryKey: ['console', 'dashboard'] })
     void qc.invalidateQueries({ queryKey: ['categories'] })
+    void qc.invalidateQueries({ queryKey: ['catalogue'] })
     for (const key of [['courses'], ['course'], ['catalog-stats'], ['console', 'recording-sources'], ['console', 'recording-source']]) void qc.invalidateQueries({ queryKey: key })
   }
 }
@@ -163,7 +185,7 @@ export function useCreateCompanyCourse() {
 export function useCreateCategory() {
   const done = useCoursesChanged()
   return useMutation({
-    mutationFn: (b: { name: string; icon?: string; description?: string; parent_id?: string | null }) => unwrap(api.POST('/api/v1/console/categories', { body: { name: b.name, icon: b.icon ?? '', description: b.description ?? '', parent_id: b.parent_id ?? null } })),
+    mutationFn: (b: { name: string; icon?: string; description?: string; overview?: string; image_url?: string; parent_id?: string | null }) => unwrap(api.POST('/api/v1/console/categories', { body: { ...b, icon: b.icon ?? '', description: b.description ?? '', overview: b.overview ?? '', image_url: b.image_url ?? '', parent_id: b.parent_id ?? null } })),
     onSuccess: done,
   })
 }
@@ -171,7 +193,7 @@ export function useCreateCategory() {
 export function useUpdateCategory() {
   const done = useCoursesChanged()
   return useMutation({
-    mutationFn: ({ id, ...body }: { id: string; name?: string; icon?: string; description?: string; is_active?: boolean }) => unwrap(api.PATCH('/api/v1/console/categories/{category_id}', { params: { path: { category_id: id } }, body })),
+    mutationFn: ({ id, ...body }: { id: string; name?: string; icon?: string; description?: string; overview?: string; image_url?: string; is_active?: boolean }) => unwrap(api.PATCH('/api/v1/console/categories/{category_id}', { params: { path: { category_id: id } }, body })),
     onSuccess: done,
   })
 }

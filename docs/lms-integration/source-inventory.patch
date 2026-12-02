@@ -1,0 +1,1445 @@
+--- a/backend/content_export/content.py
++++ b/backend/content_export/content.py
+@@ -139,11 +139,29 @@
+         return ""
+     # Signed credentials are never persisted in snapshots. Retain only stable
+     # public video identities, not arbitrary provider query strings.
+-    query = (
+-        urlencode([(k, v) for k, v in parse_qsl(parts.query) if k in {"v", "list"}])
++    keys = (
++        {"v", "list"}
+         if parts.hostname in {"www.youtube.com", "youtube.com", "youtu.be"}
+-        else ""
++        else {"id"}
++        if parts.hostname == "drive.google.com"
++        else {"h"}
++        if parts.hostname in {"vimeo.com", "player.vimeo.com"}
++        else set()
+     )
++    query = urlencode([(k, v) for k, v in parse_qsl(parts.query) if k in keys])
++    if parts.hostname == "w.soundcloud.com":
++        target = next((v for k, v in parse_qsl(parts.query) if k == "url"), "")
++        nested = urlsplit(target)
++        if (
++            nested.scheme == "https"
++            and nested.hostname
++            in {"api.soundcloud.com", "soundcloud.com", "www.soundcloud.com"}
++            and not nested.username
++            and not nested.password
++        ):
++            query = urlencode(
++                {"url": urlunsplit((nested.scheme, nested.netloc, nested.path, "", ""))}
++            )
+     return urlunsplit((parts.scheme, parts.netloc, parts.path, query, ""))
+ 
+ 
+@@ -436,6 +454,11 @@
+     asset = next((a for a in assets if a["id"] == asset_id), None)
+     if not asset:
+         raise ExportError("asset_not_found", 404)
++    return sign_asset(config, asset)
++
++
++def sign_asset(config, asset):
++    """Sign a resource only after a caller verifies its source relationship."""
+     uri = asset["uri"]
+     parts = urlsplit(uri)
+     host = parts.hostname or ""
+@@ -477,19 +500,37 @@
+             },
+             AZURE_MATERIALS_SAS_TTL_MINUTES=5,
+         )
+-        uri = read_url(
+-            {
+-                "material_blob_account": account,
+-                "material_blob_container": path[0],
+-                "material_blob_name": path[1],
+-            },
+-            signing_settings,
+-        )
++        try:
++            uri = read_url(
++                {
++                    "material_blob_account": account,
++                    "material_blob_container": path[0],
++                    "material_blob_name": path[1],
++                },
++                signing_settings,
++            )
++        except ValueError:
++            raise ExportError("asset_unavailable", 503) from None
+     elif host in {
+         "kentbusinesscollege.org",
+         "www.kentbusinesscollege.org",
+     } and parts.path.startswith("/wp-content/uploads/"):
+         # Public college resources are already approved curriculum assets.
++        pass
++    elif (
++        asset["kind"] == "image"
++        and host in {"lms.kentbusinesscollege.org", "lms.kentbusinesscollege.net"}
++        and parts.path.startswith("/static/")
++    ):
++        pass
++    elif (
++        asset["kind"] == "external_link"
++        and parts.scheme == "https"
++        and not parts.username
++        and not parts.password
++    ):
++        # A source-authored web reference is opened by the learner, never fetched
++        # or signed by this service. It confers no source account/session access.
+         pass
+     elif host not in {
+         "youtube.com",
+@@ -497,6 +538,9 @@
+         "youtu.be",
+         "vimeo.com",
+         "player.vimeo.com",
++        "drive.google.com",
++        "open.spotify.com",
++        "w.soundcloud.com",
+     }:
+         # Unknown/private providers require an explicit signer; never downgrade
+         # them to public, stale signed links or an arbitrary URL fetch.
+--- /dev/null
++++ b/backend/content_export/legacy.py
+@@ -0,0 +1,367 @@
++"""Read older LMS catalogue materials through their explicit source relationships.
++
++Only authored material fields are selected. Historical learner/completion fields
++inside old source payloads must never be exported.
++"""
++
++import ast
++import hashlib
++import json
++from functools import lru_cache
++from pathlib import Path
++from urllib.parse import quote
++
++from django.conf import settings
++from django.core.cache import cache
++
++from .content import _json, canonical_url
++from .contract import ExportError, revision
++
++PREFIX = "legacy-course:"
++ACTIVITY_PREFIX = "legacy-activity:"
++
++
++def kind(value):
++    value = str(value or "").strip().casefold()
++    return {
++        "audio": "podcast",
++        "pdf": "reading",
++        "ppt": "powerpoint",
++        "pptx": "powerpoint",
++        "word": "reading",
++        "text": "reading",
++        "reading+quiz": "quiz",
++        "mcr": "reflection",
++        "live": "live_session",
++        "recording": "video",
++    }.get(value, value or "reading")
++
++
++@lru_cache(maxsize=1)
++def legacy_engine():
++    names = {"as_list", "clean_text", "quiz_definition", "grade_quiz"}
++    tree = ast.parse(
++        (
++            Path(__file__).resolve().parent.parent / "learner_api/subject_content.py"
++        ).read_text(encoding="utf-8")
++    )
++    nodes = {
++        n.name: n
++        for n in tree.body
++        if isinstance(n, ast.FunctionDef) and n.name in names
++    }
++    if set(nodes) != names:
++        raise ExportError("unknown_legacy_engine", 503)
++    digest = hashlib.sha256(
++        "\n".join(
++            ast.dump(nodes[name], include_attributes=False) for name in sorted(nodes)
++        ).encode()
++    ).hexdigest()
++    return "apprentice-legacy-v1:" + digest
++
++
++def catalogue(conn):
++    rows = list(
++        conn.execute("""SELECT c.id,c.source_system,c.source_course_ref,c.source_course_title,
++        count(a.id) AS component_count,count(DISTINCT coalesce(nullif(a.source_section_ref,''),nullif(a.source_section_title,''),'')) AS week_count,
++        array_agg(DISTINCT a.source_activity_type) FILTER (WHERE a.id IS NOT NULL) AS types,
++        max(c.last_seen_at) AS updated_at FROM curriculum.source_courses c
++        LEFT JOIN curriculum.source_activities a ON a.source_course_id=c.id AND a.deleted_at IS NULL
++        WHERE c.deleted_at IS NULL AND NOT EXISTS (SELECT 1 FROM curriculum.modules m
++          WHERE m.module_catalogue_id=c.curriculum_module_ref OR m.module_catalogue_id=c.free_course_ref)
++        GROUP BY c.id ORDER BY c.id LIMIT 1001""")
++    )
++    if len(rows) > 1000:
++        raise ExportError("legacy_catalogue_budget_exceeded", 413)
++    return [
++        _json(
++            {
++                "id": PREFIX + str(row["id"]),
++                "title": row["source_course_title"],
++                "description": "",
++                "programme_id": None,
++                "programme_name": "",
++                "source_type": row["source_system"],
++                "source_id": row["source_course_ref"],
++                "source_present": True,
++                "week_count": row["week_count"],
++                "component_count": row["component_count"],
++                "component_types": sorted({kind(t) for t in row["types"] or []}),
++                "updated_at": row["updated_at"],
++                "legacy": True,
++            }
++        )
++        for row in rows
++    ]
++
++
++def course(conn, module_id):
++    if not module_id.startswith(PREFIX):
++        raise ExportError("module_unavailable", 404)
++    result = conn.execute(
++        """SELECT id,source_course_title,source_system,source_course_ref
++        FROM curriculum.source_courses WHERE id::text=%s AND deleted_at IS NULL""",
++        [module_id[len(PREFIX) :]],
++    ).fetchone()
++    if not result:
++        raise ExportError("module_unavailable", 404)
++    return result
++
++
++def activities(conn, module_id, component_id=None):
++    parent = course(conn, module_id)
++    params = [parent["id"]]
++    extra = ""
++    if component_id is not None:
++        if not component_id.startswith(ACTIVITY_PREFIX):
++            raise ExportError("component_unavailable", 404)
++        extra = " AND a.id::text=%s"
++        params.append(component_id[len(ACTIVITY_PREFIX) :])
++    rows = list(
++        conn.execute(
++            """SELECT a.id,a.source_activity_kind,a.source_activity_title,a.source_activity_type,
++        a.source_section_ref,a.source_section_title,a.source_position,a.source_payload,
++        a.source_material_id,a.last_seen_at,m.title AS material_title,m.content_type AS material_type,
++        m.source_url,m.video_iframe_url,m.reading_iframe_url,m.audio_iframe_url,m.payload AS material_payload,
++        m.blob_container,m.blob_name,m.backup_status,m.source_metadata->>'azure_storage_account' AS blob_account,
++        m.configured_duration_seconds FROM curriculum.source_activities a
++        LEFT JOIN curriculum.source_materials m ON m.material_id=a.source_material_id
++            AND m.source_system=a.source_system AND m.deleted_at IS NULL
++        WHERE a.source_course_id=%s AND a.deleted_at IS NULL"""
++            + extra
++            + " ORDER BY a.source_position NULLS LAST,a.id LIMIT 10001",
++            params,
++        )
++    )
++    if len(rows) > 10000:
++        raise ExportError("module_budget_exceeded", 413)
++    if component_id is not None and not rows:
++        raise ExportError("component_unavailable", 404)
++    return parent, rows
++
++
++def week(row, module_id):
++    key = str(row.get("source_section_ref") or row.get("source_section_title") or "")
++    return (
++        "legacy-week:"
++        + hashlib.sha256((module_id + "\0" + key).encode()).hexdigest()[:24]
++    )
++
++
++def material_values(row):
++    payload = row.get("material_payload") or {}
++    if not isinstance(payload, dict):
++        payload = {}
++    source = row.get("source_payload") or {}
++    source = source if isinstance(source, dict) else {}
++    values = {}
++    for target, fields in {
++        "readingContent": ("reading_text_body", "text_body", "html_body"),
++        "videoUrl": ("video_iframe_url",),
++        "resourceUrl": ("reading_iframe_url",),
++        "audioUrl": ("audio_iframe_url",),
++    }.items():
++        value = next(
++            (
++                row.get(f) or payload.get(f) or source.get(f)
++                for f in fields
++                if isinstance(row.get(f) or payload.get(f) or source.get(f), str)
++                and (row.get(f) or payload.get(f) or source.get(f))
++            ),
++            None,
++        )
++        if value:
++            values[target] = value
++    if not any(
++        values.get(key) for key in ("videoUrl", "resourceUrl", "audioUrl")
++    ) and isinstance(payload.get("iframe_url"), str):
++        values["resourceUrl"] = payload["iframe_url"]
++    if (
++        row.get("backup_status") == "available"
++        and row.get("blob_container")
++        and row.get("blob_name")
++    ):
++        account = row.get("blob_account") or getattr(
++            settings, "AZURE_STORAGE_ACCOUNT", ""
++        )
++        if account:
++            values["uploadedFileUrl"] = (
++                "https://"
++                + account
++                + ".blob.core.windows.net/"
++                + quote(row["blob_container"], safe="")
++                + "/"
++                + quote(row["blob_name"], safe="/")
++            )
++    values["durationSeconds"] = row.get("configured_duration_seconds") or 0
++    values["requiredProgressPercentage"] = 0
++    return values
++
++
++def quiz_definition(row, *, resolve=False):
++    from learner_api.subject_content import (
++        ContentUnavailable,
++        quiz_definition as original_definition,
++        material_schema,
++    )
++
++    payload = row.get("material_payload") or {}
++    source = row.get("source_payload") or {}
++    payload = payload if isinstance(payload, dict) else {}
++    source = source if isinstance(source, dict) else {}
++    raw = (
++        payload.get("quiz")
++        if isinstance(payload.get("quiz"), dict)
++        else {
++            "quiz_id": payload.get("quiz_id") or source.get("quiz_id"),
++            "quiz_body": payload.get("quiz_body") or source.get("quiz_body"),
++            "questions": payload.get("quiz_questions") or source.get("quiz_questions"),
++            "maximum_score": payload.get("quiz_maximum_score")
++            or source.get("quiz_maximum_score"),
++            "passing_score": payload.get("quiz_passing_score")
++            or source.get("quiz_passing_score"),
++            "solutions": payload.get("quiz_solutions") or source.get("quiz_solutions"),
++        }
++    )
++    definition = original_definition(raw)
++    identity = str(row.get("source_material_id") or ("activity:" + str(row["id"])))
++    key = (
++        "evidrise-legacy-quiz:"
++        + hashlib.sha256(
++            (
++                str(getattr(settings, "KBC_LMS_SCHEMA_URL", ""))
++                + ":"
++                + identity
++                + ":"
++                + legacy_engine()
++            ).encode()
++        ).hexdigest()
++    )
++    if not definition or not definition["ready"]:
++        definition = cache.get(key) or definition
++    if (
++        resolve
++        and (not definition or not definition["ready"])
++        and str(row.get("source_material_id") or "").isdigit()
++    ):
++        try:
++            schema = material_schema(int(row["source_material_id"]))
++            definition = original_definition(schema.get("quiz"))
++            if definition and definition["ready"]:
++                cache.set(key, definition, timeout=300)
++        except ContentUnavailable:
++            pass
++    if not definition or not definition["ready"]:
++        return None
++    questions = []
++    for index, q in enumerate(definition["questions"], 1):
++        questions.append(
++            {
++                "id": index,
++                "text": q["text"],
++                "type": {
++                    "multi_choice": "multiple_choice",
++                    "true_or_false": "true_false",
++                }.get(q["type"], q["type"]),
++                "points": 1,
++                "sortOrder": index,
++                "imageUrl": "",
++                "explanation": "",
++                "answers": [
++                    {
++                        "id": i,
++                        "text": a["text"],
++                        "isCorrect": a["id"] in q["solution_ids"],
++                        "sortOrder": i,
++                    }
++                    for i, a in enumerate(q["options"], 1)
++                ],
++            }
++        )
++    return {
++        "id": definition["id"],
++        "engine": legacy_engine(),
++        "questions": questions,
++        "original_quiz": definition,
++        "passing_grade": definition["passing_percent"],
++        "duration": 0,
++        "time_unit": "seconds",
++        "limit_attempts": False,
++        "retake_after_pass": True,
++        "show_correct_answer": False,
++        "randomize_answers": False,
++        "randomize_questions": False,
++    }
++
++
++def component(row, module_id, *, outline=False):
++    from .live import learner_assets, quiz_image_assets
++
++    values = material_values(row)
++    activity_type = kind(row.get("source_activity_type") or row.get("material_type"))
++    result = {
++        "id": ACTIVITY_PREFIX + str(row["id"]),
++        "module_catalogue_id": module_id,
++        "week_id": week(row, module_id),
++        "type": activity_type,
++        "title": row.get("source_activity_title")
++        or row.get("material_title")
++        or "Learning activity",
++        "display_order": row.get("source_position") or 0,
++        "engine": "legacy",
++        "settings": values,
++        "assets": learner_assets(values, activity_type),
++        "has_body": bool(values.get("readingContent")),
++        "source_revision": revision(_json([row["id"], row["last_seen_at"], values])),
++    }
++    if activity_type == "quiz":
++        quiz = quiz_definition(row, resolve=not outline)
++        result["settings"]["linkedQuizId"] = str(quiz["id"]) if quiz else ""
++        result["quiz_summary"] = (
++            {"question_count": len(quiz["questions"]), "limit_attempts": False}
++            if quiz
++            else None
++        )
++        if not outline:
++            result["quiz"] = quiz
++            result["assets"] += quiz_image_assets(quiz)
++            if quiz and quiz["original_quiz"].get("body"):
++                result["settings"]["shortDescription"] = quiz["original_quiz"]["body"]
++    if outline:
++        result["settings"] = {
++            key: value
++            for key, value in values.items()
++            if key in {"durationSeconds", "requiredProgressPercentage", "linkedQuizId"}
++        }
++    return result
++
++
++def outline(conn, module_id):
++    parent, rows = activities(conn, module_id)
++    weeks = {}
++    for row in rows:
++        key = week(row, module_id)
++        weeks.setdefault(
++            key,
++            {
++                "id": key,
++                "module_catalogue_id": module_id,
++                "title": row.get("source_section_title") or "Course materials",
++                "display_order": len(weeks),
++            },
++        )
++    return _json(
++        {
++            "module": {"id": module_id, "title": parent["source_course_title"]},
++            "weeks": list(weeks.values()),
++            "components": [component(row, module_id, outline=True) for row in rows],
++            "quizzes": [],
++            "sessions": [],
++            "occurrences": [],
++        }
++    )
++
++
++def activity(conn, module_id, component_id):
++    _, rows = activities(conn, module_id, component_id)
++    return _json(component(rows[0], module_id))
+--- a/backend/content_export/live.py
++++ b/backend/content_export/live.py
+@@ -5,38 +5,83 @@
+ """
+ 
+ import json
++import hashlib
+ import os
+ import re
+ import time
+-from dataclasses import replace
+ from datetime import UTC, datetime
++from html.parser import HTMLParser
++from urllib.parse import urlsplit
+ 
+ import psycopg
+ from django.core.cache import cache
+ from django.views.decorators.cache import never_cache
+ from redis.exceptions import RedisError
+ 
+-from .content import ACTIVE, CONTENT_KEYS, _json, assets_for, canonical_url, media_grant, native_engine
++from .content import (
++    ACTIVE,
++    CONTENT_KEYS,
++    _json,
++    assets_for,
++    canonical_url,
++    native_engine,
++    sign_asset,
++)
+ from .contract import ExportConfig, ExportError, decode_cursor, encode_cursor, revision
+ from .selectors import source_connection
+ from .views import response
+ 
+ MAX_OUTLINE_COMPONENTS = 10000
+-POLICY_KEYS = frozenset({
+-    "required", "optional", "completionRule", "completionConfirmationRequired",
+-    "durationMinutes", "durationSeconds", "requiredProgressPercentage", "linkedQuizId",
+-    "attemptsAllowed", "passMarkPercentage", "evidenceRequired", "recordingSeriesId",
+-    "recordingSessionNumber", "teamsLiveSessionId", "teamsOccurrenceId",
+-    "sessionDateTimeUtc", "sessionTimeZone", "recordingExpected", "dueTiming",
+-})
+-BODY_KEYS = frozenset({
+-    "readingContent", "lessonContent", "learningBrief", "shortDescription", "transcript",
+-    "speakerNotes", "assignmentBrief", "reflectionPrompt", "postWatchTask",
+-})
+-LEARNER_KEYS = CONTENT_KEYS | frozenset({
+-    "focusSections", "requiredReading", "reflectionQuestions", "qAndA", "markersAndQuestions",
+-    "completionRuleCount", "completionFeedback", "podcastReflectionQuestion", "learnerInstruction",
+-})
++POLICY_KEYS = frozenset(
++    {
++        "required",
++        "optional",
++        "completionRule",
++        "completionConfirmationRequired",
++        "durationMinutes",
++        "durationSeconds",
++        "requiredProgressPercentage",
++        "linkedQuizId",
++        "attemptsAllowed",
++        "passMarkPercentage",
++        "evidenceRequired",
++        "recordingSeriesId",
++        "recordingSessionNumber",
++        "teamsLiveSessionId",
++        "teamsOccurrenceId",
++        "sessionDateTimeUtc",
++        "sessionTimeZone",
++        "recordingExpected",
++        "dueTiming",
++    }
++)
++BODY_KEYS = frozenset(
++    {
++        "readingContent",
++        "lessonContent",
++        "learningBrief",
++        "shortDescription",
++        "transcript",
++        "speakerNotes",
++        "assignmentBrief",
++        "reflectionPrompt",
++        "postWatchTask",
++        "_component_description",
++    }
++)
++LEARNER_KEYS = CONTENT_KEYS | frozenset(
++    {
++        "focusSections",
++        "requiredReading",
++        "reflectionQuestions",
++        "qAndA",
++        "markersAndQuestions",
++        "completionRuleCount",
++        "completionFeedback",
++        "podcastReflectionQuestion",
++        "learnerInstruction",
++    }
++)
+ 
+ 
+ def all_enabled():
+@@ -54,7 +99,9 @@
+     scope = "" if all_enabled() else "WHERE m.module_catalogue_id=ANY(%s)"
+     params = [] if all_enabled() else [list(config.modules)]
+     with source_connection() as conn:
+-        rows = list(conn.execute(f"""
++        rows = list(
++            conn.execute(
++                f"""
+             WITH ws AS (
+                 SELECT module_catalogue_id,count(*) AS n FROM curriculum.weeks
+                 WHERE {ACTIVE} GROUP BY module_catalogue_id
+@@ -72,45 +119,93 @@
+             FROM curriculum.modules m LEFT JOIN curriculum.programmes p USING(programme_id)
+             LEFT JOIN ws USING(module_catalogue_id) LEFT JOIN cs USING(module_catalogue_id)
+             {scope} ORDER BY m.module_catalogue_id LIMIT 10001
+-        """, params))
++        """,
++                params,
++            )
++        )
++        if all_enabled():
++            from .legacy import catalogue as legacy_catalogue
++
++            legacy_rows = legacy_catalogue(conn)
++        else:
++            legacy_rows = []
+     if len(rows) > 10000:
+         raise ExportError("catalogue_budget_exceeded", 413)
+     result = []
+     for row in rows:
+-        row["source_present"] = not bool(row.pop("deleted_at") or row.pop("is_programme_deleted") or row.pop("programme_archived"))
++        row["source_present"] = not bool(
++            row.pop("deleted_at")
++            or row.pop("is_programme_deleted")
++            or row.pop("programme_archived")
++        )
+         row["description"] = str(row.get("description") or "")[:20000]
+         row["module_overview"] = str(row.get("module_overview") or "")[:20000]
+         row["cover_image_url"] = canonical_url(row.get("cover_image_url"))
+         result.append(_json(row))
+-    return result
+-
+-
+-def catalogue_page(config, limit=100, cursor=""):
++    result.extend(legacy_rows)
++    if len(result) > 10000:
++        raise ExportError("catalogue_budget_exceeded", 413)
++    return sorted(result, key=lambda row: row["id"])
++
++
++def catalogue_page(config, limit=100, cursor="", known_revision=""):
+     rows = catalogue(config)
+     fingerprint = revision(rows)
++    if known_revision and not re.fullmatch(r"[a-f0-9]{64}", known_revision):
++        raise ExportError("invalid_revision", 400)
++    if not cursor and known_revision == fingerprint:
++        return {
++            "schema_version": "2",
++            "source_id": config.source_id,
++            "storage": "source",
++            "revision": fingerprint,
++            "count": len(rows),
++            "items": [],
++            "complete": True,
++            "next_cursor": None,
++            "unchanged": True,
++        }
+     state = decode_cursor(config, cursor, "live-catalogue") if cursor else None
+-    if state and (state.get("revision") != fingerprint or state.get("all") != all_enabled()):
++    if state and (
++        state.get("revision") != fingerprint or state.get("all") != all_enabled()
++    ):
+         raise ExportError("snapshot_changed", 409)
+     after = state.get("after", "") if state else ""
+     remaining = [row for row in rows if row["id"] > after]
+     page = remaining[:limit]
+     complete = len(remaining) <= limit
+     return {
+-        "schema_version": "2", "source_id": config.source_id, "storage": "source",
+-        "revision": fingerprint, "count": len(rows), "items": page, "complete": complete,
+-        "next_cursor": None if complete else encode_cursor(config, {
+-            "revision": fingerprint, "after": page[-1]["id"], "all": all_enabled(),
+-        }, "live-catalogue"),
++        "schema_version": "2",
++        "source_id": config.source_id,
++        "storage": "source",
++        "revision": fingerprint,
++        "count": len(rows),
++        "items": page,
++        "complete": complete,
++        "next_cursor": None
++        if complete
++        else encode_cursor(
++            config,
++            {
++                "revision": fingerprint,
++                "after": page[-1]["id"],
++                "all": all_enabled(),
++            },
++            "live-catalogue",
++        ),
+     }
+ 
+ 
+ def module_row(conn, module_id):
+-    row = conn.execute("""SELECT module_catalogue_id AS id,title,description,programme_id,
++    row = conn.execute(
++        """SELECT module_catalogue_id AS id,title,description,programme_id,
+         programme_name,cohort_id,group_id,start_date,end_date,schedule_mode,
+         teams_shared_source_module_id,calendar_policy FROM curriculum.modules m
+         WHERE module_catalogue_id=%s AND deleted_at IS NULL AND is_programme_deleted IS NOT TRUE
+         AND NOT EXISTS (SELECT 1 FROM curriculum.programmes p WHERE p.programme_id=m.programme_id
+-            AND (p.deleted_at IS NOT NULL OR p.is_archived IS TRUE))""", [module_id]).fetchone()
++            AND (p.deleted_at IS NOT NULL OR p.is_archived IS TRUE))""",
++        [module_id],
++    ).fetchone()
+     if not row:
+         raise ExportError("module_unavailable", 404)
+     return row
+@@ -119,15 +214,22 @@
+ def components(conn, module_id, component_id=None):
+     extra = " AND c.id=%s" if component_id is not None else ""
+     params = [module_id, component_id] if component_id is not None else [module_id]
+-    rows = list(conn.execute("""SELECT c.id,c.module_catalogue_id,c.week_id,c.type,c.title,c.description,
++    rows = list(
++        conn.execute(
++            """SELECT c.id,c.module_catalogue_id,c.week_id,c.type,c.title,c.description,
+         c.display_order,c.reflection_required,c.workplace_evidence_required,c.tutor_validation_required,
++        c.coach_validation_required,c.expected_otjh,
+         c.settings_json,c.updated_at FROM curriculum.components c JOIN curriculum.weeks w
+         ON w.id=c.week_id AND w.module_catalogue_id=c.module_catalogue_id
+         WHERE c.module_catalogue_id=%s AND c.deleted_at IS NULL AND c.is_programme_deleted IS NOT TRUE
+         AND w.deleted_at IS NULL AND w.is_programme_deleted IS NOT TRUE
+         AND lower(trim(coalesce(c.library_state,'')))<>'library'
+-        AND lower(trim(coalesce(w.library_state,'')))<>'library'""" + extra +
+-        " ORDER BY c.week_id,c.display_order,c.id LIMIT 10001", params))
++        AND lower(trim(coalesce(w.library_state,'')))<>'library'"""
++            + extra
++            + " ORDER BY c.week_id,c.display_order,c.id LIMIT 10001",
++            params,
++        )
++    )
+     if len(rows) > MAX_OUTLINE_COMPONENTS:
+         raise ExportError("module_budget_exceeded", 413)
+     return rows
+@@ -136,31 +238,60 @@
+ def native_quiz(conn, quiz_id):
+     if not re.fullmatch(r"[0-9]+", str(quiz_id or "")):
+         return None
+-    quiz = conn.execute("""SELECT id,title,status,duration,time_unit,passing_grade,
++    quiz = conn.execute(
++        """SELECT id,title,status,duration,time_unit,passing_grade,
+         randomize_questions,randomize_answers,show_correct_answer,retake_after_pass,
+-        limit_attempts,retake_points_cut FROM curriculum.quizzes WHERE id=%s""", [int(quiz_id)]).fetchone()
++        limit_attempts,retake_points_cut FROM curriculum.quizzes WHERE id=%s""",
++        [int(quiz_id)],
++    ).fetchone()
+     if not quiz:
+         return None
+-    questions = list(conn.execute("""SELECT id,question_text,question_type,points,sort_order,
++    questions = list(
++        conn.execute(
++            """SELECT id,question_text,question_type,points,sort_order,
+         explanation,image_url FROM curriculum.quiz_questions WHERE quiz_id=%s AND is_archived IS NOT TRUE
+-        ORDER BY sort_order,id LIMIT 2001""", [int(quiz_id)]))
++        ORDER BY sort_order,id LIMIT 2001""",
++            [int(quiz_id)],
++        )
++    )
+     if len(questions) > 2000:
+         raise ExportError("quiz_budget_exceeded", 413)
+-    answers = list(conn.execute("""SELECT id,question_id,answer_text,is_correct,sort_order
++    answers = (
++        list(
++            conn.execute(
++                """SELECT id,question_id,answer_text,is_correct,sort_order
+         FROM curriculum.quiz_answers WHERE question_id=ANY(%s) ORDER BY question_id,sort_order,id LIMIT 10001""",
+-        [[row["id"] for row in questions]])) if questions else []
++                [[row["id"] for row in questions]],
++            )
++        )
++        if questions
++        else []
++    )
+     if len(answers) > 10000:
+         raise ExportError("quiz_budget_exceeded", 413)
+     by_question = {}
+     for row in answers:
+-        by_question.setdefault(row["question_id"], []).append({
+-            "id": row["id"], "text": row["answer_text"], "isCorrect": row["is_correct"], "sortOrder": row["sort_order"],
+-        })
+-    quiz["questions"] = [{
+-        "id": q["id"], "text": q["question_text"], "type": q["question_type"], "points": q["points"],
+-        "sortOrder": q["sort_order"], "explanation": q["explanation"], "imageUrl": canonical_url(q["image_url"]),
+-        "answers": by_question.get(q["id"], []),
+-    } for q in questions]
++        by_question.setdefault(row["question_id"], []).append(
++            {
++                "id": row["id"],
++                "text": row["answer_text"],
++                "isCorrect": row["is_correct"],
++                "sortOrder": row["sort_order"],
++            }
++        )
++    quiz["questions"] = [
++        {
++            "id": q["id"],
++            "text": q["question_text"],
++            "type": q["question_type"],
++            "points": q["points"],
++            "sortOrder": q["sort_order"],
++            "explanation": q["explanation"],
++            "imageUrl": canonical_url(q["image_url"]),
++            "answers": by_question.get(q["id"], []),
++        }
++        for q in questions
++    ]
+     quiz["engine"] = native_engine()
+     quiz["source_revision"] = revision(_json(quiz))
+     return _json(quiz)
+@@ -169,37 +300,157 @@
+ def render_component(row, *, outline=False):
+     values = row.pop("settings_json") or {}
+     row["source_revision"] = revision(_json([row, values]))
+-    row["settings"] = {key:value for key,value in values.items() if key in (POLICY_KEYS if outline else LEARNER_KEYS)}
+-    row["assets"] = assets_for(values, row["type"])
++    row["settings"] = {
++        key: value
++        for key, value in values.items()
++        if key in (POLICY_KEYS if outline else LEARNER_KEYS)
++    }
++    row["assets"] = learner_assets(
++        {**values, "_component_description": row.get("description") or ""}, row["type"]
++    )
+     # Import provenance does not change the native grader. Only the actual quiz
+     # definition determines the engine, rather than legacySourceType alone.
+     row["engine"] = "native"
+-    row["has_body"] = bool(row.get("description") or any(values.get(key) for key in BODY_KEYS))
++    row["has_body"] = bool(
++        row.get("description") or any(values.get(key) for key in BODY_KEYS)
++    )
+     if outline:
+         row.pop("description", None)
+     return _json(row)
+ 
+ 
++class EmbedSources(HTMLParser):
++    def __init__(self):
++        super().__init__()
++        self.urls = []
++        self.images = []
++
++    def handle_starttag(self, tag, attrs):
++        if tag == "img":
++            self.images.extend(
++                value for key, value in attrs if key == "src" and isinstance(value, str)
++            )
++        if tag in {"iframe", "audio", "video", "source"}:
++            self.urls.extend(
++                value for key, value in attrs if key == "src" and isinstance(value, str)
++            )
++
++
++def learner_assets(values, kind):
++    expanded = dict(values)
++    parser = EmbedSources()
++    parser.feed(str(values.get("embedCode") or "")[:100000])
++    for value in parser.urls[:10]:
++        # Parsing markup does not execute it. Only validated URL identities are used.
++        if not isinstance(expanded.get("lessonMaterialLinks"), list):
++            expanded["lessonMaterialLinks"] = []
++        expanded["lessonMaterialLinks"] = [
++            *expanded["lessonMaterialLinks"],
++            {"url": value},
++        ]
++    result = assets_for(expanded, kind)
++    images = EmbedSources()
++    for key in BODY_KEYS:
++        if isinstance(values.get(key), str):
++            images.feed(values[key][: 8 * 1024 * 1024])
++    for uri in dict.fromkeys(canonical_url(value) for value in images.images):
++        if uri:
++            result.append(
++                {
++                    "id": hashlib.sha256(("inline-image\0" + uri).encode()).hexdigest()[
++                        :24
++                    ],
++                    "field": "inline-image",
++                    "kind": "image",
++                    "uri": uri,
++                }
++            )
++    for asset in result:
++        if asset["kind"] == "image":
++            continue
++        parts = urlsplit(asset["uri"])
++        host = parts.hostname or ""
++        if host == "drive.google.com":
++            asset["kind"] = "drive_embed"
++        elif host == "open.spotify.com":
++            asset["kind"] = "spotify_embed"
++        elif host == "w.soundcloud.com":
++            asset["kind"] = "soundcloud_embed"
++        elif host in {"vimeo.com", "player.vimeo.com"}:
++            asset["kind"] = "vimeo_embed"
++        elif parts.scheme == "https" and not (
++            host.endswith(".blob.core.windows.net")
++            or host in {"www.youtube.com", "youtube.com", "youtu.be"}
++            or (
++                host in {"lms.kentbusinesscollege.org", "lms.kentbusinesscollege.net"}
++                and parts.path.startswith("/curriculum_api/curriculum/uploads/")
++            )
++            or (
++                host in {"kentbusinesscollege.org", "www.kentbusinesscollege.org"}
++                and parts.path.startswith("/wp-content/uploads/")
++            )
++        ):
++            asset["kind"] = "external_link"
++    return result
++
++
+ def outline(config, module_id):
+     allowed(config, module_id)
++    from . import legacy
++
++    if module_id.startswith(legacy.PREFIX):
++        with source_connection() as conn:
++            payload = legacy.outline(conn, module_id)
++        return envelope(config, module_id, payload)
+     with source_connection() as conn:
+         module = module_row(conn, module_id)
+-        weeks = list(conn.execute(f"""SELECT id,module_catalogue_id,week_number,title,summary,
++        weeks = list(
++            conn.execute(
++                f"""SELECT id,module_catalogue_id,week_number,title,summary,
+             learning_outcomes,display_order,holiday_note_enabled,holiday_note FROM curriculum.weeks
+-            WHERE module_catalogue_id=%s AND {ACTIVE} ORDER BY display_order,id LIMIT 1001""", [module_id]))
+-        rows = [render_component(row, outline=True) for row in components(conn, module_id)]
+-        quiz_ids = [int(c["settings"]["linkedQuizId"]) for c in rows if c["type"] == "quiz"
+-                    and str(c["settings"].get("linkedQuizId", "")).isdigit()]
+-        quiz_info = {str(q["id"]): q for q in conn.execute("""SELECT q.id,q.limit_attempts,
++            WHERE module_catalogue_id=%s AND {ACTIVE} ORDER BY display_order,id LIMIT 1001""",
++                [module_id],
++            )
++        )
++        rows = [
++            render_component(row, outline=True) for row in components(conn, module_id)
++        ]
++        quiz_ids = [
++            int(c["settings"]["linkedQuizId"])
++            for c in rows
++            if c["type"] == "quiz"
++            and str(c["settings"].get("linkedQuizId", "")).isdigit()
++        ]
++        quiz_info = (
++            {
++                str(q["id"]): q
++                for q in conn.execute(
++                    """SELECT q.id,q.limit_attempts,
+             count(qq.id) AS question_count FROM curriculum.quizzes q LEFT JOIN curriculum.quiz_questions qq
+             ON qq.quiz_id=q.id AND qq.is_archived IS NOT TRUE WHERE q.id=ANY(%s)
+-            GROUP BY q.id""", [quiz_ids])} if quiz_ids else {}
++            GROUP BY q.id""",
++                    [quiz_ids],
++                )
++            }
++            if quiz_ids
++            else {}
++        )
+         for row in rows:
+             if row["type"] == "quiz":
+-                row["quiz_summary"] = quiz_info.get(str(row["settings"].get("linkedQuizId")))
++                row["quiz_summary"] = quiz_info.get(
++                    str(row["settings"].get("linkedQuizId"))
++                )
+         sessions, occurrences = schedule(conn, module)
+-    payload = _json({"module":module,"weeks":weeks,"components":rows,"quizzes":[],
+-                     "sessions":sessions,"occurrences":occurrences})
++    payload = _json(
++        {
++            "module": module,
++            "weeks": weeks,
++            "components": rows,
++            "quizzes": [],
++            "sessions": sessions,
++            "occurrences": occurrences,
++        }
++    )
+     return envelope(config, module_id, payload)
+ 
+ 
+@@ -208,15 +459,28 @@
+     schedule_id = module.get("teams_shared_source_module_id") or module["id"]
+     if schedule_id != module["id"]:
+         module_row(conn, schedule_id)
+-    sessions = list(conn.execute("""SELECT id,module_catalogue_id,start_datetime,timezone,
++    sessions = list(
++        conn.execute(
++            """SELECT id,module_catalogue_id,start_datetime,timezone,
+         duration_minutes,status,join_url FROM curriculum.live_sessions WHERE module_catalogue_id=%s
+-        ORDER BY start_datetime,id LIMIT 1001""", [schedule_id]))
++        ORDER BY start_datetime,id LIMIT 1001""",
++            [schedule_id],
++        )
++    )
+     if len(sessions) > 1000:
+         raise ExportError("schedule_budget_exceeded", 413)
+-    occurrences = list(conn.execute("""SELECT id,live_session_id,session_number,scheduled_start,
++    occurrences = (
++        list(
++            conn.execute(
++                """SELECT id,live_session_id,session_number,scheduled_start,
+         scheduled_end,status,join_url FROM curriculum.live_session_occurrences
+         WHERE live_session_id=ANY(%s) ORDER BY scheduled_start,id LIMIT 10001""",
+-        [[s["id"] for s in sessions]])) if sessions else []
++                [[s["id"] for s in sessions]],
++            )
++        )
++        if sessions
++        else []
++    )
+     if len(occurrences) > 10000:
+         raise ExportError("schedule_budget_exceeded", 413)
+     for row in sessions + occurrences:
+@@ -226,6 +490,14 @@
+ 
+ def activity(config, module_id, component_id):
+     allowed(config, module_id)
++    from . import legacy
++
++    if module_id.startswith(legacy.PREFIX):
++        with source_connection() as conn:
++            _, rows = legacy.activities(conn, module_id, component_id)
++        # A missing original quiz may need the source's existing read-only
++        # material service. Never keep the SQL transaction open during that GET.
++        return envelope(config, module_id, _json(legacy.component(rows[0], module_id)))
+     with source_connection() as conn:
+         module_row(conn, module_id)
+         rows = components(conn, module_id, component_id)
+@@ -234,12 +506,75 @@
+         row = render_component(rows[0])
+         if row["type"] == "quiz":
+             row["quiz"] = native_quiz(conn, row["settings"].get("linkedQuizId"))
++            row["assets"] += quiz_image_assets(row["quiz"])
+     return envelope(config, module_id, row)
+ 
+ 
++def quiz_image_assets(quiz):
++    """Images are verified from this component's quiz, never caller-supplied URLs."""
++    found = {}
++    for question in (quiz or {}).get("questions", []):
++        values = [question.get("imageUrl")]
++        images = EmbedSources()
++        images.feed(str(question.get("text") or ""))
++        if question["type"] in {
++            "single_choice",
++            "multiple_choice",
++            "true_false",
++            "ordering",
++        }:
++            for answer in question["answers"]:
++                images.feed(str(answer.get("text") or ""))
++        values.extend(images.images)
++        if question["type"] == "image_matching":
++            for answer in question["answers"]:
++                text = str(answer.get("text") or "").strip()
++                try:
++                    pair = json.loads(text) if text.startswith("{") else None
++                except (ValueError, TypeError):
++                    pair = None
++                values.append(
++                    pair.get("imageUrl")
++                    if isinstance(pair, dict)
++                    else re.split(r"\s*(?:->|=>|=)\s*", text, maxsplit=1)[0]
++                )
++        for value in values:
++            uri = canonical_url(value)
++            if uri:
++                identity = hashlib.sha256(("quiz-image\0" + uri).encode()).hexdigest()[
++                    :24
++                ]
++                found[identity] = {
++                    "id": identity,
++                    "field": "quiz-image",
++                    "kind": "image",
++                    "uri": uri,
++                }
++    return list(found.values())
++
++
++def live_media(config, module_id, component_id, asset_id):
++    allowed(config, module_id)
++    # Current source state must still link the image to this exact activity.
++    row = activity(config, module_id, component_id)["payload"]
++    asset = next((a for a in row["assets"] if a["id"] == asset_id), None)
++    if asset is None:
++        raise ExportError("asset_not_found", 404)
++    result = sign_asset(config, asset)
++    result["schema_version"] = "2"
++    return result
++
++
+ def envelope(config, module_id, payload):
+-    return {"schema_version":"2", "source_id":config.source_id, "storage":"source", "module_id":module_id,
+-        "source_as_of":datetime.now(UTC).isoformat(), "fingerprint":revision(payload), "payload":payload}
++    return {
++        "schema_version": "2",
++        "source_id": config.source_id,
++        "storage": "source",
++        "module_id": module_id,
++        "source_as_of": datetime.now(UTC).isoformat(),
++        "fingerprint": revision(payload),
++        "payload": payload,
++    }
+ 
+ 
+ @never_cache
+@@ -249,18 +584,46 @@
+         config.authenticate(request.headers.get("Authorization", ""))
+         if request.method != "GET":
+             raise ExportError("method_not_allowed", 405)
+-        if operation not in {"capabilities","catalogue","outline","activity","media"}:
++        if operation not in {
++            "capabilities",
++            "catalogue",
++            "outline",
++            "activity",
++            "media",
++        }:
+             raise ExportError("not_found", 404)
+         if operation == "capabilities":
+-            return response({"schema_version":"2","source_id":config.source_id,"storage":"source",
+-                "scope":"all" if all_enabled() else "allowlist","native_engine":native_engine(),
+-                "max_page_size":100,"writes":False})
+-        valid = {"catalogue":{"cursor","limit"},"outline":set(),"activity":set(),"media":{"component_id","asset_id"}}[operation]
+-        if set(request.GET)-valid or any(len(request.GET.getlist(k)) != 1 for k in request.GET):
++            from .legacy import legacy_engine
++
++            return response(
++                {
++                    "schema_version": "2",
++                    "source_id": config.source_id,
++                    "storage": "source",
++                    "scope": "all" if all_enabled() else "allowlist",
++                    "native_engine": native_engine(),
++                    "legacy_engine": legacy_engine(),
++                    "conditional_catalogue": True,
++                    "legacy_courses": True,
++                    "max_page_size": 100,
++                    "writes": False,
++                }
++            )
++        valid = {
++            "catalogue": {"cursor", "limit", "revision"},
++            "outline": set(),
++            "activity": set(),
++            "media": {"component_id", "asset_id"},
++        }[operation]
++        if set(request.GET) - valid or any(
++            len(request.GET.getlist(k)) != 1 for k in request.GET
++        ):
+             raise ExportError("invalid_parameters")
+         try:
+-            admitted = cache.add(f"evidrise-live:{config.scope}:{int(time.time()*5)}", 1, timeout=2)
+-        except (RedisError,OSError,ValueError):
++            admitted = cache.add(
++                f"evidrise-live:{config.scope}:{int(time.time() * 5)}", 1, timeout=2
++            )
++        except (RedisError, OSError, ValueError):
+             raise ExportError("rate_limiter_unavailable", 503) from None
+         if not admitted:
+             raise ExportError("rate_limited", 429)
+@@ -271,21 +634,28 @@
+                 raise ExportError("invalid_page_size") from None
+             if not 1 <= limit <= 100:
+                 raise ExportError("invalid_page_size")
+-            result = catalogue_page(config,limit,request.GET.get("cursor", ""))
++            result = catalogue_page(
++                config,
++                limit,
++                request.GET.get("cursor", ""),
++                request.GET.get("revision", ""),
++            )
+         elif operation == "outline":
+-            result = outline(config,module_id)
++            result = outline(config, module_id)
+         elif operation == "activity":
+-            result = activity(config,module_id,component_id)
++            result = activity(config, module_id, component_id)
+         else:
+-            allowed(config,module_id)
+-            # The v1 resolver still checks the exact component/asset relationship.
+-            result = media_grant(replace(config,modules=(module_id,)),module_id,
+-                request.GET.get("component_id", ""),request.GET.get("asset_id", ""))
+-            result["schema_version"] = "2"
+-        if len(json.dumps(result).encode()) > 8*1024*1024:
+-            raise ExportError("response_budget_exceeded",413)
++            allowed(config, module_id)
++            result = live_media(
++                config,
++                module_id,
++                request.GET.get("component_id", ""),
++                request.GET.get("asset_id", ""),
++            )
++        if len(json.dumps(result).encode()) > 8 * 1024 * 1024:
++            raise ExportError("response_budget_exceeded", 413)
+         return response(result)
+     except ExportError as error:
+-        return response({"error":{"code":error.code}},error.status)
++        return response({"error": {"code": error.code}}, error.status)
+     except psycopg.Error:
+-        return response({"error":{"code":"source_database_unavailable"}},503)
++        return response({"error": {"code": "source_database_unavailable"}}, 503)
+--- a/backend/content_export/live_urls.py
++++ b/backend/content_export/live_urls.py
+@@ -3,9 +3,13 @@
+ from .live import export
+ 
+ urlpatterns = [
+-    path("capabilities", export, {"operation":"capabilities"}),
+-    path("catalogue", export, {"operation":"catalogue"}),
+-    path("modules/<str:module_id>/outline", export, {"operation":"outline"}),
+-    path("modules/<str:module_id>/components/<str:component_id>", export, {"operation":"activity"}),
+-    path("modules/<str:module_id>/media", export, {"operation":"media"}),
++    path("capabilities", export, {"operation": "capabilities"}),
++    path("catalogue", export, {"operation": "catalogue"}),
++    path("modules/<str:module_id>/outline", export, {"operation": "outline"}),
++    path(
++        "modules/<str:module_id>/components/<str:component_id>",
++        export,
++        {"operation": "activity"},
++    ),
++    path("modules/<str:module_id>/media", export, {"operation": "media"}),
+ ]
+--- /dev/null
++++ b/backend/content_export/test_legacy_no_db.py
+@@ -0,0 +1,93 @@
++import json
++import unittest
++from unittest.mock import patch
++
++from django.conf import settings
++
++if not settings.configured:
++    settings.configure(
++        CACHES={
++            "default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}
++        },
++        AZURE_STORAGE_ACCOUNT="source-account",
++        KBC_LMS_SCHEMA_URL="https://source.test/schema",
++    )
++
++from .legacy import component, legacy_engine, quiz_definition
++
++
++def row():
++    return {
++        "id": 1,
++        "last_seen_at": "2026-12-01T00:00:00Z",
++        "source_activity_title": "Source lesson",
++        "source_activity_type": "reading",
++        "source_position": 1,
++        "source_section_ref": "section-1",
++        "source_payload": {
++            "learner_email": "private-person@example.test",
++            "completed": True,
++            "reading_text_body": "<p>Authored text</p>",
++        },
++        "material_payload": {"completion_records": [{"private": "learner history"}]},
++        "backup_status": "available",
++        "blob_container": "materials",
++        "blob_name": "reading.pdf",
++        "blob_account": "sourceaccount",
++    }
++
++
++class LegacyReadingTests(unittest.TestCase):
++    def test_only_authored_material_fields_leave_the_source(self):
++        result = component(row(), "legacy-course:1")
++        body = json.dumps(result)
++        self.assertIn("Authored text", body)
++        self.assertNotIn("learner_email", body)
++        self.assertNotIn("private-person", body)
++        self.assertNotIn("completion_records", body)
++        self.assertNotIn("learner history", body)
++        self.assertEqual(result["assets"][0]["kind"], "reading")
++
++    def test_outline_does_not_fetch_original_material_or_export_lesson_body(self):
++        data = row()
++        data["source_activity_type"] = "quiz"
++        data["source_material_id"] = 12
++        with patch("learner_api.subject_content.material_schema") as remote:
++            result = component(data, "legacy-course:1", outline=True)
++        remote.assert_not_called()
++        self.assertNotIn("readingContent", result["settings"])
++        self.assertIsNone(result["quiz_summary"])
++
++    def test_legacy_quiz_keeps_its_original_grading_definition_and_engine(self):
++        data = row()
++        data["material_payload"] = {
++            "quiz": {
++                "quiz_id": 4,
++                "maximum_score": 100,
++                "passing_score": 70,
++                "questions": [
++                    {
++                        "question_id": "q1",
++                        "question_type": "single_choice",
++                        "question_body": "Choose one",
++                        "options": [
++                            {"option_order": 1, "option_body": "A"},
++                            {"option_order": 2, "option_body": "B"},
++                        ],
++                    }
++                ],
++                "solutions": [{"question_id": "q1", "correct_answer": ["A"]}],
++            }
++        }
++        quiz = quiz_definition(data)
++        self.assertEqual(quiz["engine"], legacy_engine())
++        self.assertEqual(quiz["passing_grade"], 70)
++        self.assertTrue(quiz["questions"][0]["answers"][0]["isCorrect"])
++        self.assertEqual(quiz["original_quiz"]["questions"][0]["solution_ids"], ["1"])
++
++    def test_missing_solutions_never_become_an_automatic_pass(self):
++        data = row()
++        data["material_payload"] = {
++            "quiz_questions": [{"question_id": 1, "question_body": "Question"}]
++        }
++        self.assertIsNone(quiz_definition(data))
+--- a/backend/content_export/test_live_no_db.py
++++ b/backend/content_export/test_live_no_db.py
+@@ -5,11 +5,103 @@
+ from unittest.mock import patch
+ 
+ from .contract import ExportError
+-from .live import allowed, catalogue_page, render_component
++from .live import (
++    allowed,
++    catalogue_page,
++    learner_assets,
++    live_media,
++    quiz_image_assets,
++    render_component,
++)
+ from .test_inventory_no_db import CONFIG
+ 
+ 
+ class LiveReadingTests(unittest.TestCase):
++    def test_unchanged_catalogue_returns_a_revision_without_copying_metadata(self):
++        with patch(
++            "content_export.live.catalogue",
++            return_value=[{"id": "m1", "title": "Source course"}],
++        ):
++            initial = catalogue_page(CONFIG)
++            unchanged = catalogue_page(CONFIG, known_revision=initial["revision"])
++        self.assertTrue(unchanged["unchanged"])
++        self.assertEqual(unchanged["items"], [])
++        self.assertEqual(unchanged["count"], 1)
++
++    def test_inline_reading_images_are_source_scoped_assets(self):
++        assets = learner_assets(
++            {
++                "readingContent": '<p>Read</p><img src="/curriculum_api/curriculum/uploads/diagram.png?sig=old">'
++            },
++            "reading",
++        )
++        self.assertEqual(len(assets), 1)
++        self.assertEqual(assets[0]["kind"], "image")
++        self.assertEqual(
++            assets[0]["uri"], "/curriculum_api/curriculum/uploads/diagram.png"
++        )
++
++    def test_source_provider_identity_and_safe_embed_are_preserved(self):
++        result = learner_assets(
++            {
++                "videoUrl": "https://drive.google.com/uc?id=source-file&token=remove",
++                "embedCode": '<script>doNotRun()</script><iframe src="https://open.spotify.com/embed/episode/episode-id?secret=remove"></iframe>',
++            },
++            "video",
++        )
++        self.assertEqual({a["kind"] for a in result}, {"drive_embed", "spotify_embed"})
++        self.assertIn(
++            "https://drive.google.com/uc?id=source-file", {a["uri"] for a in result}
++        )
++        self.assertFalse(
++            any(
++                "token=" in a["uri"] or "secret=" in a["uri"] or "script" in a["uri"]
++                for a in result
++            )
++        )
++        link = learner_assets(
++            {"readingUrl": "https://www.pmi.org/learning/source-article"}, "reading"
++        )[0]
++        self.assertEqual(link["kind"], "external_link")
++
++    def test_quiz_image_grants_are_derived_from_the_actual_question_and_pair(self):
++        quiz = {
++            "questions": [
++                {
++                    "type": "image_matching",
++                    "imageUrl": "https://files.blob.core.windows.net/q/main.png?sig=old",
++                    "answers": [
++                        {
++                            "text": '{"imageUrl":"/curriculum_api/curriculum/uploads/pair.png","right":"A"}'
++                        }
++                    ],
++                }
++            ]
++        }
++        assets = quiz_image_assets(quiz)
++        self.assertEqual(len(assets), 2)
++        self.assertTrue(
++            all(a["kind"] == "image" and "sig=" not in a["uri"] for a in assets)
++        )
++        with (
++            patch(
++                "content_export.live.activity",
++                return_value={"payload": {"assets": assets}},
++            ),
++            patch("content_export.live.sign_asset") as signer,
++        ):
++            with self.assertRaises(ExportError):
++                live_media(CONFIG, CONFIG.modules[0], "c1", "unrelated-image")
++            signer.assert_not_called()
++            signer.return_value = {
++                "schema_version": "1",
++                "source_id": CONFIG.source_id,
++                "kind": "image",
++            }
++            result = live_media(CONFIG, CONFIG.modules[0], "c1", assets[0]["id"])
++            self.assertEqual(result["schema_version"], "2")
++            signer.assert_called_once_with(CONFIG, assets[0])
++
+     def test_all_scope_is_an_explicit_runtime_switch(self):
+         with patch.dict("os.environ", {"EVIDRISE_EXPORT_ALL_MODULES": "0"}):
+             with self.assertRaises(ExportError):
+@@ -29,16 +121,26 @@
+             self.assertEqual(len(first["items"] + second["items"] + last["items"]), 236)
+             self.assertTrue(last["complete"])
+             self.assertEqual(first["storage"], "source")
+-        with patch("content_export.live.catalogue", return_value=rows + [{"id": "new"}]):
++        with patch(
++            "content_export.live.catalogue", return_value=rows + [{"id": "new"}]
++        ):
+             with self.assertRaises(ExportError) as error:
+                 catalogue_page(CONFIG, cursor=first["next_cursor"])
+         self.assertEqual(error.exception.code, "snapshot_changed")
+ 
+     def test_outline_excludes_bodies_answers_and_legacy_raw_payload(self):
+-        raw = {"id": "c1", "type": "reading", "description": "private body", "settings_json": {
+-            "readingContent": "full lesson", "legacySettings": {"answer": "private key"},
+-            "linkedQuizId": "12", "required": True, "legacySourceType": "mba-legacy",
+-        }}
++        raw = {
++            "id": "c1",
++            "type": "reading",
++            "description": "private body",
++            "settings_json": {
++                "readingContent": "full lesson",
++                "legacySettings": {"answer": "private key"},
++                "linkedQuizId": "12",
++                "required": True,
++                "legacySourceType": "mba-legacy",
++            },
++        }
+         lite = render_component(copy.deepcopy(raw), outline=True)
+         self.assertNotIn("description", lite)
+         self.assertEqual(lite["settings"], {"linkedQuizId": "12", "required": True})

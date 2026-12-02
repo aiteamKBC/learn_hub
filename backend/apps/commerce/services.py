@@ -119,11 +119,17 @@ def _owns(user, course_ids) -> set:
             "course_id", flat=True
         )
     )
-    enrolled = set(
-        Enrollment.objects.filter(
-            user=user, org__isnull=True, course_id__in=course_ids, status__in=PAID_ACCESS
-        ).values_list("course_id", flat=True)
-    )
+    enrolled = set()
+    for enrollment in Enrollment.objects.filter(
+        user=user, org__isnull=True, course_id__in=course_ids, status__in=PAID_ACCESS
+    ).select_related("lms_access"):
+        bound = getattr(enrollment, "lms_access", None)
+        if bound and bound.entitlement_scope.get("commercial_partial"):
+            from apps.learning.lms_sale_access import selection
+
+            if selection(bound, refresh=True) is not None:
+                continue
+        enrolled.add(enrollment.course_id)
     return taught | enrolled
 
 
@@ -223,6 +229,9 @@ def _build_pending_order(*, user, priced: dict) -> Order:
     checkout (`create_order`) and the embedded checkout (`create_order_intent`)."""
     cur, coupon, lines = priced["currency"], priced["coupon"], priced["lines"]
     subtotal, total, rate = priced["subtotal"], priced["total"], priced["rate"]
+    from apps.catalog.lms_catalog import purchase_bindings
+
+    lms_bindings = purchase_bindings(priced["courses"].values(), user=user)
     order = Order.objects.create(
         user=user,
         currency=cur,
@@ -245,6 +254,7 @@ def _build_pending_order(*, user, priced: dict) -> Order:
                 discount_minor=lst - price,
                 gross_minor=price,
                 gbp_gross_minor=pricing.gbp_equivalent(price, cur.exponent, rate),
+                **lms_bindings.get(cid, {}),
             )
             for cid, lst, price in lines
         ]
@@ -407,7 +417,16 @@ def fulfil_order(
             if item.gross_minor == 0 and item.list_minor == 0
             else Enrollment.Source.PURCHASE
         )
-        e = learning.enrol(user=user, course=item.course, source=source, source_ref=item.id)
+        lms_binding = item if item.lms_source_course_id else None
+        expiry = None
+        if lms_binding and item.lms_scope.get("access_days"):
+            expiry = timezone.now() + timedelta(days=item.lms_scope["access_days"])
+        lms_options = (
+            {"lms_binding": lms_binding, "access_expires_at": expiry, "use_course_access_days": False}
+            if lms_binding
+            else {}
+        )
+        e = learning.enrol(user=user, course=item.course, source=source, source_ref=item.id, **lms_options)
         if e.status == Enrollment.Status.REVOKED:  # bought again after a refund
             Enrollment.objects.filter(pk=e.pk).update(status=Enrollment.Status.ACTIVE, source_ref=item.id)
         OrderItem.objects.filter(pk=item.pk).update(enrollment=e)
@@ -555,9 +574,12 @@ def request_refund(*, item: OrderItem, by, reason: str = "") -> Refund:
     now = timezone.now()
     OrderItem.objects.filter(pk=item.pk).update(refunded_at=now, updated_at=now)
     if item.enrollment_id:
-        Enrollment.objects.filter(pk=item.enrollment_id).update(
-            status=Enrollment.Status.REVOKED, updated_at=now
-        )
+        from apps.learning.lms_sale_access import other_paid_rights
+
+        if not other_paid_rights(item.enrollment_id):
+            Enrollment.objects.filter(pk=item.enrollment_id).update(
+                status=Enrollment.Status.REVOKED, updated_at=now
+            )
     remaining = order.items.filter(refunded_at__isnull=True).exists()
     order.status = Order.Status.PARTIALLY_REFUNDED if remaining else Order.Status.REFUNDED
     order.save(update_fields=["status", "updated_at"])

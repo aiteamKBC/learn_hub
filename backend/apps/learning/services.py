@@ -24,7 +24,18 @@ TIME_LIMIT_GRACE = timedelta(seconds=30)  # network delay allowance on timed qui
 
 
 # ---------------------------------------------------------------- enrolment
-def enrol(*, user, course, source: str, org_id=None, source_ref=None, access_expires_at=None) -> Enrollment:
+@transaction.atomic
+def enrol(
+    *,
+    user,
+    course,
+    source: str,
+    org_id=None,
+    source_ref=None,
+    access_expires_at=None,
+    lms_binding=None,
+    use_course_access_days=True,
+) -> Enrollment:
     """Idempotent: returns the existing enrolment for this user, course and space."""
     if course.live_version_id is None:
         raise ServiceError("not_published", "This course is not published yet.")
@@ -34,9 +45,34 @@ def enrol(*, user, course, source: str, org_id=None, source_ref=None, access_exp
         .first()
     )
     if existing:
+        if lms_binding is not None and existing.status in {
+            Enrollment.Status.REVOKED,
+            Enrollment.Status.EXPIRED,
+        }:
+            from .lms_models import LmsAccess
+
+            preserve_parts = (
+                existing.status == Enrollment.Status.EXPIRED
+                and LmsAccess.objects.filter(
+                    enrollment=existing, status="active", entitlement_scope__commercial_partial=True
+                ).exists()
+            )
+            if not preserve_parts:
+                LmsAccess.objects.filter(enrollment=existing, status="active").update(
+                    status="revoked", revoked_at=timezone.now()
+                )
+                Enrollment.objects.filter(pk=existing.pk).update(
+                    status=Enrollment.Status.SUPERSEDED, updated_at=timezone.now()
+                )
+                existing = None
+    if existing:
+        from .lms_services import bind_enrollment
+
+        bind_enrollment(existing, purchase_item=lms_binding)
         return existing
     if (
         access_expires_at is None
+        and use_course_access_days
         and course.access_days
         and source
         in (
@@ -45,7 +81,7 @@ def enrol(*, user, course, source: str, org_id=None, source_ref=None, access_exp
         )
     ):  # staff set a limited access period on this course (console > Courses)
         access_expires_at = timezone.now() + timedelta(days=course.access_days)
-    return Enrollment.objects.create(
+    enrollment = Enrollment.objects.create(
         user=user,
         org_id=org_id,
         course=course,
@@ -54,6 +90,10 @@ def enrol(*, user, course, source: str, org_id=None, source_ref=None, access_exp
         enrolled_at=timezone.now(),
         access_expires_at=access_expires_at,
     )
+    from .lms_services import bind_enrollment
+
+    bind_enrollment(enrollment, purchase_item=lms_binding)
+    return enrollment
 
 
 def _live_lecture(enrollment: Enrollment, lecture_key) -> Lecture:

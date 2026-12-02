@@ -13,6 +13,8 @@ import heroSectionMobile from '@/assets/brand/section-dashboard.png'
 import { BlurText } from '@/components/art/blur-text'
 import { HeroIntro } from '@/components/home/HeroIntro'
 import { CategoryCard } from '@/components/catalog/CategoryCard'
+import { FeaturedProgrammes } from '@/features/catalogue/FeaturedProgrammes'
+import { InformationCourseCard } from '@/features/catalogue/cards'
 import { PackageCard } from '@/components/PackageCard'
 import { Button } from '@/components/ui/button'
 import { Avatar } from '@/components/ui/avatar'
@@ -536,10 +538,10 @@ function Membership() {
               {t.badge ? <span className="absolute top-5 right-5 rounded-full bg-primary px-2.5 py-1 font-mono text-[10px] tracking-[0.1em] text-on-primary uppercase">{t.badge}</span> : null}
               <h3 className={cn('text-base font-semibold', t.featured ? 'text-white' : 'text-text')}>{t.name}</h3>
               <p className={cn('mt-1 text-sm', t.featured ? 'text-white/60' : 'text-muted')}>{t.tagline}</p>
-              <p className={cn('mt-5 text-4xl font-bold tracking-tight tabular', t.featured ? 'text-white' : 'text-text')}>
+              <div className={cn('mt-5 text-4xl font-bold tracking-tight tabular', t.featured ? 'text-white' : 'text-text')}>
                 {t.price ?? (isLoading ? <Skeleton className="h-9 w-24" /> : '—')}
                 {t.unit ? <span className={cn('ml-1.5 text-sm font-normal', t.featured ? 'text-white/55' : 'text-muted')}>{t.unit}</span> : null}
-              </p>
+              </div>
               {t.note ? <p className={cn('mt-1 text-[12.5px]', t.featured ? 'text-white/55' : 'text-subtle')}>{t.note}</p> : null}
               <ul className="mt-5 grid flex-1 gap-2.5 text-sm">
                 {t.features.map((f) => (
@@ -972,6 +974,7 @@ function FeaturedCourseCard({ course }: { course: CourseCardData }) {
   // Prefer the course's own thumbnail; fall back to the local generated cover (never an
   // external stock photo) and if the thumbnail fails to load, swap to the same cover.
   const [broken, setBroken] = useState(false)
+  if (course.catalogue_only) return <InformationCourseCard course={course} />
   return (
     <Link to={`/courses/${course.slug}`} className="group flex flex-col overflow-hidden rounded-2xl border border-border bg-surface shadow-sm transition-all duration-300 ease-out hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-lg motion-reduce:transition-none motion-reduce:hover:translate-y-0">
       <div className="aspect-[16/10] overflow-hidden bg-surface-2">
@@ -1030,7 +1033,14 @@ function FeaturedCourses() {
   const [active, setActive] = useState('')
   const company = useIsCompanyMember()
   const [delivery, setDelivery] = useState<'' | 'recorded' | 'live' | 'both'>('')
-  const { data, error, isLoading, isPlaceholderData, refetch } = useCourses({ category: active || undefined, delivery: delivery || undefined, sort: 'popular', limit: 6 })
+  const { data, error, isLoading, isPlaceholderData, refetch } = useCourses({ category: active || undefined, delivery: delivery || undefined, sort: 'popular', limit: active ? 6 : 60 })
+  const curated = useCourses({ category: active || undefined, delivery: delivery || undefined, featured: true, limit: 6 })
+  const pool = [...(curated.data?.items ?? []), ...(data?.items ?? []).filter(course => !curated.data?.items.some(item => item.id === course.id))]
+  const featured: CourseCardData[] = []
+  if (!active && !curated.data?.items.length && pool.some((course) => course.catalogue_only)) {
+    for (const category of cats ?? []) featured.push(...pool.filter((course) => course.category === category.name).slice(0, 2))
+  }
+  for (const course of pool) if (featured.length < 6 && !featured.some((selected) => selected.id === course.id)) featured.push(course)
   const tabs = [{ slug: '', name: 'All' }, ...(cats ?? []).map((c) => ({ slug: c.slug, name: c.name }))]
   return (
     <section id="courses" className="relative scroll-mt-20 overflow-hidden border-y border-border">
@@ -1114,7 +1124,7 @@ function FeaturedCourses() {
           ) : isLoading || isPlaceholderData || !data ? (
             Array.from({ length: 6 }, (_, i) => <Skeleton key={i} className="h-[380px] rounded-2xl" />)
           ) : data.items.length ? (
-            data.items.map((c) => <FeaturedCourseCard key={c.id} course={c} />)
+            featured.slice(0, 6).map((c) => <FeaturedCourseCard key={c.id} course={c} />)
           ) : (
             <p className="col-span-full py-12 text-center text-muted">No courses in this track yet.</p>
           )}
@@ -1146,7 +1156,7 @@ export function HomePage() {
       <Hero />
     ),
     categories: (
-      <CategorySection />
+      <><CategorySection /><FeaturedProgrammes /></>
     ),
     courses: (
       <FeaturedCourses />

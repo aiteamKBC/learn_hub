@@ -1,0 +1,83 @@
+"""Source policy parsing shared by readiness and actual playback enforcement."""
+
+import math
+from urllib.parse import urlsplit
+
+
+def media_supported(uri, kind=None):
+    try:
+        parts = urlsplit(uri)
+    except (TypeError, ValueError):
+        return False
+    if parts.scheme not in {"", "https"} or parts.username or parts.password:
+        return False
+    host = parts.hostname or ""
+    if kind == "image" and public_quiz_image(uri):
+        return True
+    if kind == "external_link" and parts.scheme == "https":
+        return True
+    embeds = {
+        "drive_embed": "drive.google.com",
+        "spotify_embed": "open.spotify.com",
+        "soundcloud_embed": "w.soundcloud.com",
+    }
+    if kind in embeds:
+        return parts.scheme == "https" and host == embeds[kind]
+    if kind == "vimeo_embed":
+        return parts.scheme == "https" and host in {"vimeo.com", "player.vimeo.com"}
+    if parts.path.startswith("/curriculum_api/curriculum/uploads/"):
+        return host in {"", "lms.kentbusinesscollege.org", "lms.kentbusinesscollege.net"}
+    return (
+        host in {"youtube.com", "www.youtube.com", "youtu.be"}
+        or host.endswith(".blob.core.windows.net")
+        or (
+            host in {"kentbusinesscollege.org", "www.kentbusinesscollege.org"}
+            and parts.path.startswith("/wp-content/uploads/")
+        )
+    )
+
+
+def public_quiz_image(uri):
+    """Quiz images have no private grant endpoint; accept known public files only."""
+    try:
+        parts = urlsplit(uri)
+    except (TypeError, ValueError):
+        return False
+    if parts.scheme != "https" or parts.username or parts.password:
+        return False
+    return (
+        parts.hostname in {"kentbusinesscollege.org", "www.kentbusinesscollege.org"}
+        and parts.path.startswith("/wp-content/uploads/")
+    ) or (
+        parts.hostname in {"lms.kentbusinesscollege.org", "lms.kentbusinesscollege.net"}
+        and parts.path.startswith("/static/")
+    )
+
+
+def quiz_images_supported(questions):
+    return all(
+        public_quiz_image(uri)
+        for question in questions
+        for uri in [question.get("imageUrl"), *[a.get("imageUrl") for a in question["answers"]]]
+        if uri
+    )
+
+
+def playback_policy(values):
+    try:
+        duration = float(values.get("durationSeconds") or float(values.get("durationMinutes") or 0) * 60)
+        required = float(values.get("requiredProgressPercentage") or 0)
+    except (TypeError, ValueError):
+        return None
+    # The LMS authoring contract defaults this setting to zero: no watch gate.
+    # Do not invent a duration or mandatory percentage for those activities.
+    if math.isfinite(required) and required == 0:
+        return 0, 0
+    if (
+        not math.isfinite(duration)
+        or not math.isfinite(required)
+        or not 0 < duration <= 7 * 24 * 3600
+        or not 0 < required <= 100
+    ):
+        return None
+    return duration, required

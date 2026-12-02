@@ -99,7 +99,7 @@ export function PlayerPage() {
   const key = route.lectureKey ?? (p ? resumeKey(p) : undefined)
   // a locked lesson (its prerequisite isn't done) is never fetched: the server would refuse it
   const locked = p?.sections.flatMap((s) => s.lectures).find((l) => l.key === key && l.locked)
-  const lecture = useLecture(lookup.enrollmentId, locked ? undefined : key)
+  const lecture = useLecture(lookup.enrollmentId, !p || p.lms_access_id || locked ? undefined : key)
   const [sidebar, setSidebar] = useState(true)
   const [drawer, setDrawer] = useState(false)
   const [tab, setTab] = useState(route.tab ?? 'overview')
@@ -123,6 +123,9 @@ export function PlayerPage() {
 
   if (lookup.notEnrolled) {
     return <Navigate to={`/courses/${route.slug}`} replace />
+  }
+  if (p?.lms_access_id) {
+    return <Navigate to={`/learn/materials/${p.lms_access_id}`} replace />
   }
   if (p && !route.lectureKey && !route.tab && key) {
     return <Navigate to={lectureUrl(route.slug, key) + (params.size ? `?${params}` : '')} replace />

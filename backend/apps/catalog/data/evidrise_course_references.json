@@ -1,0 +1,802 @@
+[
+  {
+    "id": "PCM-01",
+    "title": "How a UK Construction Project Works",
+    "category": "Project Controls & Management"
+  },
+  {
+    "id": "PCM-02",
+    "title": "Reading Construction Drawings and Specifications",
+    "category": "Project Controls & Management"
+  },
+  {
+    "id": "PCM-03",
+    "title": "Spotting Site Hazards and Speaking Up",
+    "category": "Project Controls & Management"
+  },
+  {
+    "id": "PCM-04",
+    "title": "How Buildings Fit Together",
+    "category": "Project Controls & Management"
+  },
+  {
+    "id": "PCM-05",
+    "title": "Measuring Construction Work from Drawings",
+    "category": "Project Controls & Management"
+  },
+  {
+    "id": "PCM-06",
+    "title": "Writing Site Diaries and Taking Useful Progress Photos",
+    "category": "Project Controls & Management"
+  },
+  {
+    "id": "PCM-07",
+    "title": "Practical Excel for Construction Teams",
+    "category": "Project Controls & Management"
+  },
+  {
+    "id": "PCM-08",
+    "title": "Materials Handling, Deliveries and Waste Reduction",
+    "category": "Project Controls & Management"
+  },
+  {
+    "id": "PCM-09",
+    "title": "The First-Line Construction Supervisor",
+    "category": "Project Controls & Management"
+  },
+  {
+    "id": "PCM-10",
+    "title": "Reading Risk Assessments and Method Statements on Site",
+    "category": "Project Controls & Management"
+  },
+  {
+    "id": "PCM-11",
+    "title": "Weekly Work Planning and Six-Week Lookaheads",
+    "category": "Project Controls & Management"
+  },
+  {
+    "id": "PCM-12",
+    "title": "Site Logistics on Tight and Occupied Sites",
+    "category": "Project Controls & Management"
+  },
+  {
+    "id": "PCM-13",
+    "title": "Quality Inspections and Preventing Repeat Defects",
+    "category": "Project Controls & Management"
+  },
+  {
+    "id": "PCM-14",
+    "title": "Temporary Works Awareness for Site Teams",
+    "category": "Project Controls & Management"
+  },
+  {
+    "id": "PCM-15",
+    "title": "Fire Stopping and Photographic Evidence",
+    "category": "Project Controls & Management"
+  },
+  {
+    "id": "PCM-16",
+    "title": "Coaching Apprentices and Leading Inclusive Site Teams",
+    "category": "Project Controls & Management"
+  },
+  {
+    "id": "PCM-17",
+    "title": "Pricing a Construction Tender",
+    "category": "Project Controls & Management"
+  },
+  {
+    "id": "PCM-18",
+    "title": "Valuations, Variations and Payment Applications",
+    "category": "Project Controls & Management"
+  },
+  {
+    "id": "PCM-19",
+    "title": "Building and Updating a Programme in Primavera P6",
+    "category": "Project Controls & Management"
+  },
+  {
+    "id": "PCM-20",
+    "title": "Earned Value Management for Construction Projects",
+    "category": "Project Controls & Management"
+  },
+  {
+    "id": "PCM-21",
+    "title": "Managing Early Warnings and Change under NEC4",
+    "category": "Project Controls & Management"
+  },
+  {
+    "id": "PCM-22",
+    "title": "Instructions, Variations and Records under JCT Contracts",
+    "category": "Project Controls & Management"
+  },
+  {
+    "id": "PCM-23",
+    "title": "BIM and Digital Information Management in Practice",
+    "category": "Project Controls & Management"
+  },
+  {
+    "id": "PCM-24",
+    "title": "Coordinating Building Services Before Installation",
+    "category": "Project Controls & Management"
+  },
+  {
+    "id": "PCM-25",
+    "title": "Running an Effective Construction Project Review",
+    "category": "Project Controls & Management"
+  },
+  {
+    "id": "PCM-26",
+    "title": "Managing Design and Construction Risks from the Client Side",
+    "category": "Project Controls & Management"
+  },
+  {
+    "id": "PCM-27",
+    "title": "Cost Value Reconciliation and Construction Cash Flow",
+    "category": "Project Controls & Management"
+  },
+  {
+    "id": "PCM-28",
+    "title": "Buying and Managing Subcontract Packages",
+    "category": "Project Controls & Management"
+  },
+  {
+    "id": "PCM-29",
+    "title": "Understanding Construction Delays and Extensions of Time",
+    "category": "Project Controls & Management"
+  },
+  {
+    "id": "PCM-30",
+    "title": "Managing Retrofit Works in Occupied Homes",
+    "category": "Project Controls & Management"
+  },
+  {
+    "id": "PCM-31",
+    "title": "Building Safety and the Golden Thread in England",
+    "category": "Project Controls & Management"
+  },
+  {
+    "id": "PCM-32",
+    "title": "Commissioning and Handover That Works First Time",
+    "category": "Project Controls & Management"
+  },
+  {
+    "id": "PCM-33",
+    "title": "Governance and Assurance for Major Construction Programmes",
+    "category": "Project Controls & Management"
+  },
+  {
+    "id": "PCM-34",
+    "title": "Recovering a Distressed Construction Project",
+    "category": "Project Controls & Management"
+  },
+  {
+    "id": "PCM-35",
+    "title": "Cost and Schedule Risk for Investment Decisions",
+    "category": "Project Controls & Management"
+  },
+  {
+    "id": "PCM-36",
+    "title": "Choosing a Procurement Strategy for Major Works",
+    "category": "Project Controls & Management"
+  },
+  {
+    "id": "PCM-37",
+    "title": "Construction Dispute Avoidance and Commercial Negotiation",
+    "category": "Project Controls & Management"
+  },
+  {
+    "id": "PCM-38",
+    "title": "Whole-Life Carbon in Construction Decisions",
+    "category": "Project Controls & Management"
+  },
+  {
+    "id": "PCM-39",
+    "title": "Finance, Bidding and Resilience for Construction Directors",
+    "category": "Project Controls & Management"
+  },
+  {
+    "id": "PCM-40",
+    "title": "Capital Investment and Construction Portfolio Prioritisation",
+    "category": "Project Controls & Management"
+  },
+  {
+    "id": "EIW-01",
+    "title": "Mental Wellbeing at Work",
+    "category": "Education, Inclusion & Wellbeing"
+  },
+  {
+    "id": "EIW-02",
+    "title": "Managing Stress and Pressure at Work",
+    "category": "Education, Inclusion & Wellbeing"
+  },
+  {
+    "id": "EIW-03",
+    "title": "Burnout Awareness and Prevention",
+    "category": "Education, Inclusion & Wellbeing"
+  },
+  {
+    "id": "EIW-04",
+    "title": "Building Resilience Through Change and Setbacks",
+    "category": "Education, Inclusion & Wellbeing"
+  },
+  {
+    "id": "EIW-05",
+    "title": "Mental Health Conversations for Colleagues",
+    "category": "Education, Inclusion & Wellbeing"
+  },
+  {
+    "id": "EIW-06",
+    "title": "Suicide Awareness and Responding to a Colleague in Distress",
+    "category": "Education, Inclusion & Wellbeing"
+  },
+  {
+    "id": "EIW-07",
+    "title": "Grief, Bereavement and Loss at Work",
+    "category": "Education, Inclusion & Wellbeing"
+  },
+  {
+    "id": "EIW-08",
+    "title": "Loneliness, Connection and Belonging at Work",
+    "category": "Education, Inclusion & Wellbeing"
+  },
+  {
+    "id": "EIW-09",
+    "title": "Healthy Habits for a Busy Working Week",
+    "category": "Education, Inclusion & Wellbeing"
+  },
+  {
+    "id": "EIW-10",
+    "title": "Sleep, Shift Work and Fatigue Awareness",
+    "category": "Education, Inclusion & Wellbeing"
+  },
+  {
+    "id": "EIW-11",
+    "title": "Eating Well and Staying Hydrated at Work",
+    "category": "Education, Inclusion & Wellbeing"
+  },
+  {
+    "id": "EIW-12",
+    "title": "Movement, Posture and Comfort During the Working Day",
+    "category": "Education, Inclusion & Wellbeing"
+  },
+  {
+    "id": "EIW-13",
+    "title": "Digital Wellbeing and Switching Off After Work",
+    "category": "Education, Inclusion & Wellbeing"
+  },
+  {
+    "id": "EIW-14",
+    "title": "Financial Wellbeing for Employees and Apprentices",
+    "category": "Education, Inclusion & Wellbeing"
+  },
+  {
+    "id": "EIW-15",
+    "title": "Balancing Work and Caring Responsibilities",
+    "category": "Education, Inclusion & Wellbeing"
+  },
+  {
+    "id": "EIW-16",
+    "title": "Menopause Awareness and Support at Work",
+    "category": "Education, Inclusion & Wellbeing"
+  },
+  {
+    "id": "EIW-17",
+    "title": "Safeguarding Essentials for Employees and Apprentices",
+    "category": "Education, Inclusion & Wellbeing"
+  },
+  {
+    "id": "EIW-18",
+    "title": "Safeguarding Young Workers and Apprentices on Placement",
+    "category": "Education, Inclusion & Wellbeing"
+  },
+  {
+    "id": "EIW-19",
+    "title": "Radicalisation Awareness and Responding to Concerns",
+    "category": "Education, Inclusion & Wellbeing"
+  },
+  {
+    "id": "EIW-20",
+    "title": "Domestic Abuse Awareness for the Workplace",
+    "category": "Education, Inclusion & Wellbeing"
+  },
+  {
+    "id": "EIW-21",
+    "title": "Online Safety, Harassment and Digital Boundaries",
+    "category": "Education, Inclusion & Wellbeing"
+  },
+  {
+    "id": "EIW-22",
+    "title": "Sexual Harassment Awareness and Speaking Up",
+    "category": "Education, Inclusion & Wellbeing"
+  },
+  {
+    "id": "EIW-23",
+    "title": "Bullying, Intimidation and Misuse of Power at Work",
+    "category": "Education, Inclusion & Wellbeing"
+  },
+  {
+    "id": "EIW-24",
+    "title": "Personal Safety for Lone and Mobile Workers",
+    "category": "Education, Inclusion & Wellbeing"
+  },
+  {
+    "id": "EIW-25",
+    "title": "Inclusion in the Workplace: Everyday Decisions That Matter",
+    "category": "Education, Inclusion & Wellbeing"
+  },
+  {
+    "id": "EIW-26",
+    "title": "Disability Inclusion and Workplace Adjustments",
+    "category": "Education, Inclusion & Wellbeing"
+  },
+  {
+    "id": "EIW-27",
+    "title": "Neurodiversity at Work",
+    "category": "Education, Inclusion & Wellbeing"
+  },
+  {
+    "id": "EIW-28",
+    "title": "Cultural Awareness and Working Across Differences",
+    "category": "Education, Inclusion & Wellbeing"
+  },
+  {
+    "id": "EIW-29",
+    "title": "Inclusive Communication and Accessible Meetings",
+    "category": "Education, Inclusion & Wellbeing"
+  },
+  {
+    "id": "EIW-30",
+    "title": "Fair Feedback, Development and Progression",
+    "category": "Education, Inclusion & Wellbeing"
+  },
+  {
+    "id": "EIW-31",
+    "title": "Supporting Colleagues with Long-Term or Fluctuating Health Conditions",
+    "category": "Education, Inclusion & Wellbeing"
+  },
+  {
+    "id": "EIW-32",
+    "title": "Active Bystander Skills: Responding When You Witness Harm",
+    "category": "Education, Inclusion & Wellbeing"
+  },
+  {
+    "id": "EIW-33",
+    "title": "Business Etiquette for Your First Professional Role",
+    "category": "Education, Inclusion & Wellbeing"
+  },
+  {
+    "id": "EIW-34",
+    "title": "Professional Email, Messaging and Telephone Etiquette",
+    "category": "Education, Inclusion & Wellbeing"
+  },
+  {
+    "id": "EIW-35",
+    "title": "Meeting Etiquette and Confident Participation",
+    "category": "Education, Inclusion & Wellbeing"
+  },
+  {
+    "id": "EIW-36",
+    "title": "Handling Difficult Conversations at Work",
+    "category": "Education, Inclusion & Wellbeing"
+  },
+  {
+    "id": "EIW-37",
+    "title": "Customer and Client Etiquette Under Pressure",
+    "category": "Education, Inclusion & Wellbeing"
+  },
+  {
+    "id": "EIW-38",
+    "title": "Professional Boundaries, Confidentiality and Discretion",
+    "category": "Education, Inclusion & Wellbeing"
+  },
+  {
+    "id": "EIW-39",
+    "title": "Networking, Work Events and Professional Introductions",
+    "category": "Education, Inclusion & Wellbeing"
+  },
+  {
+    "id": "EIW-40",
+    "title": "Leading a Respectful and Psychologically Safe Team",
+    "category": "Education, Inclusion & Wellbeing"
+  },
+  {
+    "id": "ELM-01",
+    "title": "From Team Member to Supervisor",
+    "category": "Executive Leadership & Management"
+  },
+  {
+    "id": "ELM-02",
+    "title": "Leading an Effective Shift",
+    "category": "Executive Leadership & Management"
+  },
+  {
+    "id": "ELM-03",
+    "title": "Giving Clear Instructions and Checking Understanding",
+    "category": "Executive Leadership & Management"
+  },
+  {
+    "id": "ELM-04",
+    "title": "Delegation Without Micromanaging",
+    "category": "Executive Leadership & Management"
+  },
+  {
+    "id": "ELM-05",
+    "title": "Running Briefings, Huddles and Handovers",
+    "category": "Executive Leadership & Management"
+  },
+  {
+    "id": "ELM-06",
+    "title": "Prioritising Under Pressure",
+    "category": "Executive Leadership & Management"
+  },
+  {
+    "id": "ELM-07",
+    "title": "Correcting Problems Early and Fairly",
+    "category": "Executive Leadership & Management"
+  },
+  {
+    "id": "ELM-08",
+    "title": "Knowing When and How to Escalate",
+    "category": "Executive Leadership & Management"
+  },
+  {
+    "id": "ELM-09",
+    "title": "One-to-Ones That Lead to Action",
+    "category": "Executive Leadership & Management"
+  },
+  {
+    "id": "ELM-10",
+    "title": "Setting Objectives and Reviewing Performance",
+    "category": "Executive Leadership & Management"
+  },
+  {
+    "id": "ELM-11",
+    "title": "Feedback That Improves Performance",
+    "category": "Executive Leadership & Management"
+  },
+  {
+    "id": "ELM-12",
+    "title": "Coaching Skills for Line Managers",
+    "category": "Executive Leadership & Management"
+  },
+  {
+    "id": "ELM-13",
+    "title": "Managing Underperformance",
+    "category": "Executive Leadership & Management"
+  },
+  {
+    "id": "ELM-14",
+    "title": "Managing Conflict Between Colleagues",
+    "category": "Executive Leadership & Management"
+  },
+  {
+    "id": "ELM-15",
+    "title": "Recruiting and Interviewing as a Hiring Manager",
+    "category": "Executive Leadership & Management"
+  },
+  {
+    "id": "ELM-16",
+    "title": "Onboarding and Developing New Starters",
+    "category": "Executive Leadership & Management"
+  },
+  {
+    "id": "ELM-17",
+    "title": "Budgeting and Cost Control for Non-Financial Managers",
+    "category": "Executive Leadership & Management"
+  },
+  {
+    "id": "ELM-18",
+    "title": "Workforce Planning, Rotas and Capacity",
+    "category": "Executive Leadership & Management"
+  },
+  {
+    "id": "ELM-19",
+    "title": "Choosing KPIs and Building a Useful Team Dashboard",
+    "category": "Executive Leadership & Management"
+  },
+  {
+    "id": "ELM-20",
+    "title": "Root-Cause Analysis and Practical Problem-Solving",
+    "category": "Executive Leadership & Management"
+  },
+  {
+    "id": "ELM-21",
+    "title": "Process Improvement and Removing Bottlenecks",
+    "category": "Executive Leadership & Management"
+  },
+  {
+    "id": "ELM-22",
+    "title": "Managing Small Projects Alongside the Day Job",
+    "category": "Executive Leadership & Management"
+  },
+  {
+    "id": "ELM-23",
+    "title": "Managing Operational Risk and Service Disruption",
+    "category": "Executive Leadership & Management"
+  },
+  {
+    "id": "ELM-24",
+    "title": "Managing Suppliers and Service-Level Agreements",
+    "category": "Executive Leadership & Management"
+  },
+  {
+    "id": "ELM-25",
+    "title": "Adapting Your Leadership Style to the Situation",
+    "category": "Executive Leadership & Management"
+  },
+  {
+    "id": "ELM-26",
+    "title": "Leading Organisational Change",
+    "category": "Executive Leadership & Management"
+  },
+  {
+    "id": "ELM-27",
+    "title": "Influencing Without Formal Authority",
+    "category": "Executive Leadership & Management"
+  },
+  {
+    "id": "ELM-28",
+    "title": "Leading Hybrid and Distributed Teams",
+    "category": "Executive Leadership & Management"
+  },
+  {
+    "id": "ELM-29",
+    "title": "Inclusive Leadership and Fair Access to Opportunity",
+    "category": "Executive Leadership & Management"
+  },
+  {
+    "id": "ELM-30",
+    "title": "Leading Managers and Building Accountability",
+    "category": "Executive Leadership & Management"
+  },
+  {
+    "id": "ELM-31",
+    "title": "Negotiation and Managing Competing Interests",
+    "category": "Executive Leadership & Management"
+  },
+  {
+    "id": "ELM-32",
+    "title": "Crisis Leadership and Communication Under Pressure",
+    "category": "Executive Leadership & Management"
+  },
+  {
+    "id": "ELM-33",
+    "title": "Strategic Thinking and Making Choices",
+    "category": "Executive Leadership & Management"
+  },
+  {
+    "id": "ELM-34",
+    "title": "Turning Strategy into Delivery",
+    "category": "Executive Leadership & Management"
+  },
+  {
+    "id": "ELM-35",
+    "title": "Financial Decision-Making for Senior Leaders",
+    "category": "Executive Leadership & Management"
+  },
+  {
+    "id": "ELM-36",
+    "title": "Governance, Decision Rights and Board Reporting",
+    "category": "Executive Leadership & Management"
+  },
+  {
+    "id": "ELM-37",
+    "title": "Ethical Leadership and Speaking Up",
+    "category": "Executive Leadership & Management"
+  },
+  {
+    "id": "ELM-38",
+    "title": "Building Culture Through Leadership Decisions",
+    "category": "Executive Leadership & Management"
+  },
+  {
+    "id": "ELM-39",
+    "title": "Succession Planning and Developing Future Leaders",
+    "category": "Executive Leadership & Management"
+  },
+  {
+    "id": "ELM-40",
+    "title": "Leading a Portfolio and Prioritising Investment",
+    "category": "Executive Leadership & Management"
+  },
+  {
+    "id": "MS-01",
+    "title": "Marketing and Sales Fundamentals",
+    "category": "Marketing & Sales"
+  },
+  {
+    "id": "MS-02",
+    "title": "Customer Research on a Small Budget",
+    "category": "Marketing & Sales"
+  },
+  {
+    "id": "MS-03",
+    "title": "Customer Segmentation and Targeting",
+    "category": "Marketing & Sales"
+  },
+  {
+    "id": "MS-04",
+    "title": "Writing a Value Proposition Customers Understand",
+    "category": "Marketing & Sales"
+  },
+  {
+    "id": "MS-05",
+    "title": "Competitor Research and Market Positioning",
+    "category": "Marketing & Sales"
+  },
+  {
+    "id": "MS-06",
+    "title": "Mapping the Customer Journey",
+    "category": "Marketing & Sales"
+  },
+  {
+    "id": "MS-07",
+    "title": "Copywriting for Business",
+    "category": "Marketing & Sales"
+  },
+  {
+    "id": "MS-08",
+    "title": "Handling Enquiries and Turning Interest into Appointments",
+    "category": "Marketing & Sales"
+  },
+  {
+    "id": "MS-09",
+    "title": "Campaign Planning from Brief to Launch",
+    "category": "Marketing & Sales"
+  },
+  {
+    "id": "MS-10",
+    "title": "Content Marketing and Editorial Planning",
+    "category": "Marketing & Sales"
+  },
+  {
+    "id": "MS-11",
+    "title": "Social Media Marketing for Business",
+    "category": "Marketing & Sales"
+  },
+  {
+    "id": "MS-12",
+    "title": "Short-Form Video and Product Demonstrations",
+    "category": "Marketing & Sales"
+  },
+  {
+    "id": "MS-13",
+    "title": "Email Marketing and Customer Follow-Up Campaigns",
+    "category": "Marketing & Sales"
+  },
+  {
+    "id": "MS-14",
+    "title": "Search Engine Optimisation for Small Businesses",
+    "category": "Marketing & Sales"
+  },
+  {
+    "id": "MS-15",
+    "title": "Paid Search and Social Advertising on a Small Budget",
+    "category": "Marketing & Sales"
+  },
+  {
+    "id": "MS-16",
+    "title": "Landing Pages That Turn Visitors into Enquiries",
+    "category": "Marketing & Sales"
+  },
+  {
+    "id": "MS-17",
+    "title": "Prospecting and Building a Qualified Contact List",
+    "category": "Marketing & Sales"
+  },
+  {
+    "id": "MS-18",
+    "title": "First Contact by Email, Phone and LinkedIn",
+    "category": "Marketing & Sales"
+  },
+  {
+    "id": "MS-19",
+    "title": "Consultative Selling and Discovery Questions",
+    "category": "Marketing & Sales"
+  },
+  {
+    "id": "MS-20",
+    "title": "Qualifying Sales Opportunities",
+    "category": "Marketing & Sales"
+  },
+  {
+    "id": "MS-21",
+    "title": "Sales Presentations and Demonstrations That Address Buyer Needs",
+    "category": "Marketing & Sales"
+  },
+  {
+    "id": "MS-22",
+    "title": "Writing Proposals, Quotations and Statements of Work",
+    "category": "Marketing & Sales"
+  },
+  {
+    "id": "MS-23",
+    "title": "Handling Objections and Price Pushback",
+    "category": "Marketing & Sales"
+  },
+  {
+    "id": "MS-24",
+    "title": "Negotiating and Closing a Sale Professionally",
+    "category": "Marketing & Sales"
+  },
+  {
+    "id": "MS-25",
+    "title": "CRM and Sales Pipeline Management",
+    "category": "Marketing & Sales"
+  },
+  {
+    "id": "MS-26",
+    "title": "Key Account Management and Account Planning",
+    "category": "Marketing & Sales"
+  },
+  {
+    "id": "MS-27",
+    "title": "Customer Retention, Renewals and Account Growth",
+    "category": "Marketing & Sales"
+  },
+  {
+    "id": "MS-28",
+    "title": "Customer Experience and Service Recovery",
+    "category": "Marketing & Sales"
+  },
+  {
+    "id": "MS-29",
+    "title": "B2B Marketing for Complex Buying Decisions",
+    "category": "Marketing & Sales"
+  },
+  {
+    "id": "MS-30",
+    "title": "Events, Webinars and Trade Shows That Generate Business",
+    "category": "Marketing & Sales"
+  },
+  {
+    "id": "MS-31",
+    "title": "Marketing Analytics and Campaign Measurement",
+    "category": "Marketing & Sales"
+  },
+  {
+    "id": "MS-32",
+    "title": "Responsible AI for Marketing and Sales Teams",
+    "category": "Marketing & Sales"
+  },
+  {
+    "id": "MS-33",
+    "title": "Marketing Strategy and the Annual Marketing Plan",
+    "category": "Marketing & Sales"
+  },
+  {
+    "id": "MS-34",
+    "title": "Brand Strategy and Reputation Management",
+    "category": "Marketing & Sales"
+  },
+  {
+    "id": "MS-35",
+    "title": "Pricing Strategy and Protecting Margin",
+    "category": "Marketing & Sales"
+  },
+  {
+    "id": "MS-36",
+    "title": "Go-to-Market Strategy for a New Product or Service",
+    "category": "Marketing & Sales"
+  },
+  {
+    "id": "MS-37",
+    "title": "Sales Forecasting and Revenue Planning",
+    "category": "Marketing & Sales"
+  },
+  {
+    "id": "MS-38",
+    "title": "Leading and Coaching a Sales Team",
+    "category": "Marketing & Sales"
+  },
+  {
+    "id": "MS-39",
+    "title": "Aligning Marketing and Sales",
+    "category": "Marketing & Sales"
+  },
+  {
+    "id": "MS-40",
+    "title": "Commercial Growth Strategy and Investment Decisions",
+    "category": "Marketing & Sales"
+  }
+]

@@ -16,10 +16,12 @@ import { Checkbox, Switch } from '@/components/ui/switch'
 import { Table, Td, Th, Tr } from '@/components/ui/table'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useSetCourseTemplate, useCertTemplates } from '@/features/console/certificates'
-import { PriceForm } from './PricingPage'
-import { useCoursePrice, useSetCoursePrice } from '@/features/console/pricing'
 import { CourseInstalments } from '@/pages/console/CourseInstalments'
 import { RecordingSources } from '@/pages/console/RecordingSources'
+import { LmsSources } from '@/pages/console/LmsSources'
+import { LmsWorkQueue } from '@/pages/console/LmsWork'
+import { CoverField } from '@/features/catalogue/CoverField'
+import { RichText } from '@/pages/studio/builder/curriculum/RichText'
 import {
   type BulkAction,
   type ConsoleCategory,
@@ -28,6 +30,7 @@ import {
   type CourseTab,
   type StatusAction,
   useBulkCourses,
+  useArchiveCategory,
   useConsoleCategories,
   useConsoleCourse,
   useConsoleCourses,
@@ -36,6 +39,7 @@ import {
   useCreateCompanyCourse,
   useDuplicateCourse,
   useReorderCategories,
+  useSetCoursePrice,
   useUpdateCategory,
   useUpdateCourse,
 } from '@/features/console/courses'
@@ -46,9 +50,9 @@ import { cn } from '@/lib/cn'
 import { duration, shortDate } from '@/lib/format'
 import { Link, useNavigate } from '@/lib/router'
 
-const TABS = ['all', 'recordings', 'company', 'instructor', 'categories', 'archived'] as const
+const TABS = ['all', 'lms-content', 'lms-work', 'recordings', 'company', 'instructor', 'categories', 'archived'] as const
 type PageTab = (typeof TABS)[number]
-const TAB_LABEL: Record<PageTab, string> = { all: 'All courses', recordings: 'LMS recordings', company: 'Company courses', instructor: 'Instructor courses', categories: 'Categories', archived: 'Archived courses' }
+const TAB_LABEL: Record<PageTab, string> = { all: 'All courses', 'lms-content': 'LMS content', 'lms-work': 'LMS student work', recordings: 'LMS recordings', company: 'Company courses', instructor: 'Instructor courses', categories: 'Categories', archived: 'Archived courses' }
 const STATUS_LABEL: Record<string, string> = { published: 'Published', draft: 'Draft', unlisted: 'Unpublished', archived: 'Archived', pending: 'Pending approval' }
 const OWNERSHIP: Record<string, string> = { platform: 'Company course', instructor: 'Instructor course', organization: 'Company private' }
 
@@ -58,7 +62,8 @@ function priceText(c: { is_free: boolean; price_gbp_minor?: number | null }) {
 
 function CourseStatusPill({ c }: { c: ConsoleCourseRow }) {
   if (c.deleted) return <StatusPill status="archived" label="Deleted" />
-  return <span className="inline-flex flex-wrap gap-1"><StatusPill status={c.status} label={STATUS_LABEL[c.status]} />{c.in_review ? <Badge tone="warning">Pending review</Badge> : null}</span>
+  if (c.in_review) return <StatusPill status="pending" label="Pending approval" />
+  return <StatusPill status={c.status} label={STATUS_LABEL[c.status]} />
 }
 
 // ---------------------------------------------------------------- dialogs
@@ -70,7 +75,7 @@ function CompanyCourseDialog({ open, onOpenChange }: { open: boolean; onOpenChan
   const navigate = useNavigate()
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent title="Create platform course" description="A course owned by the platform. It opens in the course builder; platform courses publish without review.">
+      <DialogContent title="Create company course" description="A course owned by the platform. It opens in the course builder; company courses publish without review.">
         <form
           className="grid gap-4"
           onSubmit={(e) => {
@@ -146,16 +151,9 @@ function accessDurationLabel(accessDays: number | null) {
   return `${value} ${label}`
 }
 
-function DirectCoursePrice({ id }: { id: string }) {
-  const query = useCoursePrice(id)
-  const save = useSetCoursePrice()
-  if (query.error) return <ErrorState message={(query.error as Error).message} onRetry={() => void query.refetch()} />
-  if (!query.data) return <Skeleton className="h-48" />
-  return <PriceForm key={`${id}-${query.dataUpdatedAt}`} initial={query.data} loading={save.isPending} onSave={(body) => save.mutate({ id, ...body }, { onSuccess: () => toast.success('Price saved'), onError: (e) => toast.error((e as Error).message) })} />
-}
-
 function PricingAccess({ d, languages }: { d: ConsoleCourseDetail; languages: { value: string; label: string }[] }) {
   const update = useUpdateCourse(d.id)
+  const price = useSetCoursePrice(d.id)
   const cats = useConsoleCategories()
   const templates = useCertTemplates()
   const setTemplate = useSetCourseTemplate()
@@ -165,7 +163,22 @@ function PricingAccess({ d, languages }: { d: ConsoleCourseDetail; languages: { 
   const sold = d.ownership !== 'organization'
   return (
     <div className="grid gap-4">
-      {sold && !d.deleted ? <DirectCoursePrice id={d.id} /> : null}
+      {sold ? (
+        <Field label="Price" hint="Prices in other currencies follow the tier (Pricing).">
+          {(p) => (
+            <NativeSelect
+              {...p}
+              value={d.is_free ? 'free' : (d.price_tier_id ?? '')}
+              disabled={price.isPending}
+              onChange={(e) => price.mutate(e.target.value === 'free' ? { free: true } : { free: false, tier_id: e.target.value }, { onSuccess: () => toast.success('Price changed'), onError: (err) => toast.error((err as Error).message) })}
+            >
+              {!d.price_tier_id && !d.is_free ? <option value="">No price set</option> : null}
+              <option value="free">Free</option>
+              {d.tiers.map((t) => <option key={t.id} value={t.id}>{t.name} · {gbp(t.gbp_minor)}</option>)}
+            </NativeSelect>
+          )}
+        </Field>
+      ) : null}
       <Field label="Category">
         {(p) => (
           <NativeSelect {...p} value={d.category_id ?? ''} onChange={(e) => save({ category_id: e.target.value || null }, 'Category changed')}>
@@ -219,7 +232,6 @@ function PricingAccess({ d, languages }: { d: ConsoleCourseDetail; languages: { 
         </div>
         <p className="text-[12.5px] text-muted">New buyers get {d.access_days ? accessDurationLabel(d.access_days).toLowerCase() : 'lifetime'} access. People who already have it keep what they had.</p>
       </div>
-      <p className="text-xs text-muted">Effective personal subscription eligibility: {d.subscription_eligible ? 'eligible with a qualifying active plan' : 'unavailable in the current ownership/publication state'}. Inclusion is a configuration flag; existing rights are preserved.</p>
       <label className="flex items-center justify-between gap-3 text-sm">
         <span>Included in personal subscriptions<span className="block text-[12.5px] text-muted">{d.plans.length ? `Plans: ${d.plans.map((p) => p.name).join(', ')}` : 'In no plan at the moment.'}</span></span>
         <Switch checked={d.in_subscription} onCheckedChange={(v) => save({ in_subscription: v }, v ? 'Included in subscriptions' : 'Removed from subscriptions')} aria-label="Included in personal subscriptions" />
@@ -344,7 +356,7 @@ function CourseDetail({ id, languages, onClose }: { id: string; languages: { val
     status.mutate({ action, reason }, { onSuccess: () => (toast.success(action === 'unpublish' ? 'Course unpublished. The instructor has been told.' : action === 'archive' ? 'Course archived' : 'Course published'), setAsk(null)), onError: (e) => toast.error((e as Error).message) })
   const statusValue = d.deleted ? 'deleted' : d.status
   const langLabel = languages.find((l) => l.value === d.language)?.label ?? LANG_FALLBACK[d.language] ?? d.language
-  const editable = d.ownership !== 'organization' && !d.deleted
+  const editable = d.ownership !== 'organization'
   return (
     <div className="grid gap-4">
       <div className="flex items-start gap-3">
@@ -354,7 +366,7 @@ function CourseDetail({ id, languages, onClose }: { id: string; languages: { val
           <p className="text-[13px] text-muted">By {d.owner_name}</p>
           <div className="mt-1"><CourseStatusPill c={d} /></div>
         </div>
-        {d.public_visible ? (
+        {d.status === 'published' ? (
           <Button asChild size="sm" variant="secondary" className="ml-auto"><Link to={`/courses/${d.slug}`}><ExternalLink /> View on site</Link></Button>
         ) : null}
       </div>
@@ -371,15 +383,10 @@ function CourseDetail({ id, languages, onClose }: { id: string; languages: { val
           <div className="grid grid-cols-3 gap-2">
             <div className="rounded-lg border border-border p-3"><p className="text-lg font-semibold tabular">{d.performance.enrolments.toLocaleString('en-GB')}</p><p className="text-[12px] text-muted">Enrolments</p></div>
             <div className="rounded-lg border border-border p-3"><p className="text-lg font-semibold tabular">{d.rating_avg.toFixed(1)}</p><p className="text-[12px] text-muted">({d.rating_count} reviews)</p></div>
-            <div className="rounded-lg border border-border p-3"><p className="text-lg font-semibold tabular">{gbp(d.performance.revenue_gbp_minor)}</p><p className="text-[12px] text-muted">Lifetime net collected</p></div>
+            <div className="rounded-lg border border-border p-3"><p className="text-lg font-semibold tabular">{gbp(d.performance.revenue_gbp_minor)}</p><p className="text-[12px] text-muted">Total sales</p></div>
           </div>
           <div>
-            <InfoRow label="Ownership">{OWNERSHIP[d.ownership]} - {d.owner_name}</InfoRow>
-            <InfoRow label="Assigned instructors">{d.instructors.join(', ') || 'None assigned'}</InfoRow>
-            <InfoRow label="Public visibility">{d.public_visible ? 'Listed publicly' : 'Not listed publicly'}</InfoRow>
-            <InfoRow label="Commercial availability">{d.commercial_available ? 'Price configured for public acquisition' : 'Unavailable for public acquisition'}</InfoRow>
-            <InfoRow label="Effective personal subscription eligibility">{d.subscription_eligible ? 'Eligible with a qualifying active plan' : 'Not eligible'}</InfoRow>
-            <InfoRow label="Certificate template">{d.certificate_template ?? 'No active template'}</InfoRow>
+            <InfoRow label="Ownership">{OWNERSHIP[d.ownership]} ({d.instructors.join(', ') || d.owner_name})</InfoRow>
             <InfoRow label="Category">{d.category ?? 'None'}</InfoRow>
             <InfoRow label="Level">{d.level === 'all' ? 'All levels' : d.level}</InfoRow>
             <InfoRow label="CPD hours">{d.cpd_hours ?? 'Not set'}</InfoRow>
@@ -414,7 +421,6 @@ function CourseDetail({ id, languages, onClose }: { id: string; languages: { val
           {d.target_audience.length ? <div><p className="mb-2 text-sm font-medium">Target audience</p><ul className="list-disc space-y-1 pl-5 text-sm text-muted">{d.target_audience.map((item) => <li key={item}>{item}</li>)}</ul></div> : null}
         </TabsContent>
         <TabsContent value="content">
-          <p className="mb-3 text-xs text-muted">{d.has_live_version ? 'Currently live curriculum. Draft changes are listed under Versions.' : 'Latest working version; no published curriculum yet.'}</p>
           {d.sections.length ? (
             <ol className="grid gap-2">
               {d.sections.map((s, i) => (
@@ -426,20 +432,17 @@ function CourseDetail({ id, languages, onClose }: { id: string; languages: { val
             </ol>
           ) : <EmptyState icon={<FileText />} title="No content yet" />}
         </TabsContent>
-        <TabsContent value="pricing">{d.deleted ? <p className="text-sm text-muted">Deleted course retained for history. Pricing and access cannot be changed.</p> : <PricingAccess d={d} languages={languages} />}</TabsContent>
+        <TabsContent value="pricing"><PricingAccess d={d} languages={languages} /></TabsContent>
         <TabsContent value="performance">
           <InfoRow label="Enrolments">{d.performance.enrolments.toLocaleString('en-GB')}</InfoRow>
           <InfoRow label="New in the last 30 days">{d.performance.enrolments_30d.toLocaleString('en-GB')}</InfoRow>
-          <InfoRow label="Active enrolment status">{d.performance.active.toLocaleString('en-GB')}</InfoRow>
+          <InfoRow label="Learning now">{d.performance.active.toLocaleString('en-GB')}</InfoRow>
           <InfoRow label="Completed">{d.performance.completed.toLocaleString('en-GB')} ({d.performance.completion_pct}%)</InfoRow>
           <InfoRow label="Rating"><Rating value={d.performance.rating_avg} count={d.performance.rating_count} /></InfoRow>
-          <InfoRow label="Paid orders (lifetime)">{d.performance.sales.toLocaleString('en-GB')}</InfoRow>
+          <InfoRow label="Sales">{d.performance.sales.toLocaleString('en-GB')}</InfoRow>
           <InfoRow label="Revenue (after refunds)">{gbp(d.performance.revenue_gbp_minor)}</InfoRow>
-          <InfoRow label="Successful refund records">{d.performance.refunds}</InfoRow>
-          <p className="mt-2 text-xs text-muted">Lifetime financial activity uses Reports receipt allocations and successful refunds. Enrolments include revoked historical records, excluding superseded records. An active status does not establish recent learning activity.</p>
-          <ul className="mt-2 list-disc pl-4 text-xs text-muted">{d.performance.notices.map((note) => <li key={note}>{note}</li>)}</ul>
-          <Button asChild variant="secondary" size="sm" className="mt-3"><Link to={`/console/enrolments?course=${d.id}`}>Course enrolments</Link></Button>
-          <Button asChild variant="secondary" size="sm" className="mt-3"><Link to={`/console/reports?tab=courses&course=${d.id}`}><BarChart3 /> Period course reports</Link></Button>
+          <InfoRow label="Refunds">{d.performance.refunds}</InfoRow>
+          <Button asChild variant="secondary" size="sm" className="mt-3"><Link to="/console/reports?tab=courses"><BarChart3 /> Course reports</Link></Button>
         </TabsContent>
         <TabsContent value="versions">
           <ol className="grid gap-2">
@@ -447,13 +450,11 @@ function CourseDetail({ id, languages, onClose }: { id: string; languages: { val
               <li key={v.id} className="rounded-md border border-border px-3 py-2 text-[13px]">
                 <div className="flex flex-wrap items-center gap-2"><span className="font-medium">Version {v.number}</span><StatusPill status={v.status} />{v.is_major_change ? <Badge tone="warning">Major</Badge> : null}</div>
                 <p className="mt-0.5 text-muted">{v.published_at ? `Live from ${shortDate(v.published_at)}` : v.submitted_at ? `Submitted ${shortDate(v.submitted_at)}` : 'Not submitted'}</p>
-                {v.change_summary ? <p className="mt-1">Changes: {v.change_summary}</p> : null}
-                {v.reviewed_at ? <p className="mt-1 text-muted">Reviewed {shortDate(v.reviewed_at)}</p> : null}
                 {v.review_notes ? <p className="mt-1">Reviewer: {v.review_notes}</p> : null}
               </li>
             ))}
           </ol>
-          {d.versions.some((v) => v.status === 'in_review') ? <Button asChild size="sm" className="mt-3"><Link to={`/console/approvals?version=${d.versions.find((v) => v.status === 'in_review')!.id}`}><Send /> Open the review</Link></Button> : null}
+          {d.versions.some((v) => v.status === 'in_review') ? <Button asChild size="sm" className="mt-3"><Link to={`/console/approvals?item=${d.versions.find((v) => v.status === 'in_review')!.id}`}><Send /> Open the review</Link></Button> : null}
         </TabsContent>
       </Tabs>
       <div className="flex flex-wrap gap-2 border-t border-border pt-4">
@@ -519,17 +520,14 @@ function CourseList({ tab }: { tab: CourseTab }) {
           Array.from({ length: 5 }, (_, i) => <Skeleton key={i} className="h-[110px]" />)
         ) : (
           <>
-            <StatCard label="Total records in scope" value={k.total} icon={<BookOpen />} />
+            <StatCard label="Total courses" value={k.total} icon={<BookOpen />} />
             <StatCard label="Published" value={k.published} icon={<Eye />} tone="success" />
             <StatCard label="Pending approval" value={k.pending} icon={<Clock />} tone="warning" hint={k.pending ? <Link to="/console/approvals" className="text-primary hover:underline">Review now</Link> : undefined} />
             <StatCard label="Drafts" value={k.drafts} icon={<FileText />} tone="info" />
-            <StatCard label="Unpublished" value={k.unpublished} icon={<EyeOff />} />
-            <StatCard label="Deleted" value={k.deleted} icon={<Trash2 />} />
             <StatCard label="Archived" value={k.archived} icon={<Archive />} tone="danger" />
           </>
         )}
       </section>
-      <p className="text-xs text-muted">KPIs cover the selected ownership scope, including historical records; search and status filter the list. Pending review can overlap a publication state.</p>
       <Card>
         <Toolbar>
           <SearchBox value={q} onChange={setQ} label="Search courses" placeholder="Search by title, instructor or category" className="sm:max-w-sm" />
@@ -609,7 +607,7 @@ function CourseList({ tab }: { tab: CourseTab }) {
                       <Td className="hidden text-[13px] lg:table-cell">{c.owner_name}</Td>
                       <Td className="hidden text-[13px] xl:table-cell">{c.category ?? '—'}</Td>
                       <Td className="text-right tabular">{priceText(c)}</Td>
-                      <Td className="hidden lg:table-cell">{c.subscription_eligible ? <Badge tone="success">Eligible</Badge> : <Badge>{c.in_subscription ? 'Configured, unavailable' : 'Not included'}</Badge>}</Td>
+                      <Td className="hidden lg:table-cell">{c.in_subscription ? <Badge tone="success">Included</Badge> : <Badge>Not included</Badge>}</Td>
                       <Td className="text-right tabular">{c.enrolments.toLocaleString('en-GB')}</Td>
                       <Td className="hidden xl:table-cell"><Rating value={c.rating_avg} /></Td>
                       <Td><CourseStatusPill c={c} /></Td>
@@ -653,15 +651,20 @@ function CategoryDialog({ cat, open, onOpenChange, parents }: { cat?: ConsoleCat
   const [name, setName] = useState(cat?.name ?? '')
   const [icon, setIcon] = useState(cat?.icon ?? '')
   const [description, setDescription] = useState(cat ? categoryDescription(cat) : '')
+  const [overview, setOverview] = useState(cat?.overview ?? '')
+  const [image, setImage] = useState(cat?.image_url ?? '')
   const [parent, setParent] = useState('')
   useEffect(() => (setName(cat?.name ?? ''), setIcon(cat?.icon ?? ''), setDescription(cat ? categoryDescription(cat) : ''), setParent('')), [cat, open])
+  useEffect(() => { setOverview(cat?.overview ?? ''); setImage(cat?.image_url ?? '') }, [cat, open])
   const done = (msg: string) => ({ onSuccess: () => (toast.success(msg), onOpenChange(false)), onError: (e: Error) => toast.error(e.message) })
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent title={cat ? 'Edit category' : 'Add category'}>
-        <form className="grid gap-4" onSubmit={(e) => (e.preventDefault(), cat ? update.mutate({ id: cat.id, name: name.trim(), icon: icon.trim(), description: description.trim() }, done('Category saved')) : create.mutate({ name: name.trim(), icon: icon.trim(), description: description.trim(), parent_id: parent || null }, done('Category added')))}>
+        <form className="grid gap-4" onSubmit={(e) => (e.preventDefault(), cat ? update.mutate({ id: cat.id, name: name.trim(), icon: icon.trim(), description: description.trim(), overview, image_url: image }, done('Category saved')) : create.mutate({ name: name.trim(), icon: icon.trim(), description: description.trim(), overview, image_url: image, parent_id: parent || null }, done('Category added')))}>
           <Field label="Name">{(p) => <Input {...p} value={name} onChange={(e) => setName(e.target.value)} minLength={2} maxLength={120} required />}</Field>
           <Field label="Card description" hint="Shown under the name in Browse by category. Leave blank to hide it.">{(p) => <Textarea {...p} value={description} onChange={(e) => setDescription(e.target.value)} maxLength={240} rows={2} />}</Field>
+          <CoverField value={image} onChange={setImage} />
+          <div><p className="mb-2 text-sm font-medium">Category page description</p><RichText id="category-page-overview" label="Category page description" value={overview} onChange={setOverview} /></div>
           <Field label="Card icon">{(p) => <NativeSelect {...p} value={icon} onChange={(e) => setIcon(e.target.value)}><option value="">Sparkles</option>{Object.keys(CATEGORY_ICONS).map((key) => <option key={key} value={key}>{key.replaceAll('-', ' ')}</option>)}{icon && !CATEGORY_ICONS[icon] ? <option value={icon}>{icon}</option> : null}</NativeSelect>}</Field>
           {!cat ? (
             <Field label="Inside">
@@ -673,7 +676,7 @@ function CategoryDialog({ cat, open, onOpenChange, parents }: { cat?: ConsoleCat
               )}
             </Field>
           ) : null}
-          <div><p className="mb-2 text-xs font-semibold text-muted">Card preview</p><CategoryCard c={{ name: name || 'Category name', description, icon, slug: cat?.slug ?? '' }} preview /></div>
+          <div><p className="mb-2 text-xs font-semibold text-muted">Card preview</p><CategoryCard c={{ name: name || 'Category name', description, icon, slug: cat?.slug ?? '', image_url: image }} preview /></div>
           <div className="flex flex-wrap justify-end gap-2">
             <Button type="button" variant="secondary" onClick={() => onOpenChange(false)}>Cancel</Button>
             <Button type="submit" loading={create.isPending || update.isPending}>{cat ? 'Save' : 'Add category'}</Button>
@@ -688,9 +691,10 @@ function Categories() {
   const { data, error, refetch } = useConsoleCategories()
   const update = useUpdateCategory()
   const reorder = useReorderCategories()
+  const archive = useArchiveCategory()
+  const [archiving, setArchiving] = useState<ConsoleCategory | null>(null)
   const [edit, setEdit] = useState<ConsoleCategory | null>(null)
   const [adding, setAdding] = useState(false)
-  const [search, setSearch] = useState('')
   if (error) return <ErrorState message={(error as Error).message} onRetry={() => void refetch()} />
   if (!data) return <Skeleton className="h-80" />
   const top = data.filter((c) => !c.parent_id).sort((a, b) => a.sort_order - b.sort_order)
@@ -701,7 +705,7 @@ function Categories() {
     reorder.mutate(ids, { onError: (e) => toast.error((e as Error).message) })
   }
   const row = (c: ConsoleCategory, level: ConsoleCategory[], i: number, nested = false) => (
-    search && !c.name.toLowerCase().includes(search.toLowerCase()) && !children(c.id).some((child) => child.name.toLowerCase().includes(search.toLowerCase())) ? null : <li key={c.id} className={cn('flex flex-wrap items-center gap-2 px-4 py-2.5', nested && 'pl-10')}>
+    <li key={c.id} className={cn('flex flex-wrap items-center gap-2 px-4 py-2.5', nested && 'pl-10')}>
       <span className="min-w-0 flex-1">
         <span className={cn('font-medium', !c.is_active && 'text-muted line-through')}>{c.name}</span>
         <span className="ml-2 text-[12.5px] text-muted tabular">{c.course_count} courses</span>
@@ -711,13 +715,13 @@ function Categories() {
       <Button size="icon-sm" variant="ghost" aria-label={`Move ${c.name} up`} disabled={i === 0 || reorder.isPending} onClick={() => move(level, i, -1)}><ArrowUp /></Button>
       <Button size="icon-sm" variant="ghost" aria-label={`Move ${c.name} down`} disabled={i === level.length - 1 || reorder.isPending} onClick={() => move(level, i, 1)}><ArrowDown /></Button>
       <Button size="icon-sm" variant="ghost" aria-label={`Edit ${c.name}`} onClick={() => setEdit(c)}><Pencil /></Button>
+      <Button size="icon-sm" variant="ghost" aria-label={`Archive ${c.name}`} title={`Archive ${c.name}`} onClick={() => setArchiving(c)} disabled={archive.isPending}><Archive /></Button>
       <Switch checked={c.is_active} aria-label={`${c.name} shown in the catalogue`} onCheckedChange={(v) => update.mutate({ id: c.id, is_active: v }, { onSuccess: () => toast.success(v ? 'Category shown' : 'Category hidden'), onError: (e) => toast.error((e as Error).message) })} />
     </li>
   )
   return (
     <Card>
-      <CardHeader title={<span className="flex items-center gap-2"><FolderTree className="size-4 text-primary" aria-hidden /> Categories</span>} description="Edit the name, description and icon shown in Browse by category. Top-level cards use this order and open that category’s courses. Hidden categories keep their courses." action={<Button size="sm" onClick={() => setAdding(true)}><Plus /> Add category</Button>} />
-      <div className="p-4"><SearchBox value={search} onChange={setSearch} label="Search categories" placeholder="Search categories" /></div>
+      <CardHeader className="flex-col sm:flex-row" title={<span className="flex items-center gap-2"><FolderTree className="size-4 text-primary" aria-hidden /> Categories</span>} description="Edit the name, description and icon shown in Browse by category. Top-level cards use this order and open that category’s courses. Hidden categories keep their courses." action={<div className="flex shrink-0 flex-wrap gap-2"><Button size="sm" variant="secondary" asChild><Link to="/console/categories/archive"><Archive /> Category archive</Link></Button><Button size="sm" onClick={() => setAdding(true)}><Plus /> Add category</Button></div>} />
       {top.length === 0 ? (
         <EmptyState icon={<FolderTree />} title="No categories yet" />
       ) : (
@@ -727,6 +731,10 @@ function Categories() {
       )}
       <CategoryDialog open={adding} onOpenChange={setAdding} parents={top} />
       <CategoryDialog cat={edit ?? undefined} open={!!edit} onOpenChange={(o) => !o && setEdit(null)} parents={top} />
+      <ConfirmDialog open={!!archiving} onOpenChange={(open) => !open && setArchiving(null)} title={`Archive ${archiving?.name ?? 'category'}?`} body="The category leaves the home page and active category list. Its courses stay available. Archive any subcategories first. You can restore it from Category archive." confirmLabel="Archive category" tone="primary" loading={archive.isPending} onConfirm={() => {
+        if (!archiving) return
+        archive.mutate(archiving.id, { onSuccess: () => { toast.success('Category archived'); setArchiving(null) }, onError: (error: Error) => toast.error(error.message) })
+      }} />
     </Card>
   )
 }
@@ -742,7 +750,8 @@ export function ConsoleCoursesPage() {
         description="Every course on the platform: details, pricing and access, and bulk operations."
         actions={
           <>
-            <Button onClick={() => setCreating(true)}><Plus /> Create platform course</Button>
+            <Button onClick={() => setCreating(true)}><Plus /> Create company course</Button>
+            <Button asChild variant="secondary"><Link to="/console/catalogue"><BookOpen /> Programmes & modules</Link></Button>
             <Button asChild variant="secondary"><Link to="/console/reports?tab=courses"><BarChart3 /> Course reports</Link></Button>
           </>
         }
@@ -756,7 +765,7 @@ export function ConsoleCoursesPage() {
           ))}
         </TabsList>
         {TABS.map((t) => (
-          <TabsContent key={t} value={t}>{t === 'categories' ? <Categories /> : t === 'recordings' ? <RecordingSources /> : <CourseList tab={t as CourseTab} />}</TabsContent>
+          <TabsContent key={t} value={t}>{t === 'categories' ? <Categories /> : t === 'lms-content' ? <LmsSources /> : t === 'lms-work' ? <LmsWorkQueue /> : t === 'recordings' ? <RecordingSources /> : <CourseList tab={t as CourseTab} />}</TabsContent>
         ))}
       </Tabs>
       <CompanyCourseDialog open={creating} onOpenChange={setCreating} />

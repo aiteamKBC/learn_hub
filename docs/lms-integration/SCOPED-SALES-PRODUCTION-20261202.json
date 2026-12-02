@@ -1,0 +1,76 @@
+{
+  "result": "PASS",
+  "release": "3be7ba4c240c27024749e5ccdfbff273dcde1b75",
+  "source_records": 399,
+  "active_records": 272,
+  "mapped_courses": 272,
+  "mapped_programmes": 236,
+  "mapped_categories": 272,
+  "public_source_listings": 0,
+  "persisted_curriculum_copies": 0,
+  "synthetic_production_learners": false,
+  "production_token_offers": 0,
+  "production_source_sale_receipts": 0,
+  "local_source_rights": 0,
+  "runtime_role": "lms_app",
+  "learner_rls_tables": 11,
+  "scoped_sale_migrations_applied": true,
+  "achievement_migration_applied": true,
+  "attendance_migration_applied": true,
+  "student_work_migration_applied": true,
+  "duration_migration_applied": true,
+  "sync_schedule_seconds": 300,
+  "last_sync_at": "2026-12-02T04:15:26.800061+00:00",
+  "server_to_source_sessions": 38,
+  "server_to_source_assignment": {
+    "topics": 1,
+    "actual_ksbs": 71,
+    "source_engine_match": true
+  },
+  "server_to_source_reflection": {
+    "actual_ksbs": 71,
+    "benefits": 12,
+    "source_engine_match": true
+  },
+  "attendance_is_explicit_local_staff_verification": true,
+  "destination_private_storage_read_access": true,
+  "services": {
+    "lmsdemo-gunicorn": "active",
+    "lmsdemo-celery": "active",
+    "lmsdemo-celerybeat": "active"
+  },
+  "production_http": {
+    "/": 200,
+    "/api/v1/health": 200,
+    "/api/v1/ready": 200,
+    "/api/v1/learning/lms": 401,
+    "/api/v1/console/lms-sources": 401,
+    "/api/v1/console/lms-work": 401,
+    "/api/v1/console/lms-coaches": 401,
+    "/api/v1/console/lms-sources/00000000-0000-0000-0000-000000000000/selection": 401
+  },
+  "localhost_http": {
+    "/": 200,
+    "/api/v1/health": 200,
+    "/api/v1/ready": 200,
+    "/api/v1/learning/lms": 401,
+    "/api/v1/console/lms-sources": 401,
+    "/api/v1/console/lms-work": 401,
+    "/api/v1/console/lms-coaches": 401,
+    "/api/v1/console/lms-sources/00000000-0000-0000-0000-000000000000/selection": 401
+  },
+  "local_ipv4_http": {
+    "/": 200,
+    "/api/v1/health": 200,
+    "/api/v1/ready": 200,
+    "/api/v1/learning/lms": 401,
+    "/api/v1/console/lms-sources": 401,
+    "/api/v1/console/lms-work": 401,
+    "/api/v1/console/lms-coaches": 401,
+    "/api/v1/console/lms-sources/00000000-0000-0000-0000-000000000000/selection": 401
+  },
+  "destination_release_pr": 43,
+  "source_release": "fc73002aa6fd54f22748eac0eb91d6c85f236136",
+  "source_code_configuration_database_changes": false,
+  "actual_stage_funds_collected": false
+}
