@@ -1,6 +1,6 @@
 # Owned staff-verified attendance
 
-Destination rollout is pending. learning0012 adds attendance records and immutable revisions in the destination only, with FORCE RLS and parent learner/organisation identity triggers. It is applied only to isolated local Postgres so far. No Source model, migration, attendance row, learner or Teams call is created.
+Destination PR41/main df40adb5 is deployed and verified. learning0012 adds attendance records and immutable revisions in the destination only, with FORCE RLS and parent learner/organisation identity triggers. It is applied to isolated local Postgres and the verified destination, with backup/signature evidence. No Source model, migration, attendance row, learner or Teams call is created.
 
 Course administrators can open Attendance from a learner's source-material access row and review the actual scoped Source schedule. They explicitly attest present/absent, explain which register/evidence they checked, optionally record measured time and optionally apply the Source-equivalent manual lecture-completion override. Blank measured time remains unknown; it is not replaced with the scheduled duration. Opening a lobby and replaying recordings never create attendance.
 
@@ -13,3 +13,5 @@ Validation includes the owned API/RLS suite, future/cancelled/recorded/stale/amb
 [Browser acceptance](validation-attendance-browser-20261202.json) uses a real Source schedule with synthetic local actors and an explicitly synthetic staff attestation. It covers confirmation/override, private roster isolation, student status, absence correction reversing completion, another learner404, desktop/mobile/dark, no overflow/exceptions/API5xx. No real source/production learner, meeting, attendance or payment is created. No provider-presence proof is claimed by this test.
 
 Frontend types/lint/build and exact clean release/migration checks are completed before publishing. Apply only the reviewed additive0012 migration on the verified destination with owner credentials and a verified learning-schema backup; runtime remains lms_app. Preserve unrelated Bunny work, source day/night scaling/routing/secret refs and existing business settings.
+
+Deployed: destination PR41, merged green main `df40adb565e2574926c61837370a0376ed31cedb`. Destination learning0012 was applied with a verified backup, unchanged preexisting data signatures, two forced-RLS tables and two parent-identity triggers. Production and both localhost5173 forms pass health/readiness/auth checks; all three services are active.399 references/272 active mappings, zero full curriculum copies and zero production Source learner rights. See ATTENDANCE-PRODUCTION-20261202.json and ATTENDANCE-SCHEMA-20261202.json.

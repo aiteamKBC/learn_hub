@@ -293,6 +293,8 @@ def authorised_media(user, access, component_id, asset):
 
 
 def player(access):
+    from .lms_achievement import hours
+
     payload = content_outline(access.source_course, access.revision)
     progress = {
         p.component_id: p for p in LmsProgress.objects.filter(access=access, revision=access.revision)
@@ -310,6 +312,9 @@ def player(access):
                     "title": html.plain(component["title"]),
                     "kind": component["type"],
                     "completed": bool(p and p.completed_at),
+                    "required": bool(hours(component.get("expected_otjh")))
+                    if is_live(access.revision)
+                    else None,
                 }
             )
         weeks.append(
@@ -330,7 +335,15 @@ def player(access):
         else next((c["id"] for c in ordered if not c["completed"]), None)
     )
     completed = sum(c["completed"] for c in ordered)
-    percentage = round(completed * 100 / len(ordered), 2) if ordered else 0
+    if is_live(access.revision):
+        from .lms_achievement import percentage as required_percentage
+        from .lms_achievement import required_ids
+
+        percentage = required_percentage(
+            required_ids(payload), {key for key, p in progress.items() if p.completed_at}
+        )
+    else:
+        percentage = round(completed * 100 / len(ordered), 2) if ordered else 0
     refresh_enrollment_progress(access, payload=payload, progress=progress)
     return {
         "id": access.pk,
@@ -357,7 +370,12 @@ def refresh_enrollment_progress(access, *, payload=None, progress=None, touch_ac
             # Grading and saving learner work must commit during source outages.
             # The next player read refreshes the catalogue card's projection.
             return
-    ids = {c["id"] for c in payload["components"]}
+    if is_live(access.revision):
+        from .lms_achievement import required_ids
+
+        ids = required_ids(payload)
+    else:
+        ids = {c["id"] for c in payload["components"]}
     completed = (
         {key for key, p in progress.items() if p.completed_at}
         if progress is not None

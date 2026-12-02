@@ -1141,6 +1141,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/learning/lms/{access_id}/achievement": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lms Achievement */
+        get: operations["apps_learning_lms_api_lms_achievement"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learning/lms/{access_id}/certificate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Lms Claim Certificate */
+        post: operations["apps_learning_lms_api_lms_claim_certificate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/learning/lms": {
         parameters: {
             query?: never;
@@ -13441,6 +13475,45 @@ export interface components {
             /** Month */
             month: string;
         };
+        /** LmsAchievementOut */
+        LmsAchievementOut: {
+            /** Required Count */
+            required_count: number;
+            /** Required Completed Count */
+            required_completed_count: number;
+            /** Progress Pct */
+            progress_pct: number;
+            /** Allocated Hours */
+            allocated_hours: number;
+            /** Completed Allocated Hours */
+            completed_allocated_hours: number;
+            /** Watched Hours */
+            watched_hours: number;
+            /** Verified Attendance Hours */
+            verified_attendance_hours: number;
+            /** Verified Attendance Count */
+            verified_attendance_count: number;
+            /** Declared Hours */
+            declared_hours: number;
+            /** Reviewed Declared Hours */
+            reviewed_declared_hours: number;
+            /** Official Otjh */
+            official_otjh?: null;
+            /** Certificate Eligible */
+            certificate_eligible: boolean;
+            /** Certificate Id */
+            certificate_id: string | null;
+            /** Certificate Reasons */
+            certificate_reasons: string[];
+        };
+        /** LmsCertificateClaimOut */
+        LmsCertificateClaimOut: {
+            /**
+             * Certificate Id
+             * Format: uuid
+             */
+            certificate_id: string;
+        };
         /** LmsLibraryOut */
         LmsLibraryOut: {
             /** Items */
@@ -13480,6 +13553,8 @@ export interface components {
             kind: string;
             /** Completed */
             completed: boolean;
+            /** Required */
+            required?: boolean | null;
         };
         /** LmsPlayerOut */
         LmsPlayerOut: {
@@ -30213,6 +30288,50 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LmsCoachingBookingOut"];
+                };
+            };
+        };
+    };
+    apps_learning_lms_api_lms_achievement: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                access_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LmsAchievementOut"];
+                };
+            };
+        };
+    };
+    apps_learning_lms_api_lms_claim_certificate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                access_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LmsCertificateClaimOut"];
                 };
             };
         };
