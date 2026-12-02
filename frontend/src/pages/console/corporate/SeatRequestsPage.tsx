@@ -19,6 +19,7 @@ import { type SeatRequest, useConsoleSeatRequests, useReviewSeatRequest } from '
 import { shortDate } from '@/lib/format'
 import { Link } from '@/lib/router'
 import { toast } from '@/lib/toast'
+import { type Schema, useUrlState } from '@/lib/url-state'
 
 const STATUS: Record<string, { label: string; tone: 'warning' | 'success' | 'danger' }> = {
   pending_approval: { label: 'Waiting for approval', tone: 'warning' },
@@ -48,7 +49,7 @@ function Review({ req, approve, onClose }: { req: Row | null; approve: boolean; 
           </Button>
           <Button
             variant={approve ? 'primary' : 'danger'}
-            loading={review.isPending}
+            loading={review.isPending} loadingText={approve ? 'Approving…' : 'Rejecting…'}
             onClick={() =>
               review.mutate(
                 { id: req.id, approve, note },
@@ -64,8 +65,12 @@ function Review({ req, approve, onClose }: { req: Row | null; approve: boolean; 
   )
 }
 
+const SEAT_TABS = { tab: { kind: 'choice', options: ['pending_approval', 'approved', 'rejected', 'all'] as const, default: 'pending_approval', push: true } } satisfies Schema
+
 export function ConsoleSeatRequestsPage() {
-  const [status, setStatus] = useState('pending_approval')
+  const { value: tabState, set: setTabState } = useUrlState(SEAT_TABS)
+  const status = tabState.tab
+  const setStatus = (v: string) => setTabState({ tab: v })
   const q = useConsoleSeatRequests(status)
   const [act, setAct] = useState<{ req: Row; approve: boolean } | null>(null)
   return (

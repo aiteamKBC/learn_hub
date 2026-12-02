@@ -80,6 +80,10 @@ def issue_for_cohort(cohort: LiveCohort, now: datetime | None = None) -> dict:
             match_status=SessionAttendance.MatchStatus.VERIFIED,
         ).values_list("session_id", "user_id")
     )
+    from .late_join import watched_sessions
+
+    # a missed session counts once every recorded lesson linked to it is finished
+    attended |= watched_sessions(cohort.id, [s[0] for s in sessions], [a.user_id for a in attendees])
     have = set(LiveCertificate.objects.filter(cohort=cohort).values_list("attendee_id", "kind", "part_no"))
     for a in attendees:
         booking = bookings.get(a.id)

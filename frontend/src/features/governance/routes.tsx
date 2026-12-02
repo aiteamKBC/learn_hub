@@ -3,7 +3,8 @@
  * the same lazy-loading and artwork conventions as the rest of LearnHub.
  */
 import { BookOpenCheck, CircleHelp, Compass } from 'lucide-react'
-import { lazy, Suspense, type ComponentType, type ReactNode } from 'react'
+import { Suspense, type ComponentType, type ReactNode } from 'react'
+import { lazy } from '@/lib/prefetch'
 import type { RouteObject } from 'react-router-dom'
 
 import { PageSpinner } from '@/app/guards'

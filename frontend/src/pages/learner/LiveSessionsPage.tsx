@@ -6,6 +6,7 @@ import { Card } from '@/components/ui/card'
 import { EmptyState, ErrorState, PageHeader } from '@/components/ui/misc'
 import { Skeleton } from '@/components/ui/skeleton'
 import { type MyLiveSession, useMyLiveSessions } from '@/features/learning/api'
+import { MyLivePlaces } from '@/features/live/MyLivePlaces'
 import { Link } from '@/lib/router'
 
 const dayFmt = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })
@@ -28,7 +29,7 @@ function SessionRow({ s, featured = false }: { s: MyLiveSession; featured?: bool
     <article
       className={featured
         ? 'relative overflow-hidden rounded-2xl border border-primary/30 bg-primary-soft/50 p-5 shadow-sm'
-        : 'flex flex-wrap items-center gap-x-4 gap-y-3 rounded-xl border border-border bg-surface p-4 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow'}
+        : 'flex flex-wrap items-center gap-x-4 gap-y-3 rounded-xl border border-border bg-surface p-4 shadow-sm transition-lift hover:-translate-y-0.5 hover:shadow'}
     >
       {featured ? (
         <>
@@ -101,6 +102,9 @@ export function LiveSessionsPage() {
   return (
     <>
       <PageHeader title="Live sessions" description="Join scheduled live classes from the courses you're enrolled in — soonest first." />
+      <div className="mb-8">
+        <MyLivePlaces />
+      </div>
 
       {isLoading ? (
         <div className="grid gap-4">

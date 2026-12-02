@@ -140,7 +140,7 @@ export function UnlockButton({
                 <DialogClose asChild>
                   <Button variant="secondary">Cancel</Button>
                 </DialogClose>
-                <Button onClick={confirm} loading={unlock.isPending}>
+                <Button onClick={confirm} loading={unlock.isPending} loadingText="Unlocking…">
                   Confirm unlock
                 </Button>
               </div>

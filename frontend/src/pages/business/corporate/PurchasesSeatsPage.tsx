@@ -1,6 +1,6 @@
 import { Armchair, FileText, Package, Receipt, Undo2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useLocation, useSearchParams } from 'react-router-dom'
 
 import { Button } from '@/components/ui/button'
 import { PageHeader } from '@/components/ui/misc'
@@ -21,6 +21,7 @@ type Tab = (typeof TABS)[number]
 export function PurchasesSeatsPage() {
   const admin = useIsOrgAdmin()
   const [params, setParams] = useSearchParams()
+  const location = useLocation()
   const raw = params.get('tab') as Tab | null
   const tab: Tab = raw && TABS.includes(raw) && (admin || raw === 'seats' || raw === 'history') ? raw : 'seats'
   const back = params.get('success') === '1'
@@ -43,7 +44,8 @@ export function PurchasesSeatsPage() {
         for (const [k, v] of Object.entries(extra)) if (k !== 'drop') p.set(k, v)
         return p
       },
-      { replace: true },
+      // a tab change adds a history entry (Back returns to the tab); keep where the visit came from
+      { replace: Object.keys(extra).length > 0, state: location.state, preventScrollReset: true },
     )
 
   return (

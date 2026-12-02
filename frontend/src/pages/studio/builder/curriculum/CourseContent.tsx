@@ -132,7 +132,7 @@ export function CourseContent({ course, selectedId, highlight, onSelect, onAdd, 
 
   const addModule = () => {
     const title = newModule?.trim()
-    if (!title || !version) return
+    if (!title || !version || c.addSection.isPending) return // one request at a time
     setError('')
     c.addSection.mutate(
       { versionId: version.id, title },
@@ -252,7 +252,7 @@ export function CourseContent({ course, selectedId, highlight, onSelect, onAdd, 
             />
             <div className="flex flex-wrap justify-end gap-2">
               <Button type="button" size="sm" variant="ghost" onClick={() => setNewModule(null)}>Cancel</Button>
-              <Button type="submit" size="sm" loading={c.addSection.isPending} disabled={!newModule.trim()}><Plus /> Add module</Button>
+              <Button type="submit" size="sm" loading={c.addSection.isPending} loadingText="Adding…" disabled={!newModule.trim()}><Plus /> Add module</Button>
             </div>
           </form>
         ) : null}

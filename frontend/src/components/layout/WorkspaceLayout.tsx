@@ -11,6 +11,7 @@ import { Logo } from '@/components/ui/logo'
 import { ActorSwitcher } from '@/components/dev/ActorSwitcher'
 import { cn } from '@/lib/cn'
 import { Link, NavLink, useNavigate } from '@/lib/router'
+import { useScrollMemory } from '@/lib/scroll-restoration'
 
 import { AuthenticatedHeaderMenu } from './AuthenticatedHeaderMenu'
 
@@ -27,6 +28,7 @@ function navDensity(count: number) {
 
 function SideNav({ sections, area, sidebarTop, onNavigate }: { sections: NavSection[]; area: string; sidebarTop?: ReactNode; onNavigate?: () => void }) {
   const d = navDensity(sections.reduce((n, s) => n + s.items.length, 0))
+  const navRef = useScrollMemory<HTMLElement>(`side-nav-${onNavigate ? 'drawer' : 'rail'}`)
   return (
     <div className="flex h-full flex-col bg-nav text-nav-text">
       {sidebarTop ? (
@@ -34,7 +36,7 @@ function SideNav({ sections, area, sidebarTop, onNavigate }: { sections: NavSect
       ) : (
         <p className="mx-5 mt-2.5 mb-1 inline-flex w-fit rounded-full bg-white/8 px-2.5 py-0.5 text-[10.5px] font-medium tracking-wide text-nav-text uppercase">{area}</p>
       )}
-      <nav data-lenis-prevent className="sidebar-scroll flex-1 overflow-y-auto px-3 pb-1.5" aria-label={area}>
+      <nav ref={navRef} data-lenis-prevent className="sidebar-scroll flex-1 overflow-y-auto px-3 pb-1.5" aria-label={area}>
         {sections.map((s, i) => (
           <div key={i} className={cn(d.section)}>
             {s.title ? <p className={cn('px-3 text-[10px] font-medium tracking-wider text-nav-text-muted uppercase', d.title)}>{s.title}</p> : null}

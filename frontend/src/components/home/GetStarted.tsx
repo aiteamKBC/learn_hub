@@ -176,7 +176,7 @@ export function AuthTabs({ initialTab = 'login' }: { initialTab?: Tab }) {
               aria-selected={tab === t}
               onClick={() => setTab(t)}
               className={cn(
-                'rounded-full px-4 py-2.5 text-base font-bold transition-all',
+                'rounded-full px-4 py-2.5 text-base font-bold transition-lift',
                 tab === t
                   ? 'bg-gradient-to-r from-[#ff9418] to-[#f26a00] text-white shadow-[0_8px_24px_rgba(242,106,0,0.25)] ring-1 ring-white/70'
                   : 'text-muted hover:bg-white/60 hover:text-text',

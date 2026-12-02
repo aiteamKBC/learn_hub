@@ -1,5 +1,5 @@
 import { BarChart3, BookOpen, Download, Info, Receipt, RotateCcw, ShoppingCart, TicketPercent, UsersRound } from 'lucide-react'
-import { useMemo, useState, type ReactNode } from 'react'
+import { useMemo, type ReactNode } from 'react'
 
 import { Button } from '@/components/ui/button'
 import { Card, CardBody, CardHeader } from '@/components/ui/card'
@@ -12,6 +12,7 @@ import { ordersCsvPath } from '@/features/console/sales'
 import { ExportButton, gbp, type RangeQuery, StatusPill } from '@/features/console/ui'
 import { money } from '@/lib/format'
 import { Link } from '@/lib/router'
+import { type Schema, useUrlState } from '@/lib/url-state'
 
 type CommercialFilters = {
   category: string
@@ -30,6 +31,13 @@ const commercialCategories = [
 const commercialCourses = Array.from({ length: 19 }, (_, index) => `PCM-${String(index + 1).padStart(2, '0')}`)
 const customerTypes = ['Retail', 'B2B', 'Community'] as const
 const salesChannels = ['Organic search', 'Email newsletter', 'LinkedIn', 'Partner referral', 'Direct'] as const
+
+const COMMERCIAL_FILTERS = {
+  category: { kind: 'choice', options: ['', ...commercialCategories], default: '' },
+  course: { kind: 'choice', options: ['', ...commercialCourses], default: '' },
+  customer: { kind: 'choice', options: ['', ...customerTypes], default: '' },
+  channel: { kind: 'choice', options: ['', ...salesChannels], default: '' },
+} satisfies Schema
 
 function CommercialKpi({ label, value, note, icon }: { label: string; value: ReactNode; note: string; icon: ReactNode }) {
   return (
@@ -183,7 +191,8 @@ function RecentOrders({ report }: { report: ConsoleReport }) {
 }
 
 export function CommercialDashboard({ range, onRangeChange }: { range: RangeQuery; onRangeChange: (range: RangeQuery) => void }) {
-  const [filters, setFilters] = useState<CommercialFilters>(initialFilters)
+  const { value: filters, set: setFilterState } = useUrlState(COMMERCIAL_FILTERS)
+  const setFilters = (next: CommercialFilters) => setFilterState(next)
   const choices = useReportFilterChoices()
   const selectedCategoryId = choices.data?.categories.find((category) => category.name === filters.category)?.id
   const reportFilters: ReportFilters = useMemo(() => ({ ...range, category: selectedCategoryId }), [range, selectedCategoryId])
@@ -198,7 +207,7 @@ export function CommercialDashboard({ range, onRangeChange }: { range: RangeQuer
   const events = Math.round(visitors * 4.4)
   const conversion = visitors ? (orders / visitors) * 100 : 0
 
-  if (query.error) return <ErrorState message={(query.error as Error).message} onRetry={() => void query.refetch()} />
+  if (query.error && query.data === undefined) return <ErrorState message={(query.error as Error).message} onRetry={() => void query.refetch()} />
   return (
     <section aria-label="Business and commercial dashboard" className="grid gap-5">
       <div className="flex flex-wrap items-center justify-between gap-3">

@@ -1,6 +1,7 @@
 import { Award, Download, FileCheck2, HeartPulse, Paperclip, Plus, Save, UserRound } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { useParams } from 'react-router-dom'
+import { BackLink } from '@/components/ui/back-link'
 import { toast } from '@/lib/toast'
 
 import { Avatar } from '@/components/ui/avatar'
@@ -51,6 +52,7 @@ function HrForm({ memberId, profile }: { memberId: string; profile: Profile }) {
       className="grid gap-4"
       onSubmit={(e) => {
         e.preventDefault()
+        if (save.isPending) return
         save.mutate(
           {
             track: form.track,
@@ -111,7 +113,7 @@ function HrForm({ memberId, profile }: { memberId: string; profile: Profile }) {
         {(p) => <Textarea {...p} maxLength={2000} value={form.adjustments} onChange={(e) => setForm((f) => ({ ...f, adjustments: e.target.value }))} />}
       </Field>
       <div className="flex justify-end">
-        <Button type="submit" loading={save.isPending}>
+        <Button type="submit" loading={save.isPending} loadingText="Saving…">
           <Save /> Save profile
         </Button>
       </div>
@@ -131,7 +133,7 @@ function AwardForm({ memberId, onDone }: { memberId: string; onDone: () => void 
   const busy = award.isPending || progress !== null
 
   if (quals.isLoading) return <Skeleton className="h-40 rounded-lg" />
-  if (quals.error) return <ErrorState message={(quals.error as Error).message} onRetry={() => void quals.refetch()} />
+  if (quals.error && quals.data === undefined) return <ErrorState message={(quals.error as Error).message} onRetry={() => void quals.refetch()} />
   if (!active.length)
     return (
       <EmptyState
@@ -148,6 +150,7 @@ function AwardForm({ memberId, onDone }: { memberId: string; onDone: () => void 
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
+    if (busy) return
     try {
       let certificateAssetId: string | undefined
       if (file) {
@@ -212,7 +215,7 @@ function AwardForm({ memberId, onDone }: { memberId: string; onDone: () => void 
         )}
       </Field>
       <div className="mt-2 flex justify-end">
-        <Button type="submit" loading={busy} disabled={!qualId || busy}>
+        <Button type="submit" loading={busy} loadingText="Awarding…" disabled={!qualId || busy}>
           <Award /> Award qualification
         </Button>
       </div>
@@ -323,9 +326,7 @@ export function MemberProfilePage() {
   const [awarding, setAwarding] = useState(false)
 
   const back = (
-    <Link to="/business/hcm/people" className="mb-2 inline-flex items-center gap-1 text-sm text-muted hover:text-text">
-      ← HR Actions
-    </Link>
+    <BackLink to="/business/hcm/people">HR Actions</BackLink>
   )
 
   return (

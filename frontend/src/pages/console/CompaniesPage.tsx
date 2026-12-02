@@ -28,7 +28,7 @@ import {
 } from '@/features/console/companies'
 import { ConfirmDialog, DetailSheet, InfoRow, StatusPill, useParam } from '@/features/console/ui'
 import { useWorkspace } from '@/features/identity/workspace'
-import { useDebounced } from '@/features/org/ui'
+import { type Schema, useUrlSearch, useUrlState } from '@/lib/url-state'
 import { count, shortDate } from '@/lib/format'
 import { useNavigate } from '@/lib/router'
 import type { StaffPreviewRole } from '@/lib/workspace'
@@ -61,6 +61,7 @@ function CreateCompany({ open, onOpenChange, onCreated }: { open: boolean; onOpe
   const [status, setStatus] = useState('active')
   const submit = (e: FormEvent) => {
     e.preventDefault()
+    if (create.isPending) return
     create.mutate(
       { name: name.trim(), slug: slug || slugify(name), owner_email: owner.trim(), seat_limit: seats ? Number(seats) : null, status },
       {
@@ -91,7 +92,7 @@ function CreateCompany({ open, onOpenChange, onCreated }: { open: boolean; onOpe
           </div>
           <div className="flex flex-wrap justify-end gap-2">
             <Button type="button" variant="secondary" onClick={() => onOpenChange(false)}>Cancel</Button>
-            <Button type="submit" loading={create.isPending}>Create company</Button>
+            <Button type="submit" loading={create.isPending} loadingText="Creating…">Create company</Button>
           </div>
         </form>
       </DialogContent>
@@ -144,7 +145,7 @@ function DetailsSection({ c }: { c: ConsoleCompanyDetail }) {
         <Button variant="secondary" size="sm" disabled={!nameChanged && !seatsChanged && !statusChanged} onClick={() => (setName(c.name), setSeats(c.seat_limit ? String(c.seat_limit) : ''), setStatus(c.status))}>
           Discard
         </Button>
-        <Button size="sm" loading={update.isPending && !confirm} disabled={!nameChanged && !seatsChanged && !statusChanged} onClick={() => (risky ? setConfirm(true) : save())}>
+        <Button size="sm" loading={update.isPending && !confirm} loadingText="Saving…" disabled={!nameChanged && !seatsChanged && !statusChanged} onClick={() => (risky ? setConfirm(true) : save())}>
           Save changes
         </Button>
       </div>
@@ -171,6 +172,7 @@ function AddonsSection({ c }: { c: ConsoleCompanyDetail }) {
   const [ending, setEnding] = useState<{ id: string; label: string } | null>(null)
   const submit = (e: FormEvent) => {
     e.preventDefault()
+    if (grant.isPending) return
     grant.mutate(
       { feature, days: days ? Number(days) : null, seats: null, note: '' },
       { onSuccess: () => (toast.success('Add-on switched on'), setFeature(''), setDays('')), onError: (er) => toast.error(er.message) },
@@ -208,7 +210,7 @@ function AddonsSection({ c }: { c: ConsoleCompanyDetail }) {
           )}
         </Field>
         <Field label="For (days)">{(f) => <Input {...f} type="number" min={1} max={3650} value={days} onChange={(e) => setDays(e.target.value)} placeholder="Always" />}</Field>
-        <Button type="submit" size="sm" loading={grant.isPending} disabled={!feature}>
+        <Button type="submit" size="sm" loading={grant.isPending} loadingText="Switching on…" disabled={!feature}>
           <Plus /> Switch on
         </Button>
       </form>
@@ -258,6 +260,7 @@ function AdminsSection({ c }: { c: ConsoleCompanyDetail }) {
         className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_7rem_auto] sm:items-end"
         onSubmit={(e) => {
           e.preventDefault()
+          if (add.isPending) return
           add.mutate({ email: email.trim(), role }, { onSuccess: () => (toast.success('Admin added'), setEmail('')), onError: (er) => toast.error(er.message) })
         }}
       >
@@ -270,7 +273,7 @@ function AdminsSection({ c }: { c: ConsoleCompanyDetail }) {
             </NativeSelect>
           )}
         </Field>
-        <Button type="submit" size="sm" loading={add.isPending}>
+        <Button type="submit" size="sm" loading={add.isPending} loadingText="Adding…">
           <UserPlus /> Add admin
         </Button>
       </form>
@@ -359,7 +362,7 @@ function CompanyRoleChooser({ company, inline = false }: { company: ConsoleCompa
       </div>
       <div className={inline ? 'grid gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-5' : 'grid gap-2'}>
         {COMPANY_PREVIEW_ROLES.map(({ value, label, detail, Icon }) => (
-          <button key={value} type="button" onClick={() => enter(value)} aria-label={`${label}: open workspace dashboard`} className="group flex min-h-36 w-full flex-col rounded-xl border border-border bg-surface p-4 text-left shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary/50 hover:bg-primary-soft/30 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+          <button key={value} type="button" onClick={() => enter(value)} aria-label={`${label}: open workspace dashboard`} className="group flex min-h-36 w-full flex-col rounded-xl border border-border bg-surface p-4 text-left shadow-sm transition-lift hover:-translate-y-0.5 hover:border-primary/50 hover:bg-primary-soft/30 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
             <span className="flex w-full items-start gap-3">
               <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary-soft-text transition-colors group-hover:bg-primary group-hover:text-on-primary"><Icon className="size-4.5" /></span>
               <span className="min-w-0 flex-1"><span className="block text-sm font-semibold leading-snug">{label}</span><span className="mt-1.5 block text-xs leading-relaxed text-muted">{detail}</span></span>
@@ -375,8 +378,12 @@ function CompanyRoleChooser({ company, inline = false }: { company: ConsoleCompa
   )
 }
 
+const COMPANY_TABS = { ctab: { kind: 'choice', options: ['details', 'access', 'admins', 'subscriptions'] as const, default: 'details', push: true } } satisfies Schema
+
 function CompanyDetail({ id, inline = false }: { id: string; inline?: boolean }) {
-  const [tab, setTab] = useState<'details' | 'access' | 'admins' | 'subscriptions'>('details')
+  const { value: tabState, set: setTabState } = useUrlState(COMPANY_TABS)
+  const tab = tabState.ctab as 'details' | 'access' | 'admins' | 'subscriptions'
+  const setTab = (t: typeof tab) => setTabState({ ctab: t })
   const q = useCompany(id)
   if (q.isLoading) return <div className="grid gap-3">{Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="h-16" />)}</div>
   if (q.error || !q.data) return <ErrorState message={q.error?.message ?? 'Company not found.'} onRetry={() => void q.refetch()} />
@@ -454,10 +461,9 @@ function CompanyCard({ c, onOpen }: { c: ConsoleCompany; onOpen: () => void }) {
 
 /** Console > Companies: list and a full-width, reversible inline company profile. */
 export function ConsoleCompaniesPage() {
-  const [selected, setSelected] = useParam('company')
+  const [selected, setSelected] = useParam('company', { panel: true })
   const [status, setStatus] = useParam('status')
-  const [q, setQ] = useState('')
-  const debounced = useDebounced(q)
+  const [q, setQ, debounced] = useUrlSearch('q')
   const [creating, setCreating] = useState(false)
   const list = useCompanies({ q: debounced.trim(), status })
   const rows = list.data ?? []

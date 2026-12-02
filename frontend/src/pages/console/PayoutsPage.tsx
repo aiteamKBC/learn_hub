@@ -34,7 +34,7 @@ import {
 } from '@/features/console/payouts'
 import { PersonCell } from '@/features/console/people-ui'
 import { ConfirmDialog, DetailSheet, gbp, InfoRow, KpiCard, LoadMore, StatusPill, useParam, useTabParam } from '@/features/console/ui'
-import { useDebounced } from '@/features/org/ui'
+import { useUrlSearch } from '@/lib/url-state'
 import { Link } from '@/lib/router'
 
 const TABS = ['overview', 'requests', 'balances', 'schedule', 'methods', 'history', 'settings'] as const
@@ -187,8 +187,8 @@ function RequestSheet({ id, onClose, ask }: { id: string; onClose: () => void; a
 function Requests() {
   const [status, setStatus] = useParam('status')
   const [requestId, setRequestId] = useParam('request')
-  const [qText, setQText] = useState('')
-  const q = useDebounced(qText.trim())
+  const [qText, setQText, qUrl] = useUrlSearch('q')
+  const q = qUrl.trim()
   const list = usePayoutRequests(status, q)
   const rows = list.data?.pages.flatMap((p) => p.items) ?? []
   const { ask, dialog } = useRequestActions()
@@ -310,8 +310,8 @@ function Requests() {
 
 // ---------------------------------------------------------------- balances tab
 function Balances() {
-  const [qText, setQText] = useState('')
-  const q = useDebounced(qText.trim())
+  const [qText, setQText, qUrl] = useUrlSearch('bq')
+  const q = qUrl.trim()
   const b = usePayoutBalances(q)
   return (
     <Card>
@@ -404,7 +404,7 @@ function ScheduleForm() {
   const o = usePayoutOverview()
   const save = useSavePayoutSettings()
   const [form, setForm] = useState<{ schedule: 'weekly' | 'monthly'; day: string; minimum: string; hold: string; requests: boolean } | null>(null)
-  if (o.error) return <ErrorState message={(o.error as Error).message} onRetry={() => void o.refetch()} />
+  if (o.error && o.data === undefined) return <ErrorState message={(o.error as Error).message} onRetry={() => void o.refetch()} />
   if (!o.data) return <Skeleton className="h-64" />
   const s = o.data.settings
   const f = form ?? { schedule: s.schedule as 'weekly' | 'monthly', day: String(s.day_of_month), minimum: toMajor(s.minimum_gbp_minor), hold: String(s.hold_days), requests: s.requests_enabled }
@@ -414,6 +414,7 @@ function ScheduleForm() {
       className="grid gap-5"
       onSubmit={(e) => {
         e.preventDefault()
+        if (save.isPending) return
         const minimum = toMinor(f.minimum)
         const dayN = Number(f.day)
         const hold = Number(f.hold)
@@ -452,7 +453,7 @@ function ScheduleForm() {
         <Button type="button" variant="secondary" disabled={!form} onClick={() => setForm(null)}>
           Discard
         </Button>
-        <Button type="submit" disabled={!form} loading={save.isPending}>
+        <Button type="submit" disabled={!form} loading={save.isPending} loadingText="Saving…">
           Save changes
         </Button>
       </div>
@@ -592,9 +593,9 @@ function Methods() {
 
 // ---------------------------------------------------------------- history (scheduled payouts)
 function PayHistory() {
-  const [status, setStatus] = useState('')
-  const [qText, setQText] = useState('')
-  const q = useDebounced(qText.trim())
+  const [status, setStatus] = useParam('hstatus')
+  const [qText, setQText, qUrl] = useUrlSearch('hq')
+  const q = qUrl.trim()
   const h = usePayoutHistory(status, q)
   const rows = h.data?.pages.flatMap((p) => p.items) ?? []
   const pay = useApprovePayout()
@@ -706,7 +707,7 @@ function PayHistory() {
 function Overview({ go }: { go: (t: Tab, status?: string) => void }) {
   const o = usePayoutOverview()
   const d = o.data
-  if (o.error) return <ErrorState message={(o.error as Error).message} onRetry={() => void o.refetch()} />
+  if (o.error && o.data === undefined) return <ErrorState message={(o.error as Error).message} onRetry={() => void o.refetch()} />
   return (
     <div className="grid gap-5">
       <section aria-label="Payout figures" className={d ? 'stagger grid grid-cols-2 gap-4 xl:grid-cols-4' : 'grid grid-cols-2 gap-4 xl:grid-cols-4'}>

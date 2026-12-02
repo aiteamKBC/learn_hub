@@ -97,7 +97,7 @@ function Decide({ r, approve }: { r: CnPrivateIntake; approve: boolean }) {
             <DialogClose asChild>
               <Button variant="secondary">Cancel</Button>
             </DialogClose>
-            <Button variant={approve ? 'primary' : 'danger'} disabled={approve && !date} loading={m.isPending} onClick={go}>
+            <Button variant={approve ? 'primary' : 'danger'} disabled={approve && !date} loading={m.isPending} loadingText={approve ? 'Approving…' : 'Rejecting…'} onClick={go}>
               {approve ? 'Approve' : 'Reject'}
             </Button>
           </div>

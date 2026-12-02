@@ -11,12 +11,14 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useWalletBalance, useWalletGrants, useWalletLedger } from '@/features/b2c/api'
 import { count, relativeDate, shortDate } from '@/lib/format'
 import { Link } from '@/lib/router'
+import { useUrlState } from '@/lib/url-state'
 
 /** Personal token wallet: balance, what's expiring, and a full history of grants and
  * movements. Tokens are the person's own (sent with X-Org-Id: '') and never a company's. */
 export function WalletPage() {
   const qc = useQueryClient()
   const balance = useWalletBalance()
+  const { value: urlState, set } = useUrlState({ tab: { kind: 'choice', options: ['grants', 'ledger'] as const, default: 'grants', push: true } })
   const refresh = () => qc.invalidateQueries({ predicate: (q) => String(q.queryKey[0]).startsWith('b2c-wallet') })
 
   return (
@@ -78,7 +80,7 @@ export function WalletPage() {
 
             <TokenUseGuide />
 
-            <Tabs defaultValue="grants" className="mt-8">
+            <Tabs value={urlState.tab} onValueChange={(v) => set({ tab: v })} className="mt-8">
               <TabsList>
                 <TabsTrigger value="grants">
                   <Gift className="mr-1.5 size-4" /> Grants
@@ -133,7 +135,7 @@ const GRANT_SOURCE_LABEL: Record<string, string> = {
 function GrantsTab() {
   const { data, isLoading, error, refetch } = useWalletGrants()
   if (isLoading) return <Skeleton className="h-48 rounded-lg" />
-  if (error) return <ErrorState message="We couldn't load your grants." onRetry={() => void refetch()} />
+  if (error && data === undefined) return <ErrorState message="We couldn't load your grants." onRetry={() => void refetch()} />
   if (!data?.length)
     return (
       <EmptyState
@@ -198,7 +200,7 @@ const LEDGER_TONE: Record<string, 'success' | 'danger' | 'neutral' | 'warning'> 
 function LedgerTab() {
   const { data, isLoading, error, refetch } = useWalletLedger()
   if (isLoading) return <Skeleton className="h-48 rounded-lg" />
-  if (error) return <ErrorState message="We couldn't load your history." onRetry={() => void refetch()} />
+  if (error && data === undefined) return <ErrorState message="We couldn't load your history." onRetry={() => void refetch()} />
   if (!data?.length)
     return <EmptyState icon={<ReceiptText />} title="No activity yet" body="Every token you earn or spend will be listed here." />
   return (

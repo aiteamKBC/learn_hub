@@ -1,9 +1,10 @@
-import { ArrowLeft, Coins, Crown, Mail, MapPin, Package, Phone, ShieldCheck } from 'lucide-react'
+import { Coins, Crown, Mail, MapPin, Package, Phone, ShieldCheck } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 
 import { toast } from '@/lib/toast'
 
+import { BackLink } from '@/components/ui/back-link'
 import { Button } from '@/components/ui/button'
 import { Card, CardBody } from '@/components/ui/card'
 import { Input, NativeSelect } from '@/components/ui/input'
@@ -47,9 +48,9 @@ export function CheckoutReviewPage() {
         title="Review your purchase"
         description="Check the details and confirm to proceed to payment."
         back={
-          <Button variant="ghost" size="sm" onClick={() => navigate(-1)}>
-            <ArrowLeft className="mr-1 size-4" /> Back
-          </Button>
+          <BackLink to={item.cancelPath} match="/">
+            Back
+          </BackLink>
         }
       />
       <div className="mx-auto max-w-2xl space-y-5">
@@ -138,7 +139,7 @@ function BuyerForm({ item }: { item: ReviewItem }) {
   }
 
   const confirm = async () => {
-    if (!canSubmit) return
+    if (!canSubmit || submitting) return
     setSubmitting(true)
 
     try {
@@ -274,7 +275,7 @@ function BuyerForm({ item }: { item: ReviewItem }) {
           </div>
         ) : null}
 
-        <Button className="w-full" size="lg" disabled={!canSubmit} loading={submitting} onClick={confirm}>
+        <Button className="w-full" size="lg" disabled={!canSubmit} loading={submitting} loadingText="Processing…" onClick={confirm}>
           {item.kind === 'subscription' ? 'Confirm & continue to payment' : <>Confirm &amp; pay {money(item.amountMinor, item.currency)}</>}
         </Button>
 

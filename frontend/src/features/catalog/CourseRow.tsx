@@ -4,6 +4,7 @@ import type { ReactNode } from 'react'
 import { Badge } from '@/components/ui/badge'
 import { CourseThumb } from '@/components/ui/course-thumb'
 import { Rating } from '@/components/ui/misc'
+import { Skeleton } from '@/components/ui/skeleton'
 import { duration } from '@/lib/format'
 import { Link } from '@/lib/router'
 
@@ -16,7 +17,7 @@ export function CourseRow({ course, aside, actions, showPrice = true, showWishli
   return (
     <div className="flex flex-col gap-4 rounded-lg border border-border bg-surface p-3 shadow-sm transition-shadow hover:shadow sm:flex-row">
       <Link to={`/courses/${course.slug}`} className="shrink-0 sm:w-56" tabIndex={-1} aria-hidden>
-        <CourseThumb src={course.thumbnail_url} title={course.title} category={course.category} />
+        <CourseThumb src={course.thumbnail_url} title={course.title} category={course.category} sizes="(min-width: 640px) 240px, 100vw" />
       </Link>
       <div className="flex min-w-0 flex-1 flex-col gap-1 sm:py-1">
         <Link to={`/courses/${course.slug}`} className="w-fit text-base leading-snug font-semibold tracking-tight hover:text-primary">
@@ -40,6 +41,29 @@ export function CourseRow({ course, aside, actions, showPrice = true, showWishli
       <div className="flex shrink-0 items-start justify-between gap-3 sm:flex-col sm:items-end sm:py-1">
         {aside ?? (showPrice ? <Price price={course.price} className="text-lg" /> : null)}
         {showWishlist ? <WishlistHeart courseId={course.id} slug={course.slug} title={course.title} size="icon-sm" /> : null}
+      </div>
+    </div>
+  )
+}
+
+/** Same layout as CourseRow (cover beside the text on wider screens). */
+export function CourseRowSkeleton() {
+  return (
+    <div aria-hidden className="pointer-events-none flex flex-col gap-4 rounded-lg border border-border bg-surface p-3 shadow-sm sm:flex-row">
+      <Skeleton className="aspect-video w-full shrink-0 sm:w-56" />
+      <div className="flex min-w-0 flex-1 flex-col gap-2 sm:py-1">
+        <Skeleton className="h-5 w-3/4" />
+        <Skeleton className="h-3.5 w-11/12" />
+        <Skeleton className="h-3 w-1/3" />
+        <div className="mt-1 flex gap-4">
+          <Skeleton className="h-3.5 w-28" />
+          <Skeleton className="h-3.5 w-14" />
+          <Skeleton className="h-3.5 w-20" />
+        </div>
+      </div>
+      <div className="flex shrink-0 items-start justify-between gap-3 sm:flex-col sm:items-end sm:py-1">
+        <Skeleton className="h-6 w-20" />
+        <Skeleton className="size-8 rounded-full" />
       </div>
     </div>
   )

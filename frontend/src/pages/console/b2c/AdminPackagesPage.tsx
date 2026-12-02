@@ -88,11 +88,11 @@ export function AdminPackagesPage() {
                         <div className="flex justify-end gap-2">
                           <Button size="sm" variant="secondary" onClick={() => start(p)}><Pencil /> Edit</Button>
                           {p.is_active ? (
-                            <Button size="sm" variant="ghost" loading={del.isPending} onClick={() => del.mutate(p.id, { onSuccess: () => toast.success('Package deactivated.'), onError: (e) => toast.error((e as Error).message) })}>
+                            <Button size="sm" variant="ghost" loading={del.isPending} loadingText="Deactivating…" onClick={() => del.mutate(p.id, { onSuccess: () => toast.success('Package deactivated.'), onError: (e) => toast.error((e as Error).message) })}>
                               <Trash2 /> Deactivate
                             </Button>
                           ) : (
-                            <Button size="sm" variant="ghost" loading={reactivate.isPending} onClick={() => reactivate.mutate({ packageId: p.id, body: { is_active: true } }, { onSuccess: () => toast.success('Package reactivated.'), onError: (e) => toast.error((e as Error).message) })}>
+                            <Button size="sm" variant="ghost" loading={reactivate.isPending} loadingText="Reactivating…" onClick={() => reactivate.mutate({ packageId: p.id, body: { is_active: true } }, { onSuccess: () => toast.success('Package reactivated.'), onError: (e) => toast.error((e as Error).message) })}>
                               Reactivate
                             </Button>
                           )}
@@ -157,6 +157,7 @@ function PackageForm({ pkg, onDone }: { pkg: Pkg | null; onDone: () => void }) {
   const saving = create.isPending || update.isPending
 
   const submit = () => {
+    if (saving) return
     if (!valid) return toast.error('Give it a name, at least one price and at least two courses.')
     const course_ids = [...picked]
     const prices = {
@@ -252,7 +253,7 @@ function PackageForm({ pkg, onDone }: { pkg: Pkg | null; onDone: () => void }) {
 
       <div className="flex justify-end gap-2 pt-2">
         <DialogClose asChild><Button variant="secondary">Cancel</Button></DialogClose>
-        <Button disabled={!valid} loading={saving} onClick={submit}>{pkg ? 'Save changes' : 'Create package'}</Button>
+        <Button disabled={!valid} loading={saving} loadingText={pkg ? 'Saving…' : 'Creating…'} onClick={submit}>{pkg ? 'Save changes' : 'Create package'}</Button>
       </div>
     </div>
   )

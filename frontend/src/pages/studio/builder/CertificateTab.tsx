@@ -62,7 +62,7 @@ export function CertificateTab({ course }: { course: StudioCourse }) {
       </div>
     )
   }
-  if (templates.error) return <ErrorState onRetry={() => void templates.refetch()} />
+  if (templates.error && templates.data === undefined) return <ErrorState onRetry={() => void templates.refetch()} />
 
   const rows = templates.data
   const platformDefault = rows.find((t) => t.is_default && t.is_platform)
@@ -73,6 +73,7 @@ export function CertificateTab({ course }: { course: StudioCourse }) {
   const shown = options.find((o) => o.id === picked)?.template ?? platformDefault
 
   const onSave = () =>
+    !save.isPending && // one request at a time
     save.mutate(picked === DEFAULT ? null : picked, {
       onSuccess: () => toast.success('Certificate template saved'),
       onError: (e) => toast.error((e as Error).message),
@@ -142,7 +143,7 @@ export function CertificateTab({ course }: { course: StudioCourse }) {
           <p className="mb-3 text-[13px] text-muted">Preview</p>
           <CertificatePreview data={previewOf(shown)} />
         </Card>
-        <Button onClick={onSave} disabled={!dirty} loading={save.isPending}>
+        <Button onClick={onSave} disabled={!dirty} loading={save.isPending} loadingText="Saving…">
           Save certificate
         </Button>
         <p className="text-xs text-muted" aria-live="polite">
@@ -174,6 +175,7 @@ function TemplateDialog({ template, open, onOpenChange }: { template: StudioCert
           className="grid gap-5 lg:grid-cols-[1fr_1.1fr]"
           onSubmit={(e) => {
             e.preventDefault()
+            if (save.isPending) return // one request at a time
             save.mutate({ ...f, id: template?.id }, { onSuccess: () => (toast.success('Sent for approval'), onOpenChange(false)), onError: (err) => toast.error((err as Error).message) })
           }}
         >
@@ -222,7 +224,7 @@ function TemplateDialog({ template, open, onOpenChange }: { template: StudioCert
               <Button type="button" variant="secondary" onClick={() => onOpenChange(false)}>
                 Cancel
               </Button>
-              <Button type="submit" loading={save.isPending}>
+              <Button type="submit" loading={save.isPending} loadingText="Sending…">
                 Send for approval
               </Button>
             </div>

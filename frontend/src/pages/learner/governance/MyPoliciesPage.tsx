@@ -33,7 +33,7 @@ function CheckForm({ pid, check, scored }: { pid: string; check: UnderstandingCh
         <Button
           size="sm"
           disabled={answer === null}
-          loading={submit.isPending}
+          loading={submit.isPending} loadingText="Sending…"
           onClick={() =>
             answer !== null &&
             submit.mutate(answer, {
@@ -59,7 +59,7 @@ function PolicyReader({ pid, record }: { pid: string; record: PolicyRecord }) {
   const check = policyCheck(version?.understanding_check)
   const needsReack = record.needs_reack
 
-  if (content.error) return <ErrorState message={content.error.message} onRetry={() => void content.refetch()} />
+  if (content.error && content.data === undefined) return <ErrorState message={content.error.message} onRetry={() => void content.refetch()} />
   if (content.isLoading || !version) return <Skeleton className="h-48 rounded-lg" />
 
   return (
@@ -78,10 +78,10 @@ function PolicyReader({ pid, record }: { pid: string; record: PolicyRecord }) {
       ) : null}
 
       <div className="flex flex-wrap gap-2 border-t border-border pt-4">
-        <Button size="sm" variant="secondary" loading={read.isPending} disabled={!!record.read_at && !needsReack} onClick={() => read.mutate(undefined, { onSuccess: () => toast.success('Marked as read'), onError: (err) => toast.error((err as Error).message) })}>
+        <Button size="sm" variant="secondary" loading={read.isPending} loadingText="Marking…" disabled={!!record.read_at && !needsReack} onClick={() => read.mutate(undefined, { onSuccess: () => toast.success('Marked as read'), onError: (err) => toast.error((err as Error).message) })}>
           <BookOpen /> {record.read_at && !needsReack ? 'Read' : 'Mark as read'}
         </Button>
-        <Button size="sm" loading={ack.isPending} disabled={!!record.ack_at && !needsReack} onClick={() => ack.mutate(undefined, { onSuccess: () => toast.success('Acknowledged'), onError: (err) => toast.error((err as Error).message) })}>
+        <Button size="sm" loading={ack.isPending} loadingText="Acknowledging…" disabled={!!record.ack_at && !needsReack} onClick={() => ack.mutate(undefined, { onSuccess: () => toast.success('Acknowledged'), onError: (err) => toast.error((err as Error).message) })}>
           <Check /> {record.ack_at && !needsReack ? 'Acknowledged' : 'I acknowledge'}
         </Button>
       </div>

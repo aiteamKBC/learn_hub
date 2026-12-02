@@ -123,6 +123,23 @@ class ConsoleSessionOut(Schema):
     status: str
     actual_start: datetime | None = None
     actual_end: datetime | None = None
+    lesson_keys: list[UUID] = []  # recorded lessons that cover this session (late joiners)
+
+
+class ConsoleCohortLessonOut(Schema):
+    key: UUID
+    title: str
+    section: str
+    kind: str
+    duration_sec: int
+
+
+class ConsoleSessionLessonsIn(Schema):
+    lecture_keys: list[UUID] = Field(default_factory=list, max_length=50)
+
+
+class ConsoleSessionLessonsOut(Schema):
+    lesson_keys: list[UUID]
 
 
 class ConsoleSessionPatch(Schema):
@@ -338,10 +355,17 @@ def list_cohort_attendees(request, cohort_id: UUID):
         .select_related("user", "org")
         .order_by("org__name", "created_at")
     )
+    from apps.corporate.models import PersonalLiveSeat
+
+    people = PersonalLiveSeat.objects.filter(cohort_id=cohort_id, status="active").select_related("user")
     return [
         {"id": a.id, "org_name": a.org.name, "user_name": a.user.full_name or a.user.email,
          "user_email": a.user.email, "added_at": a.created_at}
         for a in qs
+    ] + [
+        {"id": p.id, "org_name": "Individual (booked on the site)", "user_name": p.user.full_name or p.user.email,
+         "user_email": p.user.email, "added_at": p.paid_at or p.created_at}
+        for p in people.order_by("paid_at")
     ]  # fmt: skip
 
 
@@ -389,7 +413,7 @@ def list_cohort_companies(request, cohort_id: UUID):
 @router.get("/corporate/cohorts/{cohort_id}/sessions", response=list[ConsoleSessionOut])
 def list_sessions(request, cohort_id: UUID):
     staff(request)
-    qs = Session.objects.filter(cohort_id=cohort_id).order_by("sequence")
+    qs = Session.objects.filter(cohort_id=cohort_id).order_by("sequence").prefetch_related("lessons")
     return [
         {
             "id": s.id,
@@ -403,9 +427,27 @@ def list_sessions(request, cohort_id: UUID):
             "status": s.status,
             "actual_start": s.actual_start,
             "actual_end": s.actual_end,
+            "lesson_keys": [x.lecture_key for x in sorted(s.lessons.all(), key=lambda x: x.position)],
         }
         for s in qs
     ]
+
+
+@router.get("/corporate/cohorts/{cohort_id}/lessons", response=list[ConsoleCohortLessonOut])
+def cohort_lessons(request, cohort_id: UUID):
+    """The course's recorded lessons, to link to sessions for late joiners."""
+    staff(request)
+    from apps.corporate.late_join import course_lessons
+
+    return course_lessons(cohort_id)
+
+
+@router.put("/corporate/sessions/{session_id}/lessons", response=ConsoleSessionLessonsOut)
+def set_session_lessons(request, session_id: UUID, body: ConsoleSessionLessonsIn):
+    staff(request)
+    from apps.corporate.late_join import set_session_lessons as set_lessons
+
+    return {"lesson_keys": set_lessons(request, session_id, body.lecture_keys)}
 
 
 @router.post("/corporate/cohorts/{cohort_id}/sessions", response=ConsoleIdOut)

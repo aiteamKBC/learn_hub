@@ -1,5 +1,6 @@
 import { Plus, Power, TicketPercent } from 'lucide-react'
 import { useState } from 'react'
+import { fieldErrors } from '@/lib/form-errors'
 import { toast } from '@/lib/toast'
 
 import { Badge } from '@/components/ui/badge'
@@ -33,6 +34,7 @@ function CreateCouponForm({ courseId, onDone }: { courseId: string; onDone: () =
   const [days, setDays] = useState('14')
   const [error, setError] = useState<string | null>(null)
   const [touched, setTouched] = useState(false)
+  const [server, setServer] = useState<Record<string, string>>({})
   const [openedAt] = useState(() => Date.now()) // the end date preview counts from when the form opened
 
   const pct = Number(percent)
@@ -50,21 +52,26 @@ function CreateCouponForm({ courseId, onDone }: { courseId: string; onDone: () =
   const submit = (e: React.FormEvent) => {
     e.preventDefault()
     setTouched(true)
-    if (!valid) return
+    if (!valid || create.isPending) return // one request at a time
     setError(null)
+    setServer({})
     create.mutate(
       { code, percent_off: pct, max_redemptions: max, days: d },
       {
         onSuccess: (r) => (toast.success(`Coupon ${r.code} created`), onDone()),
-        onError: (err) => setError((err as Error).message),
+        onError: (err) => {
+          const f = fieldErrors(err)
+          setServer(f)
+          setError(f.code ? null : (err as Error).message)
+        },
       },
     )
   }
 
   return (
     <form onSubmit={submit} className="grid gap-4" noValidate>
-      <Field label="Code" hint="Learners type this at checkout." error={touched || code ? errors.code : undefined}>
-        {(p) => <Input {...p} value={code} maxLength={40} autoComplete="off" className="font-mono uppercase" onChange={(e) => setCode(e.target.value.toUpperCase().replace(/\s/g, ''))} />}
+      <Field label="Code" hint="Learners type this at checkout." error={(touched || code ? errors.code : undefined) ?? server.code}>
+        {(p) => <Input {...p} value={code} maxLength={40} autoComplete="off" className="font-mono uppercase" onChange={(e) => (setServer({}), setCode(e.target.value.toUpperCase().replace(/\s/g, '')))} />}
       </Field>
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Discount (%)" error={touched ? errors.percent : undefined}>
@@ -88,7 +95,7 @@ function CreateCouponForm({ courseId, onDone }: { courseId: string; onDone: () =
             Cancel
           </Button>
         </DialogClose>
-        <Button type="submit" loading={create.isPending}>
+        <Button type="submit" loading={create.isPending} loadingText="Creating…">
           Create coupon
         </Button>
       </div>

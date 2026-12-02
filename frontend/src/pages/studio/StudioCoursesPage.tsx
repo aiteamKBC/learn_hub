@@ -1,6 +1,5 @@
 import { BookOpen, Plus, Search, Users } from 'lucide-react'
-import { useMemo, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useMemo } from 'react'
 
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -12,6 +11,7 @@ import { useStudioCourses } from '@/features/studio/api'
 import { cn } from '@/lib/cn'
 import { money, relativeDate } from '@/lib/format'
 import { Link } from '@/lib/router'
+import { useUrlSearch, useUrlState } from '@/lib/url-state'
 
 import { type CourseFilter, CourseStatus, FILTERS, matches } from './course-status'
 import { CreateCourseDialog } from './CreateCourseDialog'
@@ -20,9 +20,9 @@ const gbp = (minor: number) => money(minor, 'GBP')
 
 export function StudioCoursesPage() {
   const { data, isLoading, error, refetch } = useStudioCourses()
-  const [params, setParams] = useSearchParams()
-  const filter = (FILTERS.some((f) => f.key === params.get('status')) ? params.get('status') : 'all') as CourseFilter
-  const [q, setQ] = useState('')
+  const { value: urlState, set } = useUrlState({ status: { kind: 'choice', options: FILTERS.map((f) => f.key), default: 'all' } })
+  const filter = urlState.status as CourseFilter
+  const [q, setQ] = useUrlSearch('q')
 
   const counts = useMemo(() => Object.fromEntries(FILTERS.map((f) => [f.key, data?.filter((c) => matches(c, f.key)).length ?? 0])), [data])
   const rows = useMemo(() => {
@@ -30,16 +30,7 @@ export function StudioCoursesPage() {
     return (data ?? []).filter((c) => matches(c, filter) && (!needle || c.title.toLowerCase().includes(needle)))
   }, [data, filter, q])
 
-  const setFilter = (f: CourseFilter) =>
-    setParams(
-      (prev) => {
-        const next = new URLSearchParams(prev)
-        if (f === 'all') next.delete('status')
-        else next.set('status', f)
-        return next
-      },
-      { replace: true },
-    )
+  const setFilter = (f: CourseFilter) => set({ status: f })
 
   const create = (
     <CreateCourseDialog

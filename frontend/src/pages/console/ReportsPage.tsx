@@ -12,7 +12,7 @@ import { Table, Td, Th, Tr } from '@/components/ui/table'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { AreaChart, BarList, Donut } from '@/features/console/charts'
 import { type ConsoleReport, type ReportFilters, reportCsvPath, useConsoleReport, useReportFilterChoices } from '@/features/console/reports'
-import { DateRangeSelect, downloadCsv, gbp, gbpShort, KpiCard, type RangeQuery, rangeLabel, StatusPill, useTabParam } from '@/features/console/ui'
+import { DateRangeSelect, downloadCsv, gbp, gbpShort, KpiCard, type RangeQuery, rangeLabel, StatusPill, useParam, useTabParam } from '@/features/console/ui'
 import { cn } from '@/lib/cn'
 import { money } from '@/lib/format'
 import { Link } from '@/lib/router'
@@ -111,7 +111,7 @@ function FiltersPanel({ applied, onApply, types, setTypes, onExport, exporting }
             <RefreshCw /> Generate report
           </Button>
           {dirty ? <p className="text-xs text-muted">Changes apply when you generate the report.</p> : null}
-          <Button variant="secondary" onClick={onExport} loading={exporting} disabled={!types.length}>
+          <Button variant="secondary" onClick={onExport} loading={exporting} loadingText="Exporting…" disabled={!types.length}>
             {exporting ? null : <Download />} Export (CSV)
           </Button>
           {applied.category || applied.instructor ? (
@@ -126,7 +126,9 @@ function FiltersPanel({ applied, onApply, types, setTypes, onExport, exporting }
 }
 
 function TrendCard({ r }: { r: ConsoleReport }) {
-  const [mode, setMode] = useState<'revenue' | 'orders'>('revenue')
+  const [trend, setTrend] = useParam('trend')
+  const mode: 'revenue' | 'orders' = trend === 'orders' ? 'orders' : 'revenue'
+  const setMode = (m: 'revenue' | 'orders') => setTrend(m === 'orders' ? 'orders' : '')
   return (
     <Card className="min-w-0">
       <CardHeader
@@ -410,7 +412,7 @@ export function ConsoleReportsPage() {
         title="Reports and analytics"
         description="Sales, students, courses and subscriptions, with filters."
         actions={
-          <Button variant="secondary" onClick={() => void exportCsv()} loading={exporting}>
+          <Button variant="secondary" onClick={() => void exportCsv()} loading={exporting} loadingText="Exporting…">
             {exporting ? null : <Download />} Export report
           </Button>
         }

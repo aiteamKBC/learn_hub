@@ -299,6 +299,22 @@ export function useCnUpdateSession() {
     onSuccess: () => inv('sessions'),
   })
 }
+/** The course's recorded lessons, to link to a session (late joiners watch them). */
+export function useCnCohortLessons(cohortId: string, enabled = true) {
+  return useQuery({
+    queryKey: k('cohort-lessons', cohortId),
+    queryFn: () => unwrap(api.GET('/api/v1/console/corporate/cohorts/{cohort_id}/lessons', { params: { path: { cohort_id: cohortId } } })),
+    enabled,
+  })
+}
+export function useCnSetSessionLessons() {
+  const inv = useInvalidate()
+  return useMutation({
+    mutationFn: ({ id, keys }: { id: string; keys: string[] }) =>
+      unwrap(api.PUT('/api/v1/console/corporate/sessions/{session_id}/lessons', { params: { path: { session_id: id } }, body: { lecture_keys: keys } })),
+    onSuccess: () => inv('sessions'),
+  })
+}
 export function useCnCohortAttendees(cohortId?: string) {
   return useQuery({
     queryKey: k('cohort-attendees', cohortId),
@@ -525,7 +541,7 @@ export function useCnSetDelivery() {
     mutationFn: ({ courseId, ...body }: { courseId: string; recorded?: boolean; live?: boolean }) =>
       unwrap(api.POST('/api/v1/console/corporate/delivery/{course_id}', { params: { path: { course_id: courseId } }, body })),
     // the tabs, cards and company catalogue all read these
-    onSuccess: () => Promise.all([inv('delivery', 'offerings'), qc.invalidateQueries({ queryKey: ['courses'] }), qc.invalidateQueries({ queryKey: ['corporate'] }), qc.invalidateQueries({ queryKey: ['console', 'approvals', 'version'] })]),
+    onSuccess: () => Promise.all([inv('delivery', 'offerings'), qc.invalidateQueries({ queryKey: ['courses'] }), qc.invalidateQueries({ queryKey: ['course'] }), qc.invalidateQueries({ queryKey: ['personal-live'] }), qc.invalidateQueries({ queryKey: ['corporate'] }), qc.invalidateQueries({ queryKey: ['console', 'approvals', 'version'] })]),
   })
 }
 

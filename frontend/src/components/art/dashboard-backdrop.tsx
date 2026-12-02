@@ -5,7 +5,9 @@
  * sign-in pages keep their own backgrounds. In dark mode the bright artwork is toned
  * right down so the dark theme and page content stay readable.
  */
-import dashboardBg from '@/assets/brand/dashboard-bg.png'
+// WebP copies of the PNG source (1 MB → a few KB; the artwork is soft gradients)
+import dashboardBgSmall from '@/assets/brand/opt/dashboard-bg-960.webp'
+import dashboardBg from '@/assets/brand/opt/dashboard-bg-1672.webp'
 import { cn } from '@/lib/cn'
 
 export function DashboardBackdrop({ className }: { className?: string }) {
@@ -13,7 +15,7 @@ export function DashboardBackdrop({ className }: { className?: string }) {
     <div aria-hidden className={cn('pointer-events-none absolute inset-0 -z-0 overflow-hidden select-none', className)}>
       <div
         className="absolute inset-0 bg-scroll bg-cover bg-center bg-no-repeat md:bg-fixed"
-        style={{ backgroundImage: `url(${dashboardBg})` }}
+        style={{ backgroundImage: `image-set(url(${dashboardBgSmall}) 1x, url(${dashboardBg}) 2x)` }}
       />
       {/* Light mode: a near-white veil softens the warm artwork so the page leans white.
           Dark mode: the bright artwork is toned right down instead. */}

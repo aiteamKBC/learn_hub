@@ -41,6 +41,7 @@ export function PrivateAskForm({ courseId, onSent, footer }: { courseId: string;
   const price = o.private_price_minor ?? 0
   const deposit = Math.round((price * o.deposit_minor) / (o.seat_price_minor || 1))
   const send = () =>
+    !ask.isPending &&
     ask.mutate(
       { course_id: courseId, expected_people: people ? Number(people) : null, message },
       { onSuccess: () => (toast.success('Request sent. We will reply soon.'), onSent()), onError: (e) => toast.error((e as Error).message) },
@@ -63,7 +64,7 @@ export function PrivateAskForm({ courseId, onSent, footer }: { courseId: string;
       </Field>
       <div className="flex flex-wrap justify-end gap-2">
         {footer}
-        <Button onClick={send} loading={ask.isPending}>
+        <Button onClick={send} loading={ask.isPending} loadingText="Sending…">
           <Send /> Send request
         </Button>
       </div>
@@ -108,7 +109,7 @@ export function PrivateIntakes() {
                     </p>
                     {r.admin_reply ? <p className="rounded-md bg-surface-2 p-2.5 text-sm">LearnHub: {r.admin_reply}</p> : null}
                     {admin && r.status === 'submitted' ? (
-                      <Button size="sm" variant="ghost" className="justify-self-start" loading={withdraw.isPending && withdraw.variables === r.id} onClick={() => withdraw.mutate(r.id, { onError: (e) => toast.error((e as Error).message) })}>
+                      <Button size="sm" variant="ghost" className="justify-self-start" loading={withdraw.isPending && withdraw.variables === r.id} loadingText="Withdrawing…" onClick={() => withdraw.mutate(r.id, { onError: (e) => toast.error((e as Error).message) })}>
                         Withdraw request
                       </Button>
                     ) : null}
@@ -172,7 +173,7 @@ function BookPrivateForm({ r }: { r: Req }) {
         <DialogClose asChild>
           <Button variant="secondary">Cancel</Button>
         </DialogClose>
-        <Button disabled={!ok} loading={book.isPending} onClick={() => book.mutate({ id: r.id, employees: entry.rows, employees_source: entry.mode }, { onError: (e) => toast.error((e as Error).message) })}>
+        <Button disabled={!ok} loading={book.isPending} loadingText="Opening checkout…" onClick={() => book.mutate({ id: r.id, employees: entry.rows, employees_source: entry.mode }, { onError: (e) => toast.error((e as Error).message) })}>
           <CreditCard /> Pay {gbp(r.deposit_minor ?? 0)} deposit
         </Button>
       </div>

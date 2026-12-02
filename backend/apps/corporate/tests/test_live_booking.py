@@ -68,7 +68,7 @@ class LiveBookingTest(SchemaTransactionTestCase):
     def test_deposit_places_in_next_intake_and_invites(self, stripe):
         later = self._intake(days=120)
         soon = self._intake(days=30)
-        self._intake(days=-5)  # already started: never used
+        self._intake(days=-400)  # past its halfway point: never used (a newer running one would be)
         r = self._book(["new1@example.com", self.emp.email], stripe)
         self.assertEqual(r.status_code, 200, r.content)
         # deposit only: 2 seats x £200

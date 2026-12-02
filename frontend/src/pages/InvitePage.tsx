@@ -169,7 +169,7 @@ export function InvitePage() {
               </span>
             </div>
             {wrongAccount ? (
-              <Button size="lg" loading={logout.isPending} onClick={() => logout.mutate(undefined, { onSettled: () => (forgetInvite(), setWrongAccount(null), navigate(`/login${next}`)) })}>
+              <Button size="lg" loading={logout.isPending} loadingText="Signing out…" onClick={() => logout.mutate(undefined, { onSettled: () => (forgetInvite(), setWrongAccount(null), navigate(`/login${next}`)) })}>
                 <LogOut /> Sign out and use another account
               </Button>
             ) : acceptFailed ? (

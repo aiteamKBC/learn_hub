@@ -178,7 +178,7 @@ export function RequirementsPage() {
             </DialogClose>
             <Button
               variant="danger"
-              loading={archive.isPending}
+              loading={archive.isPending} loadingText="Archiving…"
               onClick={() =>
                 archiving &&
                 archive.mutate(archiving.id, {

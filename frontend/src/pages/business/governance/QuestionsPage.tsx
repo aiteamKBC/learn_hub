@@ -29,6 +29,7 @@ function QuestionForm({ initial, onSubmit, pending, editing = false }: { initial
 
   function submit(e: React.FormEvent) {
     e.preventDefault()
+    if (pending) return
     if (form.q_type === 'mcq' && (options.length < 2 || options.some((o) => !o.trim()) || form.answer_index == null || form.answer_index >= options.length)) {
       setError('Fill in every answer option and select the correct answer.')
       return
@@ -112,7 +113,7 @@ function QuestionForm({ initial, onSubmit, pending, editing = false }: { initial
             Cancel
           </Button>
         </DialogClose>
-        <Button type="submit" loading={pending}>
+        <Button type="submit" loading={pending} loadingText="Saving…">
           Save
         </Button>
       </div>
@@ -148,7 +149,7 @@ function EditDialog({ question }: { question: Question }) {
 function ArchiveButton({ question }: { question: Question }) {
   const archive = useArchiveQuestion(question.id)
   return (
-    <Button size="sm" variant="ghost" className="text-danger hover:text-danger" loading={archive.isPending} onClick={() => archive.mutate(undefined, { onSuccess: () => toast.success('Archived'), onError: (err) => toast.error((err as Error).message) })}>
+    <Button size="sm" variant="ghost" className="text-danger hover:text-danger" loading={archive.isPending} loadingText="Archiving…" onClick={() => archive.mutate(undefined, { onSuccess: () => toast.success('Archived'), onError: (err) => toast.error((err as Error).message) })}>
       <Archive /> Archive
     </Button>
   )

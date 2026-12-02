@@ -22,6 +22,7 @@ function CreateForm({ onDone }: { onDone: () => void }) {
       className="grid gap-4 p-1"
       onSubmit={(e) => {
         e.preventDefault()
+        if (create.isPending) return
         create.mutate(
           { name: name.trim(), code: code.trim() },
           {
@@ -41,7 +42,7 @@ function CreateForm({ onDone }: { onDone: () => void }) {
         {(p) => <Input {...p} maxLength={32} value={code} onChange={(e) => setCode(e.target.value)} placeholder="For example: FAW-3" />}
       </Field>
       <div className="mt-2 flex justify-end">
-        <Button type="submit" loading={create.isPending} disabled={!name.trim()}>
+        <Button type="submit" loading={create.isPending} loadingText="Adding…" disabled={!name.trim()}>
           <Plus /> Add qualification
         </Button>
       </div>

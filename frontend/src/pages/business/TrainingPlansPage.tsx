@@ -13,6 +13,7 @@ import { AssignWizard } from '@/features/org/AssignWizard'
 import { useAddTrainingPlanItem, useCompleteTrainingPlanItem, useDeleteTrainingPlanItem, useTrainingPlan, useUpdateTrainingPlan } from '@/features/hcm/api'
 import { useLibrary, usePeople } from '@/features/org/api'
 import { Link } from '@/lib/router'
+import { useUrlSearch, useUrlState } from '@/lib/url-state'
 import { toast } from '@/lib/toast'
 
 const tabs = ['Plans', 'Calendar', 'Allocate courses'] as const
@@ -24,10 +25,21 @@ const isOpenStatus = (status: string) => !['compliant', 'exempt', 'completed', '
 
 /** Company training-plan workspace backed by compliance, enrolment, and HR development-plan data. */
 export function TrainingPlansPage() {
-  const [tab, setTab] = useState<Tab>('Plans')
-  const [query, setQuery] = useState('')
-  const [selectedId, setSelectedId] = useState('')
-  const people = usePeople({ q: query || undefined })
+  // section, person search, chosen person and plan filters live in the URL, so Back keeps them
+  const { value: url, set: setUrl } = useUrlState({
+    tab: { kind: 'choice', options: tabs, default: 'Plans', push: true },
+    person: { kind: 'text' },
+    status: { kind: 'choice', options: ['all', 'compliant', 'expiring_soon', 'in_progress', 'not_started', 'overdue', 'expired', 'exempt', 'completed'] as const, default: 'all' },
+    deadline: { kind: 'choice', options: ['all', 'next_30', 'overdue', 'no_due'] as const, default: 'all' },
+    scope: { kind: 'choice', options: ['all', 'required', 'optional'] as const, default: 'all' },
+    type: { kind: 'choice', options: ['all', 'course', 'external'] as const, default: 'all' },
+  })
+  const tab = url.tab as Tab
+  const setTab = (v: Tab) => setUrl({ tab: v })
+  const [query, setQuery, urlQuery] = useUrlSearch()
+  const selectedId = url.person
+  const setSelectedId = (v: string) => setUrl({ person: v })
+  const people = usePeople({ q: urlQuery || undefined })
   const requirements = useRequirements()
   const personOptions = people.data?.pages.flatMap((page) => page.items) ?? []
   const selected = personOptions.find((person) => person.member_id === selectedId) ?? personOptions[0]
@@ -59,10 +71,14 @@ export function TrainingPlansPage() {
   const [dueAt, setDueAt] = useState('')
   const [estimatedHours, setEstimatedHours] = useState('')
   const [completionHours, setCompletionHours] = useState<Record<string, string>>({})
-  const [statusFilter, setStatusFilter] = useState('all')
-  const [deadlineFilter, setDeadlineFilter] = useState('all')
-  const [scopeFilter, setScopeFilter] = useState<PlanScope>('all')
-  const [typeFilter, setTypeFilter] = useState('all')
+  const statusFilter = url.status
+  const deadlineFilter = url.deadline
+  const scopeFilter = url.scope as PlanScope
+  const typeFilter = url.type
+  const setStatusFilter = (v: string) => setUrl({ status: v })
+  const setDeadlineFilter = (v: string) => setUrl({ deadline: v })
+  const setScopeFilter = (v: PlanScope) => setUrl({ scope: v })
+  const setTypeFilter = (v: string) => setUrl({ type: v })
 
   useEffect(() => {
     setPlanOwnerId(plan.data?.owner_id ?? '')
@@ -187,7 +203,7 @@ export function TrainingPlansPage() {
                   <Field label="Plan owner">{(props) => <NativeSelect {...props} value={planOwnerId} onChange={(event) => setPlanOwnerId(event.target.value)}><option value="">Not assigned</option>{personOptions.map((person) => <option key={person.member_id} value={person.member_id}>{person.name}</option>)}</NativeSelect>}</Field>
                   <Field label="Period starts">{(props) => <Input {...props} type="date" value={periodStart} onChange={(event) => setPeriodStart(event.target.value)} />}</Field>
                   <Field label="Period ends">{(props) => <Input {...props} type="date" value={periodEnd} onChange={(event) => setPeriodEnd(event.target.value)} />}</Field>
-                  <Button loading={savePlan.isPending} onClick={() => savePlan.mutate({ owner_id: planOwnerId || null, period_start: periodStart || null, period_end: periodEnd || null }, { onSuccess: () => toast.success('Plan details saved'), onError: (error) => toast.error((error as Error).message) })}>Save plan</Button>
+                  <Button loading={savePlan.isPending} loadingText="Saving…" onClick={() => savePlan.mutate({ owner_id: planOwnerId || null, period_start: periodStart || null, period_end: periodEnd || null }, { onSuccess: () => toast.success('Plan details saved'), onError: (error) => toast.error((error as Error).message) })}>Save plan</Button>
                 </CardBody>
               </Card>
               {showAddItem ? (
@@ -204,7 +220,7 @@ export function TrainingPlansPage() {
                     <Field label="Due date">{(props) => <Input {...props} type="date" value={dueAt} onChange={(event) => setDueAt(event.target.value)} />}</Field>
                     <Field label="Estimated hours">{(props) => <Input {...props} type="number" min="0.25" step="0.25" value={estimatedHours} onChange={(event) => setEstimatedHours(event.target.value)} placeholder="e.g. 2" />}</Field>
                     <Field label="Reason or source detail">{(props) => <Input {...props} value={sourceDetail} onChange={(event) => setSourceDetail(event.target.value)} placeholder="Why this learning is on the plan" />}</Field>
-                  </div><div className="flex justify-end gap-2"><Button type="button" variant="ghost" onClick={() => setShowAddItem(false)}>Cancel</Button><Button type="submit" loading={addPlanItem.isPending} disabled={itemKind === 'course' ? !courseId : !externalTitle.trim()}>Add to plan</Button></div></form></CardBody>
+                  </div><div className="flex justify-end gap-2"><Button type="button" variant="ghost" onClick={() => setShowAddItem(false)}>Cancel</Button><Button type="submit" loading={addPlanItem.isPending} loadingText="Adding…" disabled={itemKind === 'course' ? !courseId : !externalTitle.trim()}>Add to plan</Button></div></form></CardBody>
                 </Card>
               ) : null}
 
@@ -221,7 +237,7 @@ export function TrainingPlansPage() {
                     if (row.kind === 'required') {
                       const { item, course, requirement } = row
                       const meta = STATUS[item.status as keyof typeof STATUS]
-                      return <li key={row.key} className="rounded-xl border border-border p-4"><div className="flex flex-wrap items-start gap-3"><div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><h3 className="font-semibold">{requirement?.course_slug ? <Link to={`/courses/${requirement.course_slug}`} className="hover:text-primary hover:underline">{item.name}</Link> : item.name}</h3><Badge tone="outline">Required</Badge><Badge tone={(meta?.tone ?? 'neutral') as 'success' | 'warning' | 'info' | 'neutral' | 'danger' | 'outline'}>{meta?.label ?? item.status}</Badge></div><p className="mt-1 text-sm text-muted">{item.course_title || requirement?.course_title || 'Required course'} · Compliance requirement</p><p className="mt-1 text-xs text-muted">{course ? `${Math.round(course.progress_pct)}% course progress · enrolled ${dateText(course.enrolled_at)}` : 'No course activity recorded'}{course?.completed_at ? ` · completed ${dateText(course.completed_at)}` : ''}</p></div><div className="flex flex-wrap items-center gap-2">{item.due_at ? <span className="text-sm text-muted">Due {dateText(item.due_at)}</span> : <span className="text-sm text-muted">No deadline</span>}{requirement?.course_slug ? <Button size="sm" asChild><Link to={`/learn/${requirement.course_slug}`}>{course?.status === 'completed' ? 'Review course' : course?.progress_pct ? 'Resume' : 'Start'} <ExternalLink /></Link></Button> : null}{isOpenStatus(item.status) ? <Button size="sm" variant="secondary" loading={remind.isPending} onClick={() => remind.mutate(item.status_id, { onSuccess: () => toast.success(`Reminder sent to ${selected.name}`), onError: (error) => toast.error((error as Error).message) })}>Remind</Button> : null}<Button size="sm" variant="ghost" asChild><Link to={requirement?.course_slug ? `/courses/${requirement.course_slug}` : `/business/people/${selected.member_id}?tab=training&requirement=${item.requirement_id}`}>Details</Link></Button></div></div>{course ? <div className="mt-3 max-w-2xl"><Progress value={course.progress_pct} tone={course.status === 'completed' ? 'success' : 'primary'} label={`${item.name}: ${Math.round(course.progress_pct)}% complete`} /></div> : null}</li>
+                      return <li key={row.key} className="rounded-xl border border-border p-4"><div className="flex flex-wrap items-start gap-3"><div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><h3 className="font-semibold">{requirement?.course_slug ? <Link to={`/courses/${requirement.course_slug}`} className="hover:text-primary hover:underline">{item.name}</Link> : item.name}</h3><Badge tone="outline">Required</Badge><Badge tone={(meta?.tone ?? 'neutral') as 'success' | 'warning' | 'info' | 'neutral' | 'danger' | 'outline'}>{meta?.label ?? item.status}</Badge></div><p className="mt-1 text-sm text-muted">{item.course_title || requirement?.course_title || 'Required course'} · Compliance requirement</p><p className="mt-1 text-xs text-muted">{course ? `${Math.round(course.progress_pct)}% course progress · enrolled ${dateText(course.enrolled_at)}` : 'No course activity recorded'}{course?.completed_at ? ` · completed ${dateText(course.completed_at)}` : ''}</p></div><div className="flex flex-wrap items-center gap-2">{item.due_at ? <span className="text-sm text-muted">Due {dateText(item.due_at)}</span> : <span className="text-sm text-muted">No deadline</span>}{requirement?.course_slug ? <Button size="sm" asChild><Link to={`/learn/${requirement.course_slug}`}>{course?.status === 'completed' ? 'Review course' : course?.progress_pct ? 'Resume' : 'Start'} <ExternalLink /></Link></Button> : null}{isOpenStatus(item.status) ? <Button size="sm" variant="secondary" loading={remind.isPending} loadingText="Sending…" onClick={() => remind.mutate(item.status_id, { onSuccess: () => toast.success(`Reminder sent to ${selected.name}`), onError: (error) => toast.error((error as Error).message) })}>Remind</Button> : null}<Button size="sm" variant="ghost" asChild><Link to={requirement?.course_slug ? `/courses/${requirement.course_slug}` : `/business/people/${selected.member_id}?tab=training&requirement=${item.requirement_id}`}>Details</Link></Button></div></div>{course ? <div className="mt-3 max-w-2xl"><Progress value={course.progress_pct} tone={course.status === 'completed' ? 'success' : 'primary'} label={`${item.name}: ${Math.round(course.progress_pct)}% complete`} /></div> : null}</li>
                     }
                     if (row.kind === 'assigned') {
                       const { course, libraryCourse } = row
@@ -235,7 +251,7 @@ export function TrainingPlansPage() {
                     const progress = course?.progress_pct ?? 0
                     const statusLabel = complete ? 'Completed' : progress > 0 ? 'In progress' : 'Planned'
                     const tone = complete ? 'success' as const : progress > 0 ? 'info' as const : 'neutral' as const
-                    return <li key={row.key} className="rounded-xl border border-border p-4"><div className="flex flex-wrap items-start gap-3"><div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><h3 className="font-semibold">{item.course_slug ? <Link to={`/courses/${item.course_slug}`} className="hover:text-primary hover:underline">{item.title}</Link> : item.title}</h3><Badge tone="outline">Optional</Badge><Badge tone={tone}>{statusLabel}</Badge><Badge tone="outline">{item.purpose.replace(/_/g, ' ')}</Badge></div><p className="mt-1 text-xs text-muted">{item.source_detail || item.source.replace(/_/g, ' ')} · {item.owner_name ? `owner ${item.owner_name}` : `assigned by ${item.assigned_by_name}`} · assigned {dateText(item.assigned_at)}{item.provider ? ` · ${item.provider}` : ''}{item.estimated_hours ? ` · ${item.estimated_hours}h estimated` : ''}{item.completed_hours ? ` · ${item.completed_hours}h recorded` : ''}</p></div><div className="flex flex-wrap items-center gap-2">{item.due_at ? <span className="text-sm text-muted">Due {dateText(item.due_at)}</span> : <span className="text-sm text-muted">No deadline</span>}{item.course_slug ? <Button size="sm" asChild><Link to={`/learn/${item.course_slug}`}>{course?.progress_pct ? 'Resume' : 'Start'} <ExternalLink /></Link></Button> : null}{item.external_url ? <Button size="sm" variant="secondary" asChild><a href={item.external_url} target="_blank" rel="noreferrer">Open provider <ExternalLink /></a></Button> : null}<Button size="sm" variant="ghost" aria-label={`Remove ${item.title} from plan`} loading={deletePlanItem.isPending} onClick={() => deletePlanItem.mutate(item.id, { onSuccess: () => toast.success('Removed from plan'), onError: (error) => toast.error((error as Error).message) })}><Trash2 /> Remove</Button></div></div>{course ? <div className="mt-3 max-w-2xl"><Progress value={progress} tone={complete ? 'success' : 'primary'} label={`${item.title}: ${Math.round(progress)}% complete`} /></div> : null}{item.kind === 'external' && !complete ? <div className="mt-3 flex flex-wrap items-end justify-end gap-2"><Field label="Hours completed">{(props) => <Input {...props} type="number" min="0.25" step="0.25" required className="w-36" value={completionHours[item.id] ?? ''} onChange={(event) => setCompletionHours((hours) => ({ ...hours, [item.id]: event.target.value }))} placeholder={item.estimated_hours ? `Estimate ${item.estimated_hours}` : 'Enter hours'} />}</Field><Button size="sm" variant="secondary" disabled={!completionHours[item.id] || Number(completionHours[item.id]) <= 0} loading={completePlanItem.isPending} onClick={() => completePlanItem.mutate({ itemId: item.id, hours: Number(completionHours[item.id]) }, { onSuccess: () => toast.success('External learning completed and CPD recorded'), onError: (error) => toast.error((error as Error).message) })}>Mark complete</Button></div> : null}</li>
+                    return <li key={row.key} className="rounded-xl border border-border p-4"><div className="flex flex-wrap items-start gap-3"><div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><h3 className="font-semibold">{item.course_slug ? <Link to={`/courses/${item.course_slug}`} className="hover:text-primary hover:underline">{item.title}</Link> : item.title}</h3><Badge tone="outline">Optional</Badge><Badge tone={tone}>{statusLabel}</Badge><Badge tone="outline">{item.purpose.replace(/_/g, ' ')}</Badge></div><p className="mt-1 text-xs text-muted">{item.source_detail || item.source.replace(/_/g, ' ')} · {item.owner_name ? `owner ${item.owner_name}` : `assigned by ${item.assigned_by_name}`} · assigned {dateText(item.assigned_at)}{item.provider ? ` · ${item.provider}` : ''}{item.estimated_hours ? ` · ${item.estimated_hours}h estimated` : ''}{item.completed_hours ? ` · ${item.completed_hours}h recorded` : ''}</p></div><div className="flex flex-wrap items-center gap-2">{item.due_at ? <span className="text-sm text-muted">Due {dateText(item.due_at)}</span> : <span className="text-sm text-muted">No deadline</span>}{item.course_slug ? <Button size="sm" asChild><Link to={`/learn/${item.course_slug}`}>{course?.progress_pct ? 'Resume' : 'Start'} <ExternalLink /></Link></Button> : null}{item.external_url ? <Button size="sm" variant="secondary" asChild><a href={item.external_url} target="_blank" rel="noreferrer">Open provider <ExternalLink /></a></Button> : null}<Button size="sm" variant="ghost" aria-label={`Remove ${item.title} from plan`} loading={deletePlanItem.isPending} loadingText="Removing…" onClick={() => deletePlanItem.mutate(item.id, { onSuccess: () => toast.success('Removed from plan'), onError: (error) => toast.error((error as Error).message) })}><Trash2 /> Remove</Button></div></div>{course ? <div className="mt-3 max-w-2xl"><Progress value={progress} tone={complete ? 'success' : 'primary'} label={`${item.title}: ${Math.round(progress)}% complete`} /></div> : null}{item.kind === 'external' && !complete ? <div className="mt-3 flex flex-wrap items-end justify-end gap-2"><Field label="Hours completed">{(props) => <Input {...props} type="number" min="0.25" step="0.25" required className="w-36" value={completionHours[item.id] ?? ''} onChange={(event) => setCompletionHours((hours) => ({ ...hours, [item.id]: event.target.value }))} placeholder={item.estimated_hours ? `Estimate ${item.estimated_hours}` : 'Enter hours'} />}</Field><Button size="sm" variant="secondary" disabled={!completionHours[item.id] || Number(completionHours[item.id]) <= 0} loading={completePlanItem.isPending} loadingText="Saving…" onClick={() => completePlanItem.mutate({ itemId: item.id, hours: Number(completionHours[item.id]) }, { onSuccess: () => toast.success('External learning completed and CPD recorded'), onError: (error) => toast.error((error as Error).message) })}>Mark complete</Button></div> : null}</li>
                   })}
                 </ul> : <div className="p-6"><EmptyState icon={<BookOpen />} title="No learning matches these filters" body="Change the filters or add learning to this person’s plan." action={<Button onClick={() => setShowAddItem(true)}><Plus /> Add learning</Button>} /></div>}
               </Card>

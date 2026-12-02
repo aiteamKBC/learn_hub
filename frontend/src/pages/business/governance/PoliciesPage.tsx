@@ -14,6 +14,7 @@ import { DOC_TYPE_LABEL, POLICY_STATUS, type PolicyIn, useCreatePolicy, usePolic
 import { useIsOrgAdmin } from '@/features/org/api'
 import { Link } from '@/lib/router'
 import { MemberSelect } from '@/features/governance/members'
+import { useUrlState } from '@/lib/url-state'
 
 function CreatePolicyDialog() {
   const [open, setOpen] = useState(false)
@@ -23,6 +24,7 @@ function CreatePolicyDialog() {
 
   function submit(e: React.FormEvent) {
     e.preventDefault()
+    if (create.isPending) return
     create.mutate(form, {
       onSuccess: () => {
         toast.success('Created as a draft')
@@ -75,7 +77,7 @@ function CreatePolicyDialog() {
                 Cancel
               </Button>
             </DialogClose>
-            <Button type="submit" loading={create.isPending}>
+            <Button type="submit" loading={create.isPending} loadingText="Creating…">
               Create
             </Button>
           </div>
@@ -93,13 +95,14 @@ const TABS = [
 
 export function PoliciesPage() {
   const admin = useIsOrgAdmin()
-  const [tab, setTab] = useState('all')
+  const { value, set } = useUrlState({ tab: { kind: 'choice', options: TABS.map((t) => t.value), default: 'all', push: true } })
+  const tab = value.tab
   const { data, isLoading, error, refetch } = usePolicies(tab === 'all' ? undefined : tab)
 
   return (
     <>
       <PageHeader title="Policies & SOPs" description="Company policy documents and standard procedures, with who they apply to and how well they are adopted." actions={admin ? <CreatePolicyDialog /> : null} />
-      <Tabs value={tab} onValueChange={setTab}>
+      <Tabs value={tab} onValueChange={(v) => set({ tab: v })}>
         <TabsList>
           {TABS.map((t) => (
             <TabsTrigger key={t.value} value={t.value}>

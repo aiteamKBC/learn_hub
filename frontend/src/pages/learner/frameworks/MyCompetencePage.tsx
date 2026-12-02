@@ -1,6 +1,6 @@
 import { BookMarked, ClipboardCheck, GaugeCircle, Send, Sparkles, Target, TrendingUp } from 'lucide-react'
 import { useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useLocation, useSearchParams } from 'react-router-dom'
 import { toast } from '@/lib/toast'
 
 import { Badge } from '@/components/ui/badge'
@@ -153,7 +153,7 @@ function RespondForm({ campaign, onDone }: { campaign: Campaign; onDone: () => v
   const [answers, setAnswers] = useState<Record<string, number>>({})
   const [note, setNote] = useState('')
   const criteria = version.data?.dimensions.flatMap((dimension) => dimension.criteria) ?? []
-  if (version.error) return <ErrorState message={(version.error as Error).message} onRetry={() => void version.refetch()} />
+  if (version.error && version.data === undefined) return <ErrorState message={(version.error as Error).message} onRetry={() => void version.refetch()} />
   if (version.isLoading) return <Skeleton className="h-40" />
   if (!criteria.length) return <EmptyState icon={<ClipboardCheck />} title="No assessment questions" body="This framework has no assessment criteria. Please contact your company administrator." />
   return (
@@ -161,6 +161,7 @@ function RespondForm({ campaign, onDone }: { campaign: Campaign; onDone: () => v
       className="grid gap-4 p-1"
       onSubmit={(e) => {
         e.preventDefault()
+        if (submit.isPending) return
         if (criteria.some((criterion) => answers[criterion.id] == null)) return toast.error('Choose a level for every assessment question')
         submit.mutate(
           { campaignId: campaign.id, body: { answers, reflections: { note } } },
@@ -180,7 +181,7 @@ function RespondForm({ campaign, onDone }: { campaign: Campaign; onDone: () => v
         <Textarea id="mat-note" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Optional." />
       </div>
       <div className="mt-2 flex justify-end">
-        <Button type="submit" loading={submit.isPending}>
+        <Button type="submit" loading={submit.isPending} loadingText="Submitting…">
           <Send /> Submit response
         </Button>
       </div>
@@ -233,13 +234,14 @@ function CampaignsCard() {
 
 export function MyCompetencePage() {
   const [params, setParams] = useSearchParams()
+  const location = useLocation()
   const versionId = params.get('version') ?? ''
   const roles = useRoles()
 
   return (
     <>
       <PageHeader title="My competence" description="The competencies you have evidenced, how you match a role, and what would help you grow." />
-      <Card className="mb-6"><CardBody>{roles.error ? <ErrorState message={(roles.error as Error).message} onRetry={() => void roles.refetch()} /> : <Field label="Compare with a role" hint="Choose an approved role framework to see your readiness and recommended learning.">{(props) => <NativeSelect {...props} disabled={roles.isLoading} value={roles.data?.some((role) => role.approved_version_id === versionId) ? versionId : ''} onChange={(event) => setParams((current) => { if (event.target.value) current.set('version', event.target.value); else current.delete('version'); return current })}><option value="">{roles.isLoading ? 'Loading roles…' : 'Choose an approved role'}</option>{roles.data?.filter((role) => role.approved_version_id).map((role) => <option key={role.id} value={role.approved_version_id!}>{role.title} · Level {role.level}</option>)}</NativeSelect>}</Field>}</CardBody></Card>
+      <Card className="mb-6"><CardBody>{roles.error ? <ErrorState message={(roles.error as Error).message} onRetry={() => void roles.refetch()} /> : <Field label="Compare with a role" hint="Choose an approved role framework to see your readiness and recommended learning.">{(props) => <NativeSelect {...props} disabled={roles.isLoading} value={roles.data?.some((role) => role.approved_version_id === versionId) ? versionId : ''} onChange={(event) => setParams((current) => { if (event.target.value) current.set('version', event.target.value); else current.delete('version'); return current }, { replace: true, preventScrollReset: true, state: location.state })}><option value="">{roles.isLoading ? 'Loading roles…' : 'Choose an approved role'}</option>{roles.data?.filter((role) => role.approved_version_id).map((role) => <option key={role.id} value={role.approved_version_id!}>{role.title} · Level {role.level}</option>)}</NativeSelect>}</Field>}</CardBody></Card>
       <div className="animate-reveal grid gap-6 lg:grid-cols-2">
         <div className="grid gap-6">
           <CompetenceCard />

@@ -41,6 +41,7 @@ import { PrivateIntakesCard } from './PrivateIntakesCard'
 import { AgreementSection, InstalmentPlanForm, InventoryTab, StageInstalmentPlanForm } from './AgreementPanels'
 import { QueryBlock, StatusBadge } from '@/features/corporate/ui'
 import { useDebounced } from '@/features/org/ui'
+import { useUrlSearch } from '@/lib/url-state'
 
 const TABS = ['live', 'purchases', 'inventory', 'quotes'] as const
 type Tab = (typeof TABS)[number]
@@ -65,6 +66,7 @@ function OfferingForm({ open, onOpenChange, offering }: { open: boolean; onOpenC
 
   const save = (e: FormEvent) => {
     e.preventDefault()
+    if (update.isPending || create.isPending) return
     const done = { onSuccess: () => (toast.success(offering ? 'Live offer saved' : 'Live offer created'), onOpenChange(false)), onError: err }
     if (offering) update.mutate({ id: offering.id, price_tier_id: tierId, description: desc, custom_quote_enabled: quote, access_months: monthsNum ?? 0 }, done)
     else create.mutate({ course_id: courseId, delivery_type: 'live', price_tier_id: tierId, is_active: true, custom_quote_enabled: quote, description: desc, access_months: monthsNum }, done)
@@ -117,7 +119,7 @@ function OfferingForm({ open, onOpenChange, offering }: { open: boolean; onOpenC
                 Cancel
               </Button>
             </DialogClose>
-            <Button type="submit" loading={create.isPending || update.isPending} disabled={!tierId || (!offering && !courseId) || !monthsOk}>
+            <Button type="submit" loading={create.isPending || update.isPending} loadingText="Saving…" disabled={!tierId || (!offering && !courseId) || !monthsOk}>
               Save
             </Button>
           </div>
@@ -132,7 +134,7 @@ function OfferingForm({ open, onOpenChange, offering }: { open: boolean; onOpenC
 function DeliveryCard() {
   const q = useCnDelivery()
   const set = useCnSetDelivery()
-  const [find, setFind] = useState('')
+  const [find, setFind] = useUrlSearch('find')
   const toggle = (row: CnDeliveryRow, key: 'recorded' | 'live', on: boolean) =>
     set.mutate({ courseId: row.course_id, [key]: on }, { onSuccess: () => toast.success(`${row.title}: ${key} ${on ? 'on' : 'off'}.`), onError: (e) => toast.error((e as Error).message) })
   return (
@@ -341,7 +343,7 @@ function PurchaseDetail({ p, onClose }: { p: CnPurchase; onClose: () => void }) 
 }
 
 function Purchases() {
-  const [status, setStatus] = useState('')
+  const [status, setStatus] = useParam('pstatus')
   const q = useCnPurchases(status)
   const offerings = useCnOfferings()
   const [openId, setOpenId] = useParam('purchase')
@@ -426,6 +428,7 @@ function QuoteForm({ onClose }: { onClose: () => void }) {
 
   const save = (e: FormEvent) => {
     e.preventDefault()
+    if (create.isPending) return
     if (!valid) return
     create.mutate(
       { org_id: orgId, buyer_id: buyerId, currency: 'GBP', valid_until: new Date(validUntil).toISOString(), notes, items: parsed.map((i) => ({ ...i, unit_price_minor: i.unit_price_minor! })) },
@@ -498,7 +501,7 @@ function QuoteForm({ onClose }: { onClose: () => void }) {
             <Button type="button" variant="secondary" onClick={onClose}>
               Cancel
             </Button>
-            <Button type="submit" loading={create.isPending} disabled={!valid}>
+            <Button type="submit" loading={create.isPending} loadingText="Saving…" disabled={!valid}>
               Save draft
             </Button>
           </div>
@@ -509,13 +512,13 @@ function QuoteForm({ onClose }: { onClose: () => void }) {
 }
 
 function Quotes() {
-  const [status, setStatus] = useState('')
+  const [status, setStatus] = useParam('qstatus')
   const q = useCnQuotes(status)
   const send = useCnSendQuote()
   const voidQ = useCnVoidQuote()
   const [creating, setCreating] = useState(false)
   const [voiding, setVoiding] = useState<string | null>(null)
-  const [search, setSearch] = useState('')
+  const [search, setSearch] = useUrlSearch('qsearch')
   return (
     <Card>
       <CardHeader title="Quotes" description="Custom prices sent as Stripe invoices" action={<Button size="sm" onClick={() => setCreating(true)}><Plus /> New quote</Button>} />
@@ -550,7 +553,7 @@ function Quotes() {
                   <div className="flex flex-wrap items-center gap-2">
                     {x.status === 'draft' ? <Badge>Draft</Badge> : <StatusBadge map={QUOTE_STATUS} status={x.status} />}
                     {x.status === 'draft' ? (
-                      <Button size="sm" loading={send.isPending && send.variables === x.id} onClick={() => send.mutate(x.id, { onSuccess: () => toast.success('Quote sent'), onError: err })}>
+                      <Button size="sm" loading={send.isPending && send.variables === x.id} loadingText="Sending…" onClick={() => send.mutate(x.id, { onSuccess: () => toast.success('Quote sent'), onError: err })}>
                         <Send /> Send
                       </Button>
                     ) : null}

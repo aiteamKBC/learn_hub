@@ -35,15 +35,21 @@ export function QueryBlock<T>({
   rows?: number
   children: (data: T) => ReactNode
 }) {
-  if (query.error) return <ErrorState message={(query.error as Error).message} onRetry={() => void query.refetch()} />
-  if (query.isLoading || query.data === undefined)
+  // a failed first load: say so (never show it as "nothing here")
+  if (query.error && query.data === undefined)
+    return <ErrorState message={(query.error as Error).message || 'We couldn’t load this.'} onRetry={() => void query.refetch()} />
+  if (query.data === undefined)
     return (
       <div className="grid gap-3 p-5" aria-busy="true">
+        <span role="status" className="sr-only">
+          Loading…
+        </span>
         {Array.from({ length: rows }, (_, i) => (
           <Skeleton key={i} className="h-10" />
         ))}
       </div>
     )
+  // a failed refresh keeps what is already on screen (the cache shows a small note)
   if (empty && Array.isArray(query.data) && query.data.length === 0) return <EmptyState {...empty} />
   return <div className="animate-reveal">{children(query.data)}</div>
 }

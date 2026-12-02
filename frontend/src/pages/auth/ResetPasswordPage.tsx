@@ -25,6 +25,7 @@ export function ResetPasswordPage() {
 
   const submit = (e: FormEvent) => {
     e.preventDefault()
+    if (reset.isPending) return
     if (password !== confirm) return setMismatch(true)
     reset.mutate({ key, password })
   }
@@ -94,7 +95,7 @@ export function ResetPasswordPage() {
         <Field label="Confirm new password" error={mismatch ? "The passwords don't match." : undefined}>
           {(p) => <PasswordInput {...p} autoComplete="new-password" required value={confirm} onChange={(e) => (setConfirm(e.target.value), setMismatch(false))} />}
         </Field>
-        <Button type="submit" size="lg" loading={reset.isPending} disabled={!password || !confirm} className="w-full">
+        <Button type="submit" size="lg" loading={reset.isPending} loadingText="Saving…" disabled={!password || !confirm} className="w-full">
           Set new password
         </Button>
       </form>

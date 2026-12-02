@@ -65,6 +65,13 @@ def dispatch(event: dict) -> None:
     meta = obj.get("metadata") or {}
     if kind in ("checkout.session.completed", "checkout.session.async_payment_succeeded"):
         _session_completed(obj, meta)
+    elif (
+        kind in ("checkout.session.expired", "checkout.session.async_payment_failed")
+        and meta.get("kind") == "personal_live_deposit"
+    ):
+        from apps.corporate.personal_live import close_deposit as close_personal
+
+        close_personal(meta)
     elif kind == "checkout.session.expired" and meta.get("kind") == "corporate_live_deposit":
         from apps.corporate.live_booking import close_deposit
 
@@ -167,6 +174,15 @@ def _session_completed(session: dict, meta: dict) -> None:
         from apps.corporate.live_renewals import instalment_paid
 
         instalment_paid(session, meta)
+    elif meta.get("kind") in ("personal_live_deposit", "personal_live_instalment"):
+        if session.get("payment_status") != "paid":
+            return
+        from apps.corporate import personal_live
+
+        if meta["kind"] == "personal_live_deposit":
+            personal_live.fulfil_deposit(session, meta)
+        else:
+            personal_live.instalment_paid(session, meta)
     elif meta.get("kind") == "corporate_live_deposit":
         if session.get("payment_status") != "paid":
             return

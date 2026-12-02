@@ -72,6 +72,7 @@ export function SeatNotice({ seats }: { seats: Seats }) {
   const admin = useIsOrgAdmin()
   const checkout = useRecordedCheckout()
   const buy = () =>
+    !checkout.isPending &&
     checkout.mutate(
       { offeringId: seats.offering_id, quantity: seats.short },
       { onSuccess: (r) => window.location.assign(r.checkout_url), onError: (e) => toast.error((e as Error).message) },
@@ -89,7 +90,7 @@ export function SeatNotice({ seats }: { seats: Seats }) {
         {seats.free === 1 ? 'seat' : 'seats'} and need <span className="font-semibold tabular">{seats.short}</span> more.
       </p>
       {admin ? (
-        <Button size="sm" className="justify-self-start" loading={checkout.isPending} onClick={buy}>
+        <Button size="sm" className="justify-self-start" loading={checkout.isPending} loadingText="Opening checkout…" onClick={buy}>
           <CreditCard /> Buy {seats.short} {seats.short === 1 ? 'seat' : 'seats'} ({gbp(seats.price_minor * seats.short)})
         </Button>
       ) : (

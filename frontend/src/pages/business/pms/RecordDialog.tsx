@@ -25,7 +25,7 @@ export function RecordDialog({ kpi, admin }: { kpi: Kpi; admin: boolean }) {
 
   function submit(e: React.FormEvent) {
     e.preventDefault()
-    if (value.trim() === '') return
+    if (value.trim() === '' || record.isPending) return
     record.mutate(
       { period_year: year, period_index: index, value: value.trim(), note: note.trim() },
       {
@@ -67,7 +67,7 @@ export function RecordDialog({ kpi, admin }: { kpi: Kpi; admin: boolean }) {
               <Input value={note} maxLength={300} onChange={(e) => setNote(e.target.value)} />
             </label>
             <div className="flex justify-end">
-              <Button type="submit" size="sm" loading={record.isPending}>
+              <Button type="submit" size="sm" loading={record.isPending} loadingText="Saving…">
                 Save measurement
               </Button>
             </div>

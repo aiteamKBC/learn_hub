@@ -15,7 +15,7 @@ import logging
 
 from django.conf import settings
 from django.db import transaction
-from django.db.models import Sum
+from django.db.models import Count, Sum
 from django.utils import timezone
 
 from apps.commerce import gateway
@@ -32,6 +32,7 @@ from .models import (
     LiveCohort,
     LiveCourseTerms,
     SeatPurchase,
+    Session,
 )
 
 log = logging.getLogger(__name__)
@@ -49,12 +50,11 @@ def _live_offering(course_id):
 
 
 def next_intake(course_id) -> LiveCohort | None:
-    """The next public intake of the course that has not started yet."""
-    today = timezone.localdate()
-    qs = LiveCohort.objects.filter(course_id=course_id, status__in=OPEN, scheduled_start__gt=today)
-    if hasattr(LiveCohort, "private_org"):
-        qs = qs.filter(private_org__isnull=True)
-    return qs.order_by("scheduled_start", "created_at").first()
+    """The soonest public intake people can still join: one that is running but has not
+    reached its middle (late joiners catch up on recordings), else the next to start."""
+    from .late_join import next_joinable
+
+    return next_joinable(course_id)
 
 
 def terms_snapshot(t: LiveCourseTerms) -> dict:
@@ -84,11 +84,39 @@ def course_live_offer(course_id) -> dict:
         "private_price_minor": terms.private_price_minor,
         "next_intake_starts_on": nxt.scheduled_start if nxt else None,
         "next_intake_title": (nxt.title or nxt.intake) if nxt else "",
+        "next_intake_running": bool(
+            nxt and nxt.scheduled_start and nxt.scheduled_start <= timezone.localdate()
+        ),
+        "intakes": _intake_choices(offer.course),
     }
 
 
+def _intake_choices(course) -> list[dict]:
+    """Every intake a company can pick, with how far each has got."""
+    from core.tenancy import tenant_context
+
+    from .personal_live import intakes_for
+
+    rows = intakes_for(course)["intakes"]
+    with tenant_context(staff=True):
+        totals = dict(
+            Session.objects.filter(cohort_id__in=[r["id"] for r in rows])
+            .exclude(status="cancelled")
+            .values("cohort_id")
+            .annotate(n=Count("id"))
+            .values_list("cohort_id", "n")
+        )
+    return [{**r, "sessions_total": totals.get(r["id"], 0)} for r in rows]
+
+
 def create_live_booking(
-    request, course_id, quantity: int, employees: list[dict], source="manual", plan: dict | None = None
+    request,
+    course_id,
+    quantity: int,
+    employees: list[dict],
+    source="manual",
+    plan: dict | None = None,
+    cohort_id=None,
 ) -> dict:
     from apps.org.models import Organization, OrgMember
 
@@ -115,6 +143,23 @@ def create_live_booking(
         )
 
     snapshot = plan or terms_snapshot(terms)
+    if cohort_id and not plan:  # the company picked an intake: check it is still open
+        from core.tenancy import tenant_context
+
+        from .late_join import is_joinable
+        from .personal_live import places_taken
+
+        with tenant_context(staff=True):
+            picked = LiveCohort.objects.filter(
+                pk=cohort_id, course_id=course_id, private_org__isnull=True
+            ).first()
+            if picked is None or picked.scheduled_start is None or not is_joinable(picked):
+                raise ServiceError(
+                    "intake_closed", "This intake can no longer be joined. Pick another one.", status=400
+                )
+            if places_taken(picked) + quantity > picked.max_learners:
+                raise ServiceError("intake_full", "Not enough places left in this intake.", status=409)
+        snapshot = {**snapshot, "chosen_cohort_id": str(picked.id)}
     whole = bool(snapshot.get("whole"))  # private intake: one price for the company
     deposit = snapshot["deposit_minor"]
     total = deposit if whole else deposit * quantity
@@ -258,7 +303,15 @@ def place_booking(booking: LiveBooking) -> bool:
     if booking.status != LiveBooking.Status.WAITING_INTAKE:
         return False
     private = (booking.terms or {}).get("cohort_id")
-    cohort = LiveCohort.objects.filter(pk=private).first() if private else next_intake(booking.course_id)
+    chosen = (booking.terms or {}).get("chosen_cohort_id")
+    if private:
+        cohort = LiveCohort.objects.filter(pk=private).first()
+    else:
+        from .late_join import is_joinable
+
+        cohort = LiveCohort.objects.filter(pk=chosen).first() if chosen else None
+        if cohort is None or not is_joinable(cohort):  # the pick closed meanwhile: the soonest open
+            cohort = next_intake(booking.course_id)
     if cohort is None:
         return False
     cohort = LiveCohort.objects.select_for_update().get(pk=cohort.pk)
@@ -315,6 +368,9 @@ def _attend(booking: LiveBooking, p: LiveBookingPerson) -> None:
             added_by=booking.buyer,
         )
     LiveBookingPerson.objects.filter(pk=p.pk).update(attendee=att)
+    from .late_join import ensure_catch_up
+
+    ensure_catch_up(att)  # joined a running intake: open the recorded lessons missed
 
 
 def place_waiting(course_id) -> int:

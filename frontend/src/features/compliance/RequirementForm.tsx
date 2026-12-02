@@ -305,7 +305,7 @@ export function RequirementForm({ requirement, onDone }: { requirement?: Require
         <Button type="button" variant="ghost" onClick={onDone}>
           Cancel
         </Button>
-        <Button type="submit" loading={pending}>
+        <Button type="submit" loading={pending} loadingText="Saving…">
           {editing ? 'Save changes' : 'Create requirement'}
         </Button>
       </div>

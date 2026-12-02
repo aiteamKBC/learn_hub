@@ -1,5 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useCallback, useMemo, useSyncExternalStore } from 'react'
+import { clearNavMemory } from '@/lib/nav-memory'
 
 import { currentOrgId, currentStaffOrgWorkspace, setCurrentOrgId, setStaffOrgWorkspace, type StaffOrgWorkspace } from '@/lib/workspace'
 
@@ -33,6 +34,7 @@ export function useWorkspace() {
       setCurrentOrgId(orgId)
       listeners.forEach((l) => l())
       // reset (not just remove): what is on screen loads again for the new space at once
+      clearNavMemory()
       void qc.resetQueries({ predicate: (q) => q.queryKey[0] !== 'me' && q.queryKey[0] !== 'auth-config' })
     },
     [qc],
@@ -43,6 +45,7 @@ export function useWorkspace() {
       setStaffOrgWorkspace(workspace)
       setCurrentOrgId(workspace.org_id)
       listeners.forEach((l) => l())
+      clearNavMemory()
       void qc.resetQueries({ predicate: (q) => q.queryKey[0] !== 'me' && q.queryKey[0] !== 'auth-config' })
     },
     [qc],

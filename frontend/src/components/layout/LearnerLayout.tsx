@@ -8,6 +8,7 @@ import { useMe } from '@/features/identity/auth'
 import { useWorkspace } from '@/features/identity/workspace'
 import { cn } from '@/lib/cn'
 import { Link, NavLink } from '@/lib/router'
+import { useScrollMemory } from '@/lib/scroll-restoration'
 
 import { LearnerHeaderSlotContext } from './learner-header'
 
@@ -76,6 +77,7 @@ const sections: LearnerNavSection[] = [
  * the sidebar), and the sidebar card lines up with the first content card below
  * it. Pages feed the band through <LearnerHeader> / <PageHeader>. */
 export function LearnerLayout() {
+  const navRef = useScrollMemory<HTMLElement>('learner-nav')
   const { org } = useWorkspace()
   // "Learning as" a company is active; employee self-service belongs to this mode only.
   const inCompanyMode = !!org
@@ -135,7 +137,7 @@ export function LearnerLayout() {
           <Link to="/" aria-label="Home"><Logo /></Link>
         </div>
         <p className="mx-5 mt-2.5 mb-1 inline-flex w-fit rounded-full bg-white/8 px-2.5 py-0.5 text-[10.5px] font-medium tracking-wide text-nav-text uppercase">Learner</p>
-        <nav data-lenis-prevent aria-label="My learning" className="sidebar-scroll grid flex-1 content-start overflow-y-auto px-3 pt-0.5 pb-3">
+        <nav ref={navRef} data-lenis-prevent aria-label="My learning" className="sidebar-scroll grid flex-1 content-start overflow-y-auto px-3 pt-0.5 pb-3">
           {links(true)}
         </nav>
       </aside>

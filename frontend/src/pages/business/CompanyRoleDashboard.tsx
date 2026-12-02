@@ -1,13 +1,12 @@
 import { BarChart3, UsersRound } from 'lucide-react'
-import { useState } from 'react'
-
 import { PageHeader } from '@/components/ui/misc'
 import { useWorkspace } from '@/features/identity/workspace'
 import { useRoleCapabilities } from '@/features/org/api'
-import { type RangeQuery } from '@/features/console/ui'
+import { useRangeParam } from '@/features/console/ui'
 import { CommercialDashboard } from '@/pages/console/CommercialDashboard'
 import { PeoplePerformanceDashboard, PeoplePerformanceFilters } from '@/pages/console/PeoplePerformanceDashboard'
 import { cn } from '@/lib/cn'
+import { useUrlState } from '@/lib/url-state'
 
 import { CompanyCommercialOverview, type CompanyViewRole, PeoplePerformanceOverview } from './RolePerformanceOverview'
 
@@ -19,13 +18,23 @@ const copy: Record<CompanyViewRole, { title: string; description: string }> = {
   line_manager: { title: 'My team today', description: 'Direct reports, team KPIs, competence gaps and learning actions.' },
 }
 
+const QUARTERS = ['Q1 2026', 'Q2 2026', 'Q3 2026', 'Q4 2026'] as const
+
 export function CompanyRoleDashboard() {
   const { org, staffPreviewRole, isPlatformAdminView } = useWorkspace()
   const capabilities = useRoleCapabilities()
-  const [department, setDepartment] = useState('all')
-  const [quarter, setQuarter] = useState('Q4 2026')
-  const [range, setRange] = useState<RangeQuery>({ range: '30d' })
-  const [executiveView, setExecutiveView] = useState<'people' | 'commercial'>('commercial')
+  // filters and the executive view live in the URL, so Back and shared links keep them
+  const { value: view, set: setView } = useUrlState({
+    department: { kind: 'text', default: 'all', max: 120 },
+    quarter: { kind: 'choice', options: QUARTERS, default: 'Q4 2026' },
+    view: { kind: 'choice', options: ['people', 'commercial'] as const, default: 'commercial', push: true },
+  })
+  const { department, quarter } = view
+  const executiveView = view.view as 'people' | 'commercial'
+  const setDepartment = (department: string) => setView({ department })
+  const setQuarter = (quarter: string) => setView({ quarter })
+  const setExecutiveView = (v: 'people' | 'commercial') => setView({ view: v })
+  const [range, setRange] = useRangeParam()
   const roles = new Set(capabilities.data?.responsibilities.map((item) => item.code) ?? [])
   const capabilityRole: CompanyViewRole = roles.has('executive')
     ? 'executive'

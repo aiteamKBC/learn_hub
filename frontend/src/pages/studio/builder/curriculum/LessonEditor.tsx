@@ -180,6 +180,7 @@ export function LessonEditor({ course, lecture, number, readOnly, onDirty, onSav
   const canSave = lecChanged || quizChanged || asgChanged || durationPending
 
   const save = async () => {
+    if (saving) return // one request at a time
     setTried(true)
     setError('')
     if (invalid) return
@@ -455,7 +456,7 @@ export function LessonEditor({ course, lecture, number, readOnly, onDirty, onSav
                 ) : null}
                 <div className="grid grid-cols-2 gap-2">
                   <Button type="button" variant="secondary" onClick={onCancel} disabled={!dirty}>Cancel</Button>
-                  <Button type="submit" loading={saving} disabled={!canSave}><Check /> Save lesson</Button>
+                  <Button type="submit" loading={saving} loadingText="Saving…" disabled={!canSave}><Check /> Save lesson</Button>
                 </div>
               </div>
             )}

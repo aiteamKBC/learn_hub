@@ -3329,6 +3329,80 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/corporate/live/courses/{slug}/intakes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Personal Live Offer
+         * @description Public: the live intakes an individual can join on this course page.
+         */
+        get: operations["apps_corporate_api_personal_live_offer"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/corporate/live/intakes/{cohort_id}/book": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Personal Live Book */
+        post: operations["apps_corporate_api_personal_live_book"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/corporate/my/personal-live": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My Personal Live
+         * @description The signed-in learner's own live places (not through a company).
+         */
+        get: operations["apps_corporate_api_my_personal_live"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/corporate/my/personal-live/instalments/{instalment_id}/pay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Pay Personal Live Instalment */
+        post: operations["apps_corporate_api_pay_personal_live_instalment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/hcm/me/profile": {
         parameters: {
             query?: never;
@@ -7265,6 +7339,43 @@ export interface paths {
         put?: never;
         /** Add Session */
         post: operations["apps_platform_console_corporate_live_add_session"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/corporate/cohorts/{cohort_id}/lessons": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Cohort Lessons
+         * @description The course's recorded lessons, to link to sessions for late joiners.
+         */
+        get: operations["apps_platform_console_corporate_live_cohort_lessons"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/corporate/sessions/{session_id}/lessons": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set Session Lessons */
+        put: operations["apps_platform_console_corporate_live_set_session_lessons"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -14341,6 +14452,46 @@ export interface components {
             /** Employees */
             employees?: components["schemas"]["CheckoutEmployeeIn"][];
         };
+        /**
+         * LiveIntakeChoiceOut
+         * @description An intake a company can pick: upcoming, or running and not past its middle.
+         */
+        LiveIntakeChoiceOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Title */
+            title: string;
+            /**
+             * Starts On
+             * Format: date
+             */
+            starts_on: string;
+            /** Ends On */
+            ends_on?: string | null;
+            /** Running */
+            running: boolean;
+            /** Joins Close On */
+            joins_close_on?: string | null;
+            /** Sessions Held */
+            sessions_held: number;
+            /**
+             * Sessions Total
+             * @default 0
+             */
+            sessions_total: number;
+            /** Places Left */
+            places_left: number;
+            /**
+             * Pay Now Minor
+             * @default 0
+             */
+            pay_now_minor: number;
+            /** Delivery Mode */
+            delivery_mode: string;
+        };
         /** LiveOfferOut */
         LiveOfferOut: {
             /** Course Id */
@@ -14366,6 +14517,16 @@ export interface components {
              * @default
              */
             next_intake_title: string;
+            /**
+             * Next Intake Running
+             * @default false
+             */
+            next_intake_running: boolean;
+            /**
+             * Intakes
+             * @default []
+             */
+            intakes: components["schemas"]["LiveIntakeChoiceOut"][];
         };
         /** LivePlanPartOut */
         LivePlanPartOut: {
@@ -14390,6 +14551,8 @@ export interface components {
              * @default manual
              */
             employees_source: string;
+            /** Cohort Id */
+            cohort_id?: string | null;
         };
         /** LiveSeatBookingOut */
         LiveSeatBookingOut: {
@@ -14964,6 +15127,31 @@ export interface components {
             /** User Id */
             user_id: string;
         };
+        /** MyLiveCatchUpLessonOut */
+        MyLiveCatchUpLessonOut: {
+            /** Key */
+            key: string;
+            /** Title */
+            title: string;
+            /** Completed */
+            completed: boolean;
+        };
+        /**
+         * MyLiveCatchUpOut
+         * @description A session held before the employee joined, and the recorded lessons that cover it.
+         */
+        MyLiveCatchUpOut: {
+            /** Sequence */
+            sequence: number;
+            /** Title */
+            title: string;
+            /** Scheduled At */
+            scheduled_at: string;
+            /** Lessons */
+            lessons: components["schemas"]["MyLiveCatchUpLessonOut"][];
+            /** Caught Up */
+            caught_up: boolean;
+        };
         /** MyLiveCohortOut */
         MyLiveCohortOut: {
             /** Cohort Id */
@@ -14992,6 +15180,11 @@ export interface components {
             more_sessions_hidden: boolean;
             /** Paid Until */
             paid_until?: string | null;
+            /**
+             * Catch Up
+             * @default []
+             */
+            catch_up: components["schemas"]["MyLiveCatchUpOut"][];
         };
         /** MyLiveSessionOut */
         MyLiveSessionOut: {
@@ -15222,6 +15415,126 @@ export interface components {
              * Format: date-time
              */
             issued_at: string;
+        };
+        /** PersonalLiveIntakeOut */
+        PersonalLiveIntakeOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Title */
+            title: string;
+            /**
+             * Starts On
+             * Format: date
+             */
+            starts_on: string;
+            /** Ends On */
+            ends_on?: string | null;
+            /** Running */
+            running: boolean;
+            /** Joins Close On */
+            joins_close_on?: string | null;
+            /** Sessions Held */
+            sessions_held: number;
+            /** Places Left */
+            places_left: number;
+            /** Pay Now Minor */
+            pay_now_minor: number;
+            /** Delivery Mode */
+            delivery_mode: string;
+        };
+        /** PersonalLiveOfferOut */
+        PersonalLiveOfferOut: {
+            /** Available */
+            available: boolean;
+            plan?: components["schemas"]["PersonalLivePlanOut"] | null;
+            /** Intakes */
+            intakes: components["schemas"]["PersonalLiveIntakeOut"][];
+            /** My Seat Cohort Id */
+            my_seat_cohort_id?: string | null;
+        };
+        /** PersonalLivePlanOut */
+        PersonalLivePlanOut: {
+            /** Programme Months */
+            programme_months: number;
+            /** Deposit Months */
+            deposit_months: number;
+            /** Deposit Minor */
+            deposit_minor: number;
+            /** Instalments */
+            instalments: components["schemas"]["PersonalLivePlanPartOut"][];
+            /** Seat Price Minor */
+            seat_price_minor: number;
+        };
+        /** PersonalLivePlanPartOut */
+        PersonalLivePlanPartOut: {
+            /** Months */
+            months: number;
+            /** Amount Minor */
+            amount_minor: number;
+        };
+        /** PersonalLiveCheckoutOut */
+        PersonalLiveCheckoutOut: {
+            /** Checkout Url */
+            checkout_url: string;
+        };
+        /** PersonalLiveInstalmentOut */
+        PersonalLiveInstalmentOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Sequence */
+            sequence: number;
+            /** Amount Minor */
+            amount_minor: number;
+            /**
+             * Due At
+             * Format: date-time
+             */
+            due_at: string;
+            /** Covers Months */
+            covers_months: number;
+            /** Status */
+            status: string;
+            /** Paid At */
+            paid_at?: string | null;
+        };
+        /** PersonalLiveSeatOut */
+        PersonalLiveSeatOut: {
+            /**
+             * Seat Id
+             * Format: uuid
+             */
+            seat_id: string;
+            /**
+             * Cohort Id
+             * Format: uuid
+             */
+            cohort_id: string;
+            /** Course Title */
+            course_title: string;
+            /** Course Slug */
+            course_slug: string;
+            /** Delivery Mode */
+            delivery_mode: string;
+            /** Starts On */
+            starts_on?: string | null;
+            /** Ends On */
+            ends_on?: string | null;
+            /** Paid Until */
+            paid_until?: string | null;
+            /** Sessions */
+            sessions: components["schemas"]["MyLiveSessionOut"][];
+            /** More Sessions Hidden */
+            more_sessions_hidden: boolean;
+            /** Instalments */
+            instalments: components["schemas"]["PersonalLiveInstalmentOut"][];
+            /** Catch Up */
+            catch_up: components["schemas"]["MyLiveCatchUpOut"][];
         };
         /** ProfileOut */
         ProfileOut: {
@@ -20835,6 +21148,11 @@ export interface components {
             actual_start?: string | null;
             /** Actual End */
             actual_end?: string | null;
+            /**
+             * Lesson Keys
+             * @default []
+             */
+            lesson_keys: string[];
         };
         /** ConsoleSessionIn */
         ConsoleSessionIn: {
@@ -20859,6 +21177,32 @@ export interface components {
              * @default
              */
             location: string;
+        };
+        /** ConsoleCohortLessonOut */
+        ConsoleCohortLessonOut: {
+            /**
+             * Key
+             * Format: uuid
+             */
+            key: string;
+            /** Title */
+            title: string;
+            /** Section */
+            section: string;
+            /** Kind */
+            kind: string;
+            /** Duration Sec */
+            duration_sec: number;
+        };
+        /** ConsoleSessionLessonsOut */
+        ConsoleSessionLessonsOut: {
+            /** Lesson Keys */
+            lesson_keys: string[];
+        };
+        /** ConsoleSessionLessonsIn */
+        ConsoleSessionLessonsIn: {
+            /** Lecture Keys */
+            lecture_keys?: string[];
         };
         /** ConsoleSessionPatch */
         ConsoleSessionPatch: {
@@ -30349,6 +30693,92 @@ export interface operations {
             };
         };
     };
+    apps_corporate_api_personal_live_offer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonalLiveOfferOut"];
+                };
+            };
+        };
+    };
+    apps_corporate_api_personal_live_book: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cohort_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonalLiveCheckoutOut"];
+                };
+            };
+        };
+    };
+    apps_corporate_api_my_personal_live: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonalLiveSeatOut"][];
+                };
+            };
+        };
+    };
+    apps_corporate_api_pay_personal_live_instalment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                instalment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonalLiveCheckoutOut"];
+                };
+            };
+        };
+    };
     apps_hcm_api_my_profile: {
         parameters: {
             query?: never;
@@ -36640,6 +37070,54 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ConsoleIdOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_corporate_live_cohort_lessons: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cohort_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleCohortLessonOut"][];
+                };
+            };
+        };
+    };
+    apps_platform_console_corporate_live_set_session_lessons: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsoleSessionLessonsIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleSessionLessonsOut"];
                 };
             };
         };

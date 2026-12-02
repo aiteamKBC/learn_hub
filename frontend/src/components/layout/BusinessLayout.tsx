@@ -14,7 +14,7 @@ export function CompanyMark({ name, logoUrl, className = 'size-8' }: { name: str
   const [broken, setBroken] = useState(false)
   const logo = safeLogo(logoUrl)
   if (logo && !broken) {
-    return <img src={logo} alt={`${name} logo`} onError={() => setBroken(true)} className={`${className} shrink-0 rounded-md bg-white object-contain p-0.5 ring-1 ring-border`} />
+    return <img src={logo} alt={`${name} logo`} decoding="async" onError={() => setBroken(true)} className={`${className} shrink-0 rounded-md bg-white object-contain p-0.5 ring-1 ring-border`} />
   }
   return (
     <span

@@ -1,10 +1,11 @@
-import { ArrowLeft, ChevronRight, LifeBuoy, Lock, MessageSquarePlus, Paperclip, Send } from 'lucide-react'
+import { ChevronRight, LifeBuoy, Lock, MessageSquarePlus, Paperclip, Send } from 'lucide-react'
 import { type FormEvent, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { toast } from '@/lib/toast'
 
 import { Avatar } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
+import { BackLink } from '@/components/ui/back-link'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Dialog, DialogContent } from '@/components/ui/dialog'
@@ -50,6 +51,7 @@ function NewTicket({ open, onOpenChange }: { open: boolean; onOpenChange: (v: bo
   const [body, setBody] = useState('')
   const send = (e: FormEvent) => {
     e.preventDefault()
+    if (create.isPending) return
     create.mutate(
       { subject: subject.trim(), category, body: body.trim() },
       {
@@ -85,7 +87,7 @@ function NewTicket({ open, onOpenChange }: { open: boolean; onOpenChange: (v: bo
             <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
               Cancel
             </Button>
-            <Button type="submit" loading={create.isPending} disabled={!subject.trim() || !body.trim()}>
+            <Button type="submit" loading={create.isPending} loadingText="Sending…" disabled={!subject.trim() || !body.trim()}>
               <Send /> Send
             </Button>
           </div>
@@ -127,7 +129,7 @@ export function SupportPage() {
             const s = STATUS[t.status] ?? STATUS.open!
             return (
               <li key={t.id}>
-                <Link to={`/support/${t.id}`} className="group flex items-center gap-3 rounded-xl border border-border bg-surface p-4 shadow-sm transition-all hover:-translate-y-px hover:shadow">
+                <Link to={`/support/${t.id}`} className="group flex items-center gap-3 rounded-xl border border-border bg-surface p-4 shadow-sm transition-lift hover:-translate-y-px hover:shadow">
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-medium group-hover:text-primary">{t.subject}</p>
                     <p className="mt-0.5 text-xs text-muted">
@@ -154,13 +156,7 @@ export function TicketPage() {
   const close = useCloseTicket(id)
   const platform = usePlatformName()
   const [body, setBody] = useState('')
-  const back = (
-    <Button variant="ghost" size="sm" asChild className="-ml-2 mb-2">
-      <Link to="/support">
-        <ArrowLeft /> All requests
-      </Link>
-    </Button>
-  )
+  const back = <BackLink to="/support">All requests</BackLink>
   if (q.error)
     return (
       <>
@@ -184,7 +180,7 @@ export function TicketPage() {
         }
         actions={
           closed ? null : (
-            <Button variant="secondary" size="sm" loading={close.isPending} onClick={() => close.mutate(undefined, { onSuccess: () => toast.success('Request closed') })}>
+            <Button variant="secondary" size="sm" loading={close.isPending} loadingText="Closing…" onClick={() => close.mutate(undefined, { onSuccess: () => toast.success('Request closed') })}>
               <Lock /> Close request
             </Button>
           )
@@ -220,6 +216,7 @@ export function TicketPage() {
           className="mt-6 max-w-3xl rounded-xl border border-border bg-surface p-3 shadow-sm"
           onSubmit={(e) => {
             e.preventDefault()
+            if (reply.isPending) return
             reply.mutate(body.trim(), { onSuccess: () => setBody(''), onError: (er) => toast.error(er.message) })
           }}
         >
@@ -228,7 +225,7 @@ export function TicketPage() {
           </label>
           <Textarea id="reply" value={body} onChange={(e) => setBody(e.target.value)} maxLength={10000} placeholder="Write a reply" className="min-h-24 border-0 shadow-none focus-visible:ring-0" />
           <div className="flex justify-end pt-2">
-            <Button size="sm" type="submit" loading={reply.isPending} disabled={!body.trim()}>
+            <Button size="sm" type="submit" loading={reply.isPending} loadingText="Sending…" disabled={!body.trim()}>
               <Send /> Send reply
             </Button>
           </div>

@@ -32,6 +32,7 @@ function ApplyForm({ again, onDone }: { again?: boolean; onDone?: () => void }) 
 
   const submit = (e: FormEvent) => {
     e.preventDefault()
+    if (apply.isPending) return
     setTouched(true)
     if (errors.headline || errors.website) return
     apply.mutate(
@@ -55,7 +56,7 @@ function ApplyForm({ again, onDone }: { again?: boolean; onDone?: () => void }) 
             {(p) => <Input {...p} type="url" inputMode="url" placeholder="https://" value={website} onChange={(e) => setWebsite(e.target.value)} maxLength={500} />}
           </Field>
           <div className="flex flex-wrap items-center justify-end gap-3 border-t border-border pt-5">
-            <Button type="submit" loading={apply.isPending}>
+            <Button type="submit" loading={apply.isPending} loadingText="Sending…">
               {again ? 'Send update' : 'Send application'} <ArrowRight />
             </Button>
           </div>
@@ -95,7 +96,7 @@ export function TeachPage() {
   const [editing, setEditing] = useState(false)
   const status = me?.instructor_status ?? 'none'
 
-  if (error) return <ErrorState message={(error as Error).message} onRetry={() => void refetch()} />
+  if (error && me === undefined) return <ErrorState message={(error as Error).message} onRetry={() => void refetch()} />
   if (isLoading || !me)
     return (
       <div className="grid gap-4">

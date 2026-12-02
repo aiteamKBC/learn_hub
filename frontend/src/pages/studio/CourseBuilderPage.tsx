@@ -3,6 +3,7 @@ import { Navigate, useLocation, useParams } from 'react-router-dom'
 
 import { ApiError } from '@/api/client'
 import { Badge } from '@/components/ui/badge'
+import { BackLink } from '@/components/ui/back-link'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { EmptyState, ErrorState } from '@/components/ui/misc'
@@ -102,13 +103,13 @@ export function CourseBuilderPage() {
   return (
     <div className="min-w-0 animate-reveal">
       {staffMode ? (
-        <Link to="/console/courses?tab=company" className="inline-flex items-center gap-1.5 text-sm text-muted hover:text-text">
-          <ArrowLeft className="size-4" aria-hidden /> Console courses
-        </Link>
+        <BackLink to="/console/courses?tab=company" match="/console/courses" className="mb-0">
+          Console courses
+        </BackLink>
       ) : (
-        <Link to="/studio/courses" className="inline-flex items-center gap-1.5 text-sm text-muted hover:text-text">
-          <ArrowLeft className="size-4" aria-hidden /> My courses
-        </Link>
+        <BackLink to="/studio/courses" className="mb-0">
+          My courses
+        </BackLink>
       )}
       <div className="mt-2 mb-5 flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">

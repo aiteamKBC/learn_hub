@@ -62,7 +62,7 @@ export function InstructorInvitePage() {
               </Button>
               <Button
                 disabled={wrongAccount}
-                loading={accept.isPending}
+                loading={accept.isPending} loadingText="Accepting…"
                 onClick={() =>
                   accept.mutate(token, {
                     onSuccess: () => (toast.success('Welcome aboard. Your studio is ready.'), navigate('/studio')),

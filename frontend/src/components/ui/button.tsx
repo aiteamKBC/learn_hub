@@ -6,7 +6,7 @@ import type { ButtonHTMLAttributes } from 'react'
 import { cn } from '@/lib/cn'
 
 const buttonVariants = cva(
-  'inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full font-medium transition-[color,background-color,border-color,box-shadow,transform] duration-150 select-none active:scale-[0.97] disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0',
+  'inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full font-medium transition-[color,background-color,border-color,box-shadow,scale,opacity] duration-(--motion-fast) ease-(--motion-ease-out) select-none active:scale-[0.97] aria-busy:active:scale-100 disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0',
   {
     variants: {
       variant: {
@@ -30,9 +30,14 @@ const buttonVariants = cva(
 )
 
 type Props = ButtonHTMLAttributes<HTMLButtonElement> &
-  VariantProps<typeof buttonVariants> & { asChild?: boolean; loading?: boolean }
+  VariantProps<typeof buttonVariants> & {
+    asChild?: boolean
+    loading?: boolean
+    /** shown while loading (e.g. "Saving…"); the button keeps the width of its longer label */
+    loadingText?: string
+  }
 
-export function Button({ className, variant, size, asChild, loading, disabled, children, ...props }: Props) {
+export function Button({ className, variant, size, asChild, loading, loadingText, disabled, children, ...props }: Props) {
   if (asChild) {
     // Slot merges onto exactly one child (a Link, usually)
     return (
@@ -48,8 +53,24 @@ export function Button({ className, variant, size, asChild, loading, disabled, c
       aria-busy={loading || undefined}
       {...props}
     >
-      {loading ? <Loader2 className="animate-spin" aria-hidden /> : null}
-      {children}
+      {loadingText ? (
+        // both labels share one grid cell, so swapping them never changes the button's size
+        <span className="grid">
+          <span className={cn('col-start-1 row-start-1 inline-flex items-center justify-center gap-2', loading && 'invisible')}>
+            {children}
+          </span>
+          <span className={cn('col-start-1 row-start-1 inline-flex items-center justify-center gap-2', !loading && 'invisible')} aria-hidden={!loading}>
+            <Loader2 className="motion-safe:animate-spin" aria-hidden />
+            {loadingText}
+          </span>
+        </span>
+      ) : (
+        <>
+          {loading ? <Loader2 className="motion-safe:animate-spin" aria-hidden /> : null}
+          {children}
+        </>
+      )}
+      {loading ? <span className="sr-only" role="status">{loadingText ?? 'Working…'}</span> : null}
     </button>
   )
 }

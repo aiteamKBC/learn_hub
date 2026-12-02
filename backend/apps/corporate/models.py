@@ -571,6 +571,22 @@ class Session(BaseModel):
         ]
 
 
+class SessionLesson(BaseModel):
+    """A recorded lesson (by lecture key, so it survives new course versions) that covers
+    what a live session teaches. Someone who joins the intake late can watch it instead,
+    and finishing every linked lesson counts as attending that session."""
+
+    session = models.ForeignKey(Session, on_delete=models.CASCADE, related_name="lessons")
+    lecture_key = models.UUIDField()
+    position = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        db_table = table(SCHEMA, "session_lessons")
+        constraints = [
+            models.UniqueConstraint(fields=["session", "lecture_key"], name="uq_session_lesson"),
+        ]
+
+
 class Tutor(BaseModel):
     class Type(models.TextChoices):
         INTERNAL = "internal", "Internal"
@@ -942,3 +958,60 @@ class LiveCertificate(TenantModel):
             models.UniqueConstraint(fields=["attendee", "kind", "part_no"], name="uq_live_cert_part"),
         ]
         indexes = [models.Index(fields=["org", "cohort"], name="ix_live_cert_cohort")]
+
+
+# ================================================================ B2C: personal live seats
+
+
+class PersonalLiveSeat(BaseModel):
+    """One individual (no company) booked into a live intake. Same plan as a company seat:
+    a deposit at booking, then instalments counted from the intake start. Joining a running
+    intake (before its middle) pays any instalments already due in the same checkout.
+    RLS: the learner reads their own rows; only staff or jobs write."""
+
+    class Status(models.TextChoices):
+        PENDING_PAYMENT = "pending_payment", "Waiting for payment"
+        ACTIVE = "active", "Attending"
+        CANCELLED = "cancelled", "Cancelled"
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
+    cohort = models.ForeignKey(LiveCohort, on_delete=models.PROTECT, related_name="personal_seats")
+    course = models.ForeignKey("catalog.Course", on_delete=models.PROTECT, related_name="+")
+    status = models.CharField(max_length=16, choices=Status.choices, default=Status.PENDING_PAYMENT)
+    terms = models.JSONField(default=dict)  # the plan when booked (LiveCourseTerms snapshot)
+    first_payment_minor = models.PositiveIntegerField(default=0)  # deposit + instalments already due
+    currency = models.CharField(max_length=3, default="GBP")
+    stripe_session_id = models.CharField(max_length=255, blank=True)
+    payment_intent = models.CharField(max_length=255, blank=True)
+    paid_at = models.DateTimeField(null=True, blank=True)  # also when they joined the intake
+
+    class Meta:
+        db_table = table(SCHEMA, "personal_live_seats")
+        constraints = [
+            models.UniqueConstraint(
+                fields=["cohort", "user"], condition=Q(status="active"), name="uq_personal_live_seat"
+            ),
+        ]
+        indexes = [models.Index(fields=["user", "status"], name="ix_pls_user_status")]
+
+
+class PersonalLiveInstalment(BaseModel):
+    class Status(models.TextChoices):
+        PENDING = "pending", "Due"
+        PAID = "paid", "Paid"
+
+    seat = models.ForeignKey(PersonalLiveSeat, on_delete=models.CASCADE, related_name="instalments")
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
+    sequence = models.PositiveSmallIntegerField()
+    amount_minor = models.PositiveIntegerField()
+    due_at = models.DateTimeField()
+    covers_months = models.PositiveSmallIntegerField()
+    status = models.CharField(max_length=8, choices=Status.choices, default=Status.PENDING)
+    paid_at = models.DateTimeField(null=True, blank=True)
+    stripe_session_id = models.CharField(max_length=255, blank=True)
+
+    class Meta:
+        db_table = table(SCHEMA, "personal_live_instalments")
+        constraints = [
+            models.UniqueConstraint(fields=["seat", "sequence"], name="uq_pli_sequence"),
+        ]

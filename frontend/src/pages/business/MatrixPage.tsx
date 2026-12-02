@@ -1,6 +1,5 @@
 import { ChevronRight, Download, Grid3x3, Search, SearchX, ShieldCheck, X } from 'lucide-react'
-import { useEffect, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useState } from 'react'
 import { toast } from '@/lib/toast'
 
 import { Avatar } from '@/components/ui/avatar'
@@ -17,6 +16,7 @@ import { unitLabel, useJobRoles, useUnits } from '@/features/org/api'
 import { cn } from '@/lib/cn'
 import { shortDate } from '@/lib/format'
 import { Link } from '@/lib/router'
+import { useUrlSearch, useUrlState } from '@/lib/url-state'
 
 const KEYS = ['unit', 'role', 'status', 'req', 'q'] as const
 
@@ -38,33 +38,19 @@ function Legend() {
 type Selection = { row: MatrixRow; requirementId?: string; requirementName?: string }
 
 export function TrainingMatrixSection() {
-  const [params, setParams] = useSearchParams()
-  const filters: MatrixFilters = Object.fromEntries(KEYS.map((k) => [k, params.get(k) ?? undefined]))
+  // filters and search live in the URL (keeps where the visit came from, for "Back")
+  const { value: url, set: setUrl, reset } = useUrlState({ unit: { kind: 'text' }, role: { kind: 'text' }, status: { kind: 'text' }, req: { kind: 'text' } })
+  const [text, setText, urlQ] = useUrlSearch()
+  const filters: MatrixFilters = { unit: url.unit || undefined, role: url.role || undefined, status: url.status || undefined, req: url.req || undefined, q: urlQ.trim() || undefined }
   const matrix = useMatrix(filters)
   const units = useUnits()
   const roles = useJobRoles()
 
-  const set = (key: (typeof KEYS)[number], value: string) =>
-    setParams(
-      (prev) => {
-        const next = new URLSearchParams(prev)
-        if (value) next.set(key, value)
-        else next.delete(key)
-        return next
-      },
-      { replace: true },
-    )
-
-  // search: typed into local state, written to the URL after a short pause
-  const urlQ = params.get('q') ?? ''
-  const [text, setText] = useState(urlQ)
-  useEffect(() => setText(urlQ), [urlQ])
-  useEffect(() => {
-    if (text.trim() === urlQ) return
-    const t = window.setTimeout(() => set('q', text.trim()), 300)
-    return () => window.clearTimeout(t)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [text])
+  const set = (key: Exclude<(typeof KEYS)[number], 'q'>, value: string) => setUrl({ [key]: value } as Partial<typeof url>)
+  const clearFilters = () => {
+    setText('')
+    reset()
+  }
 
   const [sel, setSel] = useState<Selection | null>(null)
   const [open, setOpen] = useState(false)
@@ -73,7 +59,7 @@ export function TrainingMatrixSection() {
   const pages = matrix.data?.pages ?? []
   const requirements = pages[0]?.requirements ?? []
   const rows = pages.flatMap((p) => p.rows)
-  const active = KEYS.some((k) => params.get(k))
+  const active = KEYS.some((k) => filters[k])
   const stale = matrix.isPlaceholderData && matrix.isFetching
 
   return (
@@ -126,7 +112,7 @@ export function TrainingMatrixSection() {
           </div>
           {active ? (
             <div className="mt-3 flex justify-end">
-              <Button variant="ghost" size="sm" onClick={() => (setText(''), setParams({}, { replace: true }))}>
+              <Button variant="ghost" size="sm" onClick={clearFilters}>
                 <X /> Clear filters
               </Button>
             </div>
@@ -160,7 +146,7 @@ export function TrainingMatrixSection() {
               body={active ? 'Try another location, status or search.' : 'Invite people to the company and their training shows up here.'}
               action={
                 active ? (
-                  <Button variant="secondary" onClick={() => (setText(''), setParams({}, { replace: true }))}>
+                  <Button variant="secondary" onClick={clearFilters}>
                     Clear filters
                   </Button>
                 ) : undefined

@@ -39,6 +39,9 @@ function useAfterDecision() {
     void qc.invalidateQueries({ queryKey: ['console', 'courses'] })
     void qc.invalidateQueries({ queryKey: ['console', 'certificates'] })
     void qc.invalidateQueries({ queryKey: ['console', 'dashboard'] })
+    // an approved version changes what the public catalogue and course pages show
+    void qc.invalidateQueries({ queryKey: ['courses'] })
+    void qc.invalidateQueries({ queryKey: ['course'] })
   }
 }
 

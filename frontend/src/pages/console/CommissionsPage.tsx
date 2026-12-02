@@ -30,7 +30,8 @@ import {
 } from '@/features/console/commissions'
 import { day, SearchBox, toLocalInput, Toolbar } from '@/features/console/money-ui'
 import { PersonCell, personStatus } from '@/features/console/people-ui'
-import { ConfirmDialog, gbp, KpiCard, LoadMore, StatusPill, useTabParam } from '@/features/console/ui'
+import { ConfirmDialog, gbp, KpiCard, LoadMore, StatusPill, useParam, useTabParam } from '@/features/console/ui'
+import { useUrlSearch } from '@/lib/url-state'
 import { useDebounced } from '@/features/org/ui'
 import { Link } from '@/lib/router'
 
@@ -157,7 +158,7 @@ function RuleDialog({ draft, onClose }: { draft: RuleDraft | null; onClose: () =
             <Button type="button" variant="secondary" onClick={close}>
               Cancel
             </Button>
-            <Button type="submit" loading={save.isPending}>
+            <Button type="submit" loading={save.isPending} loadingText={d.id ? 'Saving…' : 'Adding…'}>
               {d.id ? 'Save rule' : 'Add rule'}
             </Button>
           </div>
@@ -172,7 +173,7 @@ function RulesList({ scope, addLabel = 'Add commission rule', onEdit, onAdd }: {
   const q = useCommissionRules(scope)
   const save = useSaveRule()
   const [toggling, setToggling] = useState<CommissionRule | null>(null)
-  if (q.error) return <ErrorState message={(q.error as Error).message} onRetry={() => void q.refetch()} />
+  if (q.error && q.data === undefined) return <ErrorState message={(q.error as Error).message} onRetry={() => void q.refetch()} />
   if (!q.data)
     return (
       <div className="grid gap-3 p-4">
@@ -303,7 +304,7 @@ function LegacyRulesNotice() {
         {legacy.map((rule) => (
           <div key={rule.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border p-3">
             <div><p className="font-medium">{rule.name || rule.target_label} · {SCOPE_LABEL[rule.scope]}</p><p className="text-muted">{rule.keeps_pct}% to instructor · {rule.is_live ? 'Applies now' : 'Outside scheduled dates'}</p></div>
-            <Button size="sm" variant="secondary" loading={save.isPending} onClick={() => save.mutate({ id: rule.id, body: { name: rule.name, scope: rule.scope as CommissionRuleIn['scope'], target_id: rule.target_id, instructor_id: rule.instructor_id, band_min_gbp_minor: rule.band_min_gbp_minor, band_max_gbp_minor: rule.band_max_gbp_minor, keeps_pct: rule.keeps_pct, priority: rule.priority, is_active: false, starts_at: rule.starts_at, ends_at: rule.ends_at } }, { onSuccess: () => toast.success('Older rule switched off. Past earnings are unchanged.'), onError: (error) => toast.error((error as Error).message) })}>Switch off</Button>
+            <Button size="sm" variant="secondary" loading={save.isPending} loadingText="Saving…" onClick={() => save.mutate({ id: rule.id, body: { name: rule.name, scope: rule.scope as CommissionRuleIn['scope'], target_id: rule.target_id, instructor_id: rule.instructor_id, band_min_gbp_minor: rule.band_min_gbp_minor, band_max_gbp_minor: rule.band_max_gbp_minor, keeps_pct: rule.keeps_pct, priority: rule.priority, is_active: false, starts_at: rule.starts_at, ends_at: rule.ends_at } }, { onSuccess: () => toast.success('Older rule switched off. Past earnings are unchanged.'), onError: (error) => toast.error((error as Error).message) })}>Switch off</Button>
           </div>
         ))}
       </CardBody>
@@ -324,6 +325,7 @@ function RateDialog({ row, onClose }: { row: InstructorCommission | null; onClos
           className="grid gap-4"
           onSubmit={(e) => {
             e.preventDefault()
+            if (save.isPending) return
             const n = Number(value)
             if (!(n >= 0 && n <= 100)) return toast.error('Enter a rate between 0% and 100%.')
             save.mutate({ id: row!.user_id, keeps_pct: n }, { onSuccess: () => (toast.success('Rate saved. The instructor was told.'), onClose(), setKey('')), onError: (err) => toast.error((err as Error).message) })
@@ -343,7 +345,7 @@ function RateDialog({ row, onClose }: { row: InstructorCommission | null; onClos
             <Button type="button" variant="secondary" onClick={onClose}>
               Cancel
             </Button>
-            <Button type="submit" loading={save.isPending}>
+            <Button type="submit" loading={save.isPending} loadingText="Saving…">
               Save rate
             </Button>
           </div>
@@ -354,9 +356,9 @@ function RateDialog({ row, onClose }: { row: InstructorCommission | null; onClos
 }
 
 function InstructorCommissions({ compact, onBack }: { compact?: boolean; onBack?: () => void }) {
-  const [qText, setQText] = useState('')
-  const q = useDebounced(qText.trim())
-  const [status, setStatus] = useState('')
+  const [qText, setQText, qUrl] = useUrlSearch('q')
+  const q = qUrl.trim()
+  const [status, setStatus] = useParam('status')
   const list = useInstructorCommissions(q, status)
   const rows = list.data?.pages.flatMap((p) => p.items) ?? []
   const [editing, setEditing] = useState<InstructorCommission | null>(null)
@@ -500,7 +502,7 @@ function SettingsForm({ only }: { only?: 'pool' }) {
   const o = useCommissionOverview()
   const save = useSaveCommissionSettings()
   const [form, setForm] = useState<{ keeps: string; pool: string; coupon: string; discount: boolean } | null>(null)
-  if (o.error) return <ErrorState message={(o.error as Error).message} onRetry={() => void o.refetch()} />
+  if (o.error && o.data === undefined) return <ErrorState message={(o.error as Error).message} onRetry={() => void o.refetch()} />
   if (!o.data) return <Skeleton className="h-48" />
   const d = o.data
   const f = form ?? { keeps: String(d.default_keeps_pct), pool: String(d.pool_pct), coupon: String(d.coupon_keeps_pct), discount: d.discount_reduces_commission }
@@ -513,6 +515,7 @@ function SettingsForm({ only }: { only?: 'pool' }) {
       className="grid gap-5"
       onSubmit={(e) => {
         e.preventDefault()
+        if (save.isPending) return
         if (![f.keeps, f.pool, f.coupon].every(ok)) return toast.error('Rates must be between 0% and 100%.')
         save.mutate(
           only === 'pool' ? { pool_pct: num(f.pool) } : { default_keeps_pct: num(f.keeps), coupon_keeps_pct: num(f.coupon), discount_reduces_commission: f.discount },
@@ -543,7 +546,7 @@ function SettingsForm({ only }: { only?: 'pool' }) {
         <Button type="button" variant="secondary" disabled={!dirty} onClick={() => setForm(null)}>
           Discard
         </Button>
-        <Button type="submit" disabled={!dirty} loading={save.isPending}>
+        <Button type="submit" disabled={!dirty} loading={save.isPending} loadingText="Saving…">
           Save changes
         </Button>
       </div>
@@ -555,7 +558,7 @@ function SettingsForm({ only }: { only?: 'pool' }) {
 function Overview({ go }: { go: (t: Tab) => void }) {
   const o = useCommissionOverview()
   const d = o.data
-  if (o.error) return <ErrorState message={(o.error as Error).message} onRetry={() => void o.refetch()} />
+  if (o.error && o.data === undefined) return <ErrorState message={(o.error as Error).message} onRetry={() => void o.refetch()} />
   return (
     <div className="grid gap-5">
       <section aria-label="Commission figures" className={d ? 'stagger grid grid-cols-2 gap-4 xl:grid-cols-4' : 'grid grid-cols-2 gap-4 xl:grid-cols-4'}>

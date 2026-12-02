@@ -13,6 +13,7 @@ import { Progress } from '@/components/ui/progress'
 import { Table, Td, Th, Tr } from '@/components/ui/table'
 import { useCompanies, useCompany } from '@/features/console/companies'
 import { SearchBox, Toolbar, day, toMajor, toMinor } from '@/features/console/money-ui'
+import { useParam } from '@/features/console/ui'
 import {
   ENTITLEMENT,
   INSTALMENT,
@@ -44,6 +45,7 @@ import { type CnPurchase, useCnOfferings } from '@/features/corporate/console'
 import { FilesPanel } from '@/features/corporate/FilesPanel'
 import { QueryBlock, StatusBadge } from '@/features/corporate/ui'
 import { useDebounced } from '@/features/org/ui'
+import { useUrlSearch } from '@/lib/url-state'
 
 const err = (e: unknown) => toast.error((e as Error).message)
 const months = (n: number | null | undefined) => (n ? `${n} month${n === 1 ? '' : 's'}` : 'Not set')
@@ -67,7 +69,7 @@ function ProgrammeLength({ p }: { p: CnPurchase }) {
         <Field label="Agreed months for this company" error={ok ? undefined : 'Enter a whole number from 1 to 120.'}>
           {(f) => <Input {...f} inputMode="numeric" className="w-40" value={value} onChange={(e) => setValue(e.target.value)} placeholder="Package default" />}
         </Field>
-        <Button size="sm" variant="secondary" disabled={!ok} loading={save.isPending} onClick={() => save.mutate({ purchaseId: p.id, months: n }, { onSuccess: () => toast.success('Programme length saved'), onError: err })}>
+        <Button size="sm" variant="secondary" disabled={!ok} loading={save.isPending} loadingText="Saving…" onClick={() => save.mutate({ purchaseId: p.id, months: n }, { onSuccess: () => toast.success('Programme length saved'), onError: err })}>
           Save
         </Button>
       </div>
@@ -123,7 +125,7 @@ function CoverDialog({ inst, plan, onClose }: { inst: CnInstalment; plan: CnPlan
             </Button>
             <Button
               disabled={!picked.length}
-              loading={cover.isPending}
+              loading={cover.isPending} loadingText="Adding…"
               onClick={() =>
                 cover.mutate(
                   { id: inst.id, allocationIds: picked },
@@ -187,7 +189,7 @@ function LegacyPlanPanel({ purchaseId }: { purchaseId: string }) {
                         Choose people
                       </Button>
                       {(i.status === 'pending' || i.status === 'overdue') && !i.stripe_invoice_id ? (
-                        <Button size="sm" variant="ghost" loading={send.isPending && send.variables === i.id} onClick={() => send.mutate(i.id, { onSuccess: () => toast.success('Invoice sent through Stripe'), onError: err })}>
+                        <Button size="sm" variant="ghost" loading={send.isPending && send.variables === i.id} loadingText="Sending…" onClick={() => send.mutate(i.id, { onSuccess: () => toast.success('Invoice sent through Stripe'), onError: err })}>
                           <Send /> Send invoice
                         </Button>
                       ) : null}
@@ -251,7 +253,7 @@ function StagePlanPanel({ purchaseId }: { purchaseId: string }) {
                   {item.stages.map((stage) => <li key={stage.id}><span className="font-medium text-foreground">{stage.sequence}. {stage.title}</span> · {stage.lecture_count} lessons</li>)}
                 </ul>
                 {item.status === 'pending' || item.status === 'failed' ? (
-                  <Button size="sm" variant="ghost" className="justify-self-start" loading={request.isPending && request.variables === item.id} onClick={() => request.mutate(item.id, { onSuccess: () => toast.success('Payment request recorded. Payment integration is pending.'), onError: err })}><Send /> Request payment</Button>
+                  <Button size="sm" variant="ghost" className="justify-self-start" loading={request.isPending && request.variables === item.id} loadingText="Requesting…" onClick={() => request.mutate(item.id, { onSuccess: () => toast.success('Payment request recorded. Payment integration is pending.'), onError: err })}><Send /> Request payment</Button>
                 ) : null}
               </li>
             ))}
@@ -315,6 +317,7 @@ export function InstalmentPlanForm({ onClose }: { onClose: () => void }) {
   }
   const save = (e: FormEvent) => {
     e.preventDefault()
+    if (create.isPending) return
     if (!valid) return
     create.mutate(
       {
@@ -418,7 +421,7 @@ export function InstalmentPlanForm({ onClose }: { onClose: () => void }) {
             <Button type="button" variant="secondary" onClick={onClose}>
               Cancel
             </Button>
-            <Button type="submit" loading={create.isPending} disabled={!valid}>
+            <Button type="submit" loading={create.isPending} loadingText="Creating…" disabled={!valid}>
               Create plan
             </Button>
           </div>
@@ -464,6 +467,7 @@ export function StageInstalmentPlanForm({ onClose }: { onClose: () => void }) {
   }
   const save = (e: FormEvent) => {
     e.preventDefault()
+    if (create.isPending) return
     if (!valid) return
     const body: CnStagePlanIn = {
       org_id: orgId,
@@ -512,7 +516,7 @@ export function StageInstalmentPlanForm({ onClose }: { onClose: () => void }) {
             <Button type="button" size="sm" variant="secondary" className="justify-self-start" disabled={rows.length >= 24} onClick={() => setRows([...rows, { amount: '', due: '', stages: [{ title: '', lecture_keys: [] }] }])}><Plus /> Add instalment</Button>
           </fieldset>
           <p className={`text-sm ${sum === total ? 'text-muted' : 'text-danger'}`} role="status">Instalments £{toMajor(sum)} of £{toMajor(total)}{sum !== total ? ' — they must add up exactly to the total.' : '.'}{!datesOk ? ' Due dates must be in order.' : ''}</p>
-          <div className="flex justify-end gap-2"><Button type="button" variant="secondary" onClick={onClose}>Cancel</Button><Button type="submit" loading={create.isPending} disabled={!valid}>Create agreement</Button></div>
+          <div className="flex justify-end gap-2"><Button type="button" variant="secondary" onClick={onClose}>Cancel</Button><Button type="submit" loading={create.isPending} loadingText="Creating…" disabled={!valid}>Create agreement</Button></div>
         </form>
       </DialogContent>
     </Dialog>
@@ -525,10 +529,10 @@ const FILTERS: Record<string, string> = { '': 'Everyone', current: 'Still in the
 export function InventoryTab() {
   const [cq, setCq] = useState('')
   const companies = useCompanies({ q: useDebounced(cq) })
-  const [orgId, setOrgId] = useState('')
-  const [q, setQ] = useState('')
-  const [status, setStatus] = useState('')
-  const inv = useCnInventory(orgId, useDebounced(q.trim()), status)
+  const [orgId, setOrgId] = useParam('org')
+  const [q, setQ, qUrl] = useUrlSearch('iq')
+  const [status, setStatus] = useParam('istatus')
+  const inv = useCnInventory(orgId, qUrl.trim(), status)
   return (
     <div className="grid gap-6">
       <Card>

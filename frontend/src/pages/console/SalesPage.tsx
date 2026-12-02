@@ -27,20 +27,34 @@ import {
   useSalesOverview,
 } from '@/features/console/sales'
 import { ConfirmDialog, DateRangeSelect, DetailSheet, ExportButton, gbp, gbpShort, InfoRow, KpiCard, LoadMore, StatusPill, useParam, useRangeParam, useTabParam } from '@/features/console/ui'
-import { useDebounced } from '@/features/org/ui'
+import { type Schema, useUrlSearch, useUrlState } from '@/lib/url-state'
 import { cn } from '@/lib/cn'
 import { money } from '@/lib/format'
+import { Link } from '@/lib/router'
 
 const TABS = ['overview', 'orders', 'refunds', 'invoices'] as const
 
 // ---------------------------------------------------------------- overview
+const OVERVIEW_FILTERS = {
+  category: { kind: 'text', max: 64 },
+  product: { kind: 'text', max: 64 },
+  customer_type: { kind: 'choice', options: ['', 'personal', 'business'] as const, default: '' },
+} satisfies Schema
+const ORDER_FILTERS = {
+  ...OVERVIEW_FILTERS,
+  status: { kind: 'text', max: 40 },
+  method: { kind: 'text', max: 40 },
+  currency: { kind: 'text', max: 8 },
+} satisfies Schema
+
 function Overview() {
   const [range, setRange] = useRangeParam()
-  const [filters, setFilters] = useState<Pick<OrderFilters, 'category' | 'product' | 'customer_type'>>({})
+  const { value: ov, set: setOv, reset: resetOv } = useUrlState(OVERVIEW_FILTERS)
+  const filters: Pick<OrderFilters, 'category' | 'product' | 'customer_type'> = { category: ov.category || undefined, product: ov.product || undefined, customer_type: ov.customer_type || undefined }
   const facets = useSalesFacets()
   const q = useSalesOverview({ ...range, ...filters })
   const d = q.data
-  if (q.error) return <ErrorState message={(q.error as Error).message} onRetry={() => void q.refetch()} />
+  if (q.error && q.data === undefined) return <ErrorState message={(q.error as Error).message} onRetry={() => void q.refetch()} />
   const total = d ? d.by_type.reduce((s, x) => s + x.value, 0) : 0
   return (
     <div className="grid gap-5">
@@ -49,20 +63,20 @@ function Overview() {
       </div>
       <Card className="p-3">
         <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-[repeat(3,minmax(11rem,1fr))_auto]">
-          <NativeSelect aria-label="Course category" value={filters.category ?? ''} onChange={(e) => setFilters((current) => ({ ...current, category: e.target.value || undefined, product: undefined }))}>
+          <NativeSelect aria-label="Course category" value={filters.category ?? ''} onChange={(e) => setOv({ category: e.target.value, product: '' })}>
             <option value="">All categories</option>
             {(facets.data?.categories ?? []).map((category) => <option key={category.id} value={category.id}>{category.label}</option>)}
           </NativeSelect>
-          <NativeSelect aria-label="Course" value={filters.product ?? ''} onChange={(e) => setFilters((current) => ({ ...current, product: e.target.value || undefined }))}>
+          <NativeSelect aria-label="Course" value={filters.product ?? ''} onChange={(e) => setOv({ product: e.target.value })}>
             <option value="">All courses</option>
             {(facets.data?.courses ?? []).map((course) => <option key={course.id} value={course.id}>{course.label}</option>)}
           </NativeSelect>
-          <NativeSelect aria-label="Customer type" value={filters.customer_type ?? ''} onChange={(e) => setFilters((current) => ({ ...current, customer_type: e.target.value || undefined }))}>
+          <NativeSelect aria-label="Customer type" value={filters.customer_type ?? ''} onChange={(e) => setOv({ customer_type: e.target.value })}>
             <option value="">Personal and company purchases</option>
             <option value="personal">Personal purchases</option>
             <option value="business">Company purchases</option>
           </NativeSelect>
-          <Button variant="secondary" onClick={() => setFilters({})}><RotateCcw /> Reset</Button>
+          <Button variant="secondary" onClick={resetOv}><RotateCcw /> Reset</Button>
         </div>
       </Card>
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-surface px-4 py-3 shadow-sm">
@@ -112,7 +126,7 @@ function Overview() {
       {d?.top_courses.length ? (
         <Card>
           <CardHeader title="Bestselling courses" description="Live paid-order performance for the selected period." />
-          <Table className="mt-3"><thead><tr><Th>Course</Th><Th className="text-right">Orders</Th><Th className="text-right">Revenue</Th></tr></thead><tbody>{d.top_courses.map((course) => <Tr key={course.id}><Td><a href={`/console/courses?course=${course.id}`} className="font-medium text-primary hover:underline">{course.title}</a></Td><Td className="text-right tabular">{course.orders}</Td><Td className="text-right font-medium tabular">{gbp(course.revenue_gbp_minor)}</Td></Tr>)}</tbody></Table>
+          <Table className="mt-3"><thead><tr><Th>Course</Th><Th className="text-right">Orders</Th><Th className="text-right">Revenue</Th></tr></thead><tbody>{d.top_courses.map((course) => <Tr key={course.id}><Td><Link to={`/console/courses?course=${course.id}`} className="font-medium text-primary hover:underline">{course.title}</Link></Td><Td className="text-right tabular">{course.orders}</Td><Td className="text-right font-medium tabular">{gbp(course.revenue_gbp_minor)}</Td></Tr>)}</tbody></Table>
         </Card>
       ) : null}
       <OrdersCard compact scope={{ ...filters, start: d?.range.start?.slice(0, 10), end: d?.range.end?.slice(0, 10) }} />
@@ -122,17 +136,17 @@ function Overview() {
 
 // ---------------------------------------------------------------- orders
 function OrdersCard({ compact, scope = {} }: { compact?: boolean; scope?: Partial<OrderFilters> }) {
-  const [, setOrder] = useParam('order')
+  const [, setOrder] = useParam('order', { panel: true })
   const [user, setUser] = useParam('user')
-  const [text, setText] = useState('')
-  const [f, setF] = useState<OrderFilters>({})
-  const q = useDebounced(text, 300)
+  const [text, setText, q] = useUrlSearch('q', 300)
+  const { value: urlF, set: setUrlF, reset: resetUrlF } = useUrlState(ORDER_FILTERS)
+  const f: OrderFilters = Object.fromEntries(Object.entries(urlF).filter(([, v]) => v)) as OrderFilters
   const filters: OrderFilters = { ...scope, ...f, q: q.trim() || undefined, user: user || undefined }
   const list = useConsoleOrders(filters)
   const facets = useSalesFacets()
   const rows = list.data?.pages.flatMap((p) => p.items) ?? []
   const total = list.data?.pages[0]?.total ?? 0
-  const set = (k: keyof OrderFilters) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value || undefined })
+  const set = (k: keyof typeof ORDER_FILTERS) => (e: { target: { value: string } }) => setUrlF({ [k]: e.target.value } as Partial<Record<keyof typeof ORDER_FILTERS, string>>)
 
   return (
     <Card>
@@ -169,7 +183,7 @@ function OrdersCard({ compact, scope = {} }: { compact?: boolean; scope?: Partia
           <option value="">All currencies</option>
           {(facets.data?.currencies ?? []).map((c) => <option key={c} value={c}>{c}</option>)}
         </NativeSelect>
-        <Button variant="secondary" onClick={() => (setText(''), setF({}), setUser(''))}><RotateCcw /> Reset</Button>
+        <Button variant="secondary" onClick={() => (setText(''), resetUrlF(), setUser(''))}><RotateCcw /> Reset</Button>
       </Toolbar>
       {list.error ? (
         <ErrorState message={(list.error as Error).message} onRetry={() => void list.refetch()} />
@@ -226,7 +240,7 @@ function OrderRow({ o, onOpen }: { o: ConsoleOrderRow; onOpen: () => void }) {
 }
 
 function OrderSheet() {
-  const [id, setId] = useParam('order')
+  const [id, setId] = useParam('order', { panel: true })
   const q = useConsoleOrder(id)
   return (
     <DetailSheet open={!!id} onOpenChange={(o) => !o && setId('')} title={q.data?.order.number ?? 'Order details'} description="Items, discounts, payment and refunds.">
@@ -245,7 +259,7 @@ function OrderDetail({ d }: { d: ConsoleOrderDetail }) {
   const o = d.order
   const [, setUser] = useParam('user')
   const [, setTab] = useTabParam(TABS, 'overview')
-  const [, setOrder] = useParam('order')
+  const [, setOrder] = useParam('order', { panel: true })
   const [refundItem, setRefundItem] = useState<ConsoleOrderDetail['items'][number] | null>(null)
   const refund = useConsoleRefund(o.id)
   const m = (v: number) => money(v, o.currency, o.exponent)
@@ -345,10 +359,9 @@ function OrderDetail({ d }: { d: ConsoleOrderDetail }) {
 
 // ---------------------------------------------------------------- refunds & invoices
 function RefundsCard() {
-  const [text, setText] = useState('')
-  const q = useDebounced(text, 300)
+  const [text, setText, q] = useUrlSearch('rq', 300)
   const list = useConsoleRefunds(q.trim())
-  const [, setOrder] = useParam('order')
+  const [, setOrder] = useParam('order', { panel: true })
   const rows = list.data?.pages.flatMap((p) => p.items) ?? []
   return (
     <Card>
@@ -391,9 +404,9 @@ function RefundsCard() {
 }
 
 export function InvoicesCard({ kind = '', title = 'Invoices', description = 'Stripe invoices for orders and subscriptions.' }: { kind?: '' | 'order' | 'subscription'; title?: string; description?: string }) {
-  const [text, setText] = useState('')
-  const [k, setK] = useState<string>(kind)
-  const q = useDebounced(text, 300)
+  const [text, setText, q] = useUrlSearch('iq', 300)
+  const [kindParam, setK] = useParam('invoice')
+  const k = kind || kindParam
   const list = useConsoleInvoices(q.trim(), k)
   const rows = list.data?.pages.flatMap((p) => p.items) ?? []
   return (

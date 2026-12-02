@@ -32,13 +32,13 @@ export function PricingTab({ course }: { course: StudioCourse }) {
       </div>
     )
   }
-  if (tiers.error) return <ErrorState onRetry={() => void tiers.refetch()} />
+  if (tiers.error && tiers.data === undefined) return <ErrorState onRetry={() => void tiers.refetch()} />
 
   const options = [{ id: FREE, name: 'Free', gbp_minor: 0 }, ...tiers.data]
   const checkedIndex = options.findIndex((o) => o.id === picked)
 
   const onSave = () => {
-    if (!picked) return
+    if (!picked || save.isPending) return // one request at a time
     save.mutate(picked === FREE ? { free: true } : { free: false, tier_id: picked }, {
       onSuccess: () => toast.success('Price saved'),
       onError: (e) => toast.error((e as Error).message),
@@ -90,7 +90,7 @@ export function PricingTab({ course }: { course: StudioCourse }) {
           </p>
           {course.price?.tier ? <p className="mt-0.5 text-xs text-muted">{course.price.tier}</p> : null}
         </Card>
-        <Button onClick={onSave} disabled={!dirty || !picked} loading={save.isPending}>
+        <Button onClick={onSave} disabled={!dirty || !picked} loading={save.isPending} loadingText="Saving…">
           Save price
         </Button>
         <p className="text-xs text-muted" aria-live="polite">

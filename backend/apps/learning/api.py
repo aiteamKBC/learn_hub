@@ -115,7 +115,15 @@ def _check_unlocked(e: Enrollment, lec: Lecture) -> None:
                 raise ServiceError(
                     "stage_payment_required", "This course stage is not available yet.", status=403
                 )
+            from apps.corporate import late_join
+
+            if not late_join.lecture_allowed(e, lec.lecture_key):
+                raise ServiceError("catch_up_only", "Only the sessions you missed are open here.", status=403)
         return
+    from apps.corporate import late_join
+
+    if not late_join.lecture_allowed(e, lec.lecture_key):  # a live seat's catch-up enrolment
+        raise ServiceError("catch_up_only", "Only the sessions you missed are open here.", status=403)
     from apps.platform import access as _access
 
     decision = _access.resolve(e.user, _access.SCOPE_LECTURE, lec.id, lecture_hint=lec)
@@ -239,10 +247,15 @@ def player(request, enrollment_id: str):
     titles = {lec.lecture_key: lec.title for s in tree for lec in s.lectures.all()}
     lecture_keys = list(titles)
     stage_locked = set()
+    catch_up_locked = set()
     if e.org_id is not None and e.source == Enrollment.Source.ORGANIZATION:
         from apps.corporate.stage_instalments import locked_lecture_keys
 
         stage_locked = locked_lecture_keys(e, lecture_keys)
+    if e.source_ref is not None:
+        from apps.corporate import late_join
+
+        catch_up_locked = late_join.locked_lecture_keys(e, lecture_keys)
 
     def finished(key):
         return bool(done.get(key) and done[key].completed_at)
@@ -256,8 +269,8 @@ def player(request, enrollment_id: str):
              "completed": finished(lec.lecture_key),
              "position_sec": done[lec.lecture_key].last_position_sec if lec.lecture_key in done else 0,
              "prerequisite_key": prereq(lec), "prerequisite_title": titles.get(prereq(lec)),
-             "locked": (bool(prereq(lec)) and not finished(prereq(lec))) or lec.lecture_key in stage_locked,
-             "locked_reason": "prerequisite" if prereq(lec) and not finished(prereq(lec)) else "payment" if lec.lecture_key in stage_locked else None}
+             "locked": (bool(prereq(lec)) and not finished(prereq(lec))) or lec.lecture_key in stage_locked or lec.lecture_key in catch_up_locked,
+             "locked_reason": "prerequisite" if prereq(lec) and not finished(prereq(lec)) else "payment" if lec.lecture_key in stage_locked else "live" if lec.lecture_key in catch_up_locked else None}
             for lec in s.lectures.all()]}
         for s in tree
     ]  # fmt: skip

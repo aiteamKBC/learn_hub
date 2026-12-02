@@ -1,6 +1,5 @@
 import { BarChart3, Building2, Download, History, ScrollText, ShieldCheck } from 'lucide-react'
 import { useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
 import { toast } from '@/lib/toast'
 
 import { Avatar } from '@/components/ui/avatar'
@@ -32,6 +31,7 @@ import { unitLabel, useIsOrgAdmin, useUnits } from '@/features/org/api'
 import { cn } from '@/lib/cn'
 import { useFill, useInView } from '@/lib/motion'
 import { Link } from '@/lib/router'
+import { useUrlState } from '@/lib/url-state'
 
 // ---------------------------------------------------------------- shared pieces
 function UnitSelect({ value, onChange, label, allLabel = 'Whole company' }: { value: string; onChange: (v: string) => void; label: string; allLabel?: string }) {
@@ -113,7 +113,7 @@ function Legend({ totals }: { totals?: Record<string, number> }) {
 
 function RequirementBars({ unitId }: { unitId: string }) {
   const { data, isLoading, error, refetch, isPlaceholderData, isFetching } = useSummary(unitId || undefined)
-  if (error) return <ErrorState message={(error as Error).message} onRetry={() => void refetch()} />
+  if (error && data === undefined) return <ErrorState message={(error as Error).message} onRetry={() => void refetch()} />
   if (isLoading || !data)
     return (
       <div className="grid gap-5">
@@ -214,7 +214,7 @@ function ByUnit() {
   const units = useUnits()
   const selected = picked ?? d?.units[0]?.unit_id ?? ''
   const name = selected ? (units.data?.find((u) => u.id === selected)?.name ?? d?.units.find((u) => u.unit_id === selected)?.name) : 'Whole company'
-  if (error) return <ErrorState message={(error as Error).message} onRetry={() => void refetch()} />
+  if (error && d === undefined) return <ErrorState message={(error as Error).message} onRetry={() => void refetch()} />
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
       <Card>
@@ -299,7 +299,10 @@ function detail(e: AuditEntry) {
 const when = (iso: string) => new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
 
 function AuditTrail() {
-  const [action, setAction] = useState('')
+  // the action filter lives in the URL (?action=), so Back keeps it
+  const { value: url, set: setUrl } = useUrlState({ action: { kind: 'choice', options: FILTERS.map(([v]) => v), default: '' } })
+  const action = url.action
+  const setAction = (v: string) => setUrl({ action: v })
   const audit = useAudit(action)
   const items = audit.data?.pages.flatMap((p) => p.items) ?? []
   return (
@@ -367,10 +370,10 @@ function AuditTrail() {
 // ---------------------------------------------------------------- page
 export function ReportsPage() {
   const admin = useIsOrgAdmin()
-  const [params, setParams] = useSearchParams()
+  const { value: url, set: setUrl } = useUrlState({ tab: { kind: 'choice', options: ['requirements', 'units', 'audit'] as const, default: 'requirements', push: true } })
   const [unitId, setUnitId] = useState('')
   const [exporting, setExporting] = useState(false)
-  const raw = params.get('tab') ?? 'requirements'
+  const raw = url.tab
   const tab = raw === 'units' || (raw === 'audit' && admin) ? raw : 'requirements'
 
   const exportCsv = () => {
@@ -389,13 +392,13 @@ export function ReportsPage() {
         actions={
           <>
             <UnitSelect value={unitId} onChange={setUnitId} label="Export for" allLabel="Export: whole company" />
-            <Button variant="secondary" onClick={exportCsv} loading={exporting}>
+            <Button variant="secondary" onClick={exportCsv} loading={exporting} loadingText="Exporting…">
               <Download /> Export CSV
             </Button>
           </>
         }
       />
-      <Tabs value={tab} onValueChange={(v) => setParams(v === 'requirements' ? {} : { tab: v }, { replace: true })}>
+      <Tabs value={tab} onValueChange={(v) => setUrl({ tab: v })}>
         <TabsList>
           <TabsTrigger value="requirements">
             <BarChart3 /> Compliance by Requirement

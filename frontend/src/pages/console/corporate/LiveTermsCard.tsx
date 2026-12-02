@@ -39,6 +39,7 @@ function TermsForm({ row, onDone }: { row: CnLiveTerms; onDone: () => void }) {
 
   const submit = (e: FormEvent) => {
     e.preventDefault()
+    if (save.isPending) return
     save.mutate(
       {
         courseId: row.course_id,
@@ -105,7 +106,7 @@ function TermsForm({ row, onDone }: { row: CnLiveTerms; onDone: () => void }) {
             Cancel
           </Button>
         </DialogClose>
-        <Button type="submit" loading={save.isPending} disabled={!fits || !toMinor(deposit)}>
+        <Button type="submit" loading={save.isPending} loadingText="Saving…" disabled={!fits || !toMinor(deposit)}>
           Save plan
         </Button>
       </div>
@@ -189,7 +190,7 @@ function IssueCertificatesNow() {
   const done = (r: { parts: number; finals: number }) =>
     toast.success(r.parts || r.finals ? `${r.parts} part and ${r.finals} final certificate${r.finals === 1 ? '' : 's'} issued.` : 'No certificates due yet.')
   return (
-    <Button size="sm" variant="secondary" loading={m.isPending} onClick={() => m.mutate(undefined, { onSuccess: done, onError: (e) => toast.error((e as Error).message) })}>
+    <Button size="sm" variant="secondary" loading={m.isPending} loadingText="Issuing…" onClick={() => m.mutate(undefined, { onSuccess: done, onError: (e) => toast.error((e as Error).message) })}>
       Issue certificates now
     </Button>
   )
@@ -198,7 +199,7 @@ function IssueCertificatesNow() {
 function RemindNow() {
   const m = useCnSendLiveReminders()
   return (
-    <Button size="sm" variant="secondary" loading={m.isPending} onClick={() => m.mutate(undefined, { onSuccess: (r) => toast.success(r.sent ? `${r.sent} reminder${r.sent === 1 ? '' : 's'} sent.` : 'Nothing due this week.'), onError: (e) => toast.error((e as Error).message) })}>
+    <Button size="sm" variant="secondary" loading={m.isPending} loadingText="Sending…" onClick={() => m.mutate(undefined, { onSuccess: (r) => toast.success(r.sent ? `${r.sent} reminder${r.sent === 1 ? '' : 's'} sent.` : 'Nothing due this week.'), onError: (e) => toast.error((e as Error).message) })}>
       Send reminders now
     </Button>
   )

@@ -28,6 +28,7 @@ function CreateForm({ onDone }: { onDone: (id: string) => void }) {
       className="grid gap-4 p-1"
       onSubmit={(e) => {
         e.preventDefault()
+        if (create.isPending) return
         create.mutate(
           { job_role_id: form.job_role_id, unit_id: form.unit_id || null, title: form.title.trim(), level: Number(form.level), step: Number(form.step), track: form.track },
           { onSuccess: (r) => onDone(r.id), onError: (err) => toast.error((err as Error).message) },
@@ -80,7 +81,7 @@ function CreateForm({ onDone }: { onDone: (id: string) => void }) {
         </Field>
       </div>
       <div className="mt-2 flex justify-end">
-        <Button type="submit" loading={create.isPending} disabled={!form.job_role_id || !form.title.trim()}>
+        <Button type="submit" loading={create.isPending} loadingText="Creating…" disabled={!form.job_role_id || !form.title.trim()}>
           <Plus /> Create role
         </Button>
       </div>

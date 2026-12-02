@@ -22,7 +22,7 @@ import { Card, CardBody, CardHeader } from '@/components/ui/card'
 import { NativeSelect } from '@/components/ui/input'
 import { cn } from '@/lib/cn'
 
-const departments = ['Planned', 'Fire', 'Retrofits', 'Contracts', 'Residential', 'SHEQ', 'Commercial', 'People']
+export const departments = ['Planned', 'Fire', 'Retrofits', 'Contracts', 'Residential', 'SHEQ', 'Commercial', 'People']
 
 const kpis = [
   { label: 'Workforce', value: '84', note: 'people', delta: '', icon: <UsersRound />, tone: 'primary' },
@@ -369,6 +369,8 @@ export function PeoplePerformanceDashboard({ department, quarter, orgName }: { d
   )
 }
 
+export const PEOPLE_QUARTERS = ['Q1 2026', 'Q2 2026', 'Q3 2026', 'Q4 2026'] as const
+
 export function PeoplePerformanceFilters({ department, quarter, onDepartmentChange, onQuarterChange }: { department: string; quarter: string; onDepartmentChange: (value: string) => void; onQuarterChange: (value: string) => void }) {
   return (
     <>
@@ -377,7 +379,7 @@ export function PeoplePerformanceFilters({ department, quarter, onDepartmentChan
         {departments.map((name) => <option key={name} value={name}>{name}</option>)}
       </NativeSelect>
       <NativeSelect id="people-quarter" aria-label="Quarter" value={quarter} onChange={(e) => onQuarterChange(e.target.value)} className="w-full sm:w-36">
-        {['Q1 2026', 'Q2 2026', 'Q3 2026', 'Q4 2026'].map((value) => <option key={value}>{value}</option>)}
+        {PEOPLE_QUARTERS.map((value) => <option key={value}>{value}</option>)}
       </NativeSelect>
     </>
   )

@@ -1,6 +1,7 @@
-import { ArrowLeft, Check, Plus, Save, Target, X } from 'lucide-react'
+import { Check, Plus, Save, Target, X } from 'lucide-react'
 import { useState } from 'react'
 import { useParams } from 'react-router-dom'
+import { BackLink } from '@/components/ui/back-link'
 import { toast } from '@/lib/toast'
 
 import { Badge } from '@/components/ui/badge'
@@ -13,7 +14,6 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { type ObjectiveIn, type StrategyVersion, useAddStrategyObjective, useApproveStrategyVersion, useStrategies, useStrategyVersions, useUpdateStrategyVersion, VERSION_STATUS } from '@/features/governance/api'
 import { MemberSelect, useMemberNames, memberName } from '@/features/governance/members'
 import { useIsOrgAdmin } from '@/features/org/api'
-import { Link } from '@/lib/router'
 
 function AddObjectiveDialog({ vid, sid }: { vid: string; sid: string }) {
   const [open, setOpen] = useState(false)
@@ -23,6 +23,7 @@ function AddObjectiveDialog({ vid, sid }: { vid: string; sid: string }) {
 
   function submit(e: React.FormEvent) {
     e.preventDefault()
+    if (add.isPending) return
     add.mutate(form, {
       onSuccess: () => {
         toast.success('Objective added')
@@ -82,7 +83,7 @@ function AddObjectiveDialog({ vid, sid }: { vid: string; sid: string }) {
                 Cancel
               </Button>
             </DialogClose>
-            <Button type="submit" loading={add.isPending}>
+            <Button type="submit" loading={add.isPending} loadingText="Adding…">
               Add
             </Button>
           </div>
@@ -107,6 +108,7 @@ function VersionEditor({ version, sid, admin }: { version: StrategyVersion; sid:
   const st = VERSION_STATUS[version.status] ?? { label: version.status, tone: 'neutral' as const }
 
   function save() {
+    if (update.isPending) return
     update.mutate({ vision, mission, values, note }, { onSuccess: () => { toast.success('Saved'); setSaved({ vision, mission, values: JSON.stringify(values), note }) }, onError: (err) => toast.error((err as Error).message) })
   }
 
@@ -120,7 +122,7 @@ function VersionEditor({ version, sid, admin }: { version: StrategyVersion; sid:
             editable ? (
               <Button
                 size="sm"
-                loading={approve.isPending}
+                loading={approve.isPending} loadingText="Approving…"
                 disabled={dirty || update.isPending}
                 onClick={() => approve.mutate(undefined, { onSuccess: () => toast.success('Version approved'), onError: (err) => toast.error((err as Error).message) })}
               >
@@ -167,7 +169,7 @@ function VersionEditor({ version, sid, admin }: { version: StrategyVersion; sid:
           </div>
           {editable ? (
             <div className="flex justify-end">
-              <Button size="sm" onClick={save} loading={update.isPending}>
+              <Button size="sm" onClick={save} loading={update.isPending} loadingText="Saving…">
                 <Save /> Save
               </Button>
             </div>
@@ -219,9 +221,7 @@ export function StrategyDetailPage() {
     <>
       <PageHeader
         back={
-          <Link to="/business/governance/strategies" className="mb-2 inline-flex items-center gap-1 text-sm text-muted hover:text-text">
-            <ArrowLeft className="size-4" /> All strategies
-          </Link>
+          <BackLink to="/business/governance/strategies">All strategies</BackLink>
         }
         title={strategy ? strategy.name : 'Strategy'}
         actions={

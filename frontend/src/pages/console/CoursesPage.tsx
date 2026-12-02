@@ -39,7 +39,7 @@ import {
 } from '@/features/console/courses'
 import { SearchBox, Toolbar } from '@/features/console/money-ui'
 import { ConfirmDialog, DetailSheet, gbp, InfoRow, LoadMore, StatusPill, useParam, useTabParam } from '@/features/console/ui'
-import { useDebounced } from '@/features/org/ui'
+import { useUrlSearch } from '@/lib/url-state'
 import { cn } from '@/lib/cn'
 import { duration, shortDate } from '@/lib/format'
 import { Link, useNavigate } from '@/lib/router'
@@ -74,6 +74,7 @@ function CompanyCourseDialog({ open, onOpenChange }: { open: boolean; onOpenChan
           className="grid gap-4"
           onSubmit={(e) => {
             e.preventDefault()
+            if (create.isPending) return
             create.mutate(
               { title: title.trim(), category_id: category || undefined },
               { onSuccess: (r) => (toast.success('Course created'), onOpenChange(false), navigate(`/studio/courses/${r.id}`)), onError: (err) => toast.error((err as Error).message) },
@@ -91,7 +92,7 @@ function CompanyCourseDialog({ open, onOpenChange }: { open: boolean; onOpenChan
           </Field>
           <div className="flex flex-wrap justify-end gap-2">
             <Button type="button" variant="secondary" onClick={() => onOpenChange(false)}>Cancel</Button>
-            <Button type="submit" loading={create.isPending} disabled={title.trim().length < 3}>Create and open builder</Button>
+            <Button type="submit" loading={create.isPending} loadingText="Creating…" disabled={title.trim().length < 3}>Create and open builder</Button>
           </div>
         </form>
       </DialogContent>
@@ -116,7 +117,7 @@ function CategoryPicker({ open, onOpenChange, count, onPick, loading }: { open: 
           </Field>
           <div className="flex flex-wrap justify-end gap-2">
             <Button type="button" variant="secondary" onClick={() => onOpenChange(false)}>Cancel</Button>
-            <Button type="submit" loading={loading} disabled={!value}>Change category</Button>
+            <Button type="submit" loading={loading} loadingText="Changing…" disabled={!value}>Change category</Button>
           </div>
         </form>
       </DialogContent>
@@ -289,6 +290,7 @@ function CourseDetailsDialog({ d, languages, open, onOpenChange }: { d: ConsoleC
           className="grid max-h-[75vh] gap-4 overflow-y-auto pr-1"
           onSubmit={(e) => {
             e.preventDefault()
+            if (update.isPending) return
             const cpd = form.cpd_hours.trim() === '' ? null : Number(form.cpd_hours)
             if (cpd !== null && (!Number.isFinite(cpd) || cpd < 0 || cpd > 999)) return toast.error('CPD hours must be between 0 and 999.')
             update.mutate(
@@ -326,7 +328,7 @@ function CourseDetailsDialog({ d, languages, open, onOpenChange }: { d: ConsoleC
           <Field label="Target audience" hint="One item per line, up to 20.">{(p) => <Textarea {...p} value={form.target_audience} onChange={set('target_audience')} rows={4} />}</Field>
           <div className="flex flex-wrap justify-end gap-2 border-t border-border pt-4">
             <Button type="button" variant="secondary" onClick={() => onOpenChange(false)}>Cancel</Button>
-            <Button type="submit" loading={update.isPending}>Save all details</Button>
+            <Button type="submit" loading={update.isPending} loadingText="Saving…">Save all details</Button>
           </div>
         </form>
       </DialogContent>
@@ -342,9 +344,9 @@ function CourseDetail({ id, languages, onClose }: { id: string; languages: { val
   const [tab, setTab] = useState('overview')
   const [ask, setAsk] = useState<StatusAction | 'delete' | null>(null)
   const [editing, setEditing] = useState(false)
-  const [, setOpenId] = useParam('course')
+  const [, setOpenId] = useParam('course', { panel: true })
   useEffect(() => setTab('overview'), [id])
-  if (error) return <ErrorState message={(error as Error).message} onRetry={() => void refetch()} />
+  if (error && d === undefined) return <ErrorState message={(error as Error).message} onRetry={() => void refetch()} />
   if (!d) return <div className="grid gap-3"><Skeleton className="h-20" /><Skeleton className="h-64" /></div>
   const run = (action: StatusAction, reason = '') =>
     status.mutate({ action, reason }, { onSuccess: () => (toast.success(action === 'unpublish' ? 'Course unpublished. The instructor has been told.' : action === 'archive' ? 'Course archived' : 'Course published'), setAsk(null)), onError: (e) => toast.error((e as Error).message) })
@@ -458,10 +460,10 @@ function CourseDetail({ id, languages, onClose }: { id: string; languages: { val
         ) : (
           <Button variant="secondary" size="sm" onClick={() => setTab('pricing')}><Pencil /> Edit course</Button>
         )}
-        <Button variant="secondary" size="sm" loading={dup.isPending} onClick={() => dup.mutate(d.id, { onSuccess: (r) => (toast.success('Copy created as a draft'), setOpenId(r.id)), onError: (e) => toast.error((e as Error).message) })}><Copy /> Duplicate</Button>
+        <Button variant="secondary" size="sm" loading={dup.isPending} loadingText="Duplicating…" onClick={() => dup.mutate(d.id, { onSuccess: (r) => (toast.success('Copy created as a draft'), setOpenId(r.id)), onError: (e) => toast.error((e as Error).message) })}><Copy /> Duplicate</Button>
         <Button variant="secondary" size="sm" onClick={() => setTab('versions')}><History /> Version history</Button>
         {d.status !== 'archived' && !d.deleted ? <Button variant="secondary" size="sm" onClick={() => setAsk('archive')}><Archive /> Archive</Button> : null}
-        {(d.status === 'unlisted' || d.status === 'archived') && d.has_live_version && !d.deleted ? <Button size="sm" loading={status.isPending} onClick={() => run('relist')}><Undo2 /> Relist</Button> : null}
+        {(d.status === 'unlisted' || d.status === 'archived') && d.has_live_version && !d.deleted ? <Button size="sm" loading={status.isPending} loadingText="Relisting…" onClick={() => run('relist')}><Undo2 /> Relist</Button> : null}
         {!d.deleted ? <Button variant="danger" size="sm" onClick={() => setAsk('delete')}><Trash2 /> Delete</Button> : null}
         <Button variant="ghost" size="sm" className="ml-auto" onClick={onClose}>Close</Button>
       </div>
@@ -475,14 +477,13 @@ function CourseDetail({ id, languages, onClose }: { id: string; languages: { val
 
 // ---------------------------------------------------------------- list
 function CourseList({ tab }: { tab: CourseTab }) {
-  const [q, setQ] = useState('')
-  const [status, setStatus] = useState('')
-  const [category, setCategory] = useState('')
-  const term = useDebounced(q, 300)
+  const [q, setQ, term] = useUrlSearch('q', 300)
+  const [status, setStatus] = useParam('status')
+  const [category, setCategory] = useParam('category')
   const list = useConsoleCourses({ tab, status, category, q: term })
   const cats = useConsoleCategories()
   const bulk = useBulkCourses()
-  const [openId, setOpenId] = useParam('course')
+  const [openId, setOpenId] = useParam('course', { panel: true })
   const [selected, setSelected] = useState<string[]>([])
   const [ask, setAsk] = useState<BulkAction | null>(null)
   useEffect(() => setSelected([]), [tab, status, category, term])
@@ -537,10 +538,10 @@ function CourseList({ tab }: { tab: CourseTab }) {
         {selected.length ? (
           <div className="flex animate-reveal flex-wrap items-center gap-2 border-y border-border bg-primary-soft/40 px-5 py-2.5" role="toolbar" aria-label="Bulk actions">
             <span className="mr-1 text-[13px] font-medium tabular">{selected.length} selected</span>
-            <Button size="sm" variant="secondary" loading={bulk.isPending && bulk.variables?.action === 'publish'} onClick={() => runBulk('publish')}><Send /> Publish</Button>
+            <Button size="sm" variant="secondary" loading={bulk.isPending && bulk.variables?.action === 'publish'} loadingText="Publishing…" onClick={() => runBulk('publish')}><Send /> Publish</Button>
             <Button size="sm" variant="secondary" onClick={() => setAsk('unpublish')}><EyeOff /> Unpublish</Button>
             <Button size="sm" variant="secondary" onClick={() => setAsk('archive')}><Archive /> Archive</Button>
-            <Button size="sm" variant="secondary" loading={bulk.isPending && bulk.variables?.action === 'duplicate'} onClick={() => runBulk('duplicate')}><Copy /> Duplicate</Button>
+            <Button size="sm" variant="secondary" loading={bulk.isPending && bulk.variables?.action === 'duplicate'} loadingText="Duplicating…" onClick={() => runBulk('duplicate')}><Copy /> Duplicate</Button>
             <Button size="sm" variant="secondary" onClick={() => setAsk('category')}><Tag /> Change category</Button>
             <Button size="sm" variant="secondary" className="border-danger/40 text-danger hover:bg-danger-soft" onClick={() => setAsk('delete')}><Trash2 /> Delete</Button>
             <Button size="sm" variant="ghost" onClick={() => setSelected([])}>Clear</Button>
@@ -650,7 +651,7 @@ function CategoryDialog({ cat, open, onOpenChange, parents }: { cat?: ConsoleCat
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent title={cat ? 'Edit category' : 'Add category'}>
-        <form className="grid gap-4" onSubmit={(e) => (e.preventDefault(), cat ? update.mutate({ id: cat.id, name: name.trim(), icon: icon.trim() }, done('Category saved')) : create.mutate({ name: name.trim(), icon: icon.trim(), parent_id: parent || null }, done('Category added')))}>
+        <form className="grid gap-4" onSubmit={(e) => (e.preventDefault(), update.isPending || create.isPending ? undefined : cat ? update.mutate({ id: cat.id, name: name.trim(), icon: icon.trim() }, done('Category saved')) : create.mutate({ name: name.trim(), icon: icon.trim(), parent_id: parent || null }, done('Category added')))}>
           <Field label="Name">{(p) => <Input {...p} value={name} onChange={(e) => setName(e.target.value)} minLength={2} maxLength={120} required />}</Field>
           <Field label="Icon (optional)" hint="An icon name, for example code or briefcase.">{(p) => <Input {...p} value={icon} onChange={(e) => setIcon(e.target.value)} maxLength={48} pattern="[A-Za-z0-9-]*" />}</Field>
           {!cat ? (
@@ -665,7 +666,7 @@ function CategoryDialog({ cat, open, onOpenChange, parents }: { cat?: ConsoleCat
           ) : null}
           <div className="flex flex-wrap justify-end gap-2">
             <Button type="button" variant="secondary" onClick={() => onOpenChange(false)}>Cancel</Button>
-            <Button type="submit" loading={create.isPending || update.isPending}>{cat ? 'Save' : 'Add category'}</Button>
+            <Button type="submit" loading={create.isPending || update.isPending} loadingText={cat ? 'Saving…' : 'Adding…'}>{cat ? 'Save' : 'Add category'}</Button>
           </div>
         </form>
       </DialogContent>
@@ -679,7 +680,7 @@ function Categories() {
   const reorder = useReorderCategories()
   const [edit, setEdit] = useState<ConsoleCategory | null>(null)
   const [adding, setAdding] = useState(false)
-  if (error) return <ErrorState message={(error as Error).message} onRetry={() => void refetch()} />
+  if (error && data === undefined) return <ErrorState message={(error as Error).message} onRetry={() => void refetch()} />
   if (!data) return <Skeleton className="h-80" />
   const top = data.filter((c) => !c.parent_id).sort((a, b) => a.sort_order - b.sort_order)
   const children = (id: string) => data.filter((c) => c.parent_id === id).sort((a, b) => a.sort_order - b.sort_order)

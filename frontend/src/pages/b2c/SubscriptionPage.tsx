@@ -87,7 +87,7 @@ function ActiveCard({ sub, justCheckedOut }: { sub: NonNullable<ReturnType<typeo
           <Button asChild>
             <Link to="/courses">Browse included courses</Link>
           </Button>
-          <Button variant="secondary" loading={portal.isPending} onClick={() => portal.mutate(undefined, { onSuccess: (r) => window.location.assign(r.url), onError: (e) => toast.error((e as Error).message) })}>
+          <Button variant="secondary" loading={portal.isPending} loadingText="Opening…" onClick={() => portal.mutate(undefined, { onSuccess: (r) => window.location.assign(r.url), onError: (e) => toast.error((e as Error).message) })}>
             <Settings2 /> {sub.cancel_at_period_end ? 'Manage / resume' : 'Manage or cancel'}
           </Button>
         </div>
@@ -118,7 +118,7 @@ function Plans({ justCheckedOut }: { justCheckedOut: boolean }) {
         <Skeleton className="h-64 rounded-lg" />
       </div>
     )
-  if (plans.error) return <ErrorState message="We couldn't load the plans." onRetry={() => void plans.refetch()} />
+  if (plans.error && plans.data === undefined) return <ErrorState message="We couldn't load the plans." onRetry={() => void plans.refetch()} />
   if (!plans.data?.length)
     return <SubscriptionPreview />
 

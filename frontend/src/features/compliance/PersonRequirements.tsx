@@ -49,7 +49,7 @@ function FormShell({ title, onCancel, onSubmit, pending, submitLabel, tone = 'pr
         <Button type="button" variant="ghost" size="sm" onClick={onCancel}>
           Cancel
         </Button>
-        <Button type="submit" size="sm" variant={tone === 'danger' ? 'danger' : 'primary'} loading={pending}>
+        <Button type="submit" size="sm" variant={tone === 'danger' ? 'danger' : 'primary'} loading={pending} loadingText="Saving…">
           {submitLabel}
         </Button>
       </div>
@@ -164,6 +164,7 @@ function RevokeConfirm({ memberId, exemption, onDone }: { memberId: string; exem
   const revoke = useRevokeExemption(memberId)
   const submit = (e: FormEvent) => {
     e.preventDefault()
+    if (revoke.isPending) return
     revoke.mutate(exemption.id, { onSuccess: () => (toast.success('Exemption revoked'), onDone()), onError: (err) => toast.error(errorText(err)) })
   }
   return (
@@ -311,7 +312,7 @@ function RequirementItem({ memberId, status, records, exemptions, open, onToggle
               <Button
                 size="sm"
                 variant="soft"
-                loading={remind.isPending}
+                loading={remind.isPending} loadingText="Sending…"
                 onClick={() => remind.mutate(status.status_id, { onSuccess: () => toast.success('Reminder sent'), onError: (err) => toast.error(errorText(err)) })}
               >
                 <BellRing /> Send reminder
@@ -348,7 +349,7 @@ export function PersonRequirements({ memberId, focusRequirementId }: { memberId:
   const [openIds, setOpenIds] = useState<Set<string>>(() => new Set(focusRequirementId ? [focusRequirementId] : []))
   const [showAll, setShowAll] = useState(!focusRequirementId)
 
-  if (error) return <ErrorState message={errorText(error)} onRetry={() => void refetch()} />
+  if (error && data === undefined) return <ErrorState message={errorText(error)} onRetry={() => void refetch()} />
   if (isLoading || !data)
     return (
       <div className="grid gap-3" aria-busy="true" aria-label="Loading required training">

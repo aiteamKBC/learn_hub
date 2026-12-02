@@ -1,4 +1,4 @@
-import { ArrowLeft, LayoutGrid, List, Search, SearchX, SlidersHorizontal, Star, X } from 'lucide-react'
+import { ArrowLeft, LayoutGrid, List, Loader2, RotateCcw, Search, SearchX, SlidersHorizontal, Star, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 
@@ -12,9 +12,10 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { type CourseFilters, type SearchIn, useCategories, useCourseFeed } from '@/features/catalog/api'
 import { DeliveryTabs } from '@/features/catalog/DeliveryTabs'
 import { CourseCard, CourseCardSkeleton } from '@/features/catalog/CourseCard'
-import { CourseRow } from '@/features/catalog/CourseRow'
+import { CourseRow, CourseRowSkeleton } from '@/features/catalog/CourseRow'
 import { useDebounced } from '@/features/org/ui'
 import { cn } from '@/lib/cn'
+import { type FromState, isAppPath } from '@/lib/router'
 
 const LEVELS = [
   ['', 'Any level'],
@@ -150,9 +151,16 @@ export function CoursesPage({ embedded = false }: { embedded?: boolean } = {}) {
   const [drawer, setDrawer] = useState(false)
   // A page that linked here can ask Back to return to a specific spot (e.g. the home
   // "All courses" button sends you back to its category section). Otherwise step back in
-  // history, falling back to the learner home when the page was opened directly.
+  // history to the page that linked here (same filters and scroll), falling back to the
+  // learner home when the page was opened directly or from outside the app.
   const returnTo = (location.state as { returnTo?: string } | null)?.returnTo
-  const goBack = () => (returnTo ? navigate(returnTo) : window.history.length > 1 ? navigate(-1) : navigate('/learn'))
+  const goBack = () => {
+    if (returnTo) return navigate(returnTo)
+    const { from, fromIdx } = (location.state ?? {}) as FromState
+    const here = (window.history.state as { idx?: number } | null)?.idx
+    if (isAppPath(from) && typeof fromIdx === 'number' && typeof here === 'number' && here > fromIdx) return navigate(fromIdx - here)
+    return navigate('/learn')
+  }
   const view = params.get('view') === 'list' ? 'list' : 'grid'
   const filters: CourseFilters = {
     q: params.get('q') ?? undefined,
@@ -168,6 +176,10 @@ export function CoursesPage({ embedded = false }: { embedded?: boolean } = {}) {
   const feed = useCourseFeed(filters)
   const { data: cats } = useCategories()
   const items = feed.data?.pages.flatMap((p) => p.items) ?? []
+  // skeleton only when there is nothing to show yet; otherwise keep the courses on screen
+  const hasData = feed.data !== undefined
+  const firstLoad = feed.isPending && !hasData
+  const refreshing = hasData && feed.isFetching && !feed.isFetchingNextPage
   const total = feed.data?.pages[0]?.total
 
   const set: Setter = (key, value) => {
@@ -176,7 +188,7 @@ export function CoursesPage({ embedded = false }: { embedded?: boolean } = {}) {
     else next.delete(key)
     if (key === 'q') next.delete('in') // a new or cleared search here is a course-name search
     // Keep the location state (e.g. returnTo) so Back still works after filtering.
-    setParams(next, { replace: true, state: location.state })
+    setParams(next, { replace: true, state: location.state, preventScrollReset: true })
   }
   const chips = [
     filters.q && ['q', filters.search_in === 'courses' ? `“${filters.q}”` : `${filters.search_in === 'instructors' ? 'Instructor' : 'Topic'}: “${filters.q}”`],
@@ -254,7 +266,7 @@ export function CoursesPage({ embedded = false }: { embedded?: boolean } = {}) {
               <div className="mb-4 flex items-center justify-between">
                 <p className="font-semibold">Filters</p>
                 {active ? (
-                  <Button variant="link" size="sm" onClick={() => setParams(filters.q ? { q: filters.q } : {}, { replace: true })}>
+                  <Button variant="link" size="sm" onClick={() => setParams(filters.q ? { q: filters.q } : {}, { replace: true, state: location.state, preventScrollReset: true })}>
                     Clear all
                   </Button>
                 ) : null}
@@ -274,15 +286,32 @@ export function CoursesPage({ embedded = false }: { embedded?: boolean } = {}) {
               </div>
             ) : null}
 
-            <div className={cn('transition-opacity duration-200', feed.isFetching && !feed.isFetchingNextPage && !feed.isLoading && 'opacity-60')}>
-              {feed.error ? (
-                <ErrorState message={(feed.error as Error).message} onRetry={() => void feed.refetch()} />
-              ) : feed.isLoading || feed.isPlaceholderData ? (
+            {/* one live message for screen readers; the shapes below are hidden from them */}
+            <p role="status" className="sr-only">
+              {firstLoad ? 'Loading courses…' : refreshing ? 'Updating courses…' : feed.error && !hasData ? '' : items.length ? `${items.length} ${items.length === 1 ? 'course' : 'courses'} shown.` : 'No courses match.'}
+            </p>
+            {refreshing ? (
+              <p className="mb-3 inline-flex items-center gap-1.5 rounded-full bg-surface-2 px-3 py-1 text-xs text-muted" aria-hidden>
+                <Loader2 className="size-3.5 motion-safe:animate-spin" /> Updating…
+              </p>
+            ) : null}
+            {feed.error && hasData && !refreshing ? (
+              <div role="alert" className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-danger/30 bg-danger-soft px-3 py-2 text-sm">
+                <span>We couldn’t refresh the courses. You are seeing the last results.</span>
+                <Button size="sm" variant="secondary" onClick={() => void feed.refetch()}>
+                  <RotateCcw /> Try again
+                </Button>
+              </div>
+            ) : null}
+            <div aria-busy={firstLoad || refreshing} className={cn('transition-opacity duration-200', refreshing && 'opacity-60')}>
+              {feed.error && !hasData ? (
+                <ErrorState message={(feed.error as Error).message || 'We couldn’t load the courses.'} onRetry={() => void feed.refetch()} />
+              ) : firstLoad ? (
                 <div className={view === 'grid' ? 'grid grid-cols-1 gap-4 min-[480px]:grid-cols-2 xl:grid-cols-3' : 'grid gap-3'}>
-                  {Array.from({ length: 6 }, (_, i) => (view === 'grid' ? <CourseCardSkeleton key={i} /> : <Skeleton key={i} className="h-36 rounded-lg" />))}
+                  {Array.from({ length: 6 }, (_, i) => (view === 'grid' ? <CourseCardSkeleton key={i} /> : <CourseRowSkeleton key={i} />))}
                 </div>
               ) : !items.length ? (
-                <EmptyState icon={<SearchX />} title="No courses match" body="Try fewer filters or a different search." action={<Button variant="secondary" onClick={() => setParams({}, { replace: true })}>Clear search and filters</Button>} />
+                <EmptyState icon={<SearchX />} title="No courses match" body="Try fewer filters or a different search." action={<Button variant="secondary" onClick={() => setParams({}, { replace: true, state: location.state, preventScrollReset: true })}>Clear search and filters</Button>} />
               ) : view === 'grid' ? (
                 <div className="stagger grid grid-cols-1 gap-4 min-[480px]:grid-cols-2 xl:grid-cols-3">
                   {items.map((c) => (
@@ -321,7 +350,7 @@ export function CoursesPage({ embedded = false }: { embedded?: boolean } = {}) {
             <Filters params={params} set={set} />
           </div>
           <div className="sticky bottom-0 flex gap-2 border-t border-border bg-surface p-4">
-            <Button variant="secondary" className="flex-1" onClick={() => setParams(filters.q ? { q: filters.q } : {}, { replace: true })}>
+            <Button variant="secondary" className="flex-1" onClick={() => setParams(filters.q ? { q: filters.q } : {}, { replace: true, state: location.state, preventScrollReset: true })}>
               Clear
             </Button>
             <Button className="flex-1" onClick={() => setDrawer(false)}>

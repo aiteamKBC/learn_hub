@@ -244,6 +244,7 @@ function AdjustForm({ userId, rate }: { userId: string; rate: number | undefined
   const valid = Number.isFinite(n) && n > 0 && note.trim().length >= 3 && confirmed
 
   const submit = () => {
+    if (adjust.isPending) return
     if (!valid) return
     adjust.mutate(
       { userId, amount: sign * n, note: note.trim(), idempotencyKey: submissionKey },
@@ -291,7 +292,7 @@ function AdjustForm({ userId, rate }: { userId: string; rate: number | undefined
             </label>
           </div>
           <div>
-            <Button disabled={!valid} loading={adjust.isPending} onClick={submit}>
+            <Button disabled={!valid} loading={adjust.isPending} loadingText="Applying…" onClick={submit}>
               Apply adjustment
             </Button>
           </div>

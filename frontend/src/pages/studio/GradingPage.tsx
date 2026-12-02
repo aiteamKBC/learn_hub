@@ -1,6 +1,6 @@
 import { ArrowLeft, ChevronLeft, ChevronRight, ClipboardCheck, Clock, FileQuestion, FileText, Inbox } from 'lucide-react'
 import { useMemo } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useLocation, useSearchParams } from 'react-router-dom'
 
 import { Avatar } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
@@ -21,6 +21,7 @@ export type QueueItem = { key: string; kind: 'submission'; learner: string; cour
 export function GradingPage() {
   const q = useGradingQueue()
   const [params, setParams] = useSearchParams()
+  const location = useLocation()
   const items = useMemo<QueueItem[]>(() => {
     if (!q.data) return []
     const subs: QueueItem[] = q.data.submissions.map((s) => ({ key: `s:${s.id}`, kind: 'submission', learner: s.learner, course: s.course, title: s.lecture, submitted_at: s.submitted_at, late: s.is_late, attempt_no: s.attempt_no, data: s }))
@@ -40,7 +41,7 @@ export function GradingPage() {
         else next.delete('item')
         return next
       },
-      { replace, preventScrollReset: true },
+      { replace, preventScrollReset: true, state: location.state },
     )
   // after marking: the next item in the queue (the marked one drops out on refetch)
   const afterMarking = () => {

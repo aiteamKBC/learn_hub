@@ -122,6 +122,7 @@ function Composer({ open, onOpenChange, courseId, courseTitle }: { open: boolean
   }
   const send = (e: FormEvent) => {
     e.preventDefault()
+    if (announce.isPending) return
     announce.mutate(
       { courseId, title: title.trim(), body: body.trim() },
       {
@@ -166,7 +167,7 @@ function Composer({ open, onOpenChange, courseId, courseTitle }: { open: boolean
             <Button type="button" variant="ghost" onClick={() => close(false)}>
               Cancel
             </Button>
-            <Button type="submit" loading={announce.isPending} disabled={!title.trim() || !body.trim()}>
+            <Button type="submit" loading={announce.isPending} loadingText="Sending…" disabled={!title.trim() || !body.trim()}>
               <Megaphone /> Send to learners
             </Button>
           </div>

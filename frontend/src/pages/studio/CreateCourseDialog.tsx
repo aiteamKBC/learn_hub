@@ -7,6 +7,7 @@ import { Dialog, DialogClose, DialogContent } from '@/components/ui/dialog'
 import { Field, Input, NativeSelect } from '@/components/ui/input'
 import { useCategories } from '@/features/catalog/api'
 import { useCreateCourse } from '@/features/studio/api'
+import { fieldErrors } from '@/lib/form-errors'
 import { useNavigate } from '@/lib/router'
 
 import { slugSuggestion } from './course-status'
@@ -17,6 +18,7 @@ export function CreateCourseDialog({ trigger }: { trigger: (open: () => void) =>
   const [title, setTitle] = useState('')
   const [category, setCategory] = useState('')
   const [touched, setTouched] = useState(false)
+  const [server, setServer] = useState<Record<string, string>>({})
   const create = useCreateCourse()
   const { data: categories } = useCategories()
   const navigate = useNavigate()
@@ -28,7 +30,8 @@ export function CreateCourseDialog({ trigger }: { trigger: (open: () => void) =>
   const submit = (e: FormEvent) => {
     e.preventDefault()
     setTouched(true)
-    if (error) return
+    if (error || create.isPending) return // one request at a time
+    setServer({})
     create.mutate(
       { title: clean, category_id: category || null },
       {
@@ -37,7 +40,11 @@ export function CreateCourseDialog({ trigger }: { trigger: (open: () => void) =>
           setOpen(false)
           navigate(`/studio/courses/${c.id}`)
         },
-        onError: (err) => toast.error((err as Error).message),
+        onError: (err) => {
+          const f = fieldErrors(err)
+          setServer(f) // what was typed stays; the field shows the server's reason
+          if (!f.title) toast.error((err as Error).message)
+        },
       },
     )
   }
@@ -53,8 +60,8 @@ export function CreateCourseDialog({ trigger }: { trigger: (open: () => void) =>
       {trigger(() => setOpen(true))}
       <DialogContent title="Create a course" description="Start with a working title. You can change everything later in the builder.">
         <form onSubmit={submit} className="grid gap-4" noValidate>
-          <Field label="Course title" error={touched ? error : undefined} hint="For example: Fire safety for small offices">
-            {(p) => <Input {...p} value={title} onChange={(e) => setTitle(e.target.value)} maxLength={160} autoFocus required />}
+          <Field label="Course title" error={(touched ? error : undefined) ?? server.title} hint="For example: Fire safety for small offices">
+            {(p) => <Input {...p} value={title} onChange={(e) => (setTitle(e.target.value), setServer({}))} maxLength={160} autoFocus required />}
           </Field>
           <p className="-mt-2 text-[13px] break-all text-muted" aria-live="polite">
             Suggested web address: <span className="font-mono text-text">/courses/{slug || 'your-course'}</span>
@@ -74,11 +81,11 @@ export function CreateCourseDialog({ trigger }: { trigger: (open: () => void) =>
           </Field>
           <div className="mt-2 flex justify-end gap-2">
             <DialogClose asChild>
-              <Button type="button" variant="secondary">
+              <Button type="button" variant="secondary" disabled={create.isPending}>
                 Cancel
               </Button>
             </DialogClose>
-            <Button type="submit" loading={create.isPending}>
+            <Button type="submit" loading={create.isPending} loadingText="Creating…">
               <Rocket /> Create and open builder
             </Button>
           </div>

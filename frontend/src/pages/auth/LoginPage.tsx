@@ -31,6 +31,7 @@ export function LoginPage() {
 
   const submit = (e: FormEvent) => {
     e.preventDefault()
+    if (login.isPending) return
     login.mutate({ email, password }, { onSuccess: (r) => (r === 'mfa' ? setStep('code') : navigate(explicitNext ?? landingForMe(r), { replace: true })) })
   }
 
@@ -42,13 +43,14 @@ export function LoginPage() {
           className="grid gap-4"
           onSubmit={(e) => {
             e.preventDefault()
+            if (mfa.isPending) return
             mfa.mutate(code.replace(/\s/g, ''), { onSuccess: (r) => navigate(explicitNext ?? landingForMe(r), { replace: true }) })
           }}
         >
           <Field label="Code" error={codeErr?.fields.code ?? (codeErr && !Object.keys(codeErr.fields).length ? codeErr.message : undefined)}>
             {(p) => <Input {...p} inputMode="numeric" autoComplete="one-time-code" autoFocus required value={code} onChange={(e) => setCode(e.target.value)} maxLength={20} />}
           </Field>
-          <Button type="submit" size="lg" loading={mfa.isPending} disabled={code.trim().length < 6} className="w-full">
+          <Button type="submit" size="lg" loading={mfa.isPending} loadingText="Verifying…" disabled={code.trim().length < 6} className="w-full">
             Verify and log in
           </Button>
           <Button type="button" variant="ghost" onClick={() => (setStep('password'), setCode(''), mfa.reset())}>
@@ -93,7 +95,7 @@ export function LoginPage() {
             Forgot password?
           </Link>
         </div>
-        <Button type="submit" size="lg" loading={login.isPending} className="w-full">
+        <Button type="submit" size="lg" loading={login.isPending} loadingText="Logging in…" className="w-full">
           Log in
         </Button>
       </form>

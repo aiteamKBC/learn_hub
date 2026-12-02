@@ -13,7 +13,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Table, Td, Th, Tr } from '@/components/ui/table'
 import { openTicketFile, PRIORITIES, TICKET_CATEGORIES, TICKET_STATUSES, type ConsoleTicketRow, uploadTicketFile, useConsoleTicket, useCreateTicket, useStaffReply, useTicketKpis, useTickets, useUpdateTicket } from '@/features/console/comms'
 import { DetailSheet, LoadMore, StatusPill, useParam } from '@/features/console/ui'
-import { useDebounced } from '@/features/org/ui'
+import { useUrlSearch } from '@/lib/url-state'
 import { authAlert } from '@/lib/auth-alert'
 import { cn } from '@/lib/cn'
 import { relativeDate } from '@/lib/format'
@@ -64,6 +64,7 @@ function CreateTicketDialog({ open, onOpenChange, onCreated }: { open: boolean; 
           className="grid gap-4"
           onSubmit={(e) => {
             e.preventDefault()
+            if (create.isPending) return
             create.mutate(v, {
               onSuccess: (r) => {
                 authAlert({ kind: 'success', title: 'Ticket created', text: 'The person has been told and can reply from Help.', autoClose: 2500 })
@@ -99,7 +100,7 @@ function CreateTicketDialog({ open, onOpenChange, onCreated }: { open: boolean; 
           </div>
           <div className="flex flex-wrap justify-end gap-2">
             <Button type="button" variant="secondary" onClick={() => onOpenChange(false)}>Cancel</Button>
-            <Button type="submit" loading={create.isPending} disabled={isEmptyHtml(v.body)}>Create ticket</Button>
+            <Button type="submit" loading={create.isPending} loadingText="Creating…" disabled={isEmptyHtml(v.body)}>Create ticket</Button>
           </div>
         </form>
       </DialogContent>
@@ -204,6 +205,7 @@ function Thread({ id, onClose }: { id: string; onClose?: () => void }) {
         className="border-t border-border p-4 sm:p-5"
         onSubmit={(e) => {
           e.preventDefault()
+          if (reply.isPending) return
           if (file && !file.id) return toast.error('Wait for the file to finish uploading.')
           reply.mutate(
             { body, internal: mode === 'note', attachment_id: file?.id ?? null },
@@ -241,7 +243,7 @@ function Thread({ id, onClose }: { id: string; onClose?: () => void }) {
               </button>
             </span>
           ) : null}
-          <Button type="submit" className="ml-auto" variant={mode === 'note' ? 'secondary' : 'primary'} loading={reply.isPending} disabled={isEmptyHtml(body) && !file?.id}>
+          <Button type="submit" className="ml-auto" variant={mode === 'note' ? 'secondary' : 'primary'} loading={reply.isPending} loadingText={mode === 'note' ? 'Adding…' : 'Sending…'} disabled={isEmptyHtml(body) && !file?.id}>
             {mode === 'note' ? <StickyNote /> : <Send />} {mode === 'note' ? 'Add note' : 'Send reply'}
           </Button>
         </div>
@@ -271,9 +273,8 @@ export function TicketsTab() {
   const [status, setStatus] = useParam('status')
   const [category, setCategory] = useParam('category')
   const [priority, setPriority] = useParam('priority')
-  const [q, setQ] = useState('')
+  const [q, setQ, debounced] = useUrlSearch('q')
   const [creating, setCreating] = useState(false)
-  const debounced = useDebounced(q)
   const filters = { status: status || 'active', category, priority, q: debounced.trim() }
   const list = useTickets(filters)
   const rows = list.data?.pages.flatMap((p) => p.items) ?? []

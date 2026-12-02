@@ -63,7 +63,7 @@ function Packs({ onReview }: { onReview: (item: ReviewItem) => void }) {
         ))}
       </div>
     )
-  if (error) return <ErrorState message="We couldn't load token packs." onRetry={() => void refetch()} />
+  if (error && data === undefined) return <ErrorState message="We couldn't load token packs." onRetry={() => void refetch()} />
   if (!data?.length)
     return <EmptyState className="mt-6" icon={<Coins />} title="No token packs available" body="Packs haven't been set up yet. You can still top up a custom amount below." />
 

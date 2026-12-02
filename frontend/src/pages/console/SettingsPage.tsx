@@ -163,11 +163,11 @@ function BrandingField({ kind, url, name }: { kind: BrandingKind; url: string; n
                 if (file) upload.mutate({ kind, file }, { onSuccess: () => toast.success(`${label} updated`), onError: (er) => toast.error(er.message) })
               }}
             />
-            <Button type="button" variant="secondary" size="sm" loading={upload.isPending} onClick={() => input.current?.click()}>
+            <Button type="button" variant="secondary" size="sm" loading={upload.isPending} loadingText="Uploading…" onClick={() => input.current?.click()}>
               <ImageUp /> Upload {label.toLowerCase()}
             </Button>
             {url ? (
-              <Button type="button" variant="ghost" size="sm" loading={remove.isPending} onClick={() => remove.mutate(kind, { onSuccess: () => toast.success(`${label} removed`), onError: (er) => toast.error(er.message) })}>
+              <Button type="button" variant="ghost" size="sm" loading={remove.isPending} loadingText="Removing…" onClick={() => remove.mutate(kind, { onSuccess: () => toast.success(`${label} removed`), onError: (er) => toast.error(er.message) })}>
                 <Trash2 /> Remove
               </Button>
             ) : null}
@@ -209,6 +209,7 @@ function RolesPermissions() {
   const [removing, setRemoving] = useState<{ id: string; name: string } | null>(null)
   const submit = (event: FormEvent) => {
     event.preventDefault()
+    if (grant.isPending) return
     grant.mutate(email.trim(), {
       onSuccess: () => (toast.success('Platform access granted'), setEmail('')),
       onError: (error) => toast.error(error.message),
@@ -222,7 +223,7 @@ function RolesPermissions() {
       </div>
       <form className="grid gap-3 rounded-lg border border-border p-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end" onSubmit={submit}>
         <Field label="Grant platform access" hint="The person must already have an active account.">{(field) => <Input {...field} type="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="name@example.com" required />}</Field>
-        <Button type="submit" loading={grant.isPending} disabled={!email.trim()}><UserCog /> Add administrator</Button>
+        <Button type="submit" loading={grant.isPending} loadingText="Adding…" disabled={!email.trim()}><UserCog /> Add administrator</Button>
       </form>
       <section>
         <h3 className="mb-3 text-sm font-semibold">Platform administrators</h3>
@@ -247,7 +248,7 @@ function RolesPermissions() {
 function Integrations() {
   const health = useIntegrationHealth()
   const external = health.data?.tiles.filter((tile) => ['storage', 'video', 'email', 'payments'].includes(tile.key)) ?? []
-  if (health.error) return <ErrorState message={health.error.message} onRetry={() => void health.refetch()} />
+  if (health.error && health.data === undefined) return <ErrorState message={health.error.message} onRetry={() => void health.refetch()} />
   if (health.isLoading) return <div className="grid gap-3 sm:grid-cols-2">{Array.from({ length: 4 }, (_, index) => <Skeleton key={index} className="h-28" />)}</div>
   return (
     <div className="grid gap-4">
@@ -357,7 +358,7 @@ export function ConsoleSettingsPage() {
                 )}
               </div>
               {tab !== 'roles' && tab !== 'integrations' ? <div className="mt-6 flex flex-wrap items-center gap-3 border-t border-border pt-5">
-                <Button onClick={onSave} loading={save.isPending && !confirmMaintenance} disabled={!changed.length}>
+                <Button onClick={onSave} loading={save.isPending && !confirmMaintenance} loadingText="Saving…" disabled={!changed.length}>
                   <Check /> Save changes
                 </Button>
                 <Button variant="secondary" onClick={() => setDraft({})} disabled={!changed.length}>

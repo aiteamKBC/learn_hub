@@ -31,6 +31,7 @@ function CreateCycleDialog() {
 
   function submit(e: React.FormEvent) {
     e.preventDefault()
+    if (create.isPending) return
     if (new Date(closesAt) <= new Date(opensAt)) { toast.error('The closing date must be after the opening date.'); return }
     create.mutate(
       { name: name.trim(), year, quarter, opens_at: new Date(opensAt).toISOString(), closes_at: new Date(closesAt).toISOString() },
@@ -82,7 +83,7 @@ function CreateCycleDialog() {
                 Cancel
               </Button>
             </DialogClose>
-            <Button type="submit" loading={create.isPending}>
+            <Button type="submit" loading={create.isPending} loadingText="Creating…">
               Create
             </Button>
           </div>
@@ -98,7 +99,7 @@ function StateButton({ cycle, action }: { cycle: Cycle; action: 'open' | 'close'
     <Button
       size="sm"
       variant={action === 'open' ? 'primary' : 'secondary'}
-      loading={run.isPending}
+      loading={run.isPending} loadingText={action === 'open' ? 'Opening…' : 'Closing…'}
       onClick={() => run.mutate(undefined, { onSuccess: () => toast.success(action === 'open' ? 'Cycle opened' : 'Cycle closed'), onError: (err) => toast.error((err as Error).message) })}
     >
       {action === 'open' ? <Unlock /> : <Lock />} {action === 'open' ? 'Open' : 'Close'}

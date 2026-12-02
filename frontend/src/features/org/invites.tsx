@@ -205,7 +205,7 @@ export function InviteForm() {
         <p className="text-xs text-muted">
           They get an email with a link to join. Links last 7 days.
         </p>
-        <Button type="submit" loading={sending} disabled={!emails.length}>
+        <Button type="submit" loading={sending} loadingText="Sending…" disabled={!emails.length}>
           <Send />{" "}
           {emails.length > 1
             ? `Send ${emails.length} invitations`
@@ -272,7 +272,7 @@ function RevokeButton({ invite }: { invite: Invite }) {
           </DialogClose>
           <Button
             variant="danger"
-            loading={revoke.isPending}
+            loading={revoke.isPending} loadingText="Cancelling…"
             onClick={() =>
               revoke.mutate(invite.id, {
                 onSuccess: () => (
@@ -297,7 +297,7 @@ function ResendButton({ invite }: { invite: Invite }) {
     <Button
       variant="ghost"
       size="sm"
-      loading={resend.isPending}
+      loading={resend.isPending} loadingText="Sending…"
       aria-label={`Resend the invitation to ${invite.email}`}
       onClick={() =>
         resend.mutate(invite.id, {

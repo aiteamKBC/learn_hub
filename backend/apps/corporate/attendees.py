@@ -64,9 +64,13 @@ def add_attendee(request, *, org_id, cohort_company_id, user_id) -> LiveAttendee
         raise ServiceError(
             "not_paid", "You can name attendees once the booking is included or paid.", status=400
         )
-    if cc.cohort.status not in (*CHANGEABLE_COHORT, LiveCohort.Status.FORMING):
+    from .late_join import is_joinable
+
+    if not is_joinable(cc.cohort):
         raise ServiceError(
-            "cohort_started", "This training has started or ended. Ask us to make changes.", status=400
+            "cohort_started",
+            "This training is past its halfway point, so no one new can join. Ask us to make changes.",
+            status=400,
         )
     if not OrgMember.objects.filter(org_id=org_id, user_id=user_id, removed_at__isnull=True).exists():
         raise ServiceError("not_a_member", "This person is not an active member of your company.", status=400)
@@ -87,6 +91,9 @@ def add_attendee(request, *, org_id, cohort_company_id, user_id) -> LiveAttendee
         request, "live_attendee_added", "live_attendee", attendee.id,
         data={"cohort_id": str(cc.cohort_id), "user_id": str(user_id)},
     )  # fmt: skip
+    from .late_join import ensure_catch_up
+
+    ensure_catch_up(attendee)  # joined a running intake: open the recorded lessons missed
     return attendee
 
 
@@ -130,6 +137,7 @@ def my_live_training(user_id, now=None) -> list[dict]:
     ):
         by_cohort.setdefault(s.cohort_id, []).append(s)
 
+    from .late_join import catch_up_for
     from .live_renewals import locks_for
     from .programme import live_programme
 
@@ -166,5 +174,6 @@ def my_live_training(user_id, now=None) -> list[dict]:
             ],
             "more_sessions_hidden": len(visible) < len(sessions),
             "paid_until": until,
+            "catch_up": catch_up_for(r),
         })  # fmt: skip
     return out

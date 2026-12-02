@@ -34,7 +34,7 @@ function AddLessonForm({ courseId, adding, onClose, onCreated }: { courseId: str
   const urlBad = needsUrl && !/^https:\/\/\S+\.\S+/.test(url.trim())
 
   const submit = () => {
-    if (!title.trim() || urlBad) return
+    if (!title.trim() || urlBad || c.addLecture.isPending) return // one request at a time
     setError('')
     c.addLecture.mutate(
       { sectionId: adding.sectionId, kind, title: title.trim(), external_url: needsUrl ? url.trim() : undefined },
@@ -53,7 +53,7 @@ function AddLessonForm({ courseId, adding, onClose, onCreated }: { courseId: str
       {error ? <p role="alert" className="rounded-md bg-danger-soft px-3 py-2 text-[13px] text-danger">{error}</p> : null}
       <div className="flex flex-wrap justify-end gap-2">
         <Button type="button" variant="ghost" onClick={onClose}>Cancel</Button>
-        <Button type="submit" loading={c.addLecture.isPending} disabled={!title.trim() || urlBad}>Add and edit</Button>
+        <Button type="submit" loading={c.addLecture.isPending} loadingText="Adding…" disabled={!title.trim() || urlBad}>Add and edit</Button>
       </div>
     </form>
   )

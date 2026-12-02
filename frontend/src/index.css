@@ -8,6 +8,11 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
+  --motion-fast: 120ms;
+  --motion-base: 180ms;
+  --motion-slow: 240ms;
+  --motion-ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --motion-ease-in: cubic-bezier(0.4, 0, 1, 1);
   --background: #f9f8f6;
   --surface: #ffffff;
   --surface-2: #f3f1ec; /* hover rows, subtle panels (warm neutral) */
@@ -148,26 +153,29 @@
   --shadow: var(--shadow);
   --shadow-lg: var(--shadow-lg);
 
-  --animate-fade-in: fade-in 150ms ease-out;
-  --animate-pop-in: pop-in 160ms cubic-bezier(0.2, 0.9, 0.3, 1.1);
-  --animate-slide-in-left: slide-in-left 200ms ease-out;
-  --animate-slide-in-right: slide-in-right 200ms ease-out;
-  --animate-rise: rise 320ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
-  --animate-reveal: reveal 260ms ease-out both;
-  --animate-menu-in: menu-in 150ms cubic-bezier(0.2, 0.8, 0.2, 1);
-  --animate-menu-out: menu-out 100ms ease-in forwards;
-  --animate-fade-out: fade-out 120ms ease-in forwards;
-  --animate-pop-out: pop-out 120ms ease-in forwards;
-  --animate-slide-out-left: slide-out-left 160ms ease-in forwards;
-  --animate-slide-out-right: slide-out-right 160ms ease-in forwards;
-  --animate-pop: pop 320ms cubic-bezier(0.3, 1.6, 0.5, 1);
-  --animate-bounce-once: bounce-once 500ms cubic-bezier(0.3, 1.6, 0.5, 1);
+  /* Motion: three durations and two curves for the whole app (see "Motion" below).
+     fast = feedback on press/hover and things leaving; base = things appearing
+     (menus, toasts, dialogs); slow = larger surfaces (side panels, content reveal). */
+  --animate-fade-in: fade-in var(--motion-base) var(--motion-ease-out);
+  --animate-pop-in: pop-in var(--motion-base) var(--motion-ease-out);
+  --animate-slide-in-left: slide-in-left var(--motion-slow) var(--motion-ease-out);
+  --animate-slide-in-right: slide-in-right var(--motion-slow) var(--motion-ease-out);
+  --animate-rise: rise var(--motion-slow) var(--motion-ease-out) both;
+  --animate-reveal: reveal var(--motion-slow) var(--motion-ease-out) both;
+  --animate-menu-in: menu-in var(--motion-fast) var(--motion-ease-out);
+  --animate-menu-out: menu-out var(--motion-fast) var(--motion-ease-in) forwards;
+  --animate-fade-out: fade-out var(--motion-fast) var(--motion-ease-in) forwards;
+  --animate-pop-out: pop-out var(--motion-fast) var(--motion-ease-in) forwards;
+  --animate-slide-out-left: slide-out-left var(--motion-base) var(--motion-ease-in) forwards;
+  --animate-slide-out-right: slide-out-right var(--motion-base) var(--motion-ease-in) forwards;
+  --animate-pop: pop var(--motion-slow) cubic-bezier(0.3, 1.6, 0.5, 1);
+  --animate-bounce-once: bounce-once 400ms cubic-bezier(0.3, 1.6, 0.5, 1);
 
   @keyframes fade-in {
     from { opacity: 0; }
   }
   @keyframes pop-in {
-    from { opacity: 0; transform: translate(-50%, -48%) scale(0.97); }
+    from { opacity: 0; transform: translateY(4px) scale(0.97); }
   }
   @keyframes slide-in-left {
     from { transform: translateX(-100%); }
@@ -192,7 +200,7 @@
     to { opacity: 0; }
   }
   @keyframes pop-out {
-    to { opacity: 0; transform: translate(-50%, -49%) scale(0.98); }
+    to { opacity: 0; transform: translateY(2px) scale(0.98); }
   }
   @keyframes slide-out-left {
     to { transform: translateX(-100%); }
@@ -294,6 +302,14 @@
   }
 }
 
+/* Hover/press feedback on cards, tiles and other clickable surfaces: only these properties,
+   never "all" (which also animates layout and colour-scheme changes). */
+@utility transition-lift {
+  transition-property: transform, translate, scale, box-shadow, border-color, background-color, color, opacity;
+  transition-duration: var(--motion-base);
+  transition-timing-function: var(--motion-ease-out);
+}
+
 @layer utilities {
   .tabular {
     font-variant-numeric: tabular-nums;
@@ -335,10 +351,10 @@
    the next one fades in rising 8px; the header, sidebar and bottom bar stay still;
    a course card's cover and title morph into the course page. */
 ::view-transition-old(root) {
-  animation: vt-out 140ms ease-in both;
+  animation: vt-out var(--motion-fast) var(--motion-ease-in) both;
 }
 ::view-transition-new(root) {
-  animation: vt-in 260ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation: vt-in var(--motion-slow) var(--motion-ease-out) both;
 }
 @keyframes vt-out {
   to { opacity: 0; }
@@ -364,8 +380,8 @@
 }
 ::view-transition-group(course-cover),
 ::view-transition-group(course-title) {
-  animation-duration: 340ms;
-  animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+  animation-duration: var(--motion-slow);
+  animation-timing-function: var(--motion-ease-out);
 }
 ::view-transition-old(course-title),
 ::view-transition-new(course-title) {

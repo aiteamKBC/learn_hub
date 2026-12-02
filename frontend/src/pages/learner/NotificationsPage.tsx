@@ -1,6 +1,4 @@
 import { BellOff, CheckCheck } from 'lucide-react'
-import { useState } from 'react'
-
 import { LearnerHeader } from '@/components/layout/learner-header'
 import { NotificationRow, useOpenNotification } from '@/components/layout/NotificationBell'
 import { Button } from '@/components/ui/button'
@@ -9,9 +7,12 @@ import { EmptyState, ErrorState } from '@/components/ui/misc'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useMarkRead, useNotifications } from '@/features/engagement/api'
 import { cn } from '@/lib/cn'
+import { useUrlState } from '@/lib/url-state'
 
 export function NotificationsPage() {
-  const [unreadOnly, setUnreadOnly] = useState(false)
+  const { value: urlState, set } = useUrlState({ unread: { kind: 'bool' } })
+  const unreadOnly = urlState.unread
+  const setUnreadOnly = (v: boolean) => set({ unread: v })
   const q = useNotifications(unreadOnly)
   const mark = useMarkRead()
   const open = useOpenNotification()
@@ -47,7 +48,7 @@ export function NotificationsPage() {
                 ))}
               </div>
               {unread ? (
-                <Button size="sm" onClick={() => mark.mutate(null)} loading={mark.isPending}>
+                <Button size="sm" onClick={() => !mark.isPending && mark.mutate(null)} loading={mark.isPending} loadingText="Marking…">
                   <CheckCheck /> Mark all read
                 </Button>
               ) : null}

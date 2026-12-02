@@ -20,7 +20,11 @@ const prefersNativeTouchScroll = () =>
  * route opens at its top. Goes through Lenis when it's running, else native. */
 export function scrollToTopInstant() {
   if (lenis) {
-    lenis.scrollTo(0, { immediate: true })
+    // force: Lenis may still believe it is at the top when the page was scrolled another
+    // way (keyboard, scrollbar, a script), and would skip the jump
+    lenis.resize()
+    lenis.scrollTo(0, { immediate: true, force: true })
+    if (window.scrollY !== 0) window.scrollTo(0, 0)
     return
   }
   window.scrollTo(0, 0)
@@ -30,7 +34,10 @@ export function scrollToTopInstant() {
  * position on Back/Forward navigation. Goes through Lenis when it's running, else native. */
 export function scrollToInstant(y: number) {
   if (lenis) {
-    lenis.scrollTo(y, { immediate: true })
+    // Lenis caches the page height; after a page swap it can still hold the previous
+    // (shorter) page's limit and would stop short, so measure again first
+    lenis.resize()
+    lenis.scrollTo(y, { immediate: true, force: true })
     return
   }
   window.scrollTo(0, y)

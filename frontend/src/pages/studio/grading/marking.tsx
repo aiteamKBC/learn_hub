@@ -73,7 +73,7 @@ export function SubmissionMarking({ item, onDone }: { item: GradingSubmission; o
   }
 
   const save = (returnIt: boolean) => {
-    if (!scoreValid || !rubricValid) return
+    if (!scoreValid || !rubricValid || grade.isPending) return
     // mutateAsync: the marked item leaves the queue on refetch (unmounting this form),
     // and a mutate() callback would never run then
     grade
@@ -188,14 +188,14 @@ export function SubmissionMarking({ item, onDone }: { item: GradingSubmission; o
           </Field>
 
           <div className="grid gap-2">
-            <Button type="submit" loading={grade.isPending && !grade.variables?.body.return_for_resubmission} disabled={!scoreValid || !rubricValid || grade.isPending}>
+            <Button type="submit" loading={grade.isPending && !grade.variables?.body.return_for_resubmission} loadingText="Saving…" disabled={!scoreValid || !rubricValid || grade.isPending}>
               <Save /> Save mark
             </Button>
             <Button
               type="button"
               variant="secondary"
               onClick={() => save(true)}
-              loading={grade.isPending && !!grade.variables?.body.return_for_resubmission}
+              loading={grade.isPending && !!grade.variables?.body.return_for_resubmission} loadingText="Returning…"
               disabled={!scoreValid || !rubricValid || passes || grade.isPending}
             >
               <RotateCcw /> Return for resubmission
@@ -244,6 +244,7 @@ function EssayAnswer({ attemptId, questionId, number, prompt, max, answer, last,
 
   const submit = (e: FormEvent) => {
     e.preventDefault()
+    if (grade.isPending) return
     if (!valid) return
     grade
       .mutateAsync({ attemptId, body: { question_id: questionId, points: value, feedback: feedback.trim() } })
@@ -273,7 +274,7 @@ function EssayAnswer({ attemptId, questionId, number, prompt, max, answer, last,
         </Field>
         <Field label="Feedback (optional)">{(f) => <Textarea {...f} value={feedback} onChange={(e) => setFeedback(e.target.value)} maxLength={5000} className="min-h-10" />}</Field>
         <div className="flex justify-end sm:col-span-2">
-          <Button type="submit" size="sm" loading={grade.isPending} disabled={!valid}>
+          <Button type="submit" size="sm" loading={grade.isPending} loadingText="Saving…" disabled={!valid}>
             <CheckCircle2 /> Save points
           </Button>
         </div>

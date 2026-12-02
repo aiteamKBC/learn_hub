@@ -70,7 +70,7 @@ export function AchievementsPage() {
             {q.data!.map((b) => {
               const got = !!b.earned_at
               return (
-                <li key={b.code} className={cn('group flex flex-col items-center rounded-xl border bg-surface p-5 text-center shadow-sm transition-all', got ? 'border-chart-3/40 hover:-translate-y-0.5 hover:shadow' : 'border-dashed border-border')}>
+                <li key={b.code} className={cn('group flex flex-col items-center rounded-xl border bg-surface p-5 text-center shadow-sm transition-lift', got ? 'border-chart-3/40 hover:-translate-y-0.5 hover:shadow' : 'border-dashed border-border')}>
                   <span className={cn('relative flex size-16 items-center justify-center [clip-path:polygon(25%_5%,75%_5%,100%_50%,75%_95%,25%_95%,0_50%)] transition-transform duration-300', got ? 'bg-gradient-to-br from-chart-3 to-primary text-white group-hover:scale-110' : 'bg-surface-2 text-subtle')}>
                     <BadgeIcon name={b.icon} className="size-7" />
                   </span>

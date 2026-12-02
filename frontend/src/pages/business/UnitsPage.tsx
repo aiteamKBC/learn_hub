@@ -1,6 +1,5 @@
 import { Archive, Briefcase, Building2, ClipboardCheck, Globe2, Hash, MapPin, MoreHorizontal, Network, Pencil, Plus, UserCog, Users, X } from 'lucide-react'
 import { type FormEvent, type ReactNode, useMemo, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
 import { toast } from '@/lib/toast'
 
 import { Avatar } from '@/components/ui/avatar'
@@ -34,6 +33,7 @@ import {
 import { CheckList, RoleBadge, useDebounced } from '@/features/org/ui'
 import { cn } from '@/lib/cn'
 import { Link } from '@/lib/router'
+import { useUrlState } from '@/lib/url-state'
 
 const KIND_ICON: Record<string, typeof MapPin> = { company: Building2, region: Globe2, site: MapPin, department: Briefcase, team: Users }
 const kindLabel = (k: string) => UNIT_KINDS.find((x) => x.value === k)?.label ?? (k === 'company' ? 'Company' : k)
@@ -63,6 +63,7 @@ function UnitDialog({ action, onClose, onCreated }: { action: UnitAction; onClos
 
   const submit = (e: FormEvent) => {
     e.preventDefault()
+    if (create.isPending || update.isPending) return
     if (action.kind === 'add') {
       if (!name.trim()) return
       create.mutate({ parent_id: u.id, kind, name: name.trim(), code: code.trim() }, { onSuccess: (r) => (toast.success(`${r.name} added`), onCreated(r.id), onClose()), onError: fail })
@@ -83,7 +84,7 @@ function UnitDialog({ action, onClose, onCreated }: { action: UnitAction; onClos
             <DialogClose asChild>
               <Button variant="secondary">Cancel</Button>
             </DialogClose>
-            <Button variant="danger" loading={archive.isPending} onClick={() => archive.mutate(u.id, { onSuccess: done(`${u.name} archived`), onError: fail })}>
+            <Button variant="danger" loading={archive.isPending} loadingText="Archiving…" onClick={() => archive.mutate(u.id, { onSuccess: done(`${u.name} archived`), onError: fail })}>
               <Archive /> Archive
             </Button>
           </div>
@@ -114,7 +115,7 @@ function UnitDialog({ action, onClose, onCreated }: { action: UnitAction; onClos
                   Cancel
                 </Button>
               </DialogClose>
-              <Button type="submit" loading={create.isPending || update.isPending}>
+              <Button type="submit" loading={create.isPending || update.isPending} loadingText="Saving…">
                 {action.kind === 'add' ? 'Add unit' : 'Save'}
               </Button>
             </div>
@@ -191,7 +192,7 @@ function ManagersSheet({ unit, open, onOpenChange }: { unit: Unit; open: boolean
               <Button variant="secondary">Cancel</Button>
             </DialogClose>
             <Button
-              loading={save.isPending}
+              loading={save.isPending} loadingText="Saving…"
               disabled={picked === null}
               onClick={() =>
                 save.mutate(
@@ -425,12 +426,12 @@ function JobRoleRow({ r, admin }: { r: JobRole; admin: boolean }) {
           className="flex items-center gap-2"
           onSubmit={(e) => {
             e.preventDefault()
-            if (!name.trim()) return
+            if (!name.trim() || rename.isPending) return
             rename.mutate({ roleId: r.id, name: name.trim(), code: r.code }, { onSuccess: () => (toast.success('Job role renamed'), setEditing(false)), onError: fail })
           }}
         >
           <Input autoFocus value={name} maxLength={120} onChange={(e) => setName(e.target.value)} aria-label={`New name for ${r.name}`} className="h-9" />
-          <Button type="submit" size="sm" loading={rename.isPending}>
+          <Button type="submit" size="sm" loading={rename.isPending} loadingText="Saving…">
             Save
           </Button>
           <Button type="button" variant="ghost" size="sm" onClick={() => (setEditing(false), setName(r.name))}>
@@ -460,7 +461,7 @@ function JobRoleRow({ r, admin }: { r: JobRole; admin: boolean }) {
                 <DialogClose asChild>
                   <Button variant="secondary">Cancel</Button>
                 </DialogClose>
-                <Button variant="danger" loading={archive.isPending} onClick={() => archive.mutate(r.id, { onSuccess: () => (toast.success(`${r.name} archived`), setConfirm(false)), onError: fail })}>
+                <Button variant="danger" loading={archive.isPending} loadingText="Archiving…" onClick={() => archive.mutate(r.id, { onSuccess: () => (toast.success(`${r.name} archived`), setConfirm(false)), onError: fail })}>
                   <Archive /> Archive
                 </Button>
               </div>
@@ -485,12 +486,12 @@ function JobRoles({ admin }: { admin: boolean }) {
             className="flex gap-2"
             onSubmit={(e) => {
               e.preventDefault()
-              if (!name.trim()) return
+              if (!name.trim() || create.isPending) return
               create.mutate(name.trim(), { onSuccess: (r) => (toast.success(`${r.name} added`), setName('')), onError: fail })
             }}
           >
             <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="New job role" aria-label="New job role name" maxLength={120} />
-            <Button type="submit" loading={create.isPending} disabled={!name.trim()}>
+            <Button type="submit" loading={create.isPending} loadingText="Adding…" disabled={!name.trim()}>
               <Plus /> Add
             </Button>
           </form>
@@ -520,11 +521,12 @@ function JobRoles({ admin }: { admin: boolean }) {
 export function UnitsPage() {
   const admin = useIsOrgAdmin()
   const { data: units, isLoading, error, refetch } = useUnits()
-  const [params, setParams] = useSearchParams()
+  // the selected unit lives in the URL (?unit=), so Back and shared links keep it
+  const { value: url, set: setUrl } = useUrlState({ unit: { kind: 'text' } })
   const [action, setAction] = useState<UnitAction>(null)
-  const selectedId = params.get('unit')
+  const selectedId = url.unit
   const selected = units?.find((u) => u.id === selectedId) ?? units?.[0] ?? null
-  const select = (id: string) => setParams({ unit: id }, { replace: true })
+  const select = (id: string) => setUrl({ unit: id })
 
   let body: ReactNode
   if (error) body = <ErrorState message={(error as Error).message} onRetry={() => void refetch()} />

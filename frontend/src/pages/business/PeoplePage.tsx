@@ -1,6 +1,5 @@
 import { AlertOctagon, ChevronRight, History, MailPlus, Search, ShieldCheck, UserCog, Users } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useMemo, useState } from 'react'
 
 import { Avatar } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
@@ -15,9 +14,10 @@ import { useDashboard } from '@/features/compliance/api'
 import { type Person, ROLE_LABEL, unitLabel, useInvites, useIsOrgAdmin, useJobRoles, usePeople, useUnits } from '@/features/org/api'
 import { BulkBar, type Picked } from '@/features/org/bulk'
 import { InviteForm, InviteList } from '@/features/org/invites'
-import { ComplianceMiniBar, RoleBadge, useDebounced } from '@/features/org/ui'
+import { ComplianceMiniBar, RoleBadge } from '@/features/org/ui'
 import { cn } from '@/lib/cn'
 import { Link, useNavigate } from '@/lib/router'
+import { useUrlSearch, useUrlState } from '@/lib/url-state'
 
 function Kpis() {
   const admin = useIsOrgAdmin()
@@ -85,9 +85,18 @@ function PersonCard({ p }: { p: Person }) {
 export function PeoplePage() {
   const admin = useIsOrgAdmin()
   const navigate = useNavigate()
-  const [params, setParams] = useSearchParams()
-  const tab = params.get('tab') === 'invites' && admin ? 'invites' : 'people'
-  const filters = { q: params.get('q') ?? '', unit_id: params.get('unit') ?? '', job_role_id: params.get('job_role') ?? '', role: params.get('role') ?? '', direct: params.get('direct') === '1' }
+  // tab, search and filters live in the URL; typing in the box updates ?q= after a pause,
+  // and the header search can change ?q= while this page is open
+  const { value: url, set: setUrl, reset } = useUrlState({
+    tab: { kind: 'choice', options: ['people', 'invites'] as const, default: 'people', push: true },
+    unit: { kind: 'text' },
+    job_role: { kind: 'text' },
+    role: { kind: 'choice', options: ['', 'learner', 'manager', 'admin', 'owner'] as const, default: '' },
+    direct: { kind: 'bool' },
+  })
+  const [q, setQ, urlQ] = useUrlSearch()
+  const tab = url.tab === 'invites' && admin ? 'invites' : 'people'
+  const filters = { q: urlQ, unit_id: url.unit, job_role_id: url.job_role, role: url.role, direct: url.direct }
   const [inviting, setInviting] = useState(false)
   const [history, setHistory] = useState(false)
   const { data: pendingInvites } = useInvites(admin)
@@ -100,8 +109,6 @@ export function PeoplePage() {
       else next.delete(p.member_id)
       return next
     })
-  const [q, setQ] = useState(filters.q)
-  const debounced = useDebounced(q)
   const { data: units } = useUnits()
   const { data: roles } = useJobRoles()
   const people = usePeople(filters)
@@ -122,44 +129,12 @@ export function PeoplePage() {
   const scopeNote = hidden
     ? `${hidden} of them ${hidden === 1 ? 'is' : 'are'} hidden by the current filters`
     : `"Select all" picks the ${rows.length} people loaded${people.hasNextPage ? '. Load more to include the rest' : ''}`
-  const setTab = (v: string) =>
-    setParams(
-      (prev) => {
-        const next = new URLSearchParams(prev)
-        if (v === 'invites') next.set('tab', 'invites')
-        else next.delete('tab')
-        return next
-      },
-      { replace: true },
-    )
-
-  // typing updates ?q= after a pause; the header search can also change ?q= while this
-  // page is open, which then replaces what is in the box
-  const urlQ = filters.q
-  const pushed = useRef(urlQ)
-  useEffect(() => {
-    if (urlQ !== pushed.current) {
-      pushed.current = urlQ
-      setQ(urlQ)
-    }
-  }, [urlQ])
-  useEffect(() => {
-    if (debounced === pushed.current) return
-    pushed.current = debounced
-    set('q', debounced)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [debounced])
-
-  function set(key: string, value: string) {
-    setParams(
-      (prev) => {
-        const next = new URLSearchParams(prev)
-        if (value) next.set(key, value)
-        else next.delete(key)
-        return next
-      },
-      { replace: true },
-    )
+  const setTab = (v: string) => setUrl({ tab: v })
+  const set = (key: 'unit' | 'job_role' | 'role' | 'direct', value: string) =>
+    key === 'direct' ? setUrl({ direct: value === '1' }) : key === 'unit' ? setUrl({ unit: value }) : key === 'job_role' ? setUrl({ job_role: value }) : setUrl({ role: value })
+  const clearFilters = () => {
+    setQ('')
+    reset()
   }
 
   return (
@@ -241,7 +216,7 @@ export function PeoplePage() {
               body={filtered ? 'Try another name or clear the filters.' : admin ? 'Invite your first people and they will appear here.' : 'Nobody is in your units yet.'}
               action={
                 filtered ? (
-                  <Button variant="secondary" onClick={() => (setQ(''), setParams({}, { replace: true }))}>
+                  <Button variant="secondary" onClick={clearFilters}>
                     Clear filters
                   </Button>
                 ) : admin ? (

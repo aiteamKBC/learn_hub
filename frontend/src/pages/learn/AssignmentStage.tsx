@@ -236,7 +236,7 @@ function SubmitForm({ lecture, enrollmentId, onDone, onCancel }: { lecture: Lect
             Cancel
           </Button>
         ) : null}
-        <Button onClick={send} loading={submit.isPending} disabled={empty || uploading || !!urlError}>
+        <Button onClick={send} loading={submit.isPending} loadingText="Submitting…" disabled={empty || uploading || !!urlError}>
           <Send /> Submit
         </Button>
       </div>

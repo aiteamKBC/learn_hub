@@ -1,6 +1,5 @@
 import { ArrowDownUp, BookOpen, CheckCircle2, GraduationCap, Info, Search, TrendingUp, Users } from 'lucide-react'
-import { useMemo, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useMemo } from 'react'
 
 import { Avatar } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
@@ -16,6 +15,7 @@ import { useCourseStudents, useStudioCourses } from '@/features/studio/api'
 import { cn } from '@/lib/cn'
 import { relativeDate, shortDate } from '@/lib/format'
 import { Link } from '@/lib/router'
+import { useUrlSearch, useUrlState } from '@/lib/url-state'
 
 type Sort = 'recent' | 'name' | 'progress' | 'active'
 const SORTS: { key: Sort; label: string }[] = [
@@ -27,9 +27,15 @@ const SORTS: { key: Sort; label: string }[] = [
 
 function Students({ courseId }: { courseId: string }) {
   const { data, isLoading, error, refetch } = useCourseStudents(courseId)
-  const [q, setQ] = useState('')
-  const [sort, setSort] = useState<Sort>('recent')
-  const [status, setStatus] = useState('')
+  const [q, setQ] = useUrlSearch('q')
+  const { value: urlState, set } = useUrlState({
+    sort: { kind: 'choice', options: SORTS.map((s) => s.key), default: 'recent' },
+    status: { kind: 'choice', options: ['', 'active', 'completed'], default: '' },
+  })
+  const sort = urlState.sort as Sort
+  const status = urlState.status
+  const setSort = (v: Sort) => set({ sort: v })
+  const setStatus = (v: string) => set({ status: v })
 
   const rows = useMemo(() => {
     const needle = q.trim().toLowerCase()
@@ -40,7 +46,7 @@ function Students({ courseId }: { courseId: string }) {
     )
   }, [data, q, sort, status])
 
-  if (error) return <ErrorState message={(error as Error).message} onRetry={() => void refetch()} />
+  if (error && data === undefined) return <ErrorState message={(error as Error).message} onRetry={() => void refetch()} />
 
   const total = data?.length ?? 0
   const completed = data?.filter((s) => s.status === 'completed').length ?? 0
@@ -149,20 +155,12 @@ function Students({ courseId }: { courseId: string }) {
 
 export function StudentsPage() {
   const courses = useStudioCourses()
-  const [params, setParams] = useSearchParams()
+  const { value: urlCourse, set: setCourse } = useUrlState({ course: { kind: 'text' } })
   const list = courses.data ?? []
-  const picked = params.get('course')
+  const picked = urlCourse.course
   const courseId = list.some((c) => c.id === picked) ? picked! : list[0]?.id
 
-  const pick = (id: string) =>
-    setParams(
-      (prev) => {
-        const next = new URLSearchParams(prev)
-        next.set('course', id)
-        return next
-      },
-      { replace: true },
-    )
+  const pick = (id: string) => setCourse({ course: id })
 
   return (
     <>

@@ -1,6 +1,7 @@
-import { ArrowLeft, Check, FilePlus2, Plus, Save, Users, X } from 'lucide-react'
+import { Check, FilePlus2, Plus, Save, Users, X } from 'lucide-react'
 import { useState } from 'react'
 import { useParams } from 'react-router-dom'
+import { BackLink } from '@/components/ui/back-link'
 import { toast } from '@/lib/toast'
 import { ApiError } from '@/api/client'
 
@@ -41,7 +42,7 @@ import {
 import { MemberSelect, useMemberNames, memberName } from '@/features/governance/members'
 import { useIsOrgAdmin } from '@/features/org/api'
 import { relativeDate } from '@/lib/format'
-import { Link } from '@/lib/router'
+import { useUrlState } from '@/lib/url-state'
 
 // ---- content tab -----------------------------------------------------------
 function ContentTab({ policy, version, admin }: { policy: Policy; version: PolicyVersion; admin: boolean }) {
@@ -62,6 +63,7 @@ function ContentTab({ policy, version, admin }: { policy: Policy; version: Polic
   const st = VERSION_STATUS[version.status] ?? { label: version.status, tone: 'neutral' as const }
 
   function save() {
+    if (update.isPending) return
     if (question.trim() && (options.length < 2 || options.some((o) => !o.trim()) || answer >= options.length)) { toast.error('Complete every answer option and select the correct answer.'); return }
     const understanding_check = question.trim() ? { q: question.trim(), options: options.map((o) => o.trim()), answer } : {}
     update.mutate(
@@ -79,12 +81,12 @@ function ContentTab({ policy, version, admin }: { policy: Policy; version: Polic
           action={
             <span className="flex gap-2">
               {editable ? (
-                <Button size="sm" disabled={dirty || update.isPending} loading={approve.isPending} onClick={() => approve.mutate(undefined, { onSuccess: () => toast.success('Published'), onError: (err) => toast.error((err as Error).message) })}>
+                <Button size="sm" disabled={dirty || update.isPending} loading={approve.isPending} loadingText="Publishing…" onClick={() => approve.mutate(undefined, { onSuccess: () => toast.success('Published'), onError: (err) => toast.error((err as Error).message) })}>
                   <Check /> {dirty ? 'Save changes first' : 'Approve'}
                 </Button>
               ) : null}
               {admin && version.status !== 'draft' ? (
-                <Button size="sm" variant="secondary" loading={startNew.isPending} onClick={() => startNew.mutate(undefined, { onSuccess: () => toast.success('New draft version started'), onError: (err) => toast.error((err as Error).message) })}>
+                <Button size="sm" variant="secondary" loading={startNew.isPending} loadingText="Starting…" onClick={() => startNew.mutate(undefined, { onSuccess: () => toast.success('New draft version started'), onError: (err) => toast.error((err as Error).message) })}>
                   <FilePlus2 /> New version
                 </Button>
               ) : null}
@@ -148,7 +150,7 @@ function ContentTab({ policy, version, admin }: { policy: Policy; version: Polic
 
           {editable ? (
             <div className="flex justify-end">
-              <Button size="sm" onClick={save} loading={update.isPending}>
+              <Button size="sm" onClick={save} loading={update.isPending} loadingText="Saving…">
                 <Save /> Save
               </Button>
             </div>
@@ -213,6 +215,7 @@ function AllocationForm({ pid, admin, existing }: { pid: string; admin: boolean;
   const names = useMemberNames()
 
   function submit() {
+    if (save.isPending) return
     save.mutate(
       { scope, depts, titles, sites, worker_types: workerTypes, persons, require_reack: reack },
       { onSuccess: () => toast.success('Allocation saved'), onError: (err) => toast.error((err as Error).message) },
@@ -266,7 +269,7 @@ function AllocationForm({ pid, admin, existing }: { pid: string; admin: boolean;
         </label>
         {admin ? (
           <div className="flex justify-end">
-            <Button size="sm" onClick={submit} loading={save.isPending}>
+            <Button size="sm" onClick={submit} loading={save.isPending} loadingText="Saving…">
               <Save /> Save allocation
             </Button>
           </div>
@@ -285,7 +288,7 @@ function ObservationDialog({ pid }: { pid: string }) {
 
   function submit(e: React.FormEvent) {
     e.preventDefault()
-    if (!member) return
+    if (!member || add.isPending) return
     add.mutate(
       { member_id: member, note: note.trim() },
       {
@@ -321,7 +324,7 @@ function ObservationDialog({ pid }: { pid: string }) {
                 Cancel
               </Button>
             </DialogClose>
-            <Button type="submit" loading={add.isPending} disabled={!member}>
+            <Button type="submit" loading={add.isPending} loadingText="Adding…" disabled={!member}>
               Save
             </Button>
           </div>
@@ -334,7 +337,7 @@ function ObservationDialog({ pid }: { pid: string }) {
 function AdoptionTab({ pid, admin }: { pid: string; admin: boolean }) {
   const { data, isLoading, error, refetch } = usePolicyRecords(pid)
   const names = useMemberNames()
-  if (error) return <ErrorState message={(error as Error).message} onRetry={() => void refetch()} />
+  if (error && data === undefined) return <ErrorState message={(error as Error).message} onRetry={() => void refetch()} />
   if (isLoading || !data) return <Skeleton className="h-64 rounded-lg" />
 
   const total = data.length
@@ -395,10 +398,11 @@ export function PolicyDetailPage() {
   const policy = usePolicy(policyId)
   const versions = usePolicyVersions(policyId)
   const [selected, setSelected] = useState<string | null>(null)
+  const { value: url, set: setUrl } = useUrlState({ tab: { kind: 'choice', options: ['content', 'allocation', 'adoption'] as const, default: 'content', push: true } })
   const vlist = versions.data ?? []
   const current = vlist.find((v) => v.id === selected) ?? vlist[0]
 
-  if (policy.error) return <ErrorState message={(policy.error as Error).message} onRetry={() => void policy.refetch()} />
+  if (policy.error && policy.data === undefined) return <ErrorState message={(policy.error as Error).message} onRetry={() => void policy.refetch()} />
   if (policy.isLoading || !policy.data)
     return (
       <div className="grid gap-4" aria-busy="true">
@@ -414,9 +418,7 @@ export function PolicyDetailPage() {
     <>
       <PageHeader
         back={
-          <Link to="/business/governance/policies" className="mb-2 inline-flex items-center gap-1 text-sm text-muted hover:text-text">
-            <ArrowLeft className="size-4" /> All documents
-          </Link>
+          <BackLink to="/business/governance/policies">All documents</BackLink>
         }
         title={
           <span className="flex flex-wrap items-center gap-2">
@@ -436,7 +438,7 @@ export function PolicyDetailPage() {
           ) : null
         }
       />
-      <Tabs defaultValue="content">
+      <Tabs value={admin ? url.tab : 'content'} onValueChange={(v) => setUrl({ tab: v })}>
         <TabsList>
           <TabsTrigger value="content">Content</TabsTrigger>
           {admin ? <TabsTrigger value="allocation">Who it applies to</TabsTrigger> : null}

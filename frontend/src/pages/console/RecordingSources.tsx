@@ -14,9 +14,9 @@ import { Table, Td, Th, Tr } from '@/components/ui/table'
 import { SearchBox, Toolbar } from '@/features/console/money-ui'
 import { type RecordingReview, useRecordingSource, useRecordingSources, useReviewRecordingSource } from '@/features/console/recording-sources'
 import { DetailSheet, LoadMore } from '@/features/console/ui'
-import { useDebounced } from '@/features/org/ui'
 import { Link } from '@/lib/router'
 import { toast } from '@/lib/toast'
+import { type Schema, useUrlSearch, useUrlState } from '@/lib/url-state'
 
 function SourceReview({ id }: { id: string }) {
   const query = useRecordingSource(id)
@@ -33,7 +33,7 @@ function SourceReview({ id }: { id: string }) {
     setYear(source.recording_year ? String(source.recording_year) : '')
     setConfirm(!!source.reviewed_at)
   }, [source])
-  if (query.error) return <ErrorState message={query.error.message} onRetry={() => void query.refetch()} />
+  if (query.error && query.data === undefined) return <ErrorState message={query.error.message} onRetry={() => void query.refetch()} />
   if (!source) return <Skeleton className="h-80" />
   return (
     <div className="grid gap-5 animate-reveal">
@@ -48,6 +48,7 @@ function SourceReview({ id }: { id: string }) {
       <div className="rounded-lg bg-warning-soft p-4 text-sm text-warning"><strong>{source.ready.toLocaleString('en-GB')} ready files out of {source.files.toLocaleString('en-GB')}.</strong><p className="mt-1">Files may include several recordings of the same session. This does not confirm that the course is complete.</p></div>
       <form className="grid gap-4" onSubmit={event => {
         event.preventDefault()
+        if (save.isPending) return
         save.mutate({ presenter_name: name.trim(), recording_year: year ? Number(year) : null, confirm }, {
           onSuccess: () => toast.success(confirm ? 'Recording details reviewed' : 'Saved for further review'),
           onError: error => toast.error(error.message),
@@ -57,7 +58,7 @@ function SourceReview({ id }: { id: string }) {
         <Field label="Recording year" hint={source.suggested_year ? `Source suggests ${source.suggested_year}${source.year_evidence === 'collection_label' ? ' in the collection name' : ' from the LMS module start'}. Confirm it or leave this empty.` : 'Leave empty when the recording year is unknown.'}>{props => <Input {...props} type="number" min={1900} max={2099} value={year} onChange={event => { setYear(event.target.value); setConfirm(false) }} placeholder="Not confirmed" />}</Field>
         <label className="flex cursor-pointer items-start gap-3 text-sm"><Checkbox checked={confirm} onCheckedChange={value => setConfirm(value === true)} className="mt-0.5 shrink-0" /><span>I checked the lecturer, recording year and listing image. This review does not publish the course.</span></label>
         <p className="text-xs text-muted">Changing to a different lecturer removes the previous portrait. Unpublish a listed course before changing its recording details.</p>
-        <Button type="submit" loading={save.isPending}>Save recording details</Button>
+        <Button type="submit" loading={save.isPending} loadingText="Saving…">Save recording details</Button>
       </form>
       {source.notes.length ? <details className="rounded-lg border border-border p-4"><summary className="cursor-pointer text-sm font-medium">Notes from import ({source.notes.length})</summary><ul className="mt-3 grid list-disc gap-2 pl-5 text-sm text-muted">{source.notes.map(note => <li key={note}>{note}</li>)}</ul></details> : null}
       <details className="rounded-lg border border-border p-4"><summary className="cursor-pointer text-sm font-medium">Original collections ({source.references.length})</summary><ul className="mt-3 grid gap-3 text-xs text-muted">{source.references.map(ref => <li key={`${ref.library_id}:${ref.collection_id}`} className="min-w-0 break-words"><p className="font-medium text-text">{ref.name}</p><p>{ref.kind === 'materials' ? 'Materials library' : 'Recorded live sessions'} · {ref.library_id}</p></li>)}</ul></details>
@@ -70,11 +71,15 @@ function SourceReview({ id }: { id: string }) {
   )
 }
 
+const REVIEW_FILTER = { review: { kind: 'choice', options: ['all', 'pending', 'reviewed'] as const, default: 'all' } } satisfies Schema
+
 export function RecordingSources() {
-  const [search, setSearch] = useState('')
-  const [review, setReview] = useState<RecordingReview>('all')
+  const [search, setSearch, searchUrl] = useUrlSearch('rq')
+  const { value: reviewState, set: setReviewState } = useUrlState(REVIEW_FILTER)
+  const review = reviewState.review as RecordingReview
+  const setReview = (v: RecordingReview) => setReviewState({ review: v })
   const [selected, setSelected] = useState<string | null>(null)
-  const query = useRecordingSources(useDebounced(search), review)
+  const query = useRecordingSources(searchUrl, review)
   const rows = query.data?.pages.flatMap(page => page.items) ?? []
   return (
     <div className="grid gap-4">

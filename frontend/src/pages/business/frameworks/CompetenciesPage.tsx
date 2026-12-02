@@ -14,6 +14,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { type Competency, KIND_LABEL, KIND_OPTIONS, useCloneCompetency, useCompetencies, useCreateCompetency, useUpdateCompetency } from '@/features/frameworks/api'
 import { useWorkspace } from '@/features/identity/workspace'
 import { useIsOrgAdmin } from '@/features/org/api'
+import { useUrlState } from '@/lib/url-state'
 
 function KindBadge({ kind }: { kind: string }) {
   const k = KIND_LABEL[kind]
@@ -28,6 +29,7 @@ function CreateForm({ onDone }: { onDone: () => void }) {
       className="grid gap-4 p-1"
       onSubmit={(e) => {
         e.preventDefault()
+        if (create.isPending) return
         create.mutate(
           { code: form.code.trim(), name: form.name.trim(), description: form.description.trim(), kind: form.kind, sort_order: 0 },
           {
@@ -59,7 +61,7 @@ function CreateForm({ onDone }: { onDone: () => void }) {
         {(p) => <Textarea {...p} value={form.description} onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))} />}
       </Field>
       <div className="mt-2 flex justify-end">
-        <Button type="submit" loading={create.isPending} disabled={!form.code.trim() || !form.name.trim()}>
+        <Button type="submit" loading={create.isPending} loadingText="Creating…" disabled={!form.code.trim() || !form.name.trim()}>
           <Plus /> Add competency
         </Button>
       </div>
@@ -76,6 +78,7 @@ function EditForm({ competency, onDone }: { competency: Competency; onDone: () =
       className="grid gap-4 p-1"
       onSubmit={(e) => {
         e.preventDefault()
+        if (update.isPending) return
         update.mutate(
           { id: competency.id, body: { name: name.trim(), description: description.trim() } },
           {
@@ -91,7 +94,7 @@ function EditForm({ competency, onDone }: { competency: Competency; onDone: () =
       <Field label="Name">{(p) => <Input {...p} required value={name} onChange={(e) => setName(e.target.value)} />}</Field>
       <Field label="Description">{(p) => <Textarea {...p} value={description} onChange={(e) => setDescription(e.target.value)} />}</Field>
       <div className="mt-2 flex justify-end">
-        <Button type="submit" loading={update.isPending} disabled={!name.trim()}>
+        <Button type="submit" loading={update.isPending} loadingText="Saving…" disabled={!name.trim()}>
           Save changes
         </Button>
       </div>
@@ -128,7 +131,7 @@ function CompetencyTable({ items, admin, canEditPlatform, onEdit, onClone, cloni
             {admin ? (
               <Td className="text-right">
                 {c.is_platform && !canEditPlatform ? (
-                  <Button size="sm" variant="secondary" loading={cloning === c.id} onClick={() => onClone(c)}>
+                  <Button size="sm" variant="secondary" loading={cloning === c.id} loadingText="Cloning…" onClick={() => onClone(c)}>
                     <Copy /> Clone
                   </Button>
                 ) : (
@@ -150,7 +153,13 @@ function CompetencyTable({ items, admin, canEditPlatform, onEdit, onClone, cloni
 export function CompetenciesSection() {
   const admin = useIsOrgAdmin()
   const { isPlatformAdminView } = useWorkspace()
-  const [kind, setKind] = useState('')
+  // filter and library tab in the URL (?kind=, ?library=), so Back keeps them
+  const { value: filters, set: setFilters } = useUrlState({
+    kind: { kind: 'choice', options: ['', ...KIND_OPTIONS.map((o) => o.value)], default: '' },
+    library: { kind: 'choice', options: ['org', 'platform'] as const, default: 'org', push: true },
+  })
+  const kind = filters.kind
+  const setKind = (k: string) => setFilters({ kind: k })
   const { data, isLoading, error, refetch } = useCompetencies(kind)
   const clone = useCloneCompetency()
   const [creating, setCreating] = useState(false)
@@ -204,7 +213,7 @@ export function CompetenciesSection() {
             <EmptyState icon={<Layers />} title="No competencies" body="No competencies match this filter." />
           </Card>
         ) : (
-          <Tabs defaultValue="org" className="animate-reveal">
+          <Tabs value={filters.library} onValueChange={(v) => setFilters({ library: v })} className="animate-reveal">
             <TabsList>
               <TabsTrigger value="org">Your company ({org.length})</TabsTrigger>
               <TabsTrigger value="platform">Platform library ({platform.length})</TabsTrigger>

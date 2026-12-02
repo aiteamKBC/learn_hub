@@ -51,6 +51,7 @@ export function NotesPanel({ player, lecture }: { player: Player; lecture: Lectu
 
   const save = (e: FormEvent) => {
     e.preventDefault()
+    if (add.isPending) return
     if (!body.trim()) return
     // read the playhead at save time, so a note pinned to "now" gets the latest second
     const live = playhead.key === lecture.key ? Math.floor(playhead.sec) : null
@@ -73,7 +74,7 @@ export function NotesPanel({ player, lecture }: { player: Player; lecture: Lectu
             {isVideo ? <PinControl lectureKey={lecture.key} pin={pin} onChange={setPin} /> : null}
             <span>Only you can see your notes.</span>
           </span>
-          <Button size="sm" type="submit" loading={add.isPending} disabled={!body.trim()}>
+          <Button size="sm" type="submit" loading={add.isPending} loadingText="Saving…" disabled={!body.trim()}>
             Save note
           </Button>
         </div>
@@ -173,7 +174,7 @@ export function QAPanel({ player, lecture, questionId }: { player: Player; lectu
         <ul className={cn('stagger grid gap-2.5 transition-opacity', list.isFetching && !list.isFetchingNextPage && 'opacity-60')}>
           {items.map((x) => (
             <li key={x.id}>
-              <button type="button" onClick={() => open(x.id)} className="group flex w-full items-start gap-3 rounded-xl border border-border bg-surface p-4 text-left shadow-sm transition-all hover:-translate-y-px hover:shadow">
+              <button type="button" onClick={() => open(x.id)} className="group flex w-full items-start gap-3 rounded-xl border border-border bg-surface p-4 text-left shadow-sm transition-lift hover:-translate-y-px hover:shadow">
                 <Avatar name={x.author.name} src={x.author.avatar_url} size="sm" />
                 <span className="min-w-0 flex-1">
                   <span className="flex items-start gap-2">
@@ -214,6 +215,7 @@ function AskDialog({ open, onOpenChange, courseId, lecture, onAsked }: { open: b
   const [pin, setPin] = useState(true)
   const send = (e: FormEvent) => {
     e.preventDefault()
+    if (ask.isPending) return
     ask.mutate(
       { title: title.trim(), body: body.trim(), lecture_key: pin ? lecture.key : null },
       {
@@ -241,7 +243,7 @@ function AskDialog({ open, onOpenChange, courseId, lecture, onAsked }: { open: b
             <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
               Cancel
             </Button>
-            <Button type="submit" loading={ask.isPending} disabled={!title.trim()}>
+            <Button type="submit" loading={ask.isPending} loadingText="Posting…" disabled={!title.trim()}>
               Post question
             </Button>
           </div>
@@ -289,7 +291,7 @@ function QuestionThread({ id, onBack }: { id: string; onBack: () => void }) {
         </div>
         {d.body ? <p className="mt-3 text-sm whitespace-pre-wrap">{d.body}</p> : null}
         {mine && !d.resolved && d.answers.length ? (
-          <Button size="sm" variant="secondary" className="mt-4" loading={resolve.isPending} onClick={() => resolve.mutate(undefined, { onSuccess: () => toast.success('Marked as resolved') })}>
+          <Button size="sm" variant="secondary" className="mt-4" loading={resolve.isPending} loadingText="Saving…" onClick={() => resolve.mutate(undefined, { onSuccess: () => toast.success('Marked as resolved') })}>
             <CheckCircle2 /> Mark as resolved
           </Button>
         ) : d.resolved ? (
@@ -324,6 +326,7 @@ function QuestionThread({ id, onBack }: { id: string; onBack: () => void }) {
       <form
         onSubmit={(e) => {
           e.preventDefault()
+          if (answer.isPending) return
           answer.mutate(body.trim(), { onSuccess: () => setBody(''), onError: (er) => toast.error(er.message) })
         }}
         className="rounded-xl border border-border bg-surface p-3 shadow-sm"
@@ -333,7 +336,7 @@ function QuestionThread({ id, onBack }: { id: string; onBack: () => void }) {
         </label>
         <Textarea id="answer" value={body} onChange={(e) => setBody(e.target.value)} maxLength={10000} placeholder="Share what you know" className="min-h-20 border-0 shadow-none focus-visible:ring-0" />
         <div className="flex justify-end pt-2">
-          <Button size="sm" type="submit" loading={answer.isPending} disabled={!body.trim()}>
+          <Button size="sm" type="submit" loading={answer.isPending} loadingText="Posting…" disabled={!body.trim()}>
             Post answer
           </Button>
         </div>
@@ -346,7 +349,7 @@ function QuestionThread({ id, onBack }: { id: string; onBack: () => void }) {
 export function AnnouncementsPanel({ player, focus }: { player: Player; focus?: string }) {
   const list = useAnnouncements(player.course_id)
   if (list.isLoading) return <ListSkeleton rows={2} />
-  if (list.error) return <ErrorState message={list.error.message} onRetry={() => void list.refetch()} />
+  if (list.error && list.data === undefined) return <ErrorState message={list.error.message} onRetry={() => void list.refetch()} />
   if (!list.data?.length) return <EmptyState icon={<Megaphone />} title="No announcements" body="News from the instructor about this course will appear here." />
   return (
     <ul className="stagger grid gap-3">
@@ -406,7 +409,7 @@ export function ReviewPanel({ player }: { player: Player }) {
   const b = body ?? existing?.body ?? ''
 
   if (mine.isLoading) return <ListSkeleton rows={1} />
-  if (mine.error) return <ErrorState message={mine.error.message} onRetry={() => void mine.refetch()} />
+  if (mine.error && mine.data === undefined) return <ErrorState message={mine.error.message} onRetry={() => void mine.refetch()} />
   if (!mine.data?.can_review) return <EmptyState icon={<Star />} title="Reviews aren't open for this course" body="Training assigned by your company is not reviewed publicly." />
 
   return (
@@ -414,6 +417,7 @@ export function ReviewPanel({ player }: { player: Player }) {
       className="max-w-xl"
       onSubmit={(e) => {
         e.preventDefault()
+        if (write.isPending) return
         write.mutate({ rating: r, body: b.trim() }, { onSuccess: () => toast.success(existing ? 'Review updated' : 'Thanks for your review'), onError: (er) => toast.error(er.message) })
       }}
     >
@@ -431,7 +435,7 @@ export function ReviewPanel({ player }: { player: Player }) {
           <p className="mt-1 whitespace-pre-wrap">{existing.instructor_reply}</p>
         </div>
       ) : null}
-      <Button type="submit" className="mt-4" loading={write.isPending} disabled={!r}>
+      <Button type="submit" className="mt-4" loading={write.isPending} loadingText="Posting…" disabled={!r}>
         {existing ? 'Update review' : 'Post review'}
       </Button>
     </form>

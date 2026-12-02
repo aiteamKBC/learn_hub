@@ -80,13 +80,13 @@ export function QuizStage({ lecture, enrollmentId, slug }: Props) {
 
       <div className="mt-6 flex flex-wrap items-center gap-3">
         {open ? (
-          <Button size="lg" onClick={() => setAttemptId(open.id)} loading={attempt.isLoading && !!attemptId}>
+          <Button size="lg" onClick={() => setAttemptId(open.id)} loading={attempt.isLoading && !!attemptId} loadingText="Loading…">
             Resume attempt <ArrowRight />
           </Button>
         ) : left === 0 ? (
           <p className="text-sm text-muted">You have used all your attempts{passed ? '' : '. Ask the instructor if you need another try'}.</p>
         ) : (
-          <Button size="lg" onClick={begin} loading={start.isPending}>
+          <Button size="lg" onClick={begin} loading={start.isPending} loadingText="Starting…">
             {done.length ? 'Try again' : 'Start quiz'} <ArrowRight />
           </Button>
         )}
@@ -106,7 +106,7 @@ export function QuizStage({ lecture, enrollmentId, slug }: Props) {
               .reverse()
               .map((a) => (
                 <li key={a.id}>
-                  <button type="button" onClick={() => setAttemptId(a.id)} className="group flex w-full items-center gap-3 rounded-lg border border-border bg-surface p-3 text-left shadow-sm transition-all hover:-translate-y-px hover:shadow">
+                  <button type="button" onClick={() => setAttemptId(a.id)} className="group flex w-full items-center gap-3 rounded-lg border border-border bg-surface p-3 text-left shadow-sm transition-lift hover:-translate-y-px hover:shadow">
                     <span className={cn('flex size-9 items-center justify-center rounded-full', a.passed ? 'bg-success-soft text-success' : a.status === 'needs_grading' ? 'bg-warning-soft text-warning' : 'bg-surface-2 text-muted')}>
                       {a.passed ? <Check className="size-4" /> : a.status === 'needs_grading' ? <Hourglass className="size-4" /> : <X className="size-4" />}
                     </span>
@@ -235,7 +235,7 @@ function TakeQuiz({ attempt, enrollmentId, title }: { attempt: Attempt; enrollme
             aria-current={n === i ? 'step' : undefined}
             aria-label={`Question ${n + 1}${answered(x, answers[x.id]) ? ', answered' : ''}`}
             className={cn(
-              'size-8 rounded-md text-xs font-semibold tabular transition-all',
+              'size-8 rounded-md text-xs font-semibold tabular transition-lift',
               n === i ? 'scale-105 bg-primary text-on-primary shadow' : answered(x, answers[x.id]) ? 'bg-primary-soft text-primary-soft-text' : 'border border-border bg-surface text-muted hover:border-border-strong',
             )}
           >
@@ -263,7 +263,7 @@ function TakeQuiz({ attempt, enrollmentId, title }: { attempt: Attempt; enrollme
             Next <ArrowRight />
           </Button>
         ) : (
-          <Button onClick={() => (count < questions.length ? setConfirm(true) : send())} loading={submit.isPending}>
+          <Button onClick={() => (count < questions.length ? setConfirm(true) : send())} loading={submit.isPending} loadingText="Submitting…">
             Submit answers <Check />
           </Button>
         )}
@@ -275,7 +275,7 @@ function TakeQuiz({ attempt, enrollmentId, title }: { attempt: Attempt; enrollme
             <DialogClose asChild>
               <Button variant="secondary">Keep going</Button>
             </DialogClose>
-            <Button onClick={() => (setConfirm(false), send())} loading={submit.isPending}>
+            <Button onClick={() => (setConfirm(false), send())} loading={submit.isPending} loadingText="Submitting…">
               Submit anyway
             </Button>
           </div>
@@ -293,7 +293,7 @@ function Choice({ checked, multi, onSelect, children }: { checked: boolean; mult
       aria-checked={checked}
       onClick={onSelect}
       className={cn(
-        'flex w-full items-start gap-3 rounded-lg border bg-surface p-3.5 text-left text-[15px] shadow-sm transition-all active:scale-[0.99]',
+        'flex w-full items-start gap-3 rounded-lg border bg-surface p-3.5 text-left text-[15px] shadow-sm transition-lift active:scale-[0.99]',
         checked ? 'border-primary bg-primary-soft/60 ring-3 ring-primary/15' : 'border-border hover:border-border-strong hover:bg-surface-2/50',
       )}
     >
@@ -409,7 +409,7 @@ function QuizResult({ attempt, lecture, slug, passMark, canRetry, onRetry, retry
           )}
           <div className="mt-4 flex flex-wrap justify-center gap-2 sm:justify-start">
             {canRetry && !waiting ? (
-              <Button onClick={onRetry} loading={retrying}>
+              <Button onClick={onRetry} loading={retrying} loadingText="Starting…">
                 <RotateCcw /> Try again
               </Button>
             ) : null}

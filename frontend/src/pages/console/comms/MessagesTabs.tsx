@@ -11,8 +11,8 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Switch } from '@/components/ui/switch'
 import { Table, Td, Th, Tr } from '@/components/ui/table'
 import { AUDIENCE_NAMES, AUDIENCES, type BroadcastInput, type ConsoleBroadcast, type ConsoleTemplate, useAudienceCount, useBroadcastCompanies, useBroadcasts, useEndBanner, useNotificationLog, useNotificationStats, usePreviewTemplate, useSaveTemplate, useSendBroadcast, useTemplates } from '@/features/console/comms'
-import { ConfirmDialog, LoadMore, StatusPill } from '@/features/console/ui'
-import { useDebounced } from '@/features/org/ui'
+import { ConfirmDialog, LoadMore, StatusPill, useParam } from '@/features/console/ui'
+import { useUrlSearch } from '@/lib/url-state'
 import { cn } from '@/lib/cn'
 import { relativeDate } from '@/lib/format'
 
@@ -200,9 +200,8 @@ export function AnnouncementsTab() {
 
 // ---------------------------------------------------------------- notifications log
 function NotificationLog() {
-  const [kind, setKind] = useState('')
-  const [q, setQ] = useState('')
-  const debounced = useDebounced(q)
+  const [kind, setKind] = useParam('kind')
+  const [q, setQ, debounced] = useUrlSearch('nq')
   const { data: templates } = useTemplates()
   const log = useNotificationLog({ kind, q: debounced.trim() })
   const rows = log.data?.pages.flatMap((p) => p.items) ?? []
@@ -332,7 +331,7 @@ function TemplateEditor({ t }: { t: ConsoleTemplate }) {
       <div className="rounded-lg border border-dashed border-border-strong bg-surface-2/50 p-3">
         <div className="flex flex-wrap items-center gap-2">
           <p className="mr-auto text-[11px] font-medium tracking-wider text-subtle uppercase">Preview with sample values</p>
-          <Button type="button" size="sm" variant="secondary" loading={preview.isPending} onClick={showPreview}>
+          <Button type="button" size="sm" variant="secondary" loading={preview.isPending} loadingText="Loading…" onClick={showPreview}>
             <Eye /> Preview
           </Button>
         </div>
@@ -344,13 +343,13 @@ function TemplateEditor({ t }: { t: ConsoleTemplate }) {
         ) : <p className="mt-2 text-sm text-muted">Preview uses sample data only. It does not save or send this template.</p>}
       </div>
       <div className="flex flex-wrap justify-end gap-2">
-        <Button variant="ghost" disabled={isDefault} loading={reset.isPending} onClick={() => reset.mutate(undefined, { onSuccess: () => toast.success('Back to the default wording') })}>
+        <Button variant="ghost" disabled={isDefault} loading={reset.isPending} loadingText="Resetting…" onClick={() => reset.mutate(undefined, { onSuccess: () => toast.success('Back to the default wording') })}>
           <RotateCcw /> Use default
         </Button>
         <Button variant="secondary" disabled={!dirty} onClick={() => change({ title: t.title, body: t.body, email_enabled: t.email_enabled, is_active: t.is_active })}>
           Discard
         </Button>
-        <Button disabled={!dirty} loading={save.isPending} onClick={() => save.mutate(v, { onSuccess: () => toast.success('Template saved') })}>
+        <Button disabled={!dirty} loading={save.isPending} loadingText="Saving…" onClick={() => save.mutate(v, { onSuccess: () => toast.success('Template saved') })}>
           <Save /> Save template
         </Button>
       </div>
@@ -360,12 +359,12 @@ function TemplateEditor({ t }: { t: ConsoleTemplate }) {
 
 export function TemplatesTab() {
   const { data, isLoading, error, refetch } = useTemplates()
-  const [audience, setAudience] = useState('')
-  const [q, setQ] = useState('')
+  const [audience, setAudience] = useParam('audience')
+  const [q, setQ] = useUrlSearch('tq')
   const [code, setCode] = useState('')
   const rows = useMemo(() => (data ?? []).filter((t) => (!audience || t.audience === audience) && (!q || `${t.code} ${t.title}`.toLowerCase().includes(q.toLowerCase()))), [data, audience, q])
   const current = data?.find((t) => t.code === code) ?? rows[0]
-  if (error) return <ErrorState message={error.message} onRetry={() => void refetch()} />
+  if (error && data === undefined) return <ErrorState message={error.message} onRetry={() => void refetch()} />
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]">
       <Card className="min-w-0">

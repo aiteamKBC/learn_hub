@@ -356,7 +356,7 @@ export function CompanyCommercialOverview() {
   const purchases = usePurchases()
   const progress = useEmployeeProgress()
   const requests = useTrainingRequests(false)
-  if (dashboard.error) return <ErrorState message={(dashboard.error as Error).message} onRetry={() => void dashboard.refetch()} />
+  if (dashboard.error && dashboard.data === undefined) return <ErrorState message={(dashboard.error as Error).message} onRetry={() => void dashboard.refetch()} />
   if (!dashboard.data) return <LoadingCards />
   const d = dashboard.data
   const progressRows = progress.data ?? []

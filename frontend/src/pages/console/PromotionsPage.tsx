@@ -32,6 +32,7 @@ import {
   useUpdatePromotion,
 } from '@/features/console/promotions'
 import { ConfirmDialog, DetailSheet, ExportButton, gbp, InfoRow, StatusPill, useParam, useTabParam } from '@/features/console/ui'
+import { type Schema, useUrlSearch, useUrlState } from '@/lib/url-state'
 import { useDebounced } from '@/features/org/ui'
 import { cn } from '@/lib/cn'
 import { money } from '@/lib/format'
@@ -49,7 +50,7 @@ const usage = (p: ConsolePromotion) => `${p.redeemed_count.toLocaleString('en-GB
 function Figures() {
   const q = usePromoOverview()
   const d = q.data
-  if (q.error) return <ErrorState message={(q.error as Error).message} onRetry={() => void q.refetch()} />
+  if (q.error && q.data === undefined) return <ErrorState message={(q.error as Error).message} onRetry={() => void q.refetch()} />
   return (
     <section aria-label="Promotion figures" className={cn('grid gap-4 sm:grid-cols-2 xl:grid-cols-5', d && 'stagger')}>
       {!d ? (
@@ -68,11 +69,14 @@ function Figures() {
 }
 
 // ---------------------------------------------------------------- table
+const PROMO_FILTERS = { type: { kind: 'text', max: 40 }, status: { kind: 'text', max: 40 }, target: { kind: 'text', max: 40 } } satisfies Schema
+
 function PromotionsCard({ title, kind, onOpen }: { title: string; kind?: string; onOpen: (id: string) => void }) {
-  const [text, setText] = useState('')
-  const [f, setF] = useState<PromoFilters>({ kind })
-  const q = useDebounced(text, 250)
-  const filters = useMemo(() => ({ ...f, kind: kind ?? f.kind, q: q.trim() }), [f, kind, q])
+  const [text, setText, q] = useUrlSearch('q', 250)
+  const { value: urlF, set: setUrlF } = useUrlState(PROMO_FILTERS)
+  const f: PromoFilters = { kind: urlF.type || undefined, status: urlF.status || undefined, target: urlF.target || undefined }
+  const setF = (next: PromoFilters) => setUrlF({ type: next.kind ?? '', status: next.status ?? '', target: next.target ?? '' })
+  const filters = useMemo(() => ({ ...f, kind: kind ?? f.kind, q: q.trim() }), [f.kind, f.status, f.target, kind, q]) // eslint-disable-line react-hooks/exhaustive-deps
   const list = usePromotions(filters)
   return (
     <Card>
@@ -200,6 +204,7 @@ function PromotionForm({ promo, initialKind, onDone }: { promo: ConsolePromotion
   const ok = v.name.trim() && v.starts && v.ends && !Object.values(errors).some(Boolean)
   const submit = (e: FormEvent) => {
     e.preventDefault()
+    if (update.isPending || create.isPending) return
     if (!ok) return
     const targets: PromoTargetInput[] = [
       ...(scope === 'all' ? [] : picks.map((p) => ({ target_type: scope, target_id: p.id, segment: '' }))),
@@ -283,7 +288,7 @@ function PromotionForm({ promo, initialKind, onDone }: { promo: ConsolePromotion
         <Checkbox checked={v.draft} onCheckedChange={(on) => setV({ ...v, draft: !!on })} /> Save as a draft (not live yet)
       </label>
       <div className="flex justify-end">
-        <Button type="submit" loading={create.isPending || update.isPending} disabled={!ok}>{promo ? !promo.is_active && !v.draft ? 'Save and activate' : 'Save changes' : createLabelForKind(v.kind)}</Button>
+        <Button type="submit" loading={create.isPending || update.isPending} loadingText={promo ? 'Saving…' : 'Creating…'} disabled={!ok}>{promo ? !promo.is_active && !v.draft ? 'Save and activate' : 'Save changes' : createLabelForKind(v.kind)}</Button>
       </div>
     </form>
   )
@@ -373,7 +378,7 @@ function PromotionSheet({ onEdit }: { onEdit: (p: ConsolePromotion) => void }) {
           </Tabs>
           <section aria-label="Promotion actions" className="grid gap-2 sm:grid-cols-3">
             <Button variant="secondary" onClick={() => onEdit(p)}><Pencil /> Edit</Button>
-            <Button variant="secondary" loading={duplicate.isPending} onClick={() => duplicate.mutate(p.id, { onSuccess: (r) => (toast.success('Copy saved as a draft. Give it a code and switch it on.'), setId((r as { id: string }).id)), onError: fail })}>
+            <Button variant="secondary" loading={duplicate.isPending} loadingText="Duplicating…" onClick={() => duplicate.mutate(p.id, { onSuccess: (r) => (toast.success('Copy saved as a draft. Give it a code and switch it on.'), setId((r as { id: string }).id)), onError: fail })}>
               <Copy /> Duplicate
             </Button>
             <Button variant="secondary" className="text-danger" disabled={p.status === 'ended'} onClick={() => setConfirm(true)}><PauseCircle /> Deactivate</Button>

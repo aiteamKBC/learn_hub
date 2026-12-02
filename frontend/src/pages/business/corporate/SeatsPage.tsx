@@ -27,6 +27,7 @@ function EmployeesForm({ row, onDone }: { row: InventoryRow; onDone: () => void 
   const entry = useEmployeeEntry(row.available)
   const send = useSubmitSeatRequest()
   const submit = () =>
+    !send.isPending &&
     send.mutate(
       { offering_id: row.offering_id, source: entry.mode, employees: entry.rows },
       {
@@ -43,7 +44,7 @@ function EmployeesForm({ row, onDone }: { row: InventoryRow; onDone: () => void 
       {entry.ui}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs text-muted">New people get an email to create an account with this address and set a password.</p>
-        <Button onClick={submit} loading={send.isPending} disabled={!entry.rows.length || entry.tooMany || entry.invalid}>
+        <Button onClick={submit} loading={send.isPending} loadingText="Sending…" disabled={!entry.rows.length || entry.tooMany || entry.invalid}>
           Send {entry.rows.length ? `(${entry.rows.length})` : ''}
         </Button>
       </div>
@@ -201,7 +202,7 @@ function Waiting({ row }: { row: InventoryRow }) {
             <Button
               variant="ghost"
               size="sm"
-              loading={cancel.isPending && cancel.variables === p.id}
+              loading={cancel.isPending && cancel.variables === p.id} loadingText="Cancelling…"
               onClick={() => cancel.mutate(p.id, { onSuccess: () => toast.success(`Seat for ${p.email} is free again`), onError: (e) => toast.error((e as Error).message) })}
               aria-label={`Cancel the seat held for ${p.email}`}
             >

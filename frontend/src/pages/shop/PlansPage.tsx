@@ -237,7 +237,7 @@ function PersonalPlans() {
               <details key={q} className="group rounded-xl border border-border-strong bg-surface p-4 shadow-sm transition-colors duration-200 open:border-primary/50 open:shadow hover:border-primary/40">
                 <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-medium">
                   {q}
-                  <span className="flex size-7 shrink-0 items-center justify-center rounded-full border border-border bg-surface-2 text-muted transition-all duration-300 ease-out group-open:rotate-45 group-open:border-primary/40 group-open:bg-primary-soft group-open:text-primary-soft-text">
+                  <span className="flex size-7 shrink-0 items-center justify-center rounded-full border border-border bg-surface-2 text-muted transition-lift group-open:rotate-45 group-open:border-primary/40 group-open:bg-primary-soft group-open:text-primary-soft-text">
                     <Plus className="size-4" strokeWidth={2} />
                   </span>
                 </summary>

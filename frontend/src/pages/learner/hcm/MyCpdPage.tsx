@@ -26,6 +26,7 @@ function LogForm({ onDone }: { onDone: () => void }) {
       className="grid gap-4 p-1"
       onSubmit={(e) => {
         e.preventDefault()
+        if (add.isPending) return
         add.mutate(
           { title: title.trim(), provider: provider.trim(), completed_on: completedOn, hours: Number(hours) },
           {
@@ -53,7 +54,7 @@ function LogForm({ onDone }: { onDone: () => void }) {
         </Field>
       </div>
       <div className="mt-2 flex justify-end">
-        <Button type="submit" loading={add.isPending} disabled={!title.trim() || !(Number(hours) > 0)}>
+        <Button type="submit" loading={add.isPending} loadingText="Adding…" disabled={!title.trim() || !(Number(hours) > 0)}>
           <Plus /> Add CPD
         </Button>
       </div>

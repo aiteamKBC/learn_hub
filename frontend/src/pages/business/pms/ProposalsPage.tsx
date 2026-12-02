@@ -19,6 +19,7 @@ import { useDebounced } from '@/features/org/ui'
 import { cn } from '@/lib/cn'
 import { relativeDate } from '@/lib/format'
 import { Link } from '@/lib/router'
+import { useUrlState } from '@/lib/url-state'
 
 const STAGE_TABS = [
   { value: 'all', label: 'All' },
@@ -131,6 +132,7 @@ export function CreateProposalDialog({ proposal, defaultScope = 'department', la
   function submit(e: React.FormEvent) {
     e.preventDefault()
     const run = proposal ? update : direct ? createDirect : create
+    if (run.isPending) return
     run.mutate(
       { ...form, baseline: form.baseline === '' ? null : form.baseline, target: form.target === '' ? null : form.target },
       {
@@ -234,7 +236,7 @@ export function CreateProposalDialog({ proposal, defaultScope = 'department', la
                 Cancel
               </Button>
             </DialogClose>
-            <Button type="submit" loading={proposal ? update.isPending : direct ? createDirect.isPending : create.isPending} disabled={form.scope === 'individual' && (!form.owner_id || !form.parent_kpi_id)}>
+            <Button type="submit" loading={proposal ? update.isPending : direct ? createDirect.isPending : create.isPending} loadingText="Saving…" disabled={form.scope === 'individual' && (!form.owner_id || !form.parent_kpi_id)}>
               {proposal ? 'Save changes' : direct ? 'Add KPI' : 'Create draft'}
             </Button>
           </div>
@@ -270,7 +272,7 @@ function ActionButton({ proposal, action }: { proposal: Proposal; action: 'submi
           </DialogClose>
           <Button
             variant={meta.variant}
-            loading={run.isPending}
+            loading={run.isPending} loadingText={action === 'approve' ? 'Approving…' : 'Sending…'}
             disabled={action === 'request-changes' && !comment.trim()}
             onClick={() =>
               run.mutate(comment.trim(), {
@@ -294,7 +296,7 @@ function ActionButton({ proposal, action }: { proposal: Proposal; action: 'submi
 function HistoryTimeline({ proposalId }: { proposalId: string }) {
   const { data, isLoading, error, refetch } = useProposalHistory(proposalId)
   if (isLoading) return <Skeleton className="h-24 rounded-lg" />
-  if (error) return <ErrorState message={(error as Error).message} onRetry={() => void refetch()} />
+  if (error && data === undefined) return <ErrorState message={(error as Error).message} onRetry={() => void refetch()} />
   if (!data?.length) return <p className="text-sm text-muted">No history yet.</p>
   return (
     <ol className="relative ml-2 border-l border-border">
@@ -385,14 +387,15 @@ function ProposalRow({ proposal, admin, names }: { proposal: Proposal; admin: bo
 
 export function ProposalsPage() {
   const admin = useIsOrgAdmin()
-  const [stage, setStage] = useState<string>('all')
+  const { value, set } = useUrlState({ stage: { kind: 'choice', options: STAGE_TABS.map((t) => t.value), default: 'all', push: true } })
+  const stage = value.stage
   const { data, isLoading, error, refetch } = useProposals(stage === 'all' ? undefined : stage)
   const names = useMemberNames()
 
   return (
     <>
       <PageHeader title="KPI proposals" description="New and changed KPIs move through department, HR and executive approval before they go live." actions={admin ? <CreateProposalDialog /> : null} />
-      <Tabs value={stage} onValueChange={setStage}>
+      <Tabs value={stage} onValueChange={(v) => set({ stage: v })}>
         <TabsList>
           {STAGE_TABS.map((t) => (
             <TabsTrigger key={t.value} value={t.value}>

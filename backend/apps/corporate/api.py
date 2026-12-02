@@ -270,6 +270,22 @@ class LivePlanPartOut(Schema):
     amount_minor: int
 
 
+class LiveIntakeChoiceOut(Schema):
+    """An intake a company can pick: upcoming, or running and not past its middle."""
+
+    id: UUID
+    title: str
+    starts_on: date
+    ends_on: date | None = None
+    running: bool
+    joins_close_on: date | None = None
+    sessions_held: int
+    sessions_total: int = 0
+    places_left: int
+    pay_now_minor: int = 0  # per seat: deposit + instalments already due
+    delivery_mode: str
+
+
 class LiveOfferOut(Schema):
     course_id: str
     course_title: str
@@ -281,6 +297,8 @@ class LiveOfferOut(Schema):
     private_price_minor: int | None = None
     next_intake_starts_on: datetime | str | None = None
     next_intake_title: str = ""
+    next_intake_running: bool = False  # running now: seats join it, recordings cover what was missed
+    intakes: list[LiveIntakeChoiceOut] = []  # every intake the company can choose from
 
 
 class LiveBookIn(Schema):
@@ -288,6 +306,7 @@ class LiveBookIn(Schema):
     quantity: int = Field(..., ge=1, le=500)
     employees: list[CheckoutEmployeeIn] = Field(..., max_length=500)
     employees_source: str = "manual"
+    cohort_id: UUID | None = None  # the intake picked; empty: the soonest one open
 
 
 class LiveSeatPersonOut(Schema):
@@ -332,6 +351,7 @@ def live_book(request, body: LiveBookIn):
         body.quantity,
         [e.dict() for e in body.employees],
         source=body.employees_source,
+        cohort_id=body.cohort_id,
     )
 
 
@@ -1153,6 +1173,22 @@ class MyLiveSessionOut(Schema):
     locked: bool = False  # after the months the company has paid for
 
 
+class MyLiveCatchUpLessonOut(Schema):
+    key: str
+    title: str
+    completed: bool
+
+
+class MyLiveCatchUpOut(Schema):
+    """A session held before the employee joined, and the recorded lessons that cover it."""
+
+    sequence: int
+    title: str
+    scheduled_at: str
+    lessons: list[MyLiveCatchUpLessonOut]
+    caught_up: bool
+
+
 class MyLiveCohortOut(Schema):
     cohort_id: str
     course_title: str
@@ -1167,6 +1203,7 @@ class MyLiveCohortOut(Schema):
     sessions: list[MyLiveSessionOut]
     more_sessions_hidden: bool
     paid_until: datetime | None = None  # sessions from here wait for the company's next payment
+    catch_up: list[MyLiveCatchUpOut] = []  # joined late: sessions missed, with recordings
 
 
 @router.get("/my/live", response=list[MyLiveCohortOut])
@@ -1178,7 +1215,7 @@ def my_live(request):
     rows = my_live_training(request.user.id)
     for r in rows:
         r["cohort_id"] = str(r["cohort_id"])
-        for x in r["sessions"]:
+        for x in r["sessions"] + r["catch_up"]:
             x["scheduled_at"] = x["scheduled_at"].isoformat()
     return rows
 
@@ -1475,3 +1512,103 @@ def verify_live_certificate(request, code: str):
         "kind": c.kind, "part_no": c.part_no, "months_from": c.months_from, "months_to": c.months_to,
         "recipient_name": c.recipient_name, "course_title": c.course_title, "issued_at": c.issued_at,
     }  # fmt: skip
+
+
+# ---------------------------------------------------------------- B2C: personal live places
+
+
+class PersonalLivePlanPartOut(Schema):
+    months: int
+    amount_minor: int
+
+
+class PersonalLivePlanOut(Schema):
+    programme_months: int
+    deposit_months: int
+    deposit_minor: int
+    instalments: list[PersonalLivePlanPartOut]
+    seat_price_minor: int
+
+
+class PersonalLiveIntakeOut(Schema):
+    id: UUID
+    title: str
+    starts_on: date
+    ends_on: date | None = None
+    running: bool  # started: joiners catch up on recordings of the sessions held
+    joins_close_on: date | None = None
+    sessions_held: int
+    places_left: int
+    pay_now_minor: int  # deposit + instalments already due
+    delivery_mode: str
+
+
+class PersonalLiveOfferOut(Schema):
+    available: bool
+    plan: PersonalLivePlanOut | None = None
+    intakes: list[PersonalLiveIntakeOut]
+    my_seat_cohort_id: UUID | None = None
+
+
+class PersonalLiveCheckoutOut(Schema):
+    checkout_url: str
+
+
+class PersonalLiveInstalmentOut(Schema):
+    id: UUID
+    sequence: int
+    amount_minor: int
+    due_at: datetime
+    covers_months: int
+    status: str
+    paid_at: datetime | None = None
+
+
+class PersonalLiveSeatOut(Schema):
+    seat_id: UUID
+    cohort_id: UUID
+    course_title: str
+    course_slug: str
+    delivery_mode: str
+    starts_on: date | None = None
+    ends_on: date | None = None
+    paid_until: datetime | None = None  # sessions from here wait for the next instalment
+    sessions: list[MyLiveSessionOut]
+    more_sessions_hidden: bool
+    instalments: list[PersonalLiveInstalmentOut]
+    catch_up: list[MyLiveCatchUpOut]
+
+
+@router.get("/live/courses/{slug}/intakes", response=PersonalLiveOfferOut, auth=None)
+def personal_live_offer(request, slug: str):
+    """Public: the live intakes an individual can join on this course page."""
+    from apps.catalog.models import Course
+
+    from .personal_live import intakes_for
+
+    course = Course.objects.filter(slug=slug).first()
+    if course is None:
+        raise ServiceError("not_found", "Course not found.", status=404)
+    return intakes_for(course, getattr(request, "user", None))
+
+
+@router.post("/live/intakes/{cohort_id}/book", response=PersonalLiveCheckoutOut)
+def personal_live_book(request, cohort_id: UUID):
+    from .personal_live import book
+
+    return {"checkout_url": book(request, cohort_id)["checkout_url"]}
+
+
+@router.get("/my/personal-live", response=list[PersonalLiveSeatOut])
+def my_personal_live(request):
+    """The signed-in learner's own live places (not through a company)."""
+    from .personal_live import my_seats
+
+    return my_seats(request.user)
+
+
+@router.post("/my/personal-live/instalments/{instalment_id}/pay", response=PersonalLiveCheckoutOut)
+def pay_personal_live_instalment(request, instalment_id: UUID):
+    from .personal_live import pay_instalment
+
+    return pay_instalment(request, instalment_id)

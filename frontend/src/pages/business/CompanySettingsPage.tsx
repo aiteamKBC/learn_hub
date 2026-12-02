@@ -104,7 +104,7 @@ function LogoPicker({ name, value, disabled, onChange }: { name: string; value: 
         {disabled ? null : (
           <div className="flex flex-wrap gap-2">
             <input ref={input} type="file" accept=".png,.jpg,.jpeg,.webp,.svg,image/png,image/jpeg,image/webp,image/svg+xml" className="sr-only" tabIndex={-1} aria-hidden onChange={(e) => (take(e.target.files?.[0]), (e.target.value = ''))} />
-            <Button type="button" variant="secondary" size="sm" loading={upload.isPending} onClick={() => input.current?.click()}>
+            <Button type="button" variant="secondary" size="sm" loading={upload.isPending} loadingText="Uploading…" onClick={() => input.current?.click()}>
               <Upload /> {value ? 'Replace' : 'Upload logo'}
             </Button>
             {value ? (
@@ -217,7 +217,7 @@ function BrandingForm({ company }: { company: Company }) {
               <Button type="button" variant="ghost" disabled={!dirty || save.isPending} onClick={() => setForm(initial)}>
                 Undo changes
               </Button>
-              <Button type="submit" disabled={!dirty || logoBad} loading={save.isPending}>
+              <Button type="submit" disabled={!dirty || logoBad} loading={save.isPending} loadingText="Saving…">
                 Save branding
               </Button>
             </div>

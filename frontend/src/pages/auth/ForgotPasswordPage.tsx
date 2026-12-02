@@ -16,6 +16,7 @@ export function ForgotPasswordPage() {
 
   const submit = (e: FormEvent) => {
     e.preventDefault()
+    if (request.isPending) return
     request.mutate(email.trim())
   }
 
@@ -66,7 +67,7 @@ export function ForgotPasswordPage() {
         <Field label="Email" error={err?.fields.email}>
           {(p) => <Input {...p} icon={<Mail />} type="email" autoComplete="email" placeholder="Email address" required autoFocus value={email} onChange={(e) => setEmail(e.target.value)} />}
         </Field>
-        <Button type="submit" size="lg" loading={request.isPending} disabled={!email.includes('@')} className="w-full">
+        <Button type="submit" size="lg" loading={request.isPending} loadingText="Sending…" disabled={!email.includes('@')} className="w-full">
           Send reset link <ArrowRight className="size-4" />
         </Button>
       </form>

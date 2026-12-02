@@ -35,7 +35,7 @@ import {
 } from '@/features/console/certificates'
 import { SearchBox, Toolbar } from '@/features/console/money-ui'
 import { ConfirmDialog, downloadCsv, ExportButton, KpiCard, LoadMore, StatusPill, useParam } from '@/features/console/ui'
-import { useDebounced } from '@/features/org/ui'
+import { useUrlSearch } from '@/lib/url-state'
 import { API_BASE_URL } from '@/lib/env'
 import { cn } from '@/lib/cn'
 import { relativeDate, shortDate } from '@/lib/format'
@@ -72,6 +72,7 @@ function TemplateEditor({ template, open, onOpenChange }: { template: CertTempla
           className="grid gap-5 lg:grid-cols-[1fr_1.1fr]"
           onSubmit={(e) => {
             e.preventDefault()
+            if (save.isPending) return
             save.mutate({ ...f, id: template?.id }, { onSuccess: () => (toast.success(template ? 'Template saved' : 'Template created'), onOpenChange(false)), onError: (err) => toast.error((err as Error).message) })
           }}
         >
@@ -175,7 +176,7 @@ function TemplateEditor({ template, open, onOpenChange }: { template: CertTempla
             {template?.status === 'pending' ? <p className="text-[12.5px] text-warning">An instructor's template: approve it in Approvals.</p> : null}
             <div className="flex flex-wrap justify-end gap-2">
               <Button type="button" variant="secondary" onClick={() => onOpenChange(false)}>Cancel</Button>
-              <Button type="submit" loading={save.isPending}>{template ? 'Save template' : 'Create template'}</Button>
+              <Button type="submit" loading={save.isPending} loadingText={template ? 'Saving…' : 'Creating…'}>{template ? 'Save template' : 'Create template'}</Button>
             </div>
           </div>
         </form>
@@ -194,14 +195,14 @@ function ExpiryDialog({ cert, onOpenChange }: { cert: IssuedCert | null; onOpenC
   return (
     <Dialog open={!!cert} onOpenChange={onOpenChange}>
       <DialogContent title="Set expiry date" description={cert ? `${cert.code} · ${cert.recipient_name}, ${cert.course_title}` : undefined}>
-        <form className="grid gap-4" onSubmit={(e) => (e.preventDefault(), date && run(new Date(`${date}T23:59:00`).toISOString()))}>
+        <form className="grid gap-4" onSubmit={(e) => (e.preventDefault(), !set.isPending && date && run(new Date(`${date}T23:59:00`).toISOString()))}>
           <Field label="Expires on" hint="The learner is reminded 30 days before. A past date makes it expired straight away.">
             {(p) => <Input {...p} type="date" value={date} min={cert?.issued_at.slice(0, 10)} onChange={(e) => setDate(e.target.value)} required />}
           </Field>
           <div className="flex flex-wrap justify-end gap-2">
-            {cert?.expires_at ? <Button type="button" variant="ghost" onClick={() => run(null)} loading={set.isPending && set.variables?.expires_at === null}>Never expires</Button> : null}
+            {cert?.expires_at ? <Button type="button" variant="ghost" onClick={() => run(null)} loading={set.isPending && set.variables?.expires_at === null} loadingText="Saving…">Never expires</Button> : null}
             <Button type="button" variant="secondary" onClick={() => onOpenChange(false)}>Cancel</Button>
-            <Button type="submit" loading={set.isPending} disabled={!date}>Set expiry</Button>
+            <Button type="submit" loading={set.isPending} loadingText="Saving…" disabled={!date}>Set expiry</Button>
           </div>
         </form>
       </DialogContent>
@@ -282,9 +283,8 @@ function Templates({ selected, onSelect, onEdit }: { selected: string; onSelect:
 
 // ---------------------------------------------------------------- issued table
 function Issued({ selected, onSelect, onRevoke, onExpiry }: { selected: string; onSelect: (c: IssuedCert) => void; onRevoke: (c: IssuedCert) => void; onExpiry: (c: IssuedCert) => void }) {
-  const [q, setQ] = useState('')
-  const [status, setStatus] = useState('')
-  const term = useDebounced(q, 300)
+  const [q, setQ, term] = useUrlSearch('q', 300)
+  const [status, setStatus] = useParam('status')
   const list = useIssuedCerts({ q: term, status })
   const rows = useMemo(() => list.data?.pages.flatMap((p) => p.items) ?? [], [list.data])
   const pdf = (c: IssuedCert) => downloadCsv(certificatePdfPath(c.id), `certificate-${c.code}.pdf`)
@@ -369,9 +369,9 @@ function VerifyBox() {
     <Card>
       <CardHeader title={<span className="flex items-center gap-2"><ShieldCheck className="size-4 text-primary" aria-hidden /> Verify certificate</span>} description="Check a certificate using its ID." />
       <CardBody>
-        <form className="flex gap-2" onSubmit={(e) => (e.preventDefault(), code.trim() && verify.mutate(code.trim()))}>
+        <form className="flex gap-2" onSubmit={(e) => (e.preventDefault(), !verify.isPending && code.trim() && verify.mutate(code.trim()))}>
           <Input value={code} onChange={(e) => setCode(e.target.value)} placeholder="Certificate ID" aria-label="Certificate ID" maxLength={20} className="font-mono" />
-          <Button type="submit" loading={verify.isPending}>Verify</Button>
+          <Button type="submit" loading={verify.isPending} loadingText="Checking…">Verify</Button>
         </form>
         {verify.error ? <p role="alert" className="mt-3 text-[13px] text-danger">{(verify.error as Error).message}</p> : null}
         {r ? (
@@ -399,7 +399,7 @@ function VerifyBox() {
 export function ConsoleCertificatesPage() {
   const k = useCertOverview()
   const templates = useCertTemplates()
-  const [templateId, setTemplateId] = useParam('template')
+  const [templateId, setTemplateId] = useParam('template', { panel: true })
   const [cert, setCert] = useState<IssuedCert | null>(null)
   const [editing, setEditing] = useState<{ t: CertTemplate | null } | null>(null)
   const [revoking, setRevoking] = useState<IssuedCert | null>(null)

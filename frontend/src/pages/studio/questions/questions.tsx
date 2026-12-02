@@ -177,6 +177,7 @@ function Thread({ id, onBack }: { id: string; onBack: () => void }) {
       <form
         onSubmit={(e) => {
           e.preventDefault()
+          if (answer.isPending) return
           answer.mutate(
             { questionId: id, body: body.trim() },
             {
@@ -195,7 +196,7 @@ function Thread({ id, onBack }: { id: string; onBack: () => void }) {
         </label>
         <Textarea id="studio-answer" value={body} onChange={(e) => setBody(e.target.value)} maxLength={10000} placeholder="Write your answer. It shows with an Instructor badge." className="min-h-24 border-0 shadow-none focus-visible:ring-0" />
         <div className="flex justify-end pt-2">
-          <Button size="sm" type="submit" loading={answer.isPending} disabled={!body.trim()}>
+          <Button size="sm" type="submit" loading={answer.isPending} loadingText="Posting…" disabled={!body.trim()}>
             <Send /> Post answer
           </Button>
         </div>

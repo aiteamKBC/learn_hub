@@ -1,5 +1,5 @@
 import { Award, BookOpen, CalendarDays, Clock, ExternalLink, EyeOff, Flag, History, MapPin, PlayCircle, Video } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -7,11 +7,13 @@ import { Card } from '@/components/ui/card'
 import { PageHeader } from '@/components/ui/misc'
 import { shortDate } from '@/lib/format'
 import { Link } from '@/lib/router'
+import { useUrlState } from '@/lib/url-state'
 
 import { ENTITLEMENT, type MyProgramme, PROGRAMME, useMyProgrammes } from './agreements'
 import { type LiveCertificate, liveCertificateLabel, MODE_LABEL, type MyLiveCohort, useMyLive, useMyLiveCertificates } from './api'
 import { fullDate } from './format'
 import { QueryBlock, StatusBadge } from './ui'
+import { lectureUrl } from '@/pages/learn/shared'
 
 type LiveTab = 'upcoming' | 'past' | 'recordings'
 type LiveSession = MyLiveCohort['sessions'][number] & { recording_url?: string | null }
@@ -66,6 +68,43 @@ function Session({ s, ended, recording = false }: { s: LiveSession; ended: boole
   )
 }
 
+/** Sessions held before the employee joined, with the recorded lessons that cover them. */
+function CatchUp({ c }: { c: MyLiveCohort }) {
+  const items = c.catch_up ?? []
+  const done = items.filter((x) => x.caught_up).length
+  return (
+    <section className="grid gap-2" aria-label="Sessions to catch up on">
+      <p className="text-xs text-muted">
+        You joined after {items.length} session{items.length === 1 ? '' : 's'}. Watching the recordings counts as attending. {done} of {items.length} done.
+      </p>
+      <ol className="stagger grid gap-2">
+        {items.map((s) => (
+          <li key={s.sequence} className="grid gap-1.5 rounded-lg border border-border p-3 text-sm">
+            <span className="flex flex-wrap items-center justify-between gap-2">
+              <span className="font-medium">{s.title}</span>
+              {s.caught_up ? <Badge tone="success">Caught up</Badge> : <Badge tone="warning">To watch</Badge>}
+            </span>
+            <span className="text-xs text-muted">Held {fullDate(s.scheduled_at)}</span>
+            {s.lessons.length ? (
+              <span className="flex flex-wrap gap-2">
+                {s.lessons.map((l) => (
+                  <Button key={l.key} asChild size="sm" variant={l.completed ? 'ghost' : 'secondary'}>
+                    <Link to={lectureUrl(c.course_slug, l.key)}>
+                      <PlayCircle /> {l.title}
+                    </Link>
+                  </Button>
+                ))}
+              </span>
+            ) : (
+              <span className="text-xs text-muted">The recording will appear here soon.</span>
+            )}
+          </li>
+        ))}
+      </ol>
+    </section>
+  )
+}
+
 function CohortCard({ c, sessions = c.sessions, recordings = false }: { c: MyLiveCohort; sessions?: LiveSession[]; recordings?: boolean }) {
   const ended = c.programme_status === 'ended'
   return (
@@ -83,7 +122,13 @@ function CohortCard({ c, sessions = c.sessions, recordings = false }: { c: MyLiv
       <p className="flex items-center gap-1.5 text-xs text-muted">
         <Flag className="size-3.5" /> Programme: <Dates start={c.programme_start} end={c.programme_end} />
       </p>
-      {sessions.length ? (
+      {recordings && c.catch_up?.length ? <CatchUp c={c} /> : null}
+      {!recordings && c.catch_up?.some((x) => !x.caught_up) ? (
+        <p className="flex items-center gap-1.5 rounded-lg bg-surface-2 px-3 py-2 text-xs">
+          <History className="size-3.5" /> You joined after the course started. Catch up on the sessions you missed in Recordings.
+        </p>
+      ) : null}
+      {recordings && !sessions.length && c.catch_up?.length ? null : sessions.length ? (
         <ol className="stagger grid gap-2">
           {sessions.map((s) => (
             <Session key={s.sequence} s={s} ended={ended} recording={recordings} />
@@ -220,12 +265,14 @@ function LiveCertificates() {
 export function MyLiveTrainingPage() {
   const q = useMyLive()
   const programmes = useMyProgrammes()
-  const [liveTab, setLiveTab] = useState<LiveTab>('upcoming')
+  const { value: url, set: setUrl } = useUrlState({ live: { kind: 'choice', options: ['upcoming', 'past', 'recordings'] as const, default: 'upcoming', push: true } })
+  const liveTab = url.live as LiveTab
+  const setLiveTab = (v: LiveTab) => setUrl({ live: v })
   const liveRows = q.data ?? []
   const liveCounts: Record<LiveTab, number> = {
     upcoming: liveRows.reduce((total, cohort) => total + sessionsForTab(cohort, 'upcoming').length, 0),
     past: liveRows.reduce((total, cohort) => total + sessionsForTab(cohort, 'past').length, 0),
-    recordings: liveRows.reduce((total, cohort) => total + sessionsForTab(cohort, 'recordings').length, 0),
+    recordings: liveRows.reduce((total, cohort) => total + sessionsForTab(cohort, 'recordings').length + (cohort.catch_up?.length ?? 0), 0),
   }
   useEffect(() => {
     document.title = 'Company training · LearnHub'
@@ -264,7 +311,7 @@ export function MyLiveTrainingPage() {
             {(rows) => {
               const filtered = rows
                 .map((cohort) => ({ cohort, sessions: sessionsForTab(cohort, liveTab) }))
-                .filter((row) => row.sessions.length)
+                .filter((row) => row.sessions.length || (liveTab === 'recordings' && row.cohort.catch_up?.length))
               return filtered.length ? (
                 <div className="stagger grid gap-4 lg:grid-cols-2">
                   {filtered.map(({ cohort, sessions }) => <CohortCard key={cohort.cohort_id} c={cohort} sessions={sessions} recordings={liveTab === 'recordings'} />)}

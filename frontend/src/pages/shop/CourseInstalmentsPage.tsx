@@ -53,15 +53,15 @@ export function CourseInstalmentsPage() {
                           <span className="tabular">{money(instalment.amount_minor, purchase.currency, purchase.currency_exponent)}</span>
                           <Badge tone={status.tone}>{status.label}</Badge>
                           {instalment.retry_at ? <span className="w-full text-right text-xs text-muted">Next retry {shortDate(instalment.retry_at)}</span> : null}
-                          {instalment.status === 'manual' && isActive ? <Button size="sm" loading={pay.isPending} onClick={() => pay.mutate({ purchaseId: purchase.id, instalmentId: instalment.id }, { onSuccess: () => toast.success('Manual payment request recorded. Payment integration is pending.'), onError: (e) => toast.error((e as Error).message) })}>Request manual payment</Button> : null}
+                          {instalment.status === 'manual' && isActive ? <Button size="sm" loading={pay.isPending} loadingText="Sending…" onClick={() => pay.mutate({ purchaseId: purchase.id, instalmentId: instalment.id }, { onSuccess: () => toast.success('Manual payment request recorded. Payment integration is pending.'), onError: (e) => toast.error((e as Error).message) })}>Request manual payment</Button> : null}
                         </div>
                       )
                     })}
                   </div>
                   {isActive && purchase.remaining_minor > 0 ? (
                     <div className="flex flex-wrap justify-end gap-2 border-t border-border px-5 py-4">
-                      <Button variant="secondary" loading={payoff.isPending} onClick={() => payoff.mutate(purchase.id, { onSuccess: () => toast.success('Payoff request recorded. Payment integration is pending.'), onError: (e) => toast.error((e as Error).message) })}>Request early payoff</Button>
-                      <Button variant="ghost" loading={cancel.isPending} onClick={() => cancel.mutate(purchase.id, { onSuccess: () => toast.success('Future charges cancelled. Paid stages stay available.'), onError: (e) => toast.error((e as Error).message) })}>Cancel future charges</Button>
+                      <Button variant="secondary" loading={payoff.isPending} loadingText="Sending…" onClick={() => payoff.mutate(purchase.id, { onSuccess: () => toast.success('Payoff request recorded. Payment integration is pending.'), onError: (e) => toast.error((e as Error).message) })}>Request early payoff</Button>
+                      <Button variant="ghost" loading={cancel.isPending} loadingText="Cancelling…" onClick={() => cancel.mutate(purchase.id, { onSuccess: () => toast.success('Future charges cancelled. Paid stages stay available.'), onError: (e) => toast.error((e as Error).message) })}>Cancel future charges</Button>
                     </div>
                   ) : null}
                   <p className="px-5 pb-4 text-xs text-muted">Payments are not collected in this phase. Confirmed payments unlock mapped stages. Cancellation stops future payments and keeps stages already paid; refunds require manual review.</p>

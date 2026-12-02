@@ -19,7 +19,7 @@ import { Link } from '@/lib/router'
 import { CertificatePreview } from '@/features/console/certificate-preview'
 import { templatePreviewPath, useCertTemplates } from '@/features/console/certificates'
 import { ConfirmDialog, gbp, StatusPill, useParam, useTabParam } from '@/features/console/ui'
-import { useDebounced } from '@/features/org/ui'
+import { useUrlSearch } from '@/lib/url-state'
 import { API_BASE_URL } from '@/lib/env'
 import { cn } from '@/lib/cn'
 import { duration, relativeDate, shortDate } from '@/lib/format'
@@ -31,8 +31,7 @@ const LABEL_TONE: Record<string, 'primary' | 'warning' | 'info' | 'danger'> = { 
 
 // ---------------------------------------------------------------- queue (left)
 function Queue({ tab, setTab, selected, onPick }: { tab: QueueTab; setTab: (t: QueueTab) => void; selected: string; onPick: (i: QueueItem) => void }) {
-  const [q, setQ] = useState('')
-  const term = useDebounced(q, 250)
+  const [q, setQ, term] = useUrlSearch('q', 250)
   const { data, error, refetch, isLoading } = useApprovalQueue(tab, term)
   const counts = data?.counts
   return (
@@ -129,7 +128,7 @@ function CourseReview({ id }: { id: string }) {
   const tokenRate = Number(rates.data?.find((r) => r.is_current)?.tokens_per_gbp_minor ?? 0) || undefined
   const [tab, setTab] = useState('preview')
   useEffect(() => setTab('preview'), [id])
-  if (error) return <ErrorState message={(error as Error).message} onRetry={() => void refetch()} />
+  if (error && v === undefined) return <ErrorState message={(error as Error).message} onRetry={() => void refetch()} />
   if (isLoading || !v) return <div className="grid gap-4 lg:col-span-2"><Skeleton className="h-36" /><Skeleton className="h-96" /></div>
   const c = v.course
   const inc = v.includes
@@ -325,10 +324,10 @@ function Decision({ v }: { v: ReviewVersion }) {
         <h3 className="flex items-center gap-2 font-semibold"><ClipboardCheck className="size-4 text-primary" aria-hidden /> Review decision</h3>
         {!open ? <p className="mt-2 text-[13px] text-muted">This version has been decided already ({v.status.replace('_', ' ')}).</p> : null}
         <div className="mt-3 grid gap-2">
-          <Button className="bg-success text-white hover:bg-success/90" disabled={!open || !ready} loading={decide.isPending && decide.variables?.decision === 'approve'} onClick={() => run('approve', notes.trim())}>
+          <Button className="bg-success text-white hover:bg-success/90" disabled={!open || !ready} loading={decide.isPending && decide.variables?.decision === 'approve'} loadingText="Approving…" onClick={() => run('approve', notes.trim())}>
             <CheckCircle2 /> Approve course
           </Button>
-          <Button variant="soft" disabled={!open} loading={decide.isPending && decide.variables?.decision === 'request-changes'} onClick={() => (notes.trim() ? run('request-changes', notes.trim()) : setNoteError('Write what the instructor should change.'))}>
+          <Button variant="soft" disabled={!open} loading={decide.isPending && decide.variables?.decision === 'request-changes'} loadingText="Sending…" onClick={() => (notes.trim() ? run('request-changes', notes.trim()) : setNoteError('Write what the instructor should change.'))}>
             <Pencil /> Request changes
           </Button>
           <Button variant="secondary" className="border-danger/40 text-danger hover:bg-danger-soft" disabled={!open} onClick={() => setReject(true)}>
@@ -378,7 +377,7 @@ function TemplateReview({ id }: { id: string }) {
   const { data, isLoading, error, refetch } = useCertTemplates()
   const decide = useTemplateDecision()
   const [reject, setReject] = useState(false)
-  if (error) return <ErrorState message={(error as Error).message} onRetry={() => void refetch()} />
+  if (error && data === undefined) return <ErrorState message={(error as Error).message} onRetry={() => void refetch()} />
   if (isLoading || !data) return <Skeleton className="h-96 lg:col-span-2" />
   const t = data.find((x) => x.id === id)
   if (!t) return <Card className="lg:col-span-2"><EmptyState icon={<Award />} title="Template not found" body="It may have been decided already." /></Card>
@@ -402,7 +401,7 @@ function TemplateReview({ id }: { id: string }) {
           <h3 className="flex items-center gap-2 font-semibold"><ClipboardCheck className="size-4 text-primary" aria-hidden /> Review decision</h3>
           {!pending ? <p className="mt-2 text-[13px] text-muted">This template has been decided already.</p> : null}
           <div className="mt-3 grid gap-2">
-            <Button className="bg-success text-white hover:bg-success/90" disabled={!pending} loading={decide.isPending && decide.variables?.approve} onClick={() => decide.mutate({ templateId: t.id, approve: true }, { onSuccess: () => toast.success('Template approved'), onError: (e) => toast.error((e as Error).message) })}>
+            <Button className="bg-success text-white hover:bg-success/90" disabled={!pending} loading={decide.isPending && decide.variables?.approve} loadingText="Approving…" onClick={() => decide.mutate({ templateId: t.id, approve: true }, { onSuccess: () => toast.success('Template approved'), onError: (e) => toast.error((e as Error).message) })}>
               <CheckCircle2 /> Approve template
             </Button>
             <Button variant="secondary" className="border-danger/40 text-danger hover:bg-danger-soft" disabled={!pending} onClick={() => setReject(true)}>
@@ -435,7 +434,7 @@ function TemplateReview({ id }: { id: string }) {
 // ---------------------------------------------------------------- page
 export function ConsoleApprovalsPage() {
   const [tab, setTab] = useTabParam(QUEUE_TABS, 'all')
-  const [item, setItem] = useParam('item')
+  const [item, setItem] = useParam('item', { panel: true })
   const [kind, setKind] = useParam('kind')
   const detail = useRef<HTMLDivElement>(null)
   const pick = (i: QueueItem) => {

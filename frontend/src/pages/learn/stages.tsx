@@ -138,7 +138,7 @@ function VideoPending({ lecture, enrollmentId }: { lecture: Lecture; enrollmentI
             <CheckCircle2 className="size-5" /> Completed
           </p>
         ) : (
-          <Button className="mt-5" variant="secondary" loading={complete.isPending} onClick={() => complete.mutate(lecture.key, { onSuccess: () => toast.success('Marked as complete'), onError: (e) => toast.error(e.message) })}>
+          <Button className="mt-5" variant="secondary" loading={complete.isPending} loadingText="Saving…" onClick={() => complete.mutate(lecture.key, { onSuccess: () => toast.success('Marked as complete'), onError: (e) => toast.error(e.message) })}>
             <CheckCircle2 /> Mark as complete
           </Button>
         )}
@@ -344,7 +344,7 @@ export function Resources({ lecture, enrollmentId, className, compact }: StagePr
       <ul className="stagger grid gap-2">
         {items.map((r) => (
           <li key={r.id}>
-            <button type="button" onClick={() => open(r.id)} disabled={busy === r.id} className="group flex w-full items-center gap-3 rounded-lg border border-border bg-surface p-3 text-left shadow-sm transition-all hover:-translate-y-px hover:border-primary/40 hover:shadow">
+            <button type="button" onClick={() => open(r.id)} disabled={busy === r.id} className="group flex w-full items-center gap-3 rounded-lg border border-border bg-surface p-3 text-left shadow-sm transition-lift hover:-translate-y-px hover:border-primary/40 hover:shadow">
               <span className="flex size-10 shrink-0 items-center justify-center rounded-md bg-primary-soft text-primary-soft-text">
                 <FileText className="size-[18px]" />
               </span>

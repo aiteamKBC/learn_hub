@@ -70,7 +70,7 @@ export function FilesPanel({
           <Paperclip className="size-4" /> Files
         </h3>
         <input ref={input} type="file" accept={ACCEPT} className="sr-only" aria-label="Choose a file to upload" onChange={(e) => void pick(e.target.files?.[0])} />
-        <Button size="sm" variant="secondary" loading={upload.isPending} onClick={() => input.current?.click()}>
+        <Button size="sm" variant="secondary" loading={upload.isPending} loadingText="Uploading…" onClick={() => input.current?.click()}>
           <UploadIcon /> Upload a file
         </Button>
       </div>

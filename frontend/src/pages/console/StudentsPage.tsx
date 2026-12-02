@@ -33,8 +33,8 @@ import {
 } from '@/features/console/people'
 import { PersonCell, ProgressCell, personStatus } from '@/features/console/people-ui'
 import { ConfirmDialog, DetailSheet, InfoRow, KpiCard, LoadMore, StatusPill, useParam } from '@/features/console/ui'
-import { useDebounced } from '@/features/org/ui'
 import { Link } from '@/lib/router'
+import { type Schema, useUrlSearch, useUrlState } from '@/lib/url-state'
 
 // ---------------------------------------------------------------- account actions (shared by the row menu and the panel)
 type Pending = { kind: 'suspend' | 'reactivate' | 'delete' | 'edit'; id: string; name: string; email: string } | null
@@ -102,6 +102,7 @@ function EditAccountDialog({ pending, onClose }: { pending: Pending; onClose: ()
           className="grid gap-4"
           onSubmit={(e) => {
             e.preventDefault()
+            if (edit.isPending) return
             edit.mutate(
               { id: pending!.id, full_name: name.trim(), email: email.trim() },
               { onSuccess: () => (toast.success('Account saved'), onClose(), setKey('')), onError: (err) => toast.error((err as Error).message) },
@@ -114,7 +115,7 @@ function EditAccountDialog({ pending, onClose }: { pending: Pending; onClose: ()
             <Button type="button" variant="secondary" onClick={onClose}>
               Cancel
             </Button>
-            <Button type="submit" loading={edit.isPending}>
+            <Button type="submit" loading={edit.isPending} loadingText="Saving…">
               Save changes
             </Button>
           </div>
@@ -139,6 +140,7 @@ function AddStudentDialog({ open, onOpenChange }: { open: boolean; onOpenChange:
           className="grid gap-4"
           onSubmit={(e) => {
             e.preventDefault()
+            if (create.isPending) return
             create.mutate(
               { full_name: form.full_name.trim(), email: form.email.trim(), temporary_password: form.temporary_password },
               { onSuccess: () => (toast.success('Student added'), close()), onError: (error) => toast.error((error as Error).message) },
@@ -152,7 +154,7 @@ function AddStudentDialog({ open, onOpenChange }: { open: boolean; onOpenChange:
           </Field>
           <div className="flex justify-end gap-2">
             <Button type="button" variant="secondary" onClick={close}>Cancel</Button>
-            <Button type="submit" loading={create.isPending}><UserPlus /> Add student</Button>
+            <Button type="submit" loading={create.isPending} loadingText="Adding…"><UserPlus /> Add student</Button>
           </div>
         </form>
       </DialogContent>
@@ -188,6 +190,7 @@ function EnrolmentDialog({ studentId, enrolment, open, onOpenChange }: { student
           className="grid gap-4"
           onSubmit={(e) => {
             e.preventDefault()
+            if (grant.isPending || update.isPending) return
             if (!enrolment) {
               if (!courseId) return toast.error('Choose a course.')
               grant.mutate({ userId: studentId, courseId }, { onSuccess: () => (toast.success('Course access added'), close()), onError: (error) => toast.error((error as Error).message) })
@@ -225,7 +228,7 @@ function EnrolmentDialog({ studentId, enrolment, open, onOpenChange }: { student
           )}
           <div className="flex justify-end gap-2">
             <Button type="button" variant="secondary" onClick={close}>Cancel</Button>
-            <Button type="submit" loading={grant.isPending || update.isPending}>{enrolment ? 'Save enrolment' : 'Add course access'}</Button>
+            <Button type="submit" loading={grant.isPending || update.isPending} loadingText={enrolment ? 'Saving…' : 'Adding…'}>{enrolment ? 'Save enrolment' : 'Add course access'}</Button>
           </div>
         </form>
       </DialogContent>
@@ -237,7 +240,7 @@ function EnrolmentDialog({ studentId, enrolment, open, onOpenChange }: { student
 function Kpis() {
   const q = useStudentKpis()
   const d = q.data
-  if (q.error) return <ErrorState message={(q.error as Error).message} onRetry={() => void q.refetch()} />
+  if (q.error && q.data === undefined) return <ErrorState message={(q.error as Error).message} onRetry={() => void q.refetch()} />
   return (
     <section aria-label="Student figures" className={d ? 'stagger grid grid-cols-2 gap-4 xl:grid-cols-4' : 'grid grid-cols-2 gap-4 xl:grid-cols-4'}>
       {!d ? (
@@ -261,7 +264,7 @@ function StudentPanel({ id, onAction }: { id: string; onAction: (p: Pending) => 
   const updateEnrolment = useUpdateStudentEnrolment()
   const [enrolmentDialog, setEnrolmentDialog] = useState<{ open: boolean; item: StudentEnrolment | null }>({ open: false, item: null })
   const [removing, setRemoving] = useState<StudentEnrolment | null>(null)
-  if (q.error) return <ErrorState message={(q.error as Error).message} onRetry={() => void q.refetch()} />
+  if (q.error && q.data === undefined) return <ErrorState message={(q.error as Error).message} onRetry={() => void q.refetch()} />
   if (!s) return <Skeleton className="h-72" />
   const p = { id: s.id, name: s.name, email: s.email }
   return (
@@ -453,12 +456,21 @@ function RowMenu({ r, onAction }: { r: StudentRow; onAction: (p: Pending) => voi
   )
 }
 
+const STUDENT_FILTERS = {
+  q: { kind: 'text' },
+  status: { kind: 'choice', options: ['', 'active', 'suspended', 'deleted'] as const, default: '' },
+  enrolment: { kind: 'choice', options: ['', 'any', 'active', 'completed', 'none'] as const, default: '' },
+} satisfies Schema
+
 export function ConsoleStudentsPage() {
-  const [userId, setUserId] = useParam('user')
-  const [qText, setQText] = useState('')
-  const q = useDebounced(qText.trim())
-  const [status, setStatus] = useState<StudentFilters['status']>('')
-  const [enrolment, setEnrolment] = useState<StudentFilters['enrolment']>('')
+  const [userId, setUserId] = useParam('user', { panel: true })
+  const [qText, setQText, qUrl] = useUrlSearch('q')
+  const q = qUrl.trim()
+  const { value: f, set: setF, reset } = useUrlState(STUDENT_FILTERS)
+  const status = f.status as StudentFilters['status']
+  const enrolment = f.enrolment as StudentFilters['enrolment']
+  const setStatus = (v: StudentFilters['status']) => setF({ status: v ?? '' })
+  const setEnrolment = (v: StudentFilters['enrolment']) => setF({ enrolment: v ?? '' })
   const filters: StudentFilters = { q, status, enrolment }
   const list = useStudents(filters)
   const rows = list.data?.pages.flatMap((p) => p.items) ?? []
@@ -506,7 +518,7 @@ export function ConsoleStudentsPage() {
             </NativeSelect>
             <div className="flex flex-wrap gap-2 sm:ml-auto">
               <Button onClick={() => setAdding(true)}><UserPlus /> Add student</Button>
-              <Button variant="secondary" loading={exporting} onClick={() => void exportCsv()}>{exporting ? null : <Download />} Export</Button>
+              <Button variant="secondary" loading={exporting} loadingText="Exporting…" onClick={() => void exportCsv()}>{exporting ? null : <Download />} Export</Button>
             </div>
           </Toolbar>
           {list.error ? (
@@ -524,7 +536,7 @@ export function ConsoleStudentsPage() {
               body={filtered ? 'Try another name or clear the filters.' : 'People who sign up appear here.'}
               action={
                 filtered ? (
-                  <Button variant="secondary" onClick={() => (setQText(''), setStatus(''), setEnrolment(''))}>
+                  <Button variant="secondary" onClick={reset}>
                     Clear filters
                   </Button>
                 ) : <Button onClick={() => setAdding(true)}><UserPlus /> Add student</Button>

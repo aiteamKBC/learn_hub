@@ -11,7 +11,8 @@
  * In pages/console/ConsoleShell.tsx consoleNav: ...corporateConsoleNav
  */
 import { BarChart3, Building2, CalendarDays, LayoutDashboard, MailCheck, Package, Receipt, Undo2, Video } from 'lucide-react'
-import { lazy, Suspense, type ComponentType, type ReactNode } from 'react'
+import { Suspense, type ComponentType, type ReactNode } from 'react'
+import { lazy } from '@/lib/prefetch'
 import { Navigate, type RouteObject } from 'react-router-dom'
 
 import type { NavSection } from '@/components/layout/WorkspaceLayout'

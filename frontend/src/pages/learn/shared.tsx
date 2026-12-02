@@ -45,7 +45,7 @@ export function CompleteBar({ lecture, enrollmentId, slug, manual = true, classN
       ) : manual ? (
         <Button
           variant="soft"
-          loading={complete.isPending}
+          loading={complete.isPending} loadingText="Saving…"
           onClick={() =>
             complete.mutate(lecture.key, {
               onSuccess: (r) => toast.success(r.progress_pct >= 100 ? 'Course complete. Well done!' : 'Marked as complete'),

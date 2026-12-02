@@ -13,7 +13,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useCreateTicket } from '@/features/console/comms'
 import { type ModItem, type ModKind, type ModReport, useDismissReport, useHideReported, useModItems, useModReports, useModSummary, useSetHidden, useStaffAnswer } from '@/features/console/moderation'
 import { ConfirmDialog, LoadMore, StatusPill, useTabParam } from '@/features/console/ui'
-import { useDebounced } from '@/features/org/ui'
+import { type Schema, useUrlSearch, useUrlState } from '@/lib/url-state'
 import { relativeDate } from '@/lib/format'
 import { Link, useNavigate } from '@/lib/router'
 
@@ -22,7 +22,7 @@ const NOUN: Record<ModKind, string> = { review: 'review', question: 'question', 
 
 function Summary() {
   const { data, error, refetch } = useModSummary()
-  if (error) return <ErrorState message={error.message} onRetry={() => void refetch()} />
+  if (error && data === undefined) return <ErrorState message={error.message} onRetry={() => void refetch()} />
   if (!data) return <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">{Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="h-[118px] rounded-lg" />)}</div>
   return (
     <div className="stagger grid grid-cols-2 gap-4 lg:grid-cols-4">
@@ -40,7 +40,7 @@ function HideButton({ kind, id, hidden }: { kind: ModKind; id: string; hidden: b
   const [open, setOpen] = useState(false)
   if (hidden) {
     return (
-      <Button variant="secondary" size="sm" loading={set.isPending} onClick={() => set.mutate({ kind, id, hide: false, reason: '' }, { onSuccess: () => toast.success('Shown again'), onError: (e) => toast.error(e.message) })}>
+      <Button variant="secondary" size="sm" loading={set.isPending} loadingText="Showing…" onClick={() => set.mutate({ kind, id, hide: false, reason: '' }, { onSuccess: () => toast.success('Shown again'), onError: (e) => toast.error(e.message) })}>
         Show again
       </Button>
     )
@@ -100,17 +100,17 @@ function ItemCard({ it }: { it: ModItem }) {
       </div>
       <Dialog open={replyOpen} onOpenChange={setReplyOpen}>
         <DialogContent title="Answer the original question publicly" description={`Your answer to “${it.title}” will appear in the course. ${it.question_author || it.author}, who asked the question, will be notified.`}>
-          <form className="grid gap-3" onSubmit={(e) => { e.preventDefault(); if (!it.question_id) return; answer.mutate({ questionId: it.question_id, body: reply.trim() }, { onSuccess: () => { toast.success('Answer posted'); setReply(''); setReplyOpen(false) }, onError: (err) => toast.error(err.message) }) }}>
+          <form className="grid gap-3" onSubmit={(e) => { e.preventDefault(); if (!it.question_id || answer.isPending) return; answer.mutate({ questionId: it.question_id, body: reply.trim() }, { onSuccess: () => { toast.success('Answer posted'); setReply(''); setReplyOpen(false) }, onError: (err) => toast.error(err.message) }) }}>
             <Textarea aria-label="Your public answer" value={reply} onChange={(e) => setReply(e.target.value)} maxLength={10000} required />
-            <div className="flex justify-end gap-2"><Button type="button" variant="secondary" onClick={() => setReplyOpen(false)}>Cancel</Button><Button type="submit" loading={answer.isPending} disabled={!reply.trim()}>Post answer</Button></div>
+            <div className="flex justify-end gap-2"><Button type="button" variant="secondary" onClick={() => setReplyOpen(false)}>Cancel</Button><Button type="submit" loading={answer.isPending} loadingText="Posting…" disabled={!reply.trim()}>Post answer</Button></div>
           </form>
         </DialogContent>
       </Dialog>
       <Dialog open={messageOpen} onOpenChange={setMessageOpen}>
         <DialogContent title={`Private message to ${it.author}`} description={`This message goes to ${it.author}${kind === 'answer' ? ', who wrote the answer shown on this card' : ''}. They can reply through Help.`}>
-          <form className="grid gap-3" onSubmit={(e) => { e.preventDefault(); createTicket.mutate({ user_email: it.author_email, subject: `${kind === 'review' ? 'Review' : kind === 'question' ? 'Question' : 'Answer'} on ${it.course}: ${it.title || it.body.slice(0, 60)}`.slice(0, 200), category: 'course', priority: 'normal', body: message.trim() }, { onSuccess: (result) => { toast.success('Message sent'); setMessageOpen(false); navigate(`/console/communications?ticket=${result.id}`) }, onError: (err) => toast.error(err.message) }) }}>
+          <form className="grid gap-3" onSubmit={(e) => { e.preventDefault(); if (createTicket.isPending) return; createTicket.mutate({ user_email: it.author_email, subject: `${kind === 'review' ? 'Review' : kind === 'question' ? 'Question' : 'Answer'} on ${it.course}: ${it.title || it.body.slice(0, 60)}`.slice(0, 200), category: 'course', priority: 'normal', body: message.trim() }, { onSuccess: (result) => { toast.success('Message sent'); setMessageOpen(false); navigate(`/console/communications?ticket=${result.id}`) }, onError: (err) => toast.error(err.message) }) }}>
             <Textarea aria-label="Private message" value={message} onChange={(e) => setMessage(e.target.value)} maxLength={10000} required placeholder="Write your reply to the learner" />
-            <div className="flex justify-end gap-2"><Button type="button" variant="secondary" onClick={() => setMessageOpen(false)}>Cancel</Button><Button type="submit" loading={createTicket.isPending} disabled={!message.trim()}>Send message</Button></div>
+            <div className="flex justify-end gap-2"><Button type="button" variant="secondary" onClick={() => setMessageOpen(false)}>Cancel</Button><Button type="submit" loading={createTicket.isPending} loadingText="Sending…" disabled={!message.trim()}>Send message</Button></div>
           </form>
         </DialogContent>
       </Dialog>
@@ -118,12 +118,21 @@ function ItemCard({ it }: { it: ModItem }) {
   )
 }
 
+const ITEM_FILTERS = {
+  visibility: { kind: 'choice', options: ['', 'visible', 'hidden'] as const, default: 'visible' },
+  rating: { kind: 'choice', options: ['0', '2', '3'] as const, default: '0' },
+  unanswered: { kind: 'bool', default: true },
+} satisfies Schema
+
 function ItemsTab({ kind }: { kind: ModKind }) {
-  const [status, setStatus] = useState('visible')
-  const [rating, setRating] = useState(0)
-  const [unanswered, setUnanswered] = useState(true)
-  const [q, setQ] = useState('')
-  const debounced = useDebounced(q)
+  const { value: f, set } = useUrlState(ITEM_FILTERS)
+  const status = f.visibility
+  const setStatus = (v: string) => set({ visibility: v })
+  const rating = Number(f.rating)
+  const setRating = (v: number) => set({ rating: String(v) })
+  const unanswered = f.unanswered
+  const setUnanswered = (v: boolean) => set({ unanswered: v })
+  const [q, setQ, debounced] = useUrlSearch('q')
   const list = useModItems({ kind, status, q: debounced.trim(), max_rating: kind === 'review' ? rating : undefined, unanswered: kind === 'question' && unanswered })
   const rows = list.data?.pages.flatMap((p) => p.items) ?? []
   return (
@@ -232,9 +241,17 @@ function ReportCard({ r }: { r: ModReport }) {
   )
 }
 
+const REPORT_FILTERS = {
+  report: { kind: 'choice', options: ['open', 'actioned', 'dismissed', 'all'] as const, default: 'open' },
+  content: { kind: 'choice', options: ['', 'review', 'question', 'answer'] as const, default: '' },
+} satisfies Schema
+
 function ReportedTab() {
-  const [status, setStatus] = useState('open')
-  const [targetType, setTargetType] = useState('')
+  const { value: rf, set: setRf } = useUrlState(REPORT_FILTERS)
+  const status = rf.report
+  const setStatus = (v: string) => setRf({ report: v })
+  const targetType = rf.content
+  const setTargetType = (v: string) => setRf({ content: v })
   const list = useModReports(status, targetType)
   const rows = list.data?.pages.flatMap((p) => p.items) ?? []
   return (

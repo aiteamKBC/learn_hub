@@ -29,6 +29,7 @@ export function SignupPage() {
 
   const submit = (e: FormEvent) => {
     e.preventDefault()
+    if (signup.isPending) return
     if (password !== confirm) return setMismatch(true)
     signup.mutate({ email, password }, { onSuccess: (r) => (r === 'verify-email' ? setSent(true) : navigate(next, { replace: true })) })
   }
@@ -98,7 +99,7 @@ export function SignupPage() {
         <Field label="Confirm password" error={mismatch ? "The passwords don't match." : undefined}>
           {(p) => <PasswordInput {...p} autoComplete="new-password" required value={confirm} onChange={(e) => (setConfirm(e.target.value), setMismatch(false))} />}
         </Field>
-        <Button type="submit" size="lg" loading={signup.isPending} className="w-full">
+        <Button type="submit" size="lg" loading={signup.isPending} loadingText="Creating account…" className="w-full">
           Create account
         </Button>
         <p className="text-center text-xs text-muted">By creating an account you agree to the terms of use and privacy policy.</p>

@@ -1,5 +1,4 @@
 import { ArrowRight, BookOpenCheck, Building2, Gauge, Layers, Search, Users } from 'lucide-react'
-import { useState } from 'react'
 
 import { Card, CardBody } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -9,7 +8,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { COMPANY_STATUSES, useCompanies, type ConsoleCompany } from '@/features/console/companies'
 import { StatusPill } from '@/features/console/ui'
 import { useWorkspace } from '@/features/identity/workspace'
-import { useDebounced } from '@/features/org/ui'
+import { useUrlSearch } from '@/lib/url-state'
 import { useNavigate } from '@/lib/router'
 
 const capabilities = [
@@ -71,8 +70,8 @@ function CompanyWorkforceCard({ company }: { company: ConsoleCompany }) {
  * its admins use. This keeps all workforce tools in one place without adding the
  * platform admin as an employee of the customer. */
 export function WorkforcePage() {
-  const [search, setSearch] = useState('')
-  const query = useCompanies({ q: useDebounced(search).trim() })
+  const [search, setSearch, searchUrl] = useUrlSearch('q')
+  const query = useCompanies({ q: searchUrl.trim() })
 
   return (
     <>

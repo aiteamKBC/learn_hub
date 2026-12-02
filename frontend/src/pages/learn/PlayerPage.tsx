@@ -315,7 +315,7 @@ function LockedStage({ slug, title, prerequisiteKey, prerequisiteTitle, reason }
       <EmptyState
         icon={<Lock />}
         title={`“${title}” is locked`}
-        body={reason === 'payment' ? 'Your company agreement unlocks this stage when its mapped instalment is paid.' : prerequisiteTitle ? `Finish “${prerequisiteTitle}” first, then come back here.` : 'Finish the earlier lesson first.'}
+        body={reason === 'live' ? 'You cover this lesson in your live sessions. Recordings open here only for sessions you joined too late for.' : reason === 'payment' ? 'Your company agreement unlocks this stage when its mapped instalment is paid.' : prerequisiteTitle ? `Finish “${prerequisiteTitle}” first, then come back here.` : 'Finish the earlier lesson first.'}
         action={prerequisiteKey ? (
           <Button asChild>
             <Link to={lectureUrl(slug, prerequisiteKey)}>Go to “{prerequisiteTitle}”</Link>

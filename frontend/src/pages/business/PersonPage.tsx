@@ -1,6 +1,7 @@
-import { ArrowLeft, Award, BookOpen, Mail, ShieldCheck, Trash2, UserX } from 'lucide-react'
+import { Award, BookOpen, Mail, ShieldCheck, Trash2, UserX } from 'lucide-react'
 import { type FormEvent, useEffect, useMemo, useState } from 'react'
-import { useParams, useSearchParams } from 'react-router-dom'
+import { useLocation, useParams, useSearchParams } from 'react-router-dom'
+import { BackLink } from '@/components/ui/back-link'
 import { toast } from '@/lib/toast'
 
 import { Avatar } from '@/components/ui/avatar'
@@ -87,7 +88,7 @@ function ResponsibilitiesForm({ memberId }: { memberId: string }) {
         })}
         <div className="flex items-center justify-end gap-3">
           {saved ? <span className="text-sm text-success">Responsibilities saved</span> : null}
-          <Button disabled={!dirty || save.isPending} loading={save.isPending} onClick={() => save.mutate(assignments, { onSuccess: () => { setSaved(true); void current.refetch() }, onError: (error) => toast.error((error as Error).message) })}>
+          <Button disabled={!dirty || save.isPending} loading={save.isPending} loadingText="Saving…" onClick={() => save.mutate(assignments, { onSuccess: () => { setSaved(true); void current.refetch() }, onError: (error) => toast.error((error as Error).message) })}>
             <ShieldCheck /> Save responsibilities
           </Button>
         </div>
@@ -125,7 +126,7 @@ function ProfileForm({ person }: { person: PersonData }) {
 
   const submit = (e: FormEvent) => {
     e.preventDefault()
-    if (!dirty) return
+    if (!dirty || update.isPending) return
     update.mutate(
       { memberId: person.member_id, body },
       {
@@ -215,7 +216,7 @@ function ProfileForm({ person }: { person: PersonData }) {
         <Button type="button" variant="ghost" disabled={!dirty || update.isPending} onClick={() => setForm(initial)}>
           Undo changes
         </Button>
-        <Button type="submit" disabled={!dirty} loading={update.isPending}>
+        <Button type="submit" disabled={!dirty} loading={update.isPending} loadingText="Saving…">
           Save changes
         </Button>
       </div>
@@ -300,7 +301,7 @@ function RemoveButton({ person }: { person: PersonData }) {
           </DialogClose>
           <Button
             variant="danger"
-            loading={remove.isPending}
+            loading={remove.isPending} loadingText="Removing…"
             onClick={() =>
               remove.mutate(person.member_id, {
                 onSuccess: () => {
@@ -323,6 +324,7 @@ function RemoveButton({ person }: { person: PersonData }) {
 export function PersonPage() {
   const { memberId = '' } = useParams()
   const [params, setParams] = useSearchParams()
+  const location = useLocation()
   const { org } = useWorkspace()
   const admin = useIsOrgAdmin()
   const { data: person, isLoading, error, refetch } = usePersonCompliance(memberId)
@@ -334,9 +336,7 @@ export function PersonPage() {
   const canRemove = admin && person && !isSelf && (org?.role === 'owner' || !['admin', 'owner'].includes(person.role))
 
   const back = (
-    <Link to="/business/people" className="mb-2 inline-flex items-center gap-1.5 text-sm text-muted hover:text-text">
-      <ArrowLeft className="size-4" /> People
-    </Link>
+    <BackLink to="/business/people">People</BackLink>
   )
 
   if (error) {
@@ -398,7 +398,8 @@ export function PersonPage() {
               next.set('tab', v)
               return next
             },
-            { replace: true },
+            // a new history entry per tab (Back returns to it); keep where the visit came from
+            { state: location.state, preventScrollReset: true },
           )
         }
       >

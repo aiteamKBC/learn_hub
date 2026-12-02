@@ -59,6 +59,7 @@ function RequestCard({ me }: { me: MyPayouts }) {
 
   const submit = (e: FormEvent) => {
     e.preventDefault()
+    if (req.isPending) return
     setError(undefined)
     const text = amount.trim() || (me.balance.available / 100).toFixed(2)
     const minor = Math.round(Number(text) * 100)
@@ -114,7 +115,7 @@ function RequestCard({ me }: { me: MyPayouts }) {
               </p>
             ) : null}
             <div className="flex justify-end">
-              <Button type="submit" loading={req.isPending}>
+              <Button type="submit" loading={req.isPending} loadingText="Sending…">
                 <Send /> Request payout
               </Button>
             </div>
@@ -137,6 +138,7 @@ function MethodForm({ onDone, existing }: { onDone: () => void; existing: string
 
   const submit = (e: FormEvent) => {
     e.preventDefault()
+    if (save.isPending) return
     setError(undefined)
     if (f.country && !/^[A-Za-z]{2}$/.test(f.country)) return setError('Use the 2-letter country code, for example GB.')
     save.mutate(
@@ -219,7 +221,7 @@ function MethodForm({ onDone, existing }: { onDone: () => void; existing: string
         <Button type="button" variant="secondary" onClick={onDone}>
           Cancel
         </Button>
-        <Button type="submit" loading={save.isPending}>
+        <Button type="submit" loading={save.isPending} loadingText="Saving…">
           Save method
         </Button>
       </div>
@@ -317,7 +319,7 @@ function MethodsCard({ me }: { me: MyPayouts }) {
             </Button>
             <Button
               variant="danger"
-              loading={remove.isPending}
+              loading={remove.isPending} loadingText="Removing…"
               onClick={() => remove.mutate(removing!.method, { onSuccess: () => (toast.success('Payout method removed'), setRemoving(null)), onError: (e) => toast.error((e as Error).message) })}
             >
               Remove

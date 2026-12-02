@@ -5,6 +5,28 @@ import { useMe } from '@/features/identity/auth'
 import { useWorkspace } from '@/features/identity/workspace'
 import { useCurrency } from '@/lib/currency'
 
+/**
+ * Course cache (TanStack Query, in memory only; the one QueryClient in api/queryClient).
+ *
+ * Keys: every course list starts with 'courses' (public: the list endpoint ignores who
+ * is signed in, so filters + sort + currency + page cursor are the whole key). A course
+ * page starts with 'course' and adds the user and company, because it says what this
+ * person owns or may buy. Mutations elsewhere invalidate the two prefixes
+ * (courseKeys.all / courseKeys.details), never the whole cache.
+ *
+ * Freshness: shown at once for 60 s without asking the server again; after that it is
+ * still shown and refreshed in the background. Unused results are dropped after 5 min.
+ */
+export const COURSE_CACHE = { staleTime: 60_000, gcTime: 5 * 60_000, meta: { ownRefreshError: true } } as const
+
+export const courseKeys = {
+  all: ['courses'] as const,
+  list: (filters: CourseFilters, currency?: string) => ['courses', 'list', filters, currency] as const,
+  feed: (filters: CourseFilters, currency?: string) => ['courses', 'feed', filters, currency] as const,
+  details: ['course'] as const,
+  detail: (slug: string, currency: string | undefined, userId: string, orgId: string) => ['course', slug, currency, userId, orgId] as const,
+}
+
 export type SearchIn = 'courses' | 'instructors' | 'topics'
 export type CourseFilters = { q?: string; search_in?: SearchIn; category?: string; level?: string; price?: 'free' | 'paid'; rating?: number; delivery?: 'recorded' | 'live' | 'both'; sort?: string; limit?: number }
 
@@ -20,10 +42,11 @@ export function useCatalogStats() {
 export function useCourses(filters: CourseFilters = {}, enabled = true, keepPrevious = true) {
   const { code } = useCurrency()
   return useQuery({
-    queryKey: ['courses', filters, code],
+    queryKey: courseKeys.list(filters, code),
     enabled,
-    queryFn: () => unwrap(api.GET('/api/v1/catalog/courses', { params: { query: { ...filters, currency: code } } })),
+    queryFn: ({ signal }) => unwrap(api.GET('/api/v1/catalog/courses', { signal, params: { query: { ...filters, currency: code } } })),
     placeholderData: keepPrevious ? keepPreviousData : undefined,
+    ...COURSE_CACHE,
   })
 }
 
@@ -31,19 +54,29 @@ export function useCourses(filters: CourseFilters = {}, enabled = true, keepPrev
 export function useCourseFeed(filters: CourseFilters) {
   const { code } = useCurrency()
   return useInfiniteQuery({
-    queryKey: ['courses', 'feed', filters, code],
+    queryKey: courseKeys.feed(filters, code),
     queryFn: ({ pageParam, signal }) => unwrap(api.GET('/api/v1/catalog/courses', { signal, params: { query: { ...filters, currency: code, cursor: pageParam, limit: 24 } } })),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (last) => last.next_cursor ?? undefined,
-    placeholderData: keepPreviousData,
+    placeholderData: keepPreviousData, // public data: safe to keep while new filters load
+    ...COURSE_CACHE,
   })
 }
 
+/** One course page. Waits until we know who is signed in (the answer depends on it), so a
+ * visit never asks twice (once as a guest, then as the user). Never shows another
+ * course or another person's answer while loading. */
 export function useCourse(slug: string) {
   const { code } = useCurrency()
-  const { data: me } = useMe()
+  const me = useMe()
   const { org } = useWorkspace()
-  return useQuery({ queryKey: ['course', slug, code, me?.id ?? '', org?.org_id ?? ''], queryFn: () => unwrap(api.GET('/api/v1/catalog/courses/{slug}', { params: { path: { slug }, query: { currency: code } } })) })
+  const userId = me.data?.id ?? ''
+  return useQuery({
+    queryKey: courseKeys.detail(slug, code, userId, org?.org_id ?? ''),
+    queryFn: ({ signal }) => unwrap(api.GET('/api/v1/catalog/courses/{slug}', { signal, params: { path: { slug }, query: { currency: code } } })),
+    enabled: !!slug && (me.data !== undefined || me.isError), // session known (signed in, a guest, or unknown)
+    ...COURSE_CACHE,
+  })
 }
 
 /** Other published courses in the same catalog category or with shared course topics. */

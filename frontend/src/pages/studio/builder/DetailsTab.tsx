@@ -1,5 +1,6 @@
 import { ArrowDown, ArrowUp, ImageOff, Plus, X } from 'lucide-react'
 import { useId, useMemo, useState } from 'react'
+import { fieldErrors } from '@/lib/form-errors'
 import { toast } from '@/lib/toast'
 
 import { Button } from '@/components/ui/button'
@@ -105,6 +106,7 @@ export function DetailsTab({ course }: { course: StudioCourse }) {
   const [form, setForm] = useState<Form>(initial)
   const [baseline, setBaseline] = useState<Form>(initial)
   const [error, setError] = useState<string | null>(null)
+  const [server, setServer] = useState<Record<string, string>>({})
   const { data: categories } = useCategories()
   const save = useUpdateCourse(course.id)
 
@@ -126,8 +128,9 @@ export function DetailsTab({ course }: { course: StudioCourse }) {
 
   const onSubmit = (e: React.FormEvent) => {
     e.preventDefault()
-    if (!titleOk || !thumbOk || !cpdOk) return
+    if (!titleOk || !thumbOk || !cpdOk || save.isPending) return // one request at a time
     setError(null)
+    setServer({})
     const body: CoursePatch = {
       title: form.title.trim(),
       subtitle: form.subtitle.trim(),
@@ -147,7 +150,12 @@ export function DetailsTab({ course }: { course: StudioCourse }) {
         setBaseline(submitted)
         toast.success('Details saved')
       },
-      onError: (err) => setError((err as Error).message),
+      onError: (err) => {
+        // the form keeps what was typed; field reasons go next to their fields
+        const f = fieldErrors(err)
+        setServer(f)
+        setError(Object.keys(f).length ? 'Some details need fixing. See the highlighted fields.' : (err as Error).message)
+      },
     })
   }
 
@@ -156,7 +164,7 @@ export function DetailsTab({ course }: { course: StudioCourse }) {
       <div className="grid min-w-0 gap-6">
         <Card className="grid gap-5 p-5 sm:p-6">
           <h2 className="text-base font-semibold">About the course</h2>
-          <Field label="Title" error={!titleOk ? 'The title needs at least 3 characters.' : undefined}>
+          <Field label="Title" error={!titleOk ? 'The title needs at least 3 characters.' : server.title}>
             {(p) => <Input {...p} value={form.title} maxLength={160} onChange={(e) => set('title', e.target.value)} required />}
           </Field>
           <Field label="Subtitle" hint="One line that sells the course.">
@@ -210,14 +218,14 @@ export function DetailsTab({ course }: { course: StudioCourse }) {
               <ImageOff className="size-6" aria-hidden />
             </div>
           )}
-          <Field label="Image link" hint="An https:// link to a 16:9 image." error={!thumbOk ? 'Use an https:// link.' : undefined}>
+          <Field label="Image link" hint="An https:// link to a 16:9 image." error={!thumbOk ? 'Use an https:// link.' : server.thumbnail_url}>
             {(p) => <Input {...p} type="url" inputMode="url" placeholder="https://" value={form.thumbnail_url} maxLength={500} onChange={(e) => set('thumbnail_url', e.target.value)} />}
           </Field>
         </Card>
 
         <Card className="grid gap-4 p-5">
           <h2 className="text-base font-semibold">Settings</h2>
-          <Field label="CPD hours" hint="Leave empty if the course carries no CPD." error={!cpdOk ? 'Enter a number from 0 to 500.' : undefined}>
+          <Field label="CPD hours" hint="Leave empty if the course carries no CPD." error={!cpdOk ? 'Enter a number from 0 to 500.' : server.cpd_hours}>
             {(p) => <Input {...p} type="number" min={0} max={500} step={0.5} inputMode="decimal" value={form.cpd_hours} onChange={(e) => set('cpd_hours', e.target.value)} />}
           </Field>
           {marketplace ? (
@@ -245,10 +253,10 @@ export function DetailsTab({ course }: { course: StudioCourse }) {
             </p>
           ) : null}
           <div className="flex gap-2">
-            <Button type="submit" className="flex-1" disabled={!dirty || !titleOk || !thumbOk || !cpdOk} loading={save.isPending}>
+            <Button type="submit" className="flex-1" disabled={!dirty || !titleOk || !thumbOk || !cpdOk} loading={save.isPending} loadingText="Saving…">
               Save details
             </Button>
-            <Button type="button" variant="secondary" disabled={!dirty || save.isPending} onClick={() => (setForm(baseline), setError(null))}>
+            <Button type="button" variant="secondary" disabled={!dirty || save.isPending} onClick={() => (setForm(baseline), setError(null), setServer({}))}>
               Undo
             </Button>
           </div>

@@ -21,6 +21,7 @@ export function ReportButton({ kind, id, authorId }: { kind: keyof typeof NOUN; 
   if (!me || (authorId && authorId === me.id)) return null
   const submit = (e: FormEvent) => {
     e.preventDefault()
+    if (report.isPending) return
     report.mutate(
       { target_type: kind, target_id: id, reason: reason.trim() },
       {
@@ -43,7 +44,7 @@ export function ReportButton({ kind, id, authorId }: { kind: keyof typeof NOUN; 
             </Field>
             <div className="flex flex-wrap justify-end gap-2">
               <Button type="button" variant="secondary" onClick={() => setOpen(false)}>Cancel</Button>
-              <Button type="submit" loading={report.isPending} disabled={reason.trim().length < 3}>Send report</Button>
+              <Button type="submit" loading={report.isPending} loadingText="Sending…" disabled={reason.trim().length < 3}>Send report</Button>
             </div>
           </form>
         </DialogContent>

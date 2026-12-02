@@ -37,6 +37,7 @@ function CreateForm({ onDone }: { onDone: () => void }) {
       className="grid gap-4 p-1"
       onSubmit={(e) => {
         e.preventDefault()
+        if (create.isPending) return
         if (!form.starts_at || !form.ends_at) return toast.error('Choose a start and end time')
         if (new Date(form.ends_at) <= new Date(form.starts_at)) return toast.error('The closing time must be after the opening time')
         create.mutate(
@@ -92,7 +93,7 @@ function CreateForm({ onDone }: { onDone: () => void }) {
         <Field label="Closes">{(p) => <Input {...p} type="datetime-local" required value={form.ends_at} onChange={(e) => setForm((f) => ({ ...f, ends_at: e.target.value }))} />}</Field>
       </div>
       <div className="mt-2 flex justify-end">
-        <Button type="submit" loading={create.isPending} disabled={!form.framework_version_id || !form.dept.trim()}>
+        <Button type="submit" loading={create.isPending} loadingText="Creating…" disabled={!form.framework_version_id || !form.dept.trim()}>
           <Plus /> Create campaign
         </Button>
       </div>
@@ -103,7 +104,7 @@ function CreateForm({ onDone }: { onDone: () => void }) {
 function Scores({ campaignId, versionId }: { campaignId: string; versionId: string }) {
   const { data, isLoading, error, refetch } = useCampaignScores(campaignId)
   const version = useMaturityVersion(versionId)
-  if (error) return <ErrorState message={(error as Error).message} onRetry={() => void refetch()} />
+  if (error && data === undefined) return <ErrorState message={(error as Error).message} onRetry={() => void refetch()} />
   if (isLoading || !data) return <Skeleton className="h-24 rounded-lg" />
   const entries: [string, number][] = [['Responses', data.response_count]]
   if (typeof data.scores.overall === 'number') entries.push(['Overall score', data.scores.overall])
@@ -170,7 +171,7 @@ function CampaignCard({ c, admin }: { c: Campaign; admin: boolean }) {
         {admin && showScores ? <Scores campaignId={c.id} versionId={c.framework_version_id} /> : null}
         <Dialog open={confirmClose} onOpenChange={setConfirmClose}>
           <DialogContent title="Close this campaign?" description="This finalises the results and stops people submitting or updating responses.">
-            <div className="flex flex-wrap justify-end gap-2"><Button variant="ghost" onClick={() => setConfirmClose(false)} disabled={close.isPending}>Keep open</Button><Button loading={close.isPending} onClick={() => close.mutate(c.id, { onSuccess: () => { toast.success('Campaign closed'); setConfirmClose(false) }, onError: (error) => toast.error((error as Error).message) })}><Lock /> Close campaign</Button></div>
+            <div className="flex flex-wrap justify-end gap-2"><Button variant="ghost" onClick={() => setConfirmClose(false)} disabled={close.isPending}>Keep open</Button><Button loading={close.isPending} loadingText="Closing…" onClick={() => close.mutate(c.id, { onSuccess: () => { toast.success('Campaign closed'); setConfirmClose(false) }, onError: (error) => toast.error((error as Error).message) })}><Lock /> Close campaign</Button></div>
           </DialogContent>
         </Dialog>
       </CardBody>

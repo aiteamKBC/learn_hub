@@ -15,7 +15,7 @@ function AckButton({ review }: { review: Review }) {
   const ack = useAcknowledgeReview(review.id)
   return (
     <Button
-      loading={ack.isPending}
+      loading={ack.isPending} loadingText="Acknowledging…"
       onClick={() => ack.mutate(undefined, { onSuccess: () => toast.success('Thanks — your review is acknowledged'), onError: (err) => toast.error((err as Error).message) })}
     >
       <CheckCircle2 /> Acknowledge
@@ -26,7 +26,7 @@ function AckButton({ review }: { review: Review }) {
 function ReviewAnalysis({ reviewId }: { reviewId: string }) {
   const { data, isLoading, error, refetch } = useAnalysis(reviewId)
   if (isLoading) return <Skeleton className="h-24 rounded-lg" />
-  if (error) return <ErrorState message={error.message} onRetry={() => void refetch()} />
+  if (error && data === undefined) return <ErrorState message={error.message} onRetry={() => void refetch()} />
   if (!data) return <p className="text-sm text-muted">No development analysis has been added to this review yet.</p>
   if (data.status === 'failed') return <p role="status" className="text-sm text-muted">The analysis could not be completed. Please speak to your manager.</p>
   return <section className="grid gap-3 rounded-lg border border-border p-4"><div className="flex flex-wrap items-center gap-2"><h3 className="text-sm font-medium">Development analysis</h3><Badge tone={data.status === 'ok' ? 'success' : 'info'}>{data.status === 'ok' ? 'Completed' : 'Pending'}</Badge></div><p className="whitespace-pre-wrap text-sm">{data.summary}</p>{[['Strengths', data.strengths], ['Development', data.development], ['Suggested actions', data.suggested_actions]].map(([title, items]) => Array.isArray(items) && items.length ? <div key={String(title)}><p className="text-xs font-medium text-muted">{title}</p><ul className="list-disc pl-5 text-sm">{items.map((item, index) => <li key={index}>{item}</li>)}</ul></div> : null)}<p className="text-xs text-muted">{data.model_id ? `Model: ${data.model_id}. ` : ''}Discuss these suggestions with your manager.</p></section>

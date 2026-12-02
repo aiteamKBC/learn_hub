@@ -60,6 +60,7 @@ function Profile() {
 
   const save = (e: FormEvent) => {
     e.preventDefault()
+    if (update.isPending) return
     update.mutate(
       { full_name: name.trim(), timezone: tz },
       {
@@ -113,7 +114,7 @@ function Profile() {
             </Field>
           </div>
           <div className="flex justify-end">
-            <Button type="submit" loading={update.isPending} disabled={!dirty || !name.trim()}>
+            <Button type="submit" loading={update.isPending} loadingText="Saving…" disabled={!dirty || !name.trim()}>
               Save changes
             </Button>
           </div>
@@ -133,6 +134,7 @@ function Password() {
   const [errors, setErrors] = useState<Record<string, string>>({})
   const save = (e: FormEvent) => {
     e.preventDefault()
+    if (change.isPending) return
     setErrors({})
     if (next !== confirm) return setErrors({ confirm: "The passwords don't match." })
     change.mutate(
@@ -168,7 +170,7 @@ function Password() {
             {(f) => <PasswordInput {...f} value={confirm} onChange={(e) => (setConfirm(e.target.value), setErrors({}))} autoComplete="new-password" required />}
           </Field>
           <div className="flex justify-end sm:col-span-2">
-            <Button type="submit" variant="secondary" loading={change.isPending} disabled={!next || !confirm || (has.data !== false && !current)}>
+            <Button type="submit" variant="secondary" loading={change.isPending} loadingText="Saving…" disabled={!next || !confirm || (has.data !== false && !current)}>
               <KeyRound /> {has.data === false ? 'Set password' : 'Change password'}
             </Button>
           </div>

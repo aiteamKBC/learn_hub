@@ -167,7 +167,7 @@ export function StudioDashboard() {
   const d = dash.data
   const first = me?.full_name?.split(' ')[0]
 
-  if (dash.error) return <ErrorState message={(dash.error as Error).message} onRetry={() => void dash.refetch()} />
+  if (dash.error && dash.data === undefined) return <ErrorState message={(dash.error as Error).message} onRetry={() => void dash.refetch()} />
 
   const noCourses = courses.data && courses.data.length === 0
   const drafts = courses.data?.filter((c) => c.has_draft || c.status === 'draft').length ?? 0

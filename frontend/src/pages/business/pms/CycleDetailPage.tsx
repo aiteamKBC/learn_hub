@@ -1,6 +1,7 @@
-import { ArrowLeft, Plus, UserRound } from 'lucide-react'
+import { Plus, UserRound } from 'lucide-react'
 import { useState } from 'react'
 import { useParams } from 'react-router-dom'
+import { BackLink } from '@/components/ui/back-link'
 import { toast } from '@/lib/toast'
 
 import { Badge } from '@/components/ui/badge'
@@ -22,7 +23,7 @@ function CreateReviewDialog({ cycleId }: { cycleId: string }) {
 
   function submit(e: React.FormEvent) {
     e.preventDefault()
-    if (!member) return
+    if (!member || create.isPending) return
     create.mutate(
       { cycle_id: cycleId, member_id: member, reviewer_id: reviewer || null },
       {
@@ -58,7 +59,7 @@ function CreateReviewDialog({ cycleId }: { cycleId: string }) {
                 Cancel
               </Button>
             </DialogClose>
-            <Button type="submit" loading={create.isPending} disabled={!member}>
+            <Button type="submit" loading={create.isPending} loadingText="Adding…" disabled={!member}>
               Create review
             </Button>
           </div>
@@ -81,9 +82,7 @@ export function CycleDetailPage() {
     <>
       <PageHeader
         back={
-          <Link to="/business/pms/cycles" className="mb-2 inline-flex items-center gap-1 text-sm text-muted hover:text-text">
-            <ArrowLeft className="size-4" /> All cycles
-          </Link>
+          <BackLink to="/business/pms/cycles">All cycles</BackLink>
         }
         title={cycle ? cycle.name : 'Review cycle'}
         description={cycle ? `Q${cycle.quarter} ${cycle.year}` : undefined}

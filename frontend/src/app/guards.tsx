@@ -1,4 +1,4 @@
-import { Building2, Loader2 } from 'lucide-react'
+import { Building2 } from 'lucide-react'
 import { DEV_SWITCH, useDevAutoSignIn } from '@/components/dev/ActorSwitcher'
 import { useEffect, type ReactNode } from 'react'
 import { Navigate, useLocation } from 'react-router-dom'
@@ -10,12 +10,27 @@ import { Button } from '@/components/ui/button'
 import { Card, CardBody } from '@/components/ui/card'
 import { Field, NativeSelect } from '@/components/ui/input'
 import { EmptyState } from '@/components/ui/misc'
+import { Skeleton } from '@/components/ui/skeleton'
 import { Link } from '@/lib/router'
 
+/** While a page's code or the session loads: the shape of a page (title, then content),
+ * inside the layout, so the header and side menu stay put. */
 export function PageSpinner() {
   return (
-    <div className="flex min-h-[50vh] items-center justify-center" role="status" aria-label="Loading">
-      <Loader2 className="size-7 animate-spin text-primary" />
+    <div className="grid min-h-[50vh] content-start gap-6 py-2" aria-busy="true">
+      <span role="status" className="sr-only">
+        Loading page…
+      </span>
+      <div className="grid gap-2">
+        <Skeleton className="h-8 w-64 max-w-full" />
+        <Skeleton className="h-4 w-96 max-w-full" />
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {Array.from({ length: 3 }, (_, i) => (
+          <Skeleton key={i} className="h-28 rounded-xl" />
+        ))}
+      </div>
+      <Skeleton className="h-64 rounded-xl" />
     </div>
   )
 }

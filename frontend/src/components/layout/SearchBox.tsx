@@ -153,7 +153,7 @@ export function SearchBox({ className, autoFocus, overlay, placeholder }: { clas
                     className={cn('flex animate-reveal cursor-pointer items-center gap-3 rounded-xl p-2 transition-colors', active === i ? 'bg-primary-soft' : 'hover:bg-surface-2')}
                   >
                     {c.thumbnail_url ? (
-                      <img src={c.thumbnail_url} alt="" className="h-10 w-16 shrink-0 rounded-md object-cover" />
+                      <img src={c.thumbnail_url} alt="" width={64} height={40} loading="lazy" decoding="async" onError={(e) => (e.currentTarget.style.visibility = 'hidden')} className="h-10 w-16 shrink-0 rounded-md object-cover" />
                     ) : (
                       <span className="flex h-10 w-16 shrink-0 items-center justify-center rounded-md bg-surface-2 text-muted">
                         <current.Icon className="size-4" />

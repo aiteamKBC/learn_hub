@@ -16,11 +16,12 @@ import { fullDate, gbp } from '@/features/corporate/format'
 import { QueryBlock } from '@/features/corporate/ui'
 import { useIsOrgAdmin } from '@/features/org/api'
 import { Link } from '@/lib/router'
+import { useUrlState } from '@/lib/url-state'
 
 function Kpis() {
   const admin = useIsOrgAdmin()
   const q = useCorporateDashboard()
-  if (q.error) return <ErrorState message={(q.error as Error).message} onRetry={() => void q.refetch()} />
+  if (q.error && q.data === undefined) return <ErrorState message={(q.error as Error).message} onRetry={() => void q.refetch()} />
   if (!q.data)
     return (
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -134,6 +135,7 @@ function AttendanceTab() {
 }
 
 export function CorporateOverviewPage() {
+  const { value: url, set: setUrl } = useUrlState({ report: { kind: 'choice', options: ['progress', 'attendance'] as const, default: 'progress', push: true } })
   useEffect(() => {
     document.title = 'Company training · LearnHub'
   }, [])
@@ -151,7 +153,7 @@ export function CorporateOverviewPage() {
       <div className="grid gap-6">
         <Kpis />
         <Card className="p-5">
-          <Tabs defaultValue="progress">
+          <Tabs value={url.report} onValueChange={(v) => setUrl({ report: v })}>
             <TabsList aria-label="Report">
               <TabsTrigger value="progress">Progress</TabsTrigger>
               <TabsTrigger value="attendance">Live attendance</TabsTrigger>

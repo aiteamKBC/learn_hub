@@ -56,6 +56,7 @@ export function MoveDialog({
   const [unitId, setUnitId] = useState("");
   const dest = units?.find((u) => u.id === unitId);
   const confirm = () =>
+    !move.isPending &&
     move.mutate(
       { member_ids: people.map((p) => p.member_id), unit_id: unitId },
       {
@@ -112,7 +113,7 @@ export function MoveDialog({
             </DialogClose>
             <Button
               disabled={!unitId}
-              loading={move.isPending}
+              loading={move.isPending} loadingText="Moving…"
               onClick={confirm}
             >
               Move {plural(people.length, "person", "people")}
@@ -190,7 +191,7 @@ function RemindDialog({
                 <Button variant="secondary">Cancel</Button>
               </DialogClose>
               <Button
-                loading={remind.isPending}
+                loading={remind.isPending} loadingText="Sending…"
                 disabled={remind.isPending}
                 onClick={() =>
                   remind.mutate(
@@ -326,7 +327,7 @@ export function BulkBar({
       <Button
         size="sm"
         variant="secondary"
-        loading={exp.pending}
+        loading={exp.pending} loadingText="Exporting…"
         onClick={() => exp.run(ids)}
       >
         <Download /> Export selected

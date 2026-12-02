@@ -1,5 +1,6 @@
 import { CheckCircle2, FileEdit, GitBranch, History, Workflow } from 'lucide-react'
 import { useParams } from 'react-router-dom'
+import { BackLink } from '@/components/ui/back-link'
 import { toast } from '@/lib/toast'
 
 import { Badge } from '@/components/ui/badge'
@@ -30,15 +31,14 @@ export function RoleDetailPage() {
   const start = useStartVersion()
 
   const openDraft = () =>
+    !start.isPending &&
     start.mutate(frameworkId, {
       onSuccess: (v) => navigate(`/business/frameworks/versions/${v.id}`),
       onError: (err) => toast.error((err as Error).message),
     })
 
   const back = (
-    <Link to="/business/frameworks/roles" className="mb-2 inline-flex items-center gap-1 text-sm text-muted hover:text-text">
-      ← Role frameworks
-    </Link>
+    <BackLink to="/business/frameworks/roles">Role frameworks</BackLink>
   )
 
   return (
@@ -49,7 +49,7 @@ export function RoleDetailPage() {
         back={back}
         actions={
           admin ? (
-            <Button onClick={openDraft} loading={start.isPending}>
+            <Button onClick={openDraft} loading={start.isPending} loadingText="Opening…">
               <FileEdit /> Open working draft
             </Button>
           ) : null

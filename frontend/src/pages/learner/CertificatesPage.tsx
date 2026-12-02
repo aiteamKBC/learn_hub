@@ -39,7 +39,7 @@ function RenewButton({ c }: { c: Certificate }) {
       onError: (e) => toast.error((e as Error).message),
     })
   return (
-    <Button size="sm" variant="soft" loading={renew.isPending} onClick={go}>
+    <Button size="sm" variant="soft" loading={renew.isPending} loadingText="Opening…" onClick={go}>
       <RotateCcw /> {c.renewing ? 'Continue renewal' : 'Retake to renew'}
     </Button>
   )
@@ -55,7 +55,7 @@ function CertificateCard({ c }: { c: Certificate }) {
     }
   }
   return (
-    <article className="group relative overflow-hidden rounded-xl border border-border bg-surface shadow-sm transition-all hover:-translate-y-0.5 hover:shadow">
+    <article className="group relative overflow-hidden rounded-xl border border-border bg-surface shadow-sm transition-lift hover:-translate-y-0.5 hover:shadow">
       {/* a little certificate: double frame, seal, ribbon */}
       <div className="relative m-2.5 rounded-lg border-2 border-double border-chart-3/50 bg-gradient-to-br from-warning-soft/60 via-surface to-primary-soft/40 px-5 pt-5 pb-4">
         <span aria-hidden className="absolute -top-px right-5 h-10 w-6 bg-primary [clip-path:polygon(0_0,100%_0,100%_100%,50%_75%,0_100%)]" />
@@ -110,7 +110,7 @@ function CourseProgressCard({ course }: { course: MyCourse }) {
   const remaining = Math.max(0, 100 - progress)
 
   return (
-    <article className="group grid gap-4 rounded-2xl border border-border bg-surface p-4 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow sm:grid-cols-[180px_minmax(0,1fr)]">
+    <article className="group grid gap-4 rounded-2xl border border-border bg-surface p-4 shadow-sm transition-lift hover:-translate-y-0.5 hover:shadow sm:grid-cols-[180px_minmax(0,1fr)]">
       <CourseThumb src={course.thumbnail_url} title={course.title} className="h-full min-h-28 rounded-xl" />
       <div className="flex min-w-0 flex-col">
         <div className="flex items-start justify-between gap-3">

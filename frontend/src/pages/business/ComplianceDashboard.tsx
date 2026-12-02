@@ -21,6 +21,7 @@ import { cn } from '@/lib/cn'
 import { relativeDate } from '@/lib/format'
 import { useFill, useInView } from '@/lib/motion'
 import { Link } from '@/lib/router'
+import { useUrlState } from '@/lib/url-state'
 import { TrainingMatrixSection } from '@/pages/business/MatrixPage'
 
 import { CompanyCommercialOverview, type CompanyViewRole, PeoplePerformanceOverview } from './RolePerformanceOverview'
@@ -145,7 +146,7 @@ function Attention({ rows }: { rows: Dashboard['attention'] }) {
                       <Button
                         variant="ghost"
                         size="sm"
-                        loading={remind.isPending && remind.variables === r.id}
+                        loading={remind.isPending && remind.variables === r.id} loadingText="Sending…"
                         onClick={() =>
                           remind.mutate(r.id, {
                             onSuccess: () => toast.success(`Reminder sent to ${r.member__user__full_name}`),
@@ -182,6 +183,10 @@ export function ComplianceDashboard() {
         : roles.has('line_manager') || staffPreviewRole === 'line_manager'
           ? 'line_manager'
           : 'company_admin'
+  // the open section lives in the URL (?tab=), so Back returns to it
+  const firstTab = viewRole === 'company_admin' ? 'commercial' : 'performance'
+  const { value: url, set: setUrl } = useUrlState({ tab: { kind: 'choice', options: ['performance', 'commercial', 'compliance'] as const, default: firstTab, push: true } })
+  const sectionTab = url.tab === 'compliance' || url.tab === firstTab ? url.tab : firstTab
   const totalView = viewRole === 'company_admin' || viewRole === 'executive'
   const roleTitle = viewRole === 'executive' ? 'Executive overview' : viewRole === 'hr_admin' ? 'People and learning overview' : viewRole === 'department_head' ? 'Department overview' : viewRole === 'line_manager' ? 'Team overview' : 'Company overview'
   useEffect(() => {
@@ -214,7 +219,7 @@ export function ComplianceDashboard() {
           </>
         }
       />
-      <Tabs defaultValue={viewRole === 'company_admin' ? 'commercial' : 'performance'}>
+      <Tabs value={sectionTab} onValueChange={(v) => setUrl({ tab: v })}>
         <TabsList aria-label="Company overview sections" className="mb-1">
           {viewRole !== 'company_admin' ? <TabsTrigger value="performance">{viewRole === 'executive' ? 'Executive dashboard' : viewRole === 'hr_admin' ? 'HR performance' : viewRole === 'line_manager' ? 'Team performance' : 'Department performance'}</TabsTrigger> : null}
           {viewRole === 'company_admin' ? <TabsTrigger value="commercial">Commercial home</TabsTrigger> : null}

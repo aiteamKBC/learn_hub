@@ -1,9 +1,10 @@
 /**
- * Live courses, option 1: book seats in the next intake. The company names one employee
+ * Live courses, option 1: book seats in an intake. The company picks the intake (a running
+ * one stays open until its middle; recordings cover what was missed), names one employee
  * per seat (typed or CSV) and pays only the deposit now, which covers the first months.
  * The rest is paid in instalments before each paid period runs out (we email a reminder).
  */
-import { CalendarDays, CreditCard, Info } from 'lucide-react'
+import { CalendarDays, CreditCard, History, Info, Users } from 'lucide-react'
 import { type ReactNode, useState } from 'react'
 
 import { Button } from '@/components/ui/button'
@@ -23,6 +24,7 @@ export function LiveBookForm({ courseId, footer, onRequestPrivate }: { courseId:
   const [qty, setQty] = useState(1)
   const entry = useEmployeeEntry(qty)
   const book = useLiveBook()
+  const [picked, setPicked] = useState<string | null>(null)
 
   if (offer.isLoading) return <Skeleton className="h-48" />
   if (offer.error || !offer.data)
@@ -37,23 +39,75 @@ export function LiveBookForm({ courseId, footer, onRequestPrivate }: { courseId:
       </div>
     )
   const o = offer.data
-  const ok = qty >= 1 && entry.rows.length === qty && !entry.invalid
+  const intakes = o.intakes ?? []
+  const chosen = intakes.find((i) => i.id === picked) ?? intakes[0]
+  const dueToo = chosen ? Math.max(0, chosen.pay_now_minor - o.deposit_minor) : 0
+  const ok = qty >= 1 && entry.rows.length === qty && !entry.invalid && (!chosen || qty <= chosen.places_left)
   const pay = () =>
+    !book.isPending &&
     book.mutate(
-      { course_id: courseId, quantity: qty, employees: entry.rows, employees_source: entry.mode },
+      { course_id: courseId, quantity: qty, employees: entry.rows, employees_source: entry.mode, cohort_id: chosen?.id ?? null },
       { onSuccess: (r) => window.location.assign(r.checkout_url), onError: (e) => toast.error((e as Error).message) },
     )
 
   return (
     <div className="grid gap-4">
+      <fieldset className="grid gap-2">
+        <legend className="mb-1 text-sm font-medium">Choose an intake</legend>
+        {intakes.length ? (
+          <div role="radiogroup" aria-label="Intakes" className="stagger grid gap-2">
+            {intakes.map((i) => {
+              const on = chosen?.id === i.id
+              const pct = i.sessions_total ? Math.round((i.sessions_held / i.sessions_total) * 100) : 0
+              return (
+                <button
+                  key={i.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={on}
+                  disabled={!i.places_left}
+                  onClick={() => setPicked(i.id)}
+                  className={`grid gap-2 rounded-lg border p-3 text-left text-sm transition-colors focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-50 ${on ? 'border-primary bg-primary-soft/40' : 'border-border hover:border-border-strong'}`}
+                >
+                  <span className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="flex items-center gap-2 font-medium">
+                      <span aria-hidden className={`size-3.5 rounded-full border-2 ${on ? 'border-primary bg-primary' : 'border-border-strong'}`} />
+                      {i.running ? 'Current intake' : 'Upcoming intake'}
+                      <span className={`rounded-full px-2 py-0.5 text-xs ${i.running ? 'bg-warning-soft text-warning' : 'bg-info-soft text-info'}`}>{i.running ? 'Running now' : 'Not started'}</span>
+                    </span>
+                    <span className="flex items-center gap-1 text-xs text-muted">
+                      <Users className="size-3.5" /> {i.places_left ? `${i.places_left} places left` : 'Full'}
+                    </span>
+                  </span>
+                  <span className="flex items-center gap-1.5 text-muted">
+                    <CalendarDays className="size-4" /> {i.running ? 'Started' : 'Starts'} {shortDate(String(i.starts_on))}
+                    {i.ends_on ? ` · ends ${shortDate(String(i.ends_on))}` : ''}
+                  </span>
+                  {i.running ? (
+                    <span className="grid gap-1">
+                      <span className="h-1.5 overflow-hidden rounded-full bg-surface-2" aria-hidden>
+                        <span className="block h-full rounded-full bg-primary" style={{ width: `${pct}%` }} />
+                      </span>
+                      <span className="flex items-start gap-1.5 text-xs text-muted">
+                        <History className="mt-0.5 size-3.5 shrink-0" />
+                        {i.sessions_held} of {i.sessions_total} sessions done. Your people catch up on those with recordings.
+                        {i.joins_close_on ? ` Joining closes ${shortDate(String(i.joins_close_on))}.` : ''}
+                      </span>
+                    </span>
+                  ) : (
+                    <span className="text-xs text-muted">{i.sessions_total} sessions planned.</span>
+                  )}
+                </button>
+              )
+            })}
+          </div>
+        ) : (
+          <p className="rounded-lg border border-border p-3 text-sm text-muted">No intake is open yet. Pay now and we place your seats as soon as LearnHub sets the dates.</p>
+        )}
+      </fieldset>
+
       <div className="grid gap-2 rounded-lg border border-border p-3 text-sm">
-        <p className="flex items-center gap-2 font-medium">
-          <CalendarDays className="size-4 text-primary" />
-          {o.next_intake_starts_on ? `Next intake starts ${shortDate(String(o.next_intake_starts_on))}` : 'Next intake: dates coming soon'}
-        </p>
-        <p className="text-muted">
-          {o.programme_months} months. Your seats join the next intake. {o.next_intake_starts_on ? '' : 'We place you as soon as LearnHub sets its dates.'}
-        </p>
+        <p className="font-medium">Payment plan ({o.programme_months} months)</p>
         <ul className="grid gap-1 text-muted">
           <li>
             <span className="font-medium text-text">Now: {gbp(o.deposit_minor)}</span> a seat, covers the first {o.deposit_months} months
@@ -93,8 +147,18 @@ export function LiveBookForm({ courseId, footer, onRequestPrivate }: { courseId:
           <dt>Deposit to pay now</dt>
           <dd className="tabular">{gbp(o.deposit_minor * qty)}</dd>
         </div>
+        {dueToo ? (
+          <div className="flex justify-between text-muted">
+            <dt>Then due straight away (months already gone)</dt>
+            <dd className="tabular">{gbp(dueToo * qty)}</dd>
+          </div>
+        ) : null}
+        {chosen && qty > chosen.places_left ? <p className="text-xs text-danger">This intake has {chosen.places_left} places left.</p> : null}
         <p className="flex items-start gap-1.5 text-xs text-muted">
-          <Info className="mt-0.5 size-3.5 shrink-0" /> Employees are emailed after payment. They join the intake when it starts.
+          <Info className="mt-0.5 size-3.5 shrink-0" />
+          {chosen?.running
+            ? 'Employees are emailed after payment and join this intake straight away.'
+            : 'Employees are emailed after payment. They join the intake when it starts.'}
         </p>
       </dl>
 
@@ -106,7 +170,7 @@ export function LiveBookForm({ courseId, footer, onRequestPrivate }: { courseId:
 
       <div className="flex flex-wrap justify-end gap-2">
         {footer}
-        <Button onClick={pay} loading={book.isPending} disabled={!ok}>
+        <Button onClick={pay} loading={book.isPending} loadingText="Opening checkout…" disabled={!ok}>
           <CreditCard /> Pay deposit
         </Button>
       </div>

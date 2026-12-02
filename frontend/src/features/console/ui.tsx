@@ -1,6 +1,8 @@
 import { CalendarRange, Download } from 'lucide-react'
 import { type ReactNode, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useLocation, useSearchParams } from 'react-router-dom'
+
+import { useWriteParams } from '@/lib/url-state'
 import { toast } from '@/lib/toast'
 
 import { csrfToken } from '@/api/client'
@@ -233,34 +235,49 @@ export function ConfirmDialog({ open, onOpenChange, title, body, confirmLabel, t
 // ---------------------------------------------------------------- tabs in the URL
 /** The page's tab lives in ?tab= so links (search results, notifications) can open one. */
 export function useTabParam<T extends string>(tabs: readonly T[], fallback: T): [T, (t: T) => void] {
-  const [params, setParams] = useSearchParams()
+  // a new tab is a new history entry (Back returns to the previous tab); it keeps where the
+  // visit came from and starts the tab's list on its first page (see lib/url-state). It
+  // builds on the newest address, like every other writer, so updates in one click combine.
+  const [params] = useSearchParams()
+  const location = useLocation()
+  const write = useWriteParams()
   const raw = params.get('tab') as T | null
   const tab = raw && tabs.includes(raw) ? raw : fallback
-  const set = (t: T) =>
-    setParams(
-      (prev) => {
-        const next = new URLSearchParams(prev)
+  const set = (t: T) => {
+    if (t === tab) return
+    write(
+      (next) => {
         if (t === fallback) next.delete('tab')
         else next.set('tab', t)
-        return next
+        next.delete('page')
+        next.delete('cursor')
       },
-      { replace: true },
+      { replace: false, state: location.state },
     )
+  }
   return [tab, set]
 }
 
 /** One query parameter as state (e.g. ?user=<id> opens that person's panel). */
-export function useParam(name: string): [string, (v: string) => void] {
-  const [params, setParams] = useSearchParams()
+/**
+ * `panel: true` for a parameter that opens a panel or picks a row (?user=, ?order=): it
+ * leaves the list's page alone. Filters (the default) send the list back to its first page.
+ */
+export function useParam(name: string, { panel = false }: { panel?: boolean } = {}): [string, (v: string) => void] {
+  // one URL parameter (see lib/url-state): replaces the history entry, keeps the other
+  // parameters and where the visit came from, and goes back to the first page of results.
+  // Several in one click all apply (they build on the newest address).
+  const [params] = useSearchParams()
+  const location = useLocation()
+  const write = useWriteParams()
   const set = (v: string) =>
-    setParams(
-      (prev) => {
-        const next = new URLSearchParams(prev)
+    write(
+      (next) => {
         if (v) next.set(name, v)
         else next.delete(name)
-        return next
+        if (!panel && name !== 'page' && name !== 'cursor') (next.delete('page'), next.delete('cursor'))
       },
-      { replace: true },
+      { replace: true, state: location.state },
     )
   return [params.get(name) ?? '', set]
 }
@@ -289,7 +306,7 @@ export function ExportButton({ path, filename, label = 'Export' }: { path: strin
   return (
     <Button
       variant="secondary"
-      loading={busy}
+      loading={busy} loadingText="Exporting…"
       onClick={async () => {
         setBusy(true)
         try {

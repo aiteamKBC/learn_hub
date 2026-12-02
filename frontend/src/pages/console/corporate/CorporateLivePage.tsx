@@ -15,6 +15,7 @@ import { Toolbar, dateTime, day } from '@/features/console/money-ui'
 import { useStudents } from '@/features/console/people'
 import { ConfirmDialog, DetailSheet, InfoRow, useParam, useTabParam } from '@/features/console/ui'
 import { BOOKING_STATUS, MODE_LABEL, REQUEST_STATUS } from '@/features/corporate/api'
+import { SessionLessonsButton } from './SessionLessonsButton'
 import {
   COHORT_STATUS,
   type CnCohort,
@@ -77,7 +78,7 @@ function PlaceRequest({ r, onClose }: { r: CnRequest; onClose: () => void }) {
             </DialogClose>
             <Button
               disabled={!cohortId || seats < 1}
-              loading={add.isPending}
+              loading={add.isPending} loadingText="Placing…"
               onClick={() => add.mutate({ org_id: r.org_id, seats, training_request_id: r.id }, { onSuccess: () => (toast.success('Company placed in the group'), onClose()), onError: err })}
             >
               Place
@@ -90,7 +91,7 @@ function PlaceRequest({ r, onClose }: { r: CnRequest; onClose: () => void }) {
 }
 
 function Requests() {
-  const [status, setStatus] = useState('')
+  const [status, setStatus] = useParam('rstatus')
   const q = useCnRequests(status)
   const update = useCnUpdateRequest()
   const [placing, setPlacing] = useState<CnRequest | null>(null)
@@ -171,7 +172,7 @@ function RequestReply({ r }: { r: CnRequest }) {
   return (
     <div className="grid min-w-56 gap-1.5">
       <Textarea aria-label={`Reply to ${r.org_name}`} value={reply} onChange={(e) => setReply(e.target.value.slice(0, 2000))} rows={2} placeholder="Write a reply the employer can see" maxLength={2000} />
-      <Button size="sm" variant="secondary" className="justify-self-start" disabled={reply === r.admin_reply} loading={update.isPending} onClick={() => update.mutate({ id: r.id, admin_reply: reply }, { onSuccess: () => toast.success('Reply saved for the employer'), onError: err })}>
+      <Button size="sm" variant="secondary" className="justify-self-start" disabled={reply === r.admin_reply} loading={update.isPending} loadingText="Saving…" onClick={() => update.mutate({ id: r.id, admin_reply: reply }, { onSuccess: () => toast.success('Reply saved for the employer'), onError: err })}>
         Save reply
       </Button>
     </div>
@@ -231,7 +232,7 @@ function Companies({ c }: { c: CnCohort }) {
             )}
           </Field>
           <Field label="Places">{(p) => <Input {...p} type="number" min={1} value={seats} onChange={(e) => setSeats(parseInt(e.target.value, 10) || 0)} />}</Field>
-          <Button variant="secondary" disabled={!orgId || seats < 1} loading={add.isPending} onClick={() => add.mutate({ org_id: orgId, seats }, { onSuccess: () => (toast.success('Company added'), setOrgId('')), onError: err })}>
+          <Button variant="secondary" disabled={!orgId || seats < 1} loading={add.isPending} loadingText="Adding…" onClick={() => add.mutate({ org_id: orgId, seats }, { onSuccess: () => (toast.success('Company added'), setOrgId('')), onError: err })}>
             <Plus /> Add
           </Button>
         </div>
@@ -259,6 +260,7 @@ function Sessions({ c }: { c: CnCohort }) {
   const next = (q.data?.reduce((m, s) => Math.max(m, s.sequence), 0) ?? 0) + 1
   const save = (e: FormEvent) => {
     e.preventDefault()
+    if (add.isPending) return
     add.mutate(
       { sequence: next, scheduled_at: new Date(when).toISOString(), duration_min: mins, title, location, delivery_mode: null },
       { onSuccess: () => (toast.success('Session added'), setWhen(''), setTitle('')), onError: err },
@@ -284,9 +286,10 @@ function Sessions({ c }: { c: CnCohort }) {
                   </span>
                 </span>
                 <span className="flex items-center gap-2">
+                  {s.status !== 'cancelled' ? <SessionLessonsButton cohortId={c.id} sessionId={s.id} label={s.title || `Session ${s.sequence}`} linked={s.lesson_keys ?? []} /> : null}
                   <Badge tone={s.status === 'cancelled' ? 'neutral' : s.status === 'completed' ? 'success' : 'info'}>{s.status}</Badge>
                   {s.status === 'scheduled' ? (
-                    <Button variant="ghost" size="sm" loading={cancel.isPending && cancel.variables === s.id} onClick={() => cancel.mutate(s.id, { onSuccess: () => toast.success('Session cancelled'), onError: err })}>
+                    <Button variant="ghost" size="sm" loading={cancel.isPending && cancel.variables === s.id} loadingText="Cancelling…" onClick={() => cancel.mutate(s.id, { onSuccess: () => toast.success('Session cancelled'), onError: err })}>
                       Cancel
                     </Button>
                   ) : null}
@@ -302,7 +305,7 @@ function Sessions({ c }: { c: CnCohort }) {
           <Field label="Length (minutes)">{(p) => <Input {...p} type="number" min={15} value={mins} onChange={(e) => setMins(parseInt(e.target.value, 10) || 0)} required />}</Field>
           <Field label="Title (optional)">{(p) => <Input {...p} value={title} onChange={(e) => setTitle(e.target.value)} />}</Field>
           <Field label="Place (in person)">{(p) => <Input {...p} value={location} onChange={(e) => setLocation(e.target.value)} />}</Field>
-          <Button type="submit" variant="secondary" loading={add.isPending} disabled={!when || mins < 15} className="sm:col-span-2 sm:justify-self-start">
+          <Button type="submit" variant="secondary" loading={add.isPending} loadingText="Adding…" disabled={!when || mins < 15} className="sm:col-span-2 sm:justify-self-start">
             <CalendarPlus /> Add session {next}
           </Button>
         </form>
@@ -335,7 +338,7 @@ function TutorAndPeople({ c }: { c: CnCohort }) {
               </NativeSelect>
             )}
           </Field>
-          <Button variant="secondary" disabled={!tutorId} loading={assign.isPending} onClick={() => assign.mutate({ tutorId, cohortId: c.id }, { onSuccess: () => toast.success('Tutor assigned'), onError: err })}>
+          <Button variant="secondary" disabled={!tutorId} loading={assign.isPending} loadingText="Assigning…" onClick={() => assign.mutate({ tutorId, cohortId: c.id }, { onSuccess: () => toast.success('Tutor assigned'), onError: err })}>
             Assign
           </Button>
         </div>
@@ -379,7 +382,7 @@ function ConfirmGroup({ c }: { c: CnCohort }) {
             </DialogClose>
             <Button
               disabled={!deadline}
-              loading={confirm.isPending}
+              loading={confirm.isPending} loadingText="Confirming…"
               onClick={() => confirm.mutate({ id: c.id, payment_deadline: new Date(deadline).toISOString() }, { onSuccess: () => (toast.success('Dates confirmed. Companies can now pay.'), setOpen(false)), onError: err })}
             >
               Confirm
@@ -430,6 +433,7 @@ function NewGroup({ onClose }: { onClose: () => void }) {
   const [notes, setNotes] = useState('')
   const save = (e: FormEvent) => {
     e.preventDefault()
+    if (create.isPending) return
     create.mutate({ course_id: courseId, delivery_mode: mode, min_learners: min, max_learners: max, intake, title, notes }, { onSuccess: () => (toast.success('Group created'), onClose()), onError: err })
   }
   return (
@@ -472,7 +476,7 @@ function NewGroup({ onClose }: { onClose: () => void }) {
             <Button type="button" variant="secondary" onClick={onClose}>
               Cancel
             </Button>
-            <Button type="submit" loading={create.isPending} disabled={!courseId || min < 1 || max < min}>
+            <Button type="submit" loading={create.isPending} loadingText="Creating…" disabled={!courseId || min < 1 || max < min}>
               Create group
             </Button>
           </div>
@@ -483,7 +487,7 @@ function NewGroup({ onClose }: { onClose: () => void }) {
 }
 
 function Groups() {
-  const [status, setStatus] = useState('')
+  const [status, setStatus] = useParam('gstatus')
   const q = useCnCohorts(status)
   const [openId, setOpenId] = useParam('group')
   const [creating, setCreating] = useState(false)
@@ -557,6 +561,7 @@ function NewTutor({ onClose }: { onClose: () => void }) {
         <form
           onSubmit={(e) => {
             e.preventDefault()
+            if (create.isPending) return
             create.mutate(
               { user_id: userId, type, bio, specializations: topics.split(',').map((t) => t.trim()).filter(Boolean) },
               { onSuccess: () => (toast.success('Tutor added'), onClose()), onError: err },
@@ -591,7 +596,7 @@ function NewTutor({ onClose }: { onClose: () => void }) {
             <Button type="button" variant="secondary" onClick={onClose}>
               Cancel
             </Button>
-            <Button type="submit" loading={create.isPending} disabled={!userId}>
+            <Button type="submit" loading={create.isPending} loadingText="Adding…" disabled={!userId}>
               Add tutor
             </Button>
           </div>

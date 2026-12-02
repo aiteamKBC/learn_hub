@@ -20,6 +20,7 @@ function CreateStrategyDialog() {
 
   function submit(e: React.FormEvent) {
     e.preventDefault()
+    if (create.isPending) return
     create.mutate(name.trim(), {
       onSuccess: () => {
         toast.success('Strategy created')
@@ -47,7 +48,7 @@ function CreateStrategyDialog() {
                 Cancel
               </Button>
             </DialogClose>
-            <Button type="submit" loading={create.isPending}>
+            <Button type="submit" loading={create.isPending} loadingText="Creating…">
               Create
             </Button>
           </div>

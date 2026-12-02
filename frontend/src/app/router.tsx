@@ -1,5 +1,6 @@
 import { Award, BookOpen, Building2, ClipboardCheck, CreditCard, DollarSign, FileBarChart, LayoutDashboard, LifeBuoy, Megaphone, MessageSquare, Network, Radio, Settings, ShieldCheck, Star, Users, Wallet } from 'lucide-react'
-import { lazy, Suspense, type ReactNode } from 'react'
+import { Suspense, type ReactNode } from 'react'
+import { lazy, setPrefetchRoutes } from '@/lib/prefetch'
 import { createBrowserRouter, Navigate, Outlet, useLocation } from 'react-router-dom'
 
 import { BusinessLayout } from '@/components/layout/BusinessLayout'
@@ -392,3 +393,5 @@ export const router = createBrowserRouter([{ element: <SiteRoot />, children: [
   },
   { path: '*', element: <Outlet /> },
 ]}])
+
+setPrefetchRoutes(router.routes)

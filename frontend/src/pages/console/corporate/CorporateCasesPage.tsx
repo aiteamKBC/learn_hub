@@ -12,7 +12,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useCompanies } from '@/features/console/companies'
 import { useStudents } from '@/features/console/people'
 import { Toolbar, day, toMinor } from '@/features/console/money-ui'
-import { ConfirmDialog, useTabParam } from '@/features/console/ui'
+import { ConfirmDialog, useParam, useTabParam } from '@/features/console/ui'
 import { CANCEL_STATUS, CANCEL_TYPE } from '@/features/corporate/api'
 import {
   type CnCancellation,
@@ -55,7 +55,7 @@ function Refund({ c, onClose }: { c: CnCancellation; onClose: () => void }) {
             <Button
               variant="danger"
               disabled={!ok}
-              loading={refund.isPending}
+              loading={refund.isPending} loadingText="Refunding…"
               onClick={() =>
                 refund.mutate(
                   { id: c.id, amount_minor: minor!, currency: 'GBP' },
@@ -76,7 +76,7 @@ function Refund({ c, onClose }: { c: CnCancellation; onClose: () => void }) {
 }
 
 function Requests() {
-  const [status, setStatus] = useState('')
+  const [status, setStatus] = useParam('status')
   const q = useCnCancellations(status)
   const review = useCnReviewCancellation()
   const [deciding, setDeciding] = useState<{
@@ -227,7 +227,7 @@ function RecordDeparture() {
         </Field>
         <Button
           disabled={!orgId || !userId}
-          loading={record.isPending}
+          loading={record.isPending} loadingText="Removing…"
           onClick={() =>
             record.mutate(
               { orgId, userId },
@@ -291,7 +291,7 @@ function Departures() {
             <Field label="Notes (optional)">{(p) => <Textarea {...p} value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} />}</Field>
             <Button
               disabled={!orgId}
-              loading={set.isPending}
+              loading={set.isPending} loadingText="Saving…"
               onClick={() =>
                 set.mutate(
                   { orgId, action, notes },

@@ -18,6 +18,7 @@ import { CourseCompetencyPanel } from '@/features/frameworks/CourseCompetencyPan
 import { AssignWizard, type PickedPerson } from '@/features/org/AssignWizard'
 import { cn } from '@/lib/cn'
 import { duration, relativeDate } from '@/lib/format'
+import { useUrlSearch, useUrlState } from '@/lib/url-state'
 
 const STATUS: Record<string, { label: string; tone: 'success' | 'info' | 'neutral' | 'warning' }> = {
   completed: { label: 'Completed', tone: 'success' },
@@ -91,7 +92,7 @@ function ProgressSheet({ course, onClose, onAssign }: { course: LibraryCourse | 
 function LibraryCard({ c, onProgress, onAssign }: { c: LibraryCourse; onProgress: () => void; onAssign: () => void }) {
   const pct = c.assigned ? (c.completed / c.assigned) * 100 : 0
   return (
-    <Card className="flex flex-col p-2.5 transition-all hover:-translate-y-0.5 hover:border-border-strong hover:shadow">
+    <Card className="flex flex-col p-2.5 transition-lift hover:-translate-y-0.5 hover:border-border-strong hover:shadow">
       <div className="relative">
         <CourseThumb src={c.thumbnail_url} title={c.title} />
         <Badge tone={c.ownership === 'organization' ? 'primary' : 'neutral'} className="absolute top-2 left-2 shadow-sm">
@@ -140,8 +141,10 @@ function LibraryCard({ c, onProgress, onAssign }: { c: LibraryCourse; onProgress
 
 export function LibraryPage() {
   const [params, setParams] = useSearchParams()
-  const source = params.get('source') ?? ''
-  const [q, setQ] = useState('')
+  // where courses come from (?source=) and the search (?q=) live in the URL
+  const { value: filters, set: setFilters } = useUrlState({ source: { kind: 'choice', options: ['', 'company', 'platform'] as const, default: '', push: true } })
+  const source = filters.source
+  const [q, setQ] = useUrlSearch()
   const [open, setOpen] = useState<LibraryCourse | null>(null)
   // ?assign=<course id> opens the wizard at "People and units"; ?assign=new at "Course".
   // In the URL, so old links, back and forward all work.
@@ -183,17 +186,7 @@ export function LibraryPage() {
       <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
         <Tabs
           value={source || 'all'}
-          onValueChange={(v) =>
-            setParams(
-              (prev) => {
-                const next = new URLSearchParams(prev)
-                if (v === 'all') next.delete('source')
-                else next.set('source', v)
-                return next
-              },
-              { replace: true },
-            )
-          }
+          onValueChange={(v) => setFilters({ source: v === 'all' ? '' : v })}
         >
           <TabsList aria-label="Where courses come from" className="border-b-0">
             <TabsTrigger value="all">All</TabsTrigger>

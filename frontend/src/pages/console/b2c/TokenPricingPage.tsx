@@ -34,6 +34,8 @@ import {
   useUpsertTopUpPolicy,
 } from '@/features/b2c/console'
 import { dateTime } from '@/features/console/money-ui'
+import { useParam } from '@/features/console/ui'
+import { type Schema, useUrlSearch, useUrlState } from '@/lib/url-state'
 import { useCurrencies } from '@/features/commerce/api'
 import { count, money } from '@/lib/format'
 import { gbpForTokenInput, moneyGbp, moneyUsd, tokensFromGbp, tokenValueGbp } from '@/lib/token-value'
@@ -41,11 +43,14 @@ import { gbpForTokenInput, moneyGbp, moneyUsd, tokensFromGbp, tokenValueGbp } fr
 /** Console > Token pricing. Packs, exchange rate, custom top-up policy, bonus campaigns and the
  * audit trail. Everything is server-authoritative; the bonus-campaign funding model is not yet
  * approved, so activation is blocked by the backend and shown here truthfully. */
+const TOKEN_TABS = { tab: { kind: 'choice', options: ['rate', 'packs', 'courses', 'topup', 'bonus', 'audit'] as const, default: 'rate', push: true } } satisfies Schema
+
 export function TokenPricingPage() {
+  const { value, set } = useUrlState(TOKEN_TABS)
   return (
     <div className="space-y-6">
       <PageHeader title="Token pricing" description="Set how learners buy and spend tokens. Every change needs a reason and is audited." />
-      <Tabs defaultValue="rate">
+      <Tabs value={value.tab} onValueChange={(v) => set({ tab: v })}>
         <TabsList>
           <TabsTrigger value="rate">Token value</TabsTrigger>
           <TabsTrigger value="packs">Packs</TabsTrigger>
@@ -119,9 +124,11 @@ function computeFair(gbpMinor: number | undefined, tokensPerGbpMinor: number | u
 }
 
 function CoursesTab() {
-  const [search, setSearch] = useState('')
-  const [selected, setSelected] = useState<string | null>(null)
-  const courses = useTokenCourses(search)
+  const [search, setSearch, searchUrl] = useUrlSearch('q')
+  const [course, setCourse] = useParam('course', { panel: true })
+  const selected = course || null
+  const setSelected = (id: string | null) => setCourse(id ?? '')
+  const courses = useTokenCourses(searchUrl)
   const tiers = usePriceTiers()
   const rates = useAdminRates()
   const rate = Number(rates.data?.find((r) => r.is_current)?.tokens_per_gbp_minor ?? 0) || undefined
@@ -370,8 +377,8 @@ function DistributeCard({ courseId, reason, needReason, fair, rate, selectedKind
           </label> : null}
         </div>
         <div className="flex flex-wrap items-center justify-end gap-3">
-          <Button variant="secondary" loading={distribute.isPending} disabled={needReason || !availableKinds.length} onClick={() => run(true)}><Wand2 /> Review allocation</Button>
-          <Button loading={distribute.isPending} disabled={needReason || !preview} onClick={() => run(false)}>Apply prices</Button>
+          <Button variant="secondary" loading={distribute.isPending} loadingText="Checking…" disabled={needReason || !availableKinds.length} onClick={() => run(true)}><Wand2 /> Review allocation</Button>
+          <Button loading={distribute.isPending} loadingText="Applying…" disabled={needReason || !preview} onClick={() => run(false)}>Apply prices</Button>
         </div>
         {fair ? (
           <p className="flex flex-wrap items-center gap-x-2 text-xs text-muted">
@@ -482,7 +489,7 @@ function LecturesCard({ courseId: _courseId, detail, reason, needReason, fullPri
 
   return (
     <Card>
-      <CardHeader title="Component prices" description="Edit one component at a time or save all changed prices together." action={<Button size="sm" variant="secondary" loading={savingAll} disabled={needReason || dirty.length === 0 || savingAll} onClick={() => void saveAll()}>Save all{dirty.length ? ` (${dirty.length})` : ''}</Button>} />
+      <CardHeader title="Component prices" description="Edit one component at a time or save all changed prices together." action={<Button size="sm" variant="secondary" loading={savingAll} loadingText="Saving…" disabled={needReason || dirty.length === 0 || savingAll} onClick={() => void saveAll()}>Save all{dirty.length ? ` (${dirty.length})` : ''}</Button>} />
       <div className="space-y-4 p-4">
         {needReason ? <p className="rounded-md bg-warning-soft px-3 py-2 text-xs text-warning">Enter a reason with at least 3 characters in the section above to enable pricing changes.</p> : null}
         {underfull ? (
@@ -516,14 +523,14 @@ function LecturesCard({ courseId: _courseId, detail, reason, needReason, fullPri
                       </div>
                     </Td>
                     <Td className="w-24 text-right">
-                      <Button size="sm" variant="secondary" loading={patchLecture.isPending} disabled={needReason || savingAll || !dirty.some((item) => item.id === l.id)} onClick={() => save(l.id, l.token_price)}>Save</Button>
+                      <Button size="sm" variant="secondary" loading={patchLecture.isPending} loadingText="Saving…" disabled={needReason || savingAll || !dirty.some((item) => item.id === l.id)} onClick={() => save(l.id, l.token_price)}>Save</Button>
                     </Td>
                   </Tr>
                   , ...l.materials.map((m) => (
                     <Tr key={m.id}>
                       <Td className="pl-9 text-sm text-muted"><span className="inline-flex items-center gap-2"><Download className="size-3.5" />{m.title}</span><span className="ml-2 text-xs">Attached material</span></Td>
                       <Td className="w-40"><Input type="number" min="0" aria-label={`Token price for ${m.title}`} value={drafts[m.id] ?? (m.token_price != null ? String(m.token_price) : '')} onChange={(e) => setDrafts((d) => ({ ...d, [m.id]: e.target.value }))} placeholder="â€”" /></Td>
-                      <Td className="w-24 text-right"><Button size="sm" variant="secondary" loading={patchMaterial.isPending} disabled={needReason || savingAll || !dirty.some((item) => item.id === m.id)} onClick={() => saveMaterial(m.id, m.token_price)}>Save</Button></Td>
+                      <Td className="w-24 text-right"><Button size="sm" variant="secondary" loading={patchMaterial.isPending} loadingText="Saving…" disabled={needReason || savingAll || !dirty.some((item) => item.id === m.id)} onClick={() => saveMaterial(m.id, m.token_price)}>Save</Button></Td>
                     </Tr>
                   ))]
                 })}
@@ -543,7 +550,7 @@ function PacksTab() {
   const [edit, setEdit] = useState<PackBody & { id?: string }>()
 
   if (packs.isLoading) return <Skeleton className="h-48 rounded-lg" />
-  if (packs.error) return <ErrorState message="We couldn't load packs." onRetry={() => void packs.refetch()} />
+  if (packs.error && packs.data === undefined) return <ErrorState message="We couldn't load packs." onRetry={() => void packs.refetch()} />
 
   return (
     <Card>
@@ -612,6 +619,7 @@ function PackDialog({ initial, trigger, onClose }: { initial?: PackBody & { id?:
   const valid = name.trim() && Number.isInteger(tokensValue) && tokensValue > 0 && Number.isFinite(priceGbpValue) && priceGbpValue > 0 && Math.abs(priceGbpValue * 100 - priceGbpMinor) < 1e-6 && priceGbpMinor > 0 && reason.trim().length >= 3
 
   const submit = () => {
+    if (create.isPending || update.isPending) return
     if (!valid) return
     const body: PackBody = { name: name.trim(), token_amount: tokensValue, price_gbp_minor: priceGbpMinor, is_active: active, sort_order: parseInt(order, 10) || 0, reason: reason.trim() }
     const opts = {
@@ -652,7 +660,7 @@ function PackDialog({ initial, trigger, onClose }: { initial?: PackBody & { id?:
             <DialogClose asChild>
               <Button variant="secondary">Cancel</Button>
             </DialogClose>
-            <Button disabled={!valid} loading={create.isPending || update.isPending} onClick={submit}>
+            <Button disabled={!valid} loading={create.isPending || update.isPending} loadingText={initial?.id ? 'Saving…' : 'Creating…'} onClick={submit}>
               {initial?.id ? 'Save' : 'Create'}
             </Button>
           </div>
@@ -674,6 +682,7 @@ function RatesTab() {
   const valid = Number.isFinite(pricePerToken) && pricePerToken > 0 && tokensPerPenny > 0 && reason.trim().length >= 3
 
   const submit = () => {
+    if (create.isPending) return
     if (!valid) return
     create.mutate(
       { tokens_per_gbp_minor: String(tokensPerPenny), apply_immediately: true, notes: notes.trim(), reason: reason.trim() },
@@ -730,7 +739,7 @@ function RatesTab() {
           <Field label="Price for 1 token (GBP)" hint={tokensPerPenny > 0 ? `That is approximately ${tokensPerPenny} tokens per £0.01.` : 'For example, £0.0005 means 20 tokens per penny.'}>{(p) => <Input {...p} type="number" step="0.0001" min="0.0001" value={priceGbp} onChange={(e) => setPriceGbp(e.target.value)} placeholder="0.0005" />}</Field>
           <Field label="Notes (optional)">{(p) => <Input {...p} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Optional context for this price" />}</Field>
           <Field label="Reason (required)" hint="At least 3 characters. This change is audited.">{(p) => <Input {...p} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Why are you changing the token value?" />}</Field>
-          <Button disabled={!valid} loading={create.isPending} onClick={submit}>
+          <Button disabled={!valid} loading={create.isPending} loadingText="Saving…" onClick={submit}>
             Confirm token value
           </Button>
         </div>
@@ -760,6 +769,7 @@ function TopUpTab() {
   const valid = /^[A-Z]{3}$/.test(currency) && Number.isInteger(Number(min)) && minN > 0 && Number.isInteger(Number(max)) && maxN >= minN && reason.trim().length >= 3
 
   const submit = () => {
+    if (upsert.isPending) return
     if (!valid) return
     upsert.mutate(
       { currency: currency.toUpperCase(), body: { min_minor: minN, max_minor: maxN, is_active: active, reason: reason.trim() } },
@@ -821,7 +831,7 @@ function TopUpTab() {
             <Checkbox checked={active} onCheckedChange={(v) => setActiveDraft(v === true)} /> Active
           </label>
           <Field label="Reason (required)" hint="At least 3 characters. This change is audited.">{(p) => <Input {...p} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Why are you changing this limit?" />}</Field>
-          <Button disabled={!valid} loading={upsert.isPending} onClick={submit}>
+          <Button disabled={!valid} loading={upsert.isPending} loadingText="Saving…" onClick={submit}>
             Save policy
           </Button>
         </div>
@@ -843,6 +853,7 @@ function BonusTab() {
   const valid = name.trim() && Number.isInteger(Number(tokens)) && Number(tokens) > 0 && dateRangeValid && reason.trim().length >= 3
 
   const submit = () => {
+    if (create.isPending) return
     if (!valid) return
     create.mutate(
       {
@@ -931,7 +942,7 @@ function BonusTab() {
           {starts && ends && !dateRangeValid ? <p className="sm:col-span-2 text-xs text-danger">The end date must be after the start date.</p> : null}
           </div>
           <div className="sm:col-span-2">
-            <Button disabled={!valid} loading={create.isPending} onClick={submit}>
+            <Button disabled={!valid} loading={create.isPending} loadingText="Saving…" onClick={submit}>
               Save draft campaign
             </Button>
           </div>
@@ -1002,11 +1013,15 @@ function auditChanges(data: Record<string, unknown>, action: string) {
     .map(([key, value]) => ({ label: AUDIT_FIELD_LABELS[key] ?? key.replaceAll('_', ' '), before: '', after: auditValue(key, value) }))
 }
 
+const AUDIT_PAGE = { page: { kind: 'int', default: 1, min: 1, push: true } } satisfies Schema
+
 function AuditTab() {
-  const [page, setPage] = useState(1)
+  const { value: pageState, set: setPageState } = useUrlState(AUDIT_PAGE)
+  const page = pageState.page
+  const setPage = (fn: (n: number) => number) => setPageState({ page: fn(page) })
   const audit = useAdminTokenAudit(page)
   if (audit.isLoading) return <Skeleton className="h-48 rounded-lg" />
-  if (audit.error) return <ErrorState message="Couldn't load the audit trail." onRetry={() => void audit.refetch()} />
+  if (audit.error && audit.data === undefined) return <ErrorState message="Couldn't load the audit trail." onRetry={() => void audit.refetch()} />
   const pages = audit.data ? Math.max(1, Math.ceil(audit.data.total / audit.data.page_size)) : 1
   return (
     <Card>

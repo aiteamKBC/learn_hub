@@ -155,7 +155,7 @@ export function NoteEditor({ note, enrollmentId, isVideo, onDone }: { note: Note
           <Button size="sm" variant="ghost" onClick={onDone}>
             Cancel
           </Button>
-          <Button size="sm" onClick={save} loading={update.isPending} disabled={!body.trim()}>
+          <Button size="sm" onClick={save} loading={update.isPending} loadingText="Saving…" disabled={!body.trim()}>
             Save
           </Button>
         </div>

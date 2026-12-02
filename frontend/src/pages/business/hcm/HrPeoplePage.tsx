@@ -1,6 +1,4 @@
 import { ChevronRight, Search, Users } from 'lucide-react'
-import { useState } from 'react'
-
 import { Avatar } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -9,13 +7,12 @@ import { EmptyState, ErrorState, PageHeader } from '@/components/ui/misc'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Table, Td, Th, Tr } from '@/components/ui/table'
 import { ROLE_LABEL, usePeople } from '@/features/org/api'
-import { useDebounced } from '@/features/org/ui'
 import { Link, useNavigate } from '@/lib/router'
+import { useUrlSearch } from '@/lib/url-state'
 
 export function HrPeoplePage() {
   const navigate = useNavigate()
-  const [q, setQ] = useState('')
-  const debounced = useDebounced(q)
+  const [q, setQ, debounced] = useUrlSearch()
   const people = usePeople({ q: debounced })
   const rows = people.data?.pages.flatMap((p) => p.items) ?? []
 

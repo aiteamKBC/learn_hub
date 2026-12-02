@@ -1,13 +1,18 @@
 import { BarChart3, UsersRound } from 'lucide-react'
-import { useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
 
 import { PageHeader } from '@/components/ui/misc'
 import { useRangeParam } from '@/features/console/ui'
 import { cn } from '@/lib/cn'
+import { type Schema, useUrlState } from '@/lib/url-state'
 
 import { CommercialDashboard } from './CommercialDashboard'
-import { PeoplePerformanceDashboard, PeoplePerformanceFilters } from './PeoplePerformanceDashboard'
+import { departments, PEOPLE_QUARTERS, PeoplePerformanceDashboard, PeoplePerformanceFilters } from './PeoplePerformanceDashboard'
+
+const DASHBOARD_STATE = {
+  view: { kind: 'choice', options: ['people', 'commercial'] as const, default: 'people', push: true },
+  department: { kind: 'choice', options: ['all', ...departments], default: 'all' },
+  quarter: { kind: 'choice', options: PEOPLE_QUARTERS, default: 'Q4 2026' },
+} satisfies Schema
 
 /**
  * The Admin home has two focused workspaces. People & performance contains the
@@ -16,20 +21,13 @@ import { PeoplePerformanceDashboard, PeoplePerformanceFilters } from './PeoplePe
  * of being repeated here.
  */
 export function ConsoleDashboardPage() {
-  const [params, setParams] = useSearchParams()
-  const view = params.get('view') === 'commercial' ? 'commercial' : 'people'
-  const [department, setDepartment] = useState('all')
-  const [quarter, setQuarter] = useState('Q4 2026')
+  const { value, set } = useUrlState(DASHBOARD_STATE)
+  const { view, department, quarter } = value
+  const setDepartment = (v: string) => set({ department: v })
+  const setQuarter = (v: string) => set({ quarter: v })
   const [range, setRange] = useRangeParam()
 
-  const setView = (nextView: 'people' | 'commercial') => {
-    setParams((previous) => {
-      const next = new URLSearchParams(previous)
-      if (nextView === 'people') next.delete('view')
-      else next.set('view', nextView)
-      return next
-    }, { replace: true, preventScrollReset: true })
-  }
+  const setView = (nextView: 'people' | 'commercial') => set({ view: nextView })
 
   return (
     <>

@@ -20,6 +20,7 @@ function ReauthDialog({ open, onDone, onCancel }: { open: boolean; onDone: () =>
   const [error, setError] = useState('')
   const submit = async (e: FormEvent) => {
     e.preventDefault()
+    if (busy) return
     setBusy(true)
     setError('')
     try {
@@ -39,7 +40,7 @@ function ReauthDialog({ open, onDone, onCancel }: { open: boolean; onDone: () =>
           <Field label="Password" error={error || undefined}>{(f) => <PasswordInput {...f} autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required />}</Field>
           <div className="flex flex-wrap justify-end gap-2">
             <Button type="button" variant="secondary" onClick={onCancel}>Cancel</Button>
-            <Button type="submit" loading={busy}>Continue</Button>
+            <Button type="submit" loading={busy} loadingText="Checking…">Continue</Button>
           </div>
         </form>
       </DialogContent>
@@ -90,6 +91,7 @@ export function TwoStepCard() {
     })
   const confirm = (e: FormEvent) => {
     e.preventDefault()
+    if (activate.isPending) return
     guard(async () => {
       await activate.mutateAsync(code.replace(/\s/g, ''))
       setSetup(null)
@@ -119,7 +121,7 @@ export function TwoStepCard() {
               <Button variant="secondary" size="sm" onClick={() => guard(async () => setCodes(await recoveryCodes(true)))}>
                 New recovery codes
               </Button>
-              <Button variant="ghost" size="sm" loading={deactivate.isPending} onClick={() => guard(async () => (await deactivate.mutateAsync(), setCodes(null), toast.success('2-step sign-in is off')))}>
+              <Button variant="ghost" size="sm" loading={deactivate.isPending} loadingText="Turning off…" onClick={() => guard(async () => (await deactivate.mutateAsync(), setCodes(null), toast.success('2-step sign-in is off')))}>
                 <ShieldOff /> Turn off
               </Button>
             </div>
@@ -152,7 +154,7 @@ export function TwoStepCard() {
             <div className="grid gap-3 sm:grid-cols-[12rem_auto] sm:items-end">
               <Field label="Code from the app">{(f) => <Input {...f} inputMode="numeric" autoComplete="one-time-code" value={code} onChange={(e) => setCode(e.target.value)} maxLength={8} required />}</Field>
               <div className="flex gap-2">
-                <Button type="submit" loading={activate.isPending} disabled={code.trim().length < 6}>Turn on</Button>
+                <Button type="submit" loading={activate.isPending} loadingText="Turning on…" disabled={code.trim().length < 6}>Turn on</Button>
                 <Button type="button" variant="ghost" onClick={() => (setSetup(null), setCode(''))}>Cancel</Button>
               </div>
             </div>

@@ -91,7 +91,7 @@ export function AssignWizard({ preset, picked = [], onSeeProgress }: { preset: s
   const isLive = delivery === 'live' && !!live.pkg
 
   const sendLive = () => {
-    if (!courseId) return
+    if (!courseId || requestLive.isPending) return
     requestLive.mutate(
       { course_id: courseId, seats: everyone, preferred_intake: '', preferred_delivery_mode: '', company_message: '' },
       {
@@ -105,7 +105,7 @@ export function AssignWizard({ preset, picked = [], onSeeProgress }: { preset: s
   }
 
   const submit = () => {
-    if (!courseId) return
+    if (!courseId || assign.isPending) return
     assign.mutate(
       { course_id: courseId, member_ids: memberIds, unit_ids: unitIds },
       {
@@ -389,11 +389,11 @@ export function AssignWizard({ preset, picked = [], onSeeProgress }: { preset: s
                   <ArrowLeft /> Back
                 </Button>
                 {isLive ? (
-                  <Button loading={requestLive.isPending} disabled={!everyone || everyone > 200 || requestLive.isPending} onClick={sendLive}>
+                  <Button loading={requestLive.isPending} loadingText="Sending…" disabled={!everyone || everyone > 200 || requestLive.isPending} onClick={sendLive}>
                     Send live request
                   </Button>
                 ) : (
-                  <Button loading={assign.isPending} disabled={!willGet || !!seats?.short || assign.isPending} onClick={submit}>
+                  <Button loading={assign.isPending} loadingText="Assigning…" disabled={!willGet || !!seats?.short || assign.isPending} onClick={submit}>
                     Assign course
                   </Button>
                 )}

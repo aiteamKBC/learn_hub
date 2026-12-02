@@ -1,8 +1,8 @@
-import { ArrowLeft, Heart, Lock, ShoppingCart, Tag, Trash2, X } from 'lucide-react'
+import { Heart, Lock, ShoppingCart, Tag, Trash2, X } from 'lucide-react'
 import { type FormEvent, useState } from 'react'
-import { useNavigate as useRouterNavigate } from 'react-router-dom'
 import { toast } from '@/lib/toast'
 
+import { BackLink } from '@/components/ui/back-link'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Input, NativeSelect } from '@/components/ui/input'
@@ -28,8 +28,6 @@ export function CartPage() {
   const { data: currencies } = useCurrencies()
   const { setCurrency } = useCurrency()
   const navigate = useNavigate()
-  const routerNavigate = useRouterNavigate()
-  const goBack = () => (window.history.length > 1 ? routerNavigate(-1) : navigate('/courses'))
   const popular = useCourses({ sort: 'popular', limit: 4 })
 
   const apply = (e: FormEvent) => {
@@ -37,7 +35,7 @@ export function CartPage() {
     setCoupon(code.trim() || undefined)
   }
   const pay = () => {
-    if (!cart) return
+    if (!cart || checkout.isPending) return
     checkout.mutate(
       { courseIds: cart.lines.map((l) => l.course.id), currency: cart.currency, coupon: cart.coupon ?? undefined },
       {
@@ -52,9 +50,9 @@ export function CartPage() {
   return (
     <div className="bg-background">
       <div className="relative mx-auto max-w-7xl px-4 py-8 sm:px-6">
-        <Button variant="ghost" size="sm" className="-ml-2 mb-3 text-muted" onClick={goBack}>
-          <ArrowLeft className="mr-1 size-4" /> Back
-        </Button>
+        <BackLink to="/courses" match="/" className="mb-3">
+          Back
+        </BackLink>
         <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Your cart</h1>
         {error ? (
           <ErrorState message={(error as Error).message} onRetry={() => void refetch()} />
@@ -93,14 +91,15 @@ export function CartPage() {
                       }
                       actions={
                         <>
-                          <Button variant="link" size="sm" className="text-danger" onClick={() => remove.mutate(l.course.id, { onSuccess: () => authAlert({ kind: 'removed', title: 'Removed from your cart', text: l.course.title, autoClose: 2500 }) })}>
+                          <Button variant="link" size="sm" className="text-danger" loading={remove.isPending && remove.variables === l.course.id} loadingText="Removing…" onClick={() => !remove.isPending && remove.mutate(l.course.id, { onSuccess: () => authAlert({ kind: 'removed', title: 'Removed from your cart', text: l.course.title, autoClose: 2500 }) })}>
                             <Trash2 /> Remove
                           </Button>
                           <Button
                             variant="link"
                             size="sm"
                             loading={wish.isPending && wish.variables === l.course.id}
-                            onClick={() => wish.mutate(l.course.id, {
+                            loadingText="Moving…"
+                            onClick={() => !wish.isPending && wish.mutate(l.course.id, {
                               onSuccess: () => remove.mutate(l.course.id, { onError: (e) => toast.error(e.message) }),
                               onError: (e) => toast.error(e.message),
                             })}
@@ -124,7 +123,7 @@ export function CartPage() {
                     <span className="line-through tabular">{fmt(cart.subtotal_minor)}</span> <span className="font-medium text-success">You save {fmt(cart.discount_minor)}</span>
                   </p>
                 ) : null}
-                <Button size="lg" className="mt-5 w-full" loading={checkout.isPending} disabled={isFetching} onClick={pay}>
+                <Button size="lg" className="mt-5 w-full" loading={checkout.isPending} loadingText="Processing…" disabled={isFetching} onClick={pay}>
                   <Lock /> {cart.total_minor ? 'Checkout' : 'Enrol now'}
                 </Button>
                 <p className="mt-2 text-center text-xs text-muted">Secure payment by Stripe · refunds reviewed by our team</p>

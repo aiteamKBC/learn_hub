@@ -105,6 +105,7 @@ function ReviewCard({ review: r }: { review: InboxReview }) {
           className="mt-4 grid gap-2"
           onSubmit={(e) => {
             e.preventDefault()
+            if (reply.isPending) return
             // mutateAsync: under "No reply yet" the card leaves the list once replied
             reply
               .mutateAsync({ reviewId: r.id, body: body.trim() })
@@ -123,7 +124,7 @@ function ReviewCard({ review: r }: { review: InboxReview }) {
             <Button type="button" variant="ghost" size="sm" onClick={() => setEditing(false)}>
               Cancel
             </Button>
-            <Button type="submit" size="sm" loading={reply.isPending} disabled={!body.trim()}>
+            <Button type="submit" size="sm" loading={reply.isPending} loadingText="Posting…" disabled={!body.trim()}>
               Post reply
             </Button>
           </div>

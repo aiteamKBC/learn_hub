@@ -66,6 +66,7 @@ function Assessment({ onDone, onCancel }: { onDone: (survey: Wellbeing) => void;
 
   const onSubmit = (e: React.FormEvent) => {
     e.preventDefault()
+    if (submit.isPending) return
     if (!complete) {
       toast.error('Please answer every statement first.')
       return
@@ -167,7 +168,7 @@ function Assessment({ onDone, onCancel }: { onDone: (survey: Wellbeing) => void;
         <Button type="button" variant="ghost" onClick={onCancel}>
           <ArrowLeft /> Cancel
         </Button>
-        <Button type="submit" loading={submit.isPending} disabled={!complete}>
+        <Button type="submit" loading={submit.isPending} loadingText="Submitting…" disabled={!complete}>
           <Send /> Submit check-in
         </Button>
       </div>

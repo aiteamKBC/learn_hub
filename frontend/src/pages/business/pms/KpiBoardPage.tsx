@@ -1,5 +1,4 @@
 import { Download, Gauge } from 'lucide-react'
-import { useState } from 'react'
 import { Bar, BarChart, CartesianGrid, Cell, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 
 import { Badge } from '@/components/ui/badge'
@@ -12,6 +11,7 @@ import { Table, Td, Th, Tr } from '@/components/ui/table'
 import { type Kpi, useKpis } from '@/features/pms/api'
 import { useIsOrgAdmin } from '@/features/org/api'
 import { Link } from '@/lib/router'
+import { useUrlState } from '@/lib/url-state'
 
 import { RecordDialog } from './RecordDialog'
 import { CreateProposalDialog } from './ProposalsPage'
@@ -85,9 +85,13 @@ export function KpiBoardPage({ initialScope = 'department' }: { initialScope?: S
   const department = useKpis('department')
   const individual = useKpis('individual')
   const scope = initialScope
-  const [dept, setDept] = useState('all')
-  const [person, setPerson] = useState('all')
-  const [selectedPeriod, setSelectedPeriod] = useState('')
+  // filters live in the URL (?dept=, ?person=, ?period=), so Back and shared links keep them
+  const { value: filters, set: setFilters } = useUrlState({ dept: { kind: 'text', default: 'all' }, person: { kind: 'text', default: 'all' }, period: { kind: 'text' } })
+  const { dept, person } = filters
+  const selectedPeriod = filters.period
+  const setDept = (v: string) => setFilters({ dept: v })
+  const setPerson = (v: string) => setFilters({ person: v })
+  const setSelectedPeriod = (v: string) => setFilters({ period: v })
   const all = scope === 'department' ? department.data ?? [] : individual.data ?? []
   const departments = [...new Set((department.data ?? []).map((k) => k.dept).filter(Boolean))].sort()
   const people = [...new Set((individual.data ?? []).map((k) => k.owner_id).filter((id): id is string => !!id))]

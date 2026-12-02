@@ -27,6 +27,7 @@ function ProfileForm({ profile }: { profile: Profile }) {
       className="grid gap-5"
       onSubmit={(e) => {
         e.preventDefault()
+        if (save.isPending) return
         save.mutate(
           { aspiration, adjustments },
           { onSuccess: () => toast.success('Your profile is saved'), onError: (err) => toast.error((err as Error).message) },
@@ -40,7 +41,7 @@ function ProfileForm({ profile }: { profile: Profile }) {
         {(p) => <Textarea {...p} maxLength={2000} value={adjustments} onChange={(e) => setAdjustments(e.target.value)} placeholder="For example: a quiet space for focused work, flexible start times." />}
       </Field>
       <div className="flex justify-end">
-        <Button type="submit" loading={save.isPending} disabled={!dirty}>
+        <Button type="submit" loading={save.isPending} loadingText="Saving…" disabled={!dirty}>
           <Save /> Save changes
         </Button>
       </div>

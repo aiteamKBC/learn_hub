@@ -79,7 +79,7 @@ function BuySeats() {
         </Button>
       </div>
       <Button
-        loading={subscribe.isPending}
+        loading={subscribe.isPending} loadingText="Opening checkout…"
         onClick={() => org && subscribe.mutate({ planId: team.plan_id, currency: team.currency, seats: n, orgId: org.org_id }, { onSuccess: (r) => window.location.assign(r.checkout_url), onError: fail })}
       >
         <CreditCard /> Buy {n} seats
@@ -122,7 +122,7 @@ function Subscription() {
             </div>
             {live.cancel_at_period_end ? <p className="rounded-md bg-warning-soft px-3 py-2 text-sm text-warning">This plan is set to end. Reopen it from the billing portal to keep your seats.</p> : null}
             <div className="flex flex-wrap gap-2">
-              <Button loading={portal.isPending} onClick={openPortal}>
+              <Button loading={portal.isPending} loadingText="Opening…" onClick={openPortal}>
                 <Settings2 /> Manage billing
               </Button>
             </div>

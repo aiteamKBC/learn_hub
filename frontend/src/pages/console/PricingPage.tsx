@@ -46,7 +46,8 @@ import {
 } from '@/features/console/pricing'
 import { usePromoOptions } from '@/features/console/promotions'
 import { usePlans } from '@/features/console/subscriptions'
-import { ConfirmDialog, DetailSheet, ExportButton, gbp, LoadMore, StatusPill, useTabParam } from '@/features/console/ui'
+import { ConfirmDialog, DetailSheet, ExportButton, gbp, LoadMore, StatusPill, useParam, useTabParam } from '@/features/console/ui'
+import { type Schema, useUrlSearch, useUrlState } from '@/lib/url-state'
 import { useDebounced } from '@/features/org/ui'
 import { cn } from '@/lib/cn'
 import { money } from '@/lib/format'
@@ -61,7 +62,7 @@ const TYPE_TONE: Record<string, 'primary' | 'warning' | 'success' | 'neutral'> =
 function Figures() {
   const q = usePricingOverview()
   const d = q.data
-  if (q.error) return <ErrorState message={(q.error as Error).message} onRetry={() => void q.refetch()} />
+  if (q.error && q.data === undefined) return <ErrorState message={(q.error as Error).message} onRetry={() => void q.refetch()} />
   return (
     <section aria-label="Pricing figures" className={cn('grid gap-4 sm:grid-cols-2 xl:grid-cols-5', d && 'stagger')}>
       {!d ? (
@@ -100,7 +101,7 @@ function PriceForm({ title, count, initial, loading, onSave }: { title: string; 
       <p className="text-sm text-muted">{count ? `The new price applies to ${count} course${count === 1 ? '' : 's'} straight away, in every currency.` : 'The new price applies straight away, in every currency.'}</p>
       <Field label={title}>{(p) => <TierSelect {...p} value={tier} onChange={setTier} />}</Field>
       <div className="flex justify-end">
-        <Button type="submit" loading={loading} disabled={!tier}>Save price</Button>
+        <Button type="submit" loading={loading} loadingText="Saving…" disabled={!tier}>Save price</Button>
       </div>
     </form>
   )
@@ -108,10 +109,8 @@ function PriceForm({ title, count, initial, loading, onSave }: { title: string; 
 
 // ---------------------------------------------------------------- course grid
 function CoursesCard({ filters, setFilters }: { filters: GridFilters; setFilters: (f: GridFilters) => void }) {
-  const [text, setText] = useState(filters.q ?? '')
-  const q = useDebounced(text, 250)
-  const f = useMemo(() => ({ ...filters, q: q.trim() }), [filters, q])
-  const grid = useCoursePrices(f)
+  const [text, setText] = useUrlSearch('q', 250)
+  const grid = useCoursePrices(filters)
   const cats = useCategories()
   const [selected, setSelected] = useState<string[]>([])
   const [edit, setEdit] = useState<CoursePriceRow | null>(null)
@@ -234,6 +233,7 @@ function RuleForm({ onDone }: { onDone: (id: string) => void }) {
   const set = (k: keyof typeof v) => (e: { target: { value: string } }) => setV({ ...v, [k]: e.target.value })
   const submit = (e: FormEvent) => {
     e.preventDefault()
+    if (create.isPending) return
     create.mutate(
       {
         name: v.name.trim(),
@@ -295,7 +295,7 @@ function RuleForm({ onDone }: { onDone: (id: string) => void }) {
         <Field label="New price">{(p) => <TierSelect {...p} allowFree={false} value={v.tier} onChange={(t) => setV({ ...v, tier: t })} />}</Field>
       )}
       <div className="flex justify-end">
-        <Button type="submit" loading={create.isPending} disabled={!ok}><Wand2 /> Preview changes</Button>
+        <Button type="submit" loading={create.isPending} loadingText="Checking…" disabled={!ok}><Wand2 /> Preview changes</Button>
       </div>
     </form>
   )
@@ -306,7 +306,7 @@ function RulePreview({ rule, onDone }: { rule: RuleRow; onDone: () => void }) {
   const apply = useApplyRule()
   const [confirm, setConfirm] = useState(false)
   if (rule.applied_at) return <p className="text-sm text-muted">Applied on {dateTime(rule.applied_at)} to {rule.applied_count} course{rule.applied_count === 1 ? '' : 's'}.</p>
-  if (preview.error) return <ErrorState message={(preview.error as Error).message} onRetry={() => void preview.refetch()} />
+  if (preview.error && preview.data === undefined) return <ErrorState message={(preview.error as Error).message} onRetry={() => void preview.refetch()} />
   if (!preview.data) return <Skeleton className="h-48" />
   const n = preview.data.changes.length
   return (
@@ -368,7 +368,7 @@ function RulesCard({ open, setOpen }: { open: string; setOpen: (id: string) => v
               <StatusPill status={r.applied_at ? 'actioned' : r.is_active ? 'pending' : 'ended'} label={r.applied_at ? `Applied to ${r.applied_count}` : r.is_active ? 'Not applied' : 'Off'} />
               <Button size="sm" variant="secondary" onClick={() => setOpen(r.id)}>{r.applied_at ? 'View' : 'Preview'}</Button>
               {!r.applied_at && r.is_active ? (
-                <Button size="sm" variant="ghost" loading={off.isPending && off.variables === r.id} onClick={() => off.mutate(r.id, { onSuccess: () => toast.success('Rule switched off.'), onError: fail })}>Switch off</Button>
+                <Button size="sm" variant="ghost" loading={off.isPending && off.variables === r.id} loadingText="Switching off…" onClick={() => off.mutate(r.id, { onSuccess: () => toast.success('Rule switched off.'), onError: fail })}>Switch off</Button>
               ) : null}
             </li>
           ))}
@@ -424,10 +424,10 @@ function RateDialog({ cur, onClose }: { cur: CurrencyRow | null; onClose: () => 
   return (
     <DetailSheet open={!!cur} onOpenChange={(o) => !o && onClose()} title={cur ? `Exchange rate for ${cur.code}` : 'Exchange rate'}>
       {cur ? (
-        <form className="grid gap-4" onSubmit={(e) => (e.preventDefault(), save.mutate({ code: cur.code, rate: rate.trim() }, { onSuccess: () => (toast.success('Rate saved. Unlocked prices were recalculated.'), setRate(''), onClose()), onError: fail }))}>
+        <form className="grid gap-4" onSubmit={(e) => (e.preventDefault(), !save.isPending && save.mutate({ code: cur.code, rate: rate.trim() }, { onSuccess: () => (toast.success('Rate saved. Unlocked prices were recalculated.'), setRate(''), onClose()), onError: fail }))}>
           <p className="text-sm text-muted">How many {cur.code} one pound buys. A manual rate stays until the next refresh. Current: {cur.latest ? `${cur.latest.rate} (${cur.latest.source}, ${cur.latest.date})` : 'none'}.</p>
           <Field label={`1 GBP in ${cur.code}`}>{(p) => <Input {...p} value={rate} onChange={(e) => setRate(e.target.value)} inputMode="decimal" placeholder={cur.latest?.rate ?? '1.25'} />}</Field>
-          <div className="flex justify-end"><Button type="submit" loading={save.isPending} disabled={!(Number(rate) > 0)}>Save rate</Button></div>
+          <div className="flex justify-end"><Button type="submit" loading={save.isPending} loadingText="Saving…" disabled={!(Number(rate) > 0)}>Save rate</Button></div>
         </form>
       ) : null}
     </DetailSheet>
@@ -439,7 +439,9 @@ function CurrenciesCard() {
   const update = useUpdateCurrency()
   const refresh = useRefreshRates()
   const [rate, setRate] = useState<CurrencyRow | null>(null)
-  const [show, setShow] = useState<'active' | 'all'>('active')
+  const [showParam, setShowParam] = useParam('currencies')
+  const show: 'active' | 'all' = showParam === 'all' ? 'all' : 'active'
+  const setShow = (v: 'active' | 'all') => setShowParam(v === 'all' ? 'all' : '')
   const rows = (cur.data ?? []).filter((c) => show === 'all' || c.is_active)
   return (
     <Card>
@@ -447,7 +449,7 @@ function CurrenciesCard() {
         title="Currencies and exchange rates"
         description="Prices in other currencies come from the pound price and these rates."
         action={
-          <Button size="sm" variant="secondary" loading={refresh.isPending} onClick={() => refresh.mutate(undefined, { onSuccess: (r) => toast.success(`${(r as { rates: number }).rates} rates updated.`), onError: fail })}>
+          <Button size="sm" variant="secondary" loading={refresh.isPending} loadingText="Refreshing…" onClick={() => refresh.mutate(undefined, { onSuccess: (r) => toast.success(`${(r as { rates: number }).rates} rates updated.`), onError: fail })}>
             <RefreshCw /> Refresh rates
           </Button>
         }
@@ -509,12 +511,12 @@ function TierEdit({ tier, currency, exponent, onClose }: { tier: TierRow | null;
             <div className="flex justify-end"><Button type="submit" disabled={!gMinor}>Save pound price</Button></div>
           </form>
           {currency !== 'GBP' ? (
-            <form className="grid gap-3 border-t border-border pt-5" onSubmit={(e) => (e.preventDefault(), aMinor !== null && setAmount.mutate({ id: tier.id, code: currency, amount_minor: aMinor, lock }, { onSuccess: () => (toast.success(`${currency} price saved.`), setA(''), onClose()), onError: fail }))}>
+            <form className="grid gap-3 border-t border-border pt-5" onSubmit={(e) => (e.preventDefault(), !setAmount.isPending && aMinor !== null && setAmount.mutate({ id: tier.id, code: currency, amount_minor: aMinor, lock }, { onSuccess: () => (toast.success(`${currency} price saved.`), setA(''), onClose()), onError: fail }))}>
               <Field label={`Price in ${currency}`} hint={tier.amount_minor !== null ? `Now ${money(tier.amount_minor, currency, exponent)}${tier.locked ? ', locked' : ', from the rate'}.` : 'No price yet.'}>
                 {(p) => <Input {...p} value={a} onChange={(e) => setA(e.target.value)} inputMode="decimal" />}
               </Field>
               <label className="flex items-center gap-2 text-sm"><Checkbox checked={lock} onCheckedChange={(v) => setLock(!!v)} /> Keep this price when rates change</label>
-              <div className="flex justify-end"><Button type="submit" variant="secondary" loading={setAmount.isPending} disabled={aMinor === null}>Save {currency} price</Button></div>
+              <div className="flex justify-end"><Button type="submit" variant="secondary" loading={setAmount.isPending} loadingText="Saving…" disabled={aMinor === null}>Save {currency} price</Button></div>
             </form>
           ) : null}
           <ConfirmDialog
@@ -594,6 +596,7 @@ function RegionalForm({ onDone }: { onDone: () => void }) {
       className="grid gap-4"
       onSubmit={(e) => {
         e.preventDefault()
+        if (create.isPending) return
         if (!ok) return
         create.mutate(
           { course_id: what === 'course' ? course : null, tier_id: what === 'tier' ? tier : null, country: country.toUpperCase(), currency, amount_minor: minor! },
@@ -636,7 +639,7 @@ function RegionalForm({ onDone }: { onDone: () => void }) {
         </Field>
         <Field label="Price">{(p) => <Input {...p} value={amount} onChange={(e) => setAmount(e.target.value)} inputMode="decimal" />}</Field>
       </div>
-      <div className="flex justify-end"><Button type="submit" loading={create.isPending} disabled={!ok}>Save regional price</Button></div>
+      <div className="flex justify-end"><Button type="submit" loading={create.isPending} loadingText="Saving…" disabled={!ok}>Save regional price</Button></div>
     </form>
   )
 }
@@ -685,9 +688,9 @@ function RegionalCard() {
       <DetailSheet open={adding} onOpenChange={setAdding} title="Add regional price">{adding ? <RegionalForm onDone={() => setAdding(false)} /> : null}</DetailSheet>
       <DetailSheet open={!!edit} onOpenChange={(o) => !o && setEdit(null)} title={edit ? `${edit.course_title ?? edit.tier_name} in ${edit.country}` : 'Regional price'}>
         {edit ? (
-          <form className="grid gap-4" onSubmit={(e) => (e.preventDefault(), minor && update.mutate({ id: edit.id, amount_minor: minor }, { onSuccess: () => (toast.success('Regional price saved.'), setEdit(null)), onError: fail }))}>
+          <form className="grid gap-4" onSubmit={(e) => (e.preventDefault(), !update.isPending && minor && update.mutate({ id: edit.id, amount_minor: minor }, { onSuccess: () => (toast.success('Regional price saved.'), setEdit(null)), onError: fail }))}>
             <Field label={`Price in ${edit.currency}`}>{(p) => <Input {...p} value={amount} onChange={(e) => setAmount(e.target.value)} inputMode="decimal" />}</Field>
-            <div className="flex justify-end"><Button type="submit" loading={update.isPending} disabled={!minor}>Save price</Button></div>
+            <div className="flex justify-end"><Button type="submit" loading={update.isPending} loadingText="Saving…" disabled={!minor}>Save price</Button></div>
           </form>
         ) : null}
       </DetailSheet>
@@ -711,7 +714,7 @@ export function SettingRows({ only }: { only?: string[] }) {
   const [draft, setDraft] = useState<Record<string, string>>({})
   const rows = (q.data ?? []).filter((s) => !only || only.includes(s.key))
   const put = (key: string, value: unknown, done?: () => void) => save.mutate({ key, value }, { onSuccess: () => (toast.success('Setting saved.'), done?.()), onError: fail })
-  if (q.error) return <ErrorState message={(q.error as Error).message} onRetry={() => void q.refetch()} />
+  if (q.error && q.data === undefined) return <ErrorState message={(q.error as Error).message} onRetry={() => void q.refetch()} />
   if (!q.data) return <div className="grid gap-2 px-5 pb-5"><Skeleton className="h-12" /><Skeleton className="h-12" /></div>
   return (
     <ul className="stagger divide-y divide-border">
@@ -740,9 +743,21 @@ export function SettingRows({ only }: { only?: string[] }) {
 }
 
 // ---------------------------------------------------------------- page
+const GRID_FILTERS = {
+  q: { kind: 'text' },
+  category: { kind: 'text', max: 64 },
+  status: { kind: 'choice', options: ['', 'published', 'draft', 'unlisted', 'archived'] as const, default: '' },
+  kind: { kind: 'choice', options: ['', ...Object.keys(PRICING_TYPE)], default: '' },
+} satisfies Schema
+
 export function ConsolePricingPage() {
   const [tab, setTab] = useTabParam(TABS, 'courses')
-  const [filters, setFilters] = useState<GridFilters>({})
+  const { value: gridState, set: setGridState } = useUrlState(GRID_FILTERS)
+  const filters = useMemo<GridFilters>(
+    () => ({ q: gridState.q.trim() || undefined, category: gridState.category || undefined, status: gridState.status || undefined, kind: gridState.kind || undefined }),
+    [gridState],
+  )
+  const setFilters = (f: GridFilters) => setGridState({ category: f.category ?? '', status: f.status ?? '', kind: f.kind ?? '' })
   const [rule, setRule] = useState(false)
   const [openRule, setOpenRule] = useState('')
   return (

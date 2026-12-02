@@ -34,6 +34,7 @@ import {
 } from '@/features/console/subscriptions'
 import { ConfirmDialog, DateRangeSelect, DetailSheet, gbp, gbpShort, InfoRow, KpiCard, LoadMore, StatusPill, useParam, useRangeParam, useTabParam } from '@/features/console/ui'
 import { useDebounced } from '@/features/org/ui'
+import { useUrlSearch } from '@/lib/url-state'
 import { cn } from '@/lib/cn'
 import { money } from '@/lib/format'
 import { InvoicesCard } from './SalesPage'
@@ -58,10 +59,9 @@ function RenewalBadge({ renewal }: { renewal: string }) {
 
 // ---------------------------------------------------------------- plans table
 function PlansCard({ onOpen }: { onOpen: (id: string) => void }) {
-  const [text, setText] = useState('')
-  const [status, setStatus] = useState('')
-  const [currency, setCurrency] = useState('')
-  const q = useDebounced(text, 250)
+  const [text, setText, q] = useUrlSearch('q', 250)
+  const [status, setStatus] = useParam('pstatus')
+  const [currency, setCurrency] = useParam('currency')
   const plans = usePlans({ q: q.trim(), status, currency })
   const codes = useMemo(() => [...new Set((plans.data ?? []).flatMap((p) => p.prices.map((x) => x.currency)))].sort(), [plans.data])
   return (
@@ -168,13 +168,13 @@ function PlanSheet({ onEdit }: { onEdit: (p: ConsolePlan) => void }) {
           </Tabs>
           <section aria-label="Plan actions" className="grid gap-2 sm:grid-cols-3">
             <Button variant="secondary" onClick={() => onEdit(p)}><Pencil /> Edit plan</Button>
-            <Button variant="secondary" loading={duplicate.isPending} onClick={() => duplicate.mutate(p.id, { onSuccess: (r) => (toast.success('Copy created, switched off. Check its prices, then activate it.'), setId(r.id)), onError: (e) => toast.error((e as Error).message) })}>
+            <Button variant="secondary" loading={duplicate.isPending} loadingText="Duplicating…" onClick={() => duplicate.mutate(p.id, { onSuccess: (r) => (toast.success('Copy created, switched off. Check its prices, then activate it.'), setId(r.id)), onError: (e) => toast.error((e as Error).message) })}>
               <Copy /> Duplicate
             </Button>
             {p.is_active ? (
               <Button variant="secondary" className="text-danger" onClick={() => setConfirm(true)}><PauseCircle /> Deactivate</Button>
             ) : (
-              <Button variant="secondary" loading={status.isPending} onClick={() => status.mutate({ id: p.id, is_active: true, reason: '' }, { onSuccess: () => toast.success('Plan is on sale again.'), onError: (e) => toast.error((e as Error).message) })}>
+              <Button variant="secondary" loading={status.isPending} loadingText="Saving…" onClick={() => status.mutate({ id: p.id, is_active: true, reason: '' }, { onSuccess: () => toast.success('Plan is on sale again.'), onError: (e) => toast.error((e as Error).message) })}>
                 <PlayCircle /> Activate
               </Button>
             )}
@@ -256,7 +256,7 @@ function PlanCourses({ plan }: { plan: ConsolePlan }) {
   const [ids, setIds] = useState<string[]>([])
   if (plan.audience === 'personal')
     return <p className="text-[13px] text-muted">Personal unlimited plans include every course marked for subscription. Course selections do not override the course setting.</p>
-  if (q.error) return <ErrorState message={(q.error as Error).message} onRetry={() => void q.refetch()} />
+  if (q.error && q.data === undefined) return <ErrorState message={(q.error as Error).message} onRetry={() => void q.refetch()} />
   if (!q.data) return <Skeleton className="h-40" />
   if (editing)
     return (
@@ -264,7 +264,7 @@ function PlanCourses({ plan }: { plan: ConsolePlan }) {
         <CoursePicker value={ids} onChange={setIds} />
         <div className="flex flex-wrap justify-end gap-2">
           <Button variant="secondary" onClick={() => setEditing(false)}>Cancel</Button>
-          <Button loading={save.isPending} onClick={() => save.mutate(ids, { onSuccess: () => (toast.success('Included courses saved.'), setEditing(false)), onError: (e) => toast.error((e as Error).message) })}>Save courses</Button>
+          <Button loading={save.isPending} loadingText="Saving…" onClick={() => save.mutate(ids, { onSuccess: () => (toast.success('Included courses saved.'), setEditing(false)), onError: (e) => toast.error((e as Error).message) })}>Save courses</Button>
         </div>
       </div>
     )
@@ -291,6 +291,7 @@ function PlanPrices({ plan }: { plan: ConsolePlan }) {
   const [error, setError] = useState<string>()
   const submit = (e: FormEvent) => {
     e.preventDefault()
+    if (save.isPending) return
     const exp = plan.prices.find((x) => x.currency === currency.toUpperCase())?.exponent ?? 2
     const minor = toMinor(amount, exp)
     if (minor === null || !/^[A-Za-z]{3}$/.test(currency)) return setError('Enter a currency code and an amount, for example GBP and 19.99.')
@@ -320,7 +321,7 @@ function PlanPrices({ plan }: { plan: ConsolePlan }) {
         </div>
         {error ? <p role="alert" className="text-[13px] text-danger">{error}</p> : null}
         <p className="text-[13px] text-muted">Saving creates a new Stripe test price. Current subscribers keep the price they signed up at.</p>
-        <Button type="submit" loading={save.isPending}>Save price</Button>
+        <Button type="submit" loading={save.isPending} loadingText="Saving…">Save price</Button>
       </form>
     </div>
   )
@@ -343,6 +344,7 @@ function PlanForm({ plan, onDone }: { plan: ConsolePlan | null; onDone: (id?: st
   const set = (k: keyof typeof v) => (e: { target: { value: string } }) => setV((x) => ({ ...x, [k]: e.target.value, ...(k === 'name' && !plan ? { code: slug(e.target.value) } : {}) }))
   const submit = (e: FormEvent) => {
     e.preventDefault()
+    if (update.isPending || create.isPending) return
     setError(undefined)
     const trial = Number(v.trial_days)
     const seats = Number(v.min_seats)
@@ -404,7 +406,7 @@ function PlanForm({ plan, onDone }: { plan: ConsolePlan | null; onDone: (id?: st
       {error ? <p role="alert" className="rounded-lg bg-danger-soft px-3 py-2 text-sm text-danger">{error}</p> : null}
       <div className="flex flex-wrap justify-end gap-2">
         <Button type="button" variant="secondary" onClick={() => onDone()}>Cancel</Button>
-        <Button type="submit" loading={create.isPending || update.isPending}>{plan ? 'Save plan' : 'Create plan'}</Button>
+        <Button type="submit" loading={create.isPending || update.isPending} loadingText={plan ? 'Saving…' : 'Creating…'}>{plan ? 'Save plan' : 'Create plan'}</Button>
       </div>
     </form>
   )
@@ -413,10 +415,9 @@ function PlanForm({ plan, onDone }: { plan: ConsolePlan | null; onDone: (id?: st
 // ---------------------------------------------------------------- subscribers, payments, changes
 function SubscribersCard() {
   const plans = usePlans()
-  const [text, setText] = useState('')
-  const [plan, setPlan] = useState('')
-  const [status, setStatus] = useState('')
-  const q = useDebounced(text, 300)
+  const [text, setText, q] = useUrlSearch('sq', 300)
+  const [plan, setPlan] = useParam('splan')
+  const [status, setStatus] = useParam('sstatus')
   const list = useSubscribers({ q: q.trim(), plan, status })
   const cancel = useCancelSubscriber()
   const [target, setTarget] = useState<{ id: string; name: string; end: string | null } | null>(null)
@@ -488,7 +489,7 @@ function PaymentsCard() {
 }
 
 function ChangesCard() {
-  const [kind, setKind] = useState('')
+  const [kind, setKind] = useParam('change')
   const list = useSubEvents(kind)
   const rows = list.data?.pages.flatMap((p) => p.items) ?? []
   return (
@@ -537,7 +538,7 @@ function OverviewTiles() {
   const [range] = useRangeParam()
   const q = useSubsOverview(range)
   const d = q.data
-  if (q.error) return <ErrorState message={(q.error as Error).message} onRetry={() => void q.refetch()} />
+  if (q.error && q.data === undefined) return <ErrorState message={(q.error as Error).message} onRetry={() => void q.refetch()} />
   const active = d ? d.by_plan.reduce((s, p) => s + p.active, 0) : 0
   return (
     <>
@@ -584,7 +585,7 @@ function RevenueTab() {
   const [range] = useRangeParam()
   const q = useSubsOverview(range)
   const d = q.data
-  if (q.error) return <ErrorState message={(q.error as Error).message} onRetry={() => void q.refetch()} />
+  if (q.error && q.data === undefined) return <ErrorState message={(q.error as Error).message} onRetry={() => void q.refetch()} />
   return (
     <div className="grid gap-4 lg:grid-cols-12">
       <Card className="lg:col-span-8">

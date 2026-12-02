@@ -3,6 +3,7 @@
 import { useEffect } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
+import { clearNavMemory } from '@/lib/nav-memory'
 
 import { ApiError, api, csrfToken, unwrap } from '@/api/client'
 import { authAlert } from '@/lib/auth-alert'
@@ -88,6 +89,7 @@ export function useAuthSessionSync() {
     const signedOutElsewhere = () => {
       forgetInvite()
       qc.clear()
+      clearNavMemory()
       window.location.assign('/')
     }
     const channel = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel(AUTH_CHANNEL)
@@ -353,6 +355,7 @@ export function useLogout() {
       // drop every user-scoped query, state plainly that nobody is signed in (so no screen
       // can keep showing the old session), and go home inside the app.
       qc.clear()
+      clearNavMemory()
       qc.setQueryData(['me'], null)
       navigate('/', { replace: true })
       if (error) authAlert({ kind: 'error', title: 'Could not sign you out', text: 'Please try again.' })

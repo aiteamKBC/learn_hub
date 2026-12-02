@@ -1,6 +1,7 @@
-import { ArrowLeft, Check, Plus, Save, Sparkles, Target } from 'lucide-react'
+import { Check, Plus, Save, Sparkles, Target } from 'lucide-react'
 import { useState } from 'react'
 import { useParams } from 'react-router-dom'
+import { BackLink } from '@/components/ui/back-link'
 import { toast } from '@/lib/toast'
 
 import { Badge } from '@/components/ui/badge'
@@ -15,7 +16,6 @@ import { type ObjectiveIn, OBJECTIVE_STATUS, PRIORITY_LABEL, REVIEW_STATUS, type
 import { useMemberNames, memberName } from '@/features/pms/members'
 import { useIsOrgAdmin } from '@/features/org/api'
 import { relativeDate } from '@/lib/format'
-import { Link } from '@/lib/router'
 
 function EditForm({ review, onDirtyChange }: { review: Review; onDirtyChange: (dirty: boolean) => void }) {
   const update = useUpdateReview(review.id)
@@ -27,6 +27,7 @@ function EditForm({ review, onDirtyChange }: { review: Review; onDirtyChange: (d
   const [rating, setRating] = useState<number | ''>(review.overall_rating ?? '')
 
   function save() {
+    if (update.isPending) return
     update.mutate(
       { self_summary: self, manager_summary: manager, strengths, development_areas: dev, ...(rating === '' ? {} : { overall_rating: Number(rating) }) },
       { onSuccess: () => { toast.success('Saved'); onDirtyChange(false) }, onError: (err) => toast.error((err as Error).message) },
@@ -65,7 +66,7 @@ function EditForm({ review, onDirtyChange }: { review: Review; onDirtyChange: (d
         </label>
         {!locked ? (
           <div className="flex justify-end">
-            <Button size="sm" onClick={save} loading={update.isPending}>
+            <Button size="sm" onClick={save} loading={update.isPending} loadingText="Saving…">
               <Save /> Save
             </Button>
           </div>
@@ -83,6 +84,7 @@ function AddObjectiveDialog({ reviewId }: { reviewId: string }) {
 
   function submit(e: React.FormEvent) {
     e.preventDefault()
+    if (add.isPending) return
     add.mutate(form, {
       onSuccess: () => {
         toast.success('Objective added')
@@ -129,7 +131,7 @@ function AddObjectiveDialog({ reviewId }: { reviewId: string }) {
                 Cancel
               </Button>
             </DialogClose>
-            <Button type="submit" loading={add.isPending}>
+            <Button type="submit" loading={add.isPending} loadingText="Adding…">
               Add
             </Button>
           </div>
@@ -164,7 +166,7 @@ function AnalysisPanel({ reviewId, canGenerate }: { reviewId: string; canGenerat
             <Button
               size="sm"
               variant="secondary"
-              loading={generate.isPending}
+              loading={generate.isPending} loadingText="Generating…"
               onClick={() => generate.mutate(undefined, { onSuccess: () => toast.success('Analysis generated'), onError: (err) => toast.error((err as Error).message) })}
             >
               <Sparkles /> {data && data.status !== 'pending' ? 'Regenerate' : 'Generate'}
@@ -207,7 +209,7 @@ export function ReviewPage() {
   const names = useMemberNames()
   const [dirty, setDirty] = useState(false)
 
-  if (error) return <ErrorState message={(error as Error).message} onRetry={() => void refetch()} />
+  if (error && review === undefined) return <ErrorState message={(error as Error).message} onRetry={() => void refetch()} />
   if (isLoading || !review)
     return (
       <div className="grid gap-4" aria-busy="true">
@@ -223,7 +225,7 @@ export function ReviewPage() {
     <>
       <PageHeader
         back={
-          <Link to={`/business/pms/cycles/${review.cycle_id}`} className="mb-2 inline-flex items-center gap-1 text-sm text-muted hover:text-text"><ArrowLeft className="size-4" /> Review cycle</Link>
+          <BackLink to={`/business/pms/cycles/${review.cycle_id}`}>Review cycle</BackLink>
         }
         title={memberName(names, review.member_id)}
         description={`Reviewer: ${memberName(names, review.reviewer_id)}`}
@@ -232,7 +234,7 @@ export function ReviewPage() {
             <Badge tone={s.tone}>{s.label}</Badge>
             {admin && review.status === 'draft' ? (
               <Button
-                loading={submit.isPending}
+                loading={submit.isPending} loadingText="Submitting…"
                 disabled={dirty}
                 onClick={() => submit.mutate(undefined, { onSuccess: () => toast.success('Review submitted — scores snapshotted'), onError: (err) => toast.error((err as Error).message) })}
               >

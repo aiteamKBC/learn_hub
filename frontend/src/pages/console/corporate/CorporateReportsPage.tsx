@@ -1,5 +1,5 @@
 import { Armchair, CalendarDays, ClipboardCheck, FileText, Inbox, PoundSterling, UserCheck } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import { toast } from '@/lib/toast'
 
 import { Badge } from '@/components/ui/badge'
@@ -15,6 +15,7 @@ import { Toolbar, dateTime } from '@/features/console/money-ui'
 import { KpiCard, gbp, gbpShort } from '@/features/console/ui'
 import { useCnAttendance, useCnAttendanceAction, useCnOverview, useCnRankings, useCnRevenueSeries } from '@/features/corporate/console'
 import { QueryBlock } from '@/features/corporate/ui'
+import { type Schema, useUrlState } from '@/lib/url-state'
 
 const RANGES = [
   ['7d', 'Last 7 days'],
@@ -26,7 +27,7 @@ const err = (e: unknown) => toast.error((e as Error).message)
 
 function Overview({ range }: { range: string }) {
   const q = useCnOverview(range)
-  if (q.error) return <ErrorState message={(q.error as Error).message} onRetry={() => void q.refetch()} />
+  if (q.error && q.data === undefined) return <ErrorState message={(q.error as Error).message} onRetry={() => void q.refetch()} />
   if (!q.data)
     return (
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
@@ -83,8 +84,12 @@ function Rankings() {
 }
 
 /** Zoom attendance that could not be matched to a person by email (I02): staff decide. */
+const ATTENDANCE_FILTER = { match: { kind: 'choice', options: ['unresolved', 'verified', 'rejected', ''] as const, default: 'unresolved' } } satisfies Schema
+
 function AttendanceReview() {
-  const [status, setStatus] = useState('unresolved')
+  const { value: att, set: setAtt } = useUrlState(ATTENDANCE_FILTER)
+  const status = att.match
+  const setStatus = (v: string) => setAtt({ match: v })
   const q = useCnAttendance(status)
   const act = useCnAttendanceAction()
   return (
@@ -148,8 +153,12 @@ function AttendanceReview() {
   )
 }
 
+const REPORT_RANGE = { range: { kind: 'choice', options: RANGES.map(([v]) => v), default: '30d' } } satisfies Schema
+
 export function ConsoleCorporateReportsPage() {
-  const [range, setRange] = useState('30d')
+  const { value: period, set: setPeriod } = useUrlState(REPORT_RANGE)
+  const range = period.range
+  const setRange = (v: string) => setPeriod({ range: v })
   useEffect(() => {
     document.title = 'Company reports · Console · LearnHub'
   }, [])

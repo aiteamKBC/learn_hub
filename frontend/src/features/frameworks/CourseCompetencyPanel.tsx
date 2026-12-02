@@ -38,6 +38,7 @@ export function CourseCompetencyPanel({ courseId }: { courseId: string }) {
         {admin ? competencies.error ? <ErrorState message={(competencies.error as Error).message} onRetry={() => void competencies.refetch()} /> : (
           <form className="grid gap-4 border-t border-border pt-4" onSubmit={(event) => {
             event.preventDefault()
+            if (save.isPending) return
             save.mutate({ competency_id: form.competency_id, target_level: Number(form.target_level), weight: Number(form.weight) }, {
               onSuccess: () => { toast.success('Course competency saved'); setForm({ competency_id: '', target_level: '3', weight: '5' }) },
               onError: (error) => toast.error((error as Error).message),
@@ -48,7 +49,7 @@ export function CourseCompetencyPanel({ courseId }: { courseId: string }) {
               <Field label="Evidenced level (1–5)">{(props) => <Input {...props} type="number" required min={1} max={5} step={1} value={form.target_level} onChange={(event) => setForm((current) => ({ ...current, target_level: event.target.value }))} />}</Field>
               <Field label="Weight (1–10)">{(props) => <Input {...props} type="number" required min={1} max={10} step={1} value={form.weight} onChange={(event) => setForm((current) => ({ ...current, weight: event.target.value }))} />}</Field>
             </div>
-            <Button type="submit" className="justify-self-end" loading={save.isPending} disabled={!form.competency_id}><Save /> Save competency</Button>
+            <Button type="submit" className="justify-self-end" loading={save.isPending} loadingText="Saving…" disabled={!form.competency_id}><Save /> Save competency</Button>
           </form>
         ) : null}
       </CardBody>

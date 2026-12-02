@@ -13,7 +13,7 @@ export function PackageDetailPage() {
   const navigate = useNavigate()
   const pkg = data?.find(item => item.slug === slug)
   if (isLoading) return <p className="p-8 text-muted">Loading package…</p>
-  if (error) return <ErrorState message="Could not load this package." onRetry={() => void refetch()} />
+  if (error && data === undefined) return <ErrorState message="Could not load this package." onRetry={() => void refetch()} />
   if (!pkg) return <PageHeader title="Package unavailable" description="This package is no longer available." />
   const savings = pkg.full_minor - pkg.amount_minor
   const percent = pkg.full_minor > 0 ? Math.round(savings * 100 / pkg.full_minor) : 0
@@ -26,7 +26,7 @@ export function PackageDetailPage() {
     <p className="text-sm text-muted">{pkg.courses.length} courses · {Math.round(pkg.duration_sec / 60)} minutes</p>
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
       <div className="space-y-4">{pkg.courses.map(course => <Card key={course.id} className="overflow-hidden p-5">
-        <div className="flex gap-4">{course.thumbnail_url ? <img src={course.thumbnail_url} alt="" className="size-20 rounded-lg object-cover" /> : <div className="flex size-20 items-center justify-center rounded-lg bg-primary-soft text-primary">Course</div>}
+        <div className="flex gap-4">{course.thumbnail_url ? <img src={course.thumbnail_url} alt="" width={80} height={80} loading="lazy" decoding="async" onError={(e) => (e.currentTarget.style.visibility = 'hidden')} className="size-20 rounded-lg object-cover" /> : <div className="flex size-20 items-center justify-center rounded-lg bg-primary-soft text-primary">Course</div>}
           <div><h2 className="font-semibold"><Link to={`/courses/${course.slug}`} className="hover:text-primary">{course.title}</Link></h2><p className="text-sm text-muted">{course.category} · {course.instructor} · {course.level}</p><p className="text-sm text-muted">{course.lecture_count} lessons · {Math.round(course.duration_sec / 60)} min · {course.access_days ? `${course.access_days} days access` : 'Lifetime access'}</p><p className="font-semibold">{money(course.list_minor, pkg.currency)}</p></div>
         </div>
         {course.description && <div className="mt-4 text-sm text-muted" dangerouslySetInnerHTML={{ __html: course.description }} />}

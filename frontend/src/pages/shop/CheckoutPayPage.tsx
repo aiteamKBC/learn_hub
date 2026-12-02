@@ -1,8 +1,9 @@
-import { ArrowLeft, BarChart3, Check, Clock, CreditCard, Headphones, Lock, Mail, PlayCircle, RefreshCw, ShieldCheck } from 'lucide-react'
+import { BarChart3, Check, Clock, CreditCard, Headphones, Lock, Mail, PlayCircle, RefreshCw, ShieldCheck } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { toast } from '@/lib/toast'
 
 import { DashboardBackdrop } from '@/components/art/dashboard-backdrop'
+import { BackLink } from '@/components/ui/back-link'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { CourseThumb } from '@/components/ui/course-thumb'
@@ -222,7 +223,7 @@ function PaymentPanel({ course }: { course: Detail }) {
         </span>
         <h2 className="mt-4 text-lg font-semibold tracking-tight">Continue to secure checkout</h2>
         <p className="mt-2 text-sm text-muted">You'll complete your payment on our secure payment provider.</p>
-        <Button size="lg" className="mt-5 w-full" loading={hostedCheckout.isPending} onClick={continueHosted}>
+        <Button size="lg" className="mt-5 w-full" loading={hostedCheckout.isPending} loadingText="Processing…" onClick={continueHosted}>
           <Lock /> Continue to payment
         </Button>
       </div>
@@ -257,7 +258,7 @@ function PaymentPanel({ course }: { course: Detail }) {
         {ready ? null : timedOut ? (
           <div className="rounded-xl border border-border bg-surface-2/40 p-4 text-sm">
             <p className="text-muted">The card form is taking too long to load — it may be blocked by a browser extension or your network. You can still pay on our secure payment page.</p>
-            <Button size="lg" className="mt-3 w-full" loading={hostedCheckout.isPending} onClick={continueHosted}>
+            <Button size="lg" className="mt-3 w-full" loading={hostedCheckout.isPending} loadingText="Processing…" onClick={continueHosted}>
               <Lock /> Continue to secure checkout
             </Button>
           </div>
@@ -272,7 +273,7 @@ function PaymentPanel({ course }: { course: Detail }) {
 
       {paymentError ? <p role="alert" className="mt-4 text-sm text-danger">{paymentError}</p> : null}
       {timedOut && !ready ? null : (
-        <Button size="lg" className="mt-6 h-14 w-full bg-[linear-gradient(90deg,var(--primary-hover),var(--primary),var(--primary-hover))] text-base shadow-md hover:brightness-105" loading={submitting} disabled={!ready} onClick={pay}>
+        <Button size="lg" className="mt-6 h-14 w-full bg-[linear-gradient(90deg,var(--primary-hover),var(--primary),var(--primary-hover))] text-base shadow-md hover:brightness-105" loading={submitting} loadingText="Paying…" disabled={!ready} onClick={pay}>
           <Lock /> Pay {total != null ? money(total, currency, exponent) : ''}
         </Button>
       )}
@@ -385,19 +386,17 @@ export function CheckoutPayPage() {
   const { slug = '' } = useParams()
   const { data: course, isLoading, error, refetch } = useCourse(slug)
   const navigate = useNavigate()
-  // This action is explicitly "Back to course", so make its destination deterministic.
-  // Browser history may point at the login redirect (or another page entirely), especially
-  // on mobile, which made the button appear to do nothing.
-  const goBack = () => navigate(`/courses/${slug}`)
+  // "Back to course": steps back only when the visit came from this course's page inside
+  // the app; otherwise (login redirect, direct link) it goes to the course page itself.
 
   return (
     <div className="relative isolate min-h-dvh">
       {/* the shared learner/dashboard artwork, fixed behind the whole page */}
       <DashboardBackdrop className="animate-fade-in fixed inset-0 -z-10" />
       <div className="relative mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 lg:py-10">
-        <Button variant="ghost" size="sm" className="-ml-2 mb-4 self-start text-muted" onClick={goBack}>
-          <ArrowLeft className="mr-1 size-4" /> Back to course
-        </Button>
+        <BackLink to={`/courses/${slug}`} className="mb-4 self-start">
+          Back to course
+        </BackLink>
 
         {isLoading ? (
           <div className="mt-2 grid animate-pulse gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(520px,1.08fr)]">

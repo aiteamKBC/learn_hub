@@ -46,7 +46,7 @@ import {
 import { PersonCell, personStatus } from '@/features/console/people-ui'
 import { METHOD_NAME, REQUEST_STATUS } from '@/features/console/payouts'
 import { ConfirmDialog, DetailSheet, gbp, InfoRow, LoadMore, StatusPill, useParam, useTabParam } from '@/features/console/ui'
-import { useDebounced } from '@/features/org/ui'
+import { type Schema, useUrlSearch, useUrlState } from '@/lib/url-state'
 import { Link } from '@/lib/router'
 
 type Pending = { kind: 'suspend' | 'reactivate' | 'delete'; id: string; name: string; email: string } | null
@@ -55,7 +55,7 @@ type Pending = { kind: 'suspend' | 'reactivate' | 'delete'; id: string; name: st
 function Kpis() {
   const q = useInstructorKpis()
   const d = q.data
-  if (q.error) return <ErrorState message={(q.error as Error).message} onRetry={() => void q.refetch()} />
+  if (q.error && q.data === undefined) return <ErrorState message={(q.error as Error).message} onRetry={() => void q.refetch()} />
   return (
     <section aria-label="Instructor figures" className={d ? 'stagger grid grid-cols-2 gap-4 xl:grid-cols-4' : 'grid grid-cols-2 gap-4 xl:grid-cols-4'}>
       {!d ? (
@@ -84,6 +84,7 @@ function InviteDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o:
           className="grid gap-4"
           onSubmit={(e) => {
             e.preventDefault()
+            if (invite.isPending) return
             invite.mutate(
               { email: email.trim(), name: name.trim() },
               {
@@ -99,7 +100,7 @@ function InviteDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o:
             <Button type="button" variant="secondary" onClick={() => onOpenChange(false)}>
               Cancel
             </Button>
-            <Button type="submit" loading={invite.isPending}>
+            <Button type="submit" loading={invite.isPending} loadingText="Sending…">
               <MailPlus /> Send invitation
             </Button>
           </div>
@@ -125,6 +126,7 @@ function EditInstructorDialog({ d, open, onOpenChange }: { d: InstructorDetail |
           className="grid gap-4"
           onSubmit={(e) => {
             e.preventDefault()
+            if (edit.isPending) return
             edit.mutate({ id: d!.user_id, body: form }, { onSuccess: () => (toast.success('Instructor saved'), onOpenChange(false), setKey('')), onError: (err) => toast.error((err as Error).message) })
           }}
         >
@@ -137,7 +139,7 @@ function EditInstructorDialog({ d, open, onOpenChange }: { d: InstructorDetail |
             <Button type="button" variant="secondary" onClick={() => onOpenChange(false)}>
               Cancel
             </Button>
-            <Button type="submit" loading={edit.isPending}>
+            <Button type="submit" loading={edit.isPending} loadingText="Saving…">
               Save changes
             </Button>
           </div>
@@ -165,6 +167,7 @@ function PermissionsForm({ d }: { d: InstructorDetail }) {
       className="grid gap-1"
       onSubmit={(e) => {
         e.preventDefault()
+        if (save.isPending) return
         const max = limit.trim() === '' ? null : Number(limit)
         if (max !== null && (!Number.isInteger(max) || max < 0)) return toast.error('The course limit must be a whole number.')
         save.mutate({ id: d.user_id, body: { ...p, max_courses: max } }, { onSuccess: () => toast.success('Permissions saved. The instructor was told.'), onError: (err) => toast.error((err as Error).message) })
@@ -187,7 +190,7 @@ function PermissionsForm({ d }: { d: InstructorDetail }) {
         <Input id="perm-max" inputMode="numeric" className="w-24 text-right" value={limit} onChange={(e) => setLimit(e.target.value.replace(/[^0-9]/g, ''))} placeholder="None" />
       </div>
       <div className="flex justify-end pt-2">
-        <Button type="submit" size="sm" disabled={!dirty} loading={save.isPending}>
+        <Button type="submit" size="sm" disabled={!dirty} loading={save.isPending} loadingText="Saving…">
           <ShieldCheck /> Save permissions
         </Button>
       </div>
@@ -203,6 +206,7 @@ function CommissionEditor({ d }: { d: InstructorDetail }) {
       className="flex flex-wrap items-end gap-2"
       onSubmit={(e) => {
         e.preventDefault()
+        if (save.isPending) return
         const n = Number(value)
         if (!(n >= 0 && n <= 100)) return toast.error('Enter a rate between 0% and 100%.')
         save.mutate({ id: d.user_id, keeps_pct: n }, { onSuccess: () => toast.success('Commission saved. It applies to sales from now on.'), onError: (err) => toast.error((err as Error).message) })
@@ -212,7 +216,7 @@ function CommissionEditor({ d }: { d: InstructorDetail }) {
         <Label htmlFor="keeps">Instructor keeps (%)</Label>
         <Input id="keeps" inputMode="decimal" className="w-28" value={value} onChange={(e) => setValue(e.target.value)} />
       </div>
-      <Button type="submit" size="sm" variant="secondary" loading={save.isPending}>
+      <Button type="submit" size="sm" variant="secondary" loading={save.isPending} loadingText="Saving…">
         Save rate
       </Button>
       {d.fee_is_custom ? (
@@ -253,6 +257,7 @@ function CourseAssignmentDialog({ instructorId, item, open, onOpenChange }: { in
           className="grid gap-4"
           onSubmit={(e) => {
             e.preventDefault()
+            if (edit.isPending || assign.isPending) return
             if (!form.course_id) return toast.error('Choose a course.')
             const share = Number(form.revenue_share_pct)
             if (!Number.isFinite(share) || share < 0 || share > 100) return toast.error('Revenue share must be between 0 and 100%.')
@@ -283,7 +288,7 @@ function CourseAssignmentDialog({ instructorId, item, open, onOpenChange }: { in
           </div>
           <div className="flex justify-end gap-2">
             <Button type="button" variant="secondary" onClick={close}>Cancel</Button>
-            <Button type="submit" loading={assign.isPending || edit.isPending}>{item ? 'Save assignment' : 'Assign course'}</Button>
+            <Button type="submit" loading={assign.isPending || edit.isPending} loadingText={item ? 'Saving…' : 'Assigning…'}>{item ? 'Save assignment' : 'Assign course'}</Button>
           </div>
         </form>
       </DialogContent>
@@ -343,7 +348,7 @@ function InstructorPanel({ id, onAction }: { id: string; onAction: (p: Pending) 
   const d = q.data
   const [tab, setTab] = useState('overview')
   const [editing, setEditing] = useState(false)
-  if (q.error) return <ErrorState message={(q.error as Error).message} onRetry={() => void q.refetch()} />
+  if (q.error && q.data === undefined) return <ErrorState message={(q.error as Error).message} onRetry={() => void q.refetch()} />
   if (!d) return <Skeleton className="h-72" />
   return (
     <div className="animate-reveal grid gap-5">
@@ -472,7 +477,7 @@ function Applications() {
   const q = useApplications()
   const decide = useDecideApplication()
   const [rejecting, setRejecting] = useState<{ id: string; name: string } | null>(null)
-  if (q.error) return <ErrorState message={(q.error as Error).message} onRetry={() => void q.refetch()} />
+  if (q.error && q.data === undefined) return <ErrorState message={(q.error as Error).message} onRetry={() => void q.refetch()} />
   if (!q.data) return <Skeleton className="h-40" />
   if (q.data.length === 0) return <EmptyState icon={<Inbox />} title="No applications waiting" body="New applications to teach appear here." />
   return (
@@ -494,7 +499,7 @@ function Applications() {
             <div className="mt-3 flex flex-wrap gap-2">
               <Button
                 size="sm"
-                loading={decide.isPending && decide.variables?.id === a.user_id && decide.variables.approve}
+                loading={decide.isPending && decide.variables?.id === a.user_id && decide.variables.approve} loadingText="Approving…"
                 onClick={() => decide.mutate({ id: a.user_id, approve: true }, { onSuccess: () => toast.success(`${a.name || a.email} can now teach`), onError: (e) => toast.error((e as Error).message) })}
               >
                 <Check /> Approve
@@ -560,7 +565,7 @@ function Invitations({ onInvite }: { onInvite: () => void }) {
   const resend = useResendInvite()
   const cancel = useCancelInvite()
   const [cancelling, setCancelling] = useState<{ id: string; email: string } | null>(null)
-  if (q.error) return <ErrorState message={(q.error as Error).message} onRetry={() => void q.refetch()} />
+  if (q.error && q.data === undefined) return <ErrorState message={(q.error as Error).message} onRetry={() => void q.refetch()} />
   if (!q.data) return <Skeleton className="m-4 h-40" />
   if (q.data.length === 0)
     return (
@@ -593,7 +598,7 @@ function Invitations({ onInvite }: { onInvite: () => void }) {
               <Button
                 size="sm"
                 variant="secondary"
-                loading={resend.isPending && resend.variables === i.id}
+                loading={resend.isPending && resend.variables === i.id} loadingText="Sending…"
                 onClick={() => resend.mutate(i.id, { onSuccess: () => toast.success(`Invitation sent again to ${i.email}`), onError: (e) => toast.error((e as Error).message) })}
               >
                 <Send /> Resend
@@ -619,14 +624,18 @@ function Invitations({ onInvite }: { onInvite: () => void }) {
 }
 
 const TABS = ['all', 'applications', 'invitations'] as const
+const INSTRUCTOR_FILTERS = { q: { kind: 'text' }, status: { kind: 'text', max: 40 }, permission: { kind: 'text', max: 40 } } satisfies Schema
 
 export function ConsoleInstructorsPage() {
   const [tab, setTab] = useTabParam(TABS, 'all')
-  const [userId, setUserId] = useParam('user')
-  const [qText, setQText] = useState('')
-  const q = useDebounced(qText.trim())
-  const [status, setStatus] = useState('')
-  const [permission, setPermission] = useState<InstructorFilters['permission']>('')
+  const [userId, setUserId] = useParam('user', { panel: true })
+  const [qText, setQText, qUrl] = useUrlSearch('q')
+  const q = qUrl.trim()
+  const [status, setStatus] = useParam('status')
+  const [permissionParam, setPermissionParam] = useParam('permission')
+  const permission = permissionParam as InstructorFilters['permission']
+  const { reset: clearFilters } = useUrlState(INSTRUCTOR_FILTERS)
+  const setPermission = (v: InstructorFilters['permission']) => setPermissionParam(v ?? '')
   const filters: InstructorFilters = { q, status, permission }
   const list = useInstructors(filters)
   const apps = useApplications()
@@ -700,7 +709,7 @@ export function ConsoleInstructorsPage() {
                   <Button onClick={() => setInviting(true)}>
                     <MailPlus /> Add instructor
                   </Button>
-                  <Button variant="secondary" loading={exporting} onClick={() => void exportCsv()}>
+                  <Button variant="secondary" loading={exporting} loadingText="Exporting…" onClick={() => void exportCsv()}>
                     {exporting ? null : <Download />} Export
                   </Button>
                 </div>
@@ -720,7 +729,7 @@ export function ConsoleInstructorsPage() {
                   body={filtered ? 'Try another name or clear the filters.' : 'Approve an application or invite someone to teach.'}
                   action={
                     filtered ? (
-                      <Button variant="secondary" onClick={() => (setQText(''), setStatus(''), setPermission(''))}>
+                      <Button variant="secondary" onClick={clearFilters}>
                         Clear filters
                       </Button>
                     ) : (

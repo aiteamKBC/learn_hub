@@ -57,7 +57,7 @@ export function RequestDialog({ target, onClose, onSent }: { target: RequestTarg
                   Cancel
                 </Button>
               </DialogClose>
-              <Button type="submit" loading={submit.isPending} disabled={!valid || submit.isPending}>
+              <Button type="submit" loading={submit.isPending} loadingText="Sending…" disabled={!valid || submit.isPending}>
                 Send request
               </Button>
             </div>

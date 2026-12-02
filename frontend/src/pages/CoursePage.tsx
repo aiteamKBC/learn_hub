@@ -1,4 +1,4 @@
-import { Award, BarChart3, BookOpen, Check, ChevronRight, CircleHelp, Clock, Coins, FileText, Folder, Globe, GraduationCap, HelpCircle, Home, Languages, Laptop, Layers3, ListChecks, Medal, PlayCircle, Radio, ShieldCheck, ShoppingCart, Target, Users, Zap, type LucideIcon } from 'lucide-react'
+import { Award, BarChart3, BookOpen, Check, ChevronRight, CircleHelp, Clock, Coins, FileText, Folder, Globe, GraduationCap, HelpCircle, Home, Languages, Laptop, Layers3, ListChecks, Medal, PlayCircle, Radio, RotateCcw, SearchX, ShieldCheck, ShoppingCart, Target, Users, Zap, type LucideIcon } from 'lucide-react'
 import { useState } from 'react'
 import { useLocation, useParams } from 'react-router-dom'
 import { toast } from '@/lib/toast'
@@ -10,7 +10,8 @@ import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Dialog, DialogContent } from '@/components/ui/dialog'
 import { CourseThumb } from '@/components/ui/course-thumb'
-import { ErrorState, Rating } from '@/components/ui/misc'
+import { EmptyState, ErrorState, Rating } from '@/components/ui/misc'
+import { ApiError } from '@/api/client'
 import { Progress } from '@/components/ui/progress'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useCategories, useCourse, useCourses, usePreview, useRelatedCourses } from '@/features/catalog/api'
@@ -21,6 +22,7 @@ import { useAccess } from '@/features/b2c/api'
 import { UnlockButton } from '@/features/b2c/UnlockButton'
 import { Price } from '@/features/catalog/CourseCard'
 import { TeamBuy } from '@/features/corporate/TeamBuy'
+import { LiveIntakes } from '@/features/live/LiveIntakes'
 import { useMe } from '@/features/identity/auth'
 import { cn } from '@/lib/cn'
 import { useCurrency } from '@/lib/currency'
@@ -287,7 +289,7 @@ function BuyBox({ course }: { course: Detail }) {
         ) : v.plan_access ? (
           <>
             <Badge tone="primary">Included in your Personal Plan</Badge>
-            <Button size="lg" className="mt-4 h-12 w-full text-base" loading={planEnroll.isPending} onClick={() => planEnroll.mutate(course.id, { onSuccess: () => navigate(`/learn/${course.slug}`), onError: fail })}>
+            <Button size="lg" className="mt-4 h-12 w-full text-base" loading={planEnroll.isPending} loadingText="Enrolling…" onClick={() => planEnroll.mutate(course.id, { onSuccess: () => navigate(`/learn/${course.slug}`), onError: fail })}>
               <PlayCircle /> Start learning
             </Button>
           </>
@@ -305,7 +307,7 @@ function BuyBox({ course }: { course: Detail }) {
         ) : free ? (
           <>
             <p className="text-[28px] font-bold tracking-tight">Free</p>
-            <Button size="lg" className="mt-4 h-12 w-full text-base" loading={checkout.isPending} onClick={() => (me ? buyNow() : needLogin())}>
+            <Button size="lg" className="mt-4 h-12 w-full text-base" loading={checkout.isPending} loadingText="Processing…" onClick={() => (me ? buyNow() : needLogin())}>
               <PlayCircle /> Enrol for free
             </Button>
           </>
@@ -313,7 +315,7 @@ function BuyBox({ course }: { course: Detail }) {
           <>
             <Price price={course.price} className="text-[28px] [&>span:first-child]:text-[28px] [&>span:first-child]:font-bold" />
             <div className="mt-4">
-              <Button size="lg" className="h-12 w-full bg-primary text-base text-on-primary hover:bg-primary/90" loading={addToCart.isPending} onClick={() => (me ? (v.in_cart ? navigate('/cart') : add()) : needLogin())}>
+              <Button size="lg" className="h-12 w-full bg-primary text-base text-on-primary hover:bg-primary/90" loading={addToCart.isPending} loadingText="Adding…" onClick={() => (me ? (v.in_cart ? navigate('/cart') : add()) : needLogin())}>
                 <ShoppingCart /> {v.in_cart ? 'Go to cart' : 'Add to cart'}
               </Button>
             </div>
@@ -348,7 +350,7 @@ function BuyBox({ course }: { course: Detail }) {
                 <li key={payment.number} className="flex justify-between gap-3"><span>Payment {payment.number} · {shortDate(payment.due_at)}</span><span className="tabular">{money(payment.amount_minor, instalmentOffer.data.currency, instalmentOffer.data.exponent)}</span></li>
               ))}
             </ol>
-            <Button size="lg" variant="secondary" className="mt-3 w-full" loading={startInstalments.isPending} onClick={beginInstalments}>
+            <Button size="lg" variant="secondary" className="mt-3 w-full" loading={startInstalments.isPending} loadingText="Processing…" onClick={beginInstalments}>
               Start fixed instalment plan
             </Button>
             <p className="mt-2 text-xs text-muted">Payments are not collected here yet. Paid stages become available after payment is confirmed.</p>
@@ -391,7 +393,7 @@ function CourseSkeleton() {
 
 export function CoursePage() {
   const { slug = '' } = useParams()
-  const { data: c, isLoading, error, refetch } = useCourse(slug)
+  const { data: c, error, refetch, isFetching } = useCourse(slug)
   const related = useRelatedCourses(slug)
   const relatedFallback = useCourses({ sort: 'popular', limit: 6 }, (related.data?.length ?? 0) < 3)
   const { data: cats } = useCategories()
@@ -400,8 +402,18 @@ export function CoursePage() {
   const [aboutExpanded, setAboutExpanded] = useState(false)
   const companyAccount = !!useMe().data?.memberships.length
   // Return to the previous page (e.g. the courses list); fall back to the catalogue.
-  if (isLoading) return <CourseSkeleton />
-  if (error || !c) return <ErrorState message={(error as Error)?.message} onRetry={() => void refetch()} />
+  // first visit: skeleton until there is a course to show (also while the session loads)
+  if (!c && !error) return <CourseSkeleton />
+  const gone = error instanceof ApiError && error.status === 404 // removed, even if it was on screen before
+  if (!c || gone) {
+    if (gone)
+      return (
+        <div className="mx-auto max-w-xl px-4 py-16">
+          <EmptyState icon={<SearchX />} title="Course not found" body="It may have been removed or its link changed." action={<Button asChild><Link to="/courses">Browse courses</Link></Button>} />
+        </div>
+      )
+    return <ErrorState message={(error as Error).message || 'We couldn’t load this course.'} onRetry={() => void refetch()} />
+  }
   const firstPreview = c.sections.flatMap((s) => s.lectures).find((l) => l.is_preview && l.kind === 'video')
   const catSlug = cats?.find((x) => x.name === c.category)?.slug
   const relatedCourses = [...(related.data ?? []), ...(relatedFallback.data?.items ?? [])]
@@ -420,6 +432,14 @@ export function CoursePage() {
   return (
     <div className="bg-[#fcfaf8] py-5 sm:py-6 dark:bg-background">
       <div className="mx-auto w-full max-w-[1500px] px-4 sm:px-6 lg:px-8">
+        {error && !isFetching ? (
+          <div role="alert" className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-danger/30 bg-danger-soft px-3 py-2 text-sm">
+            <span>We couldn’t refresh this course. You are seeing the last saved details.</span>
+            <Button size="sm" variant="secondary" onClick={() => void refetch()}>
+              <RotateCcw /> Try again
+            </Button>
+          </div>
+        ) : null}
         <nav aria-label="Breadcrumb" className="flex items-center gap-2 overflow-hidden text-sm text-muted">
           <Link to="/" aria-label="Home" className="shrink-0 transition-colors hover:text-primary"><Home className="size-4" /></Link>
           <ChevronRight className="size-3.5 shrink-0 text-subtle" />
@@ -432,7 +452,7 @@ export function CoursePage() {
         <div className="mt-6 grid min-w-0 grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,7fr)_minmax(320px,3fr)] lg:items-start xl:grid-cols-[minmax(0,7fr)_minmax(360px,3fr)] xl:gap-7">
           <section aria-labelledby="course-title" className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[400px_minmax(0,1fr)] xl:items-center xl:gap-7">
             <div className="relative isolate aspect-[1.84/1] overflow-hidden rounded-2xl bg-nav shadow-sm" style={{ viewTransitionName: 'course-cover' }}>
-              <CourseThumb src={c.thumbnail_url} title={c.title} category={c.category} className="absolute inset-0 size-full rounded-none" />
+              <CourseThumb src={c.thumbnail_url} title={c.title} category={c.category} className="absolute inset-0 size-full rounded-none" priority sizes="(min-width: 1280px) 400px, (min-width: 1024px) 60vw, 100vw" />
               {firstPreview ? (
                 <button type="button" onClick={() => setPreview({ key: firstPreview.key, title: firstPreview.title })} className="group absolute inset-0 flex items-center justify-center bg-black/5 text-white transition-colors hover:bg-black/20 focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-white" aria-label={`Preview ${firstPreview.title}`}>
                   <span className="flex size-16 items-center justify-center rounded-full bg-white text-primary shadow-lg transition-transform group-hover:scale-110"><PlayCircle className="size-8" /></span>
@@ -476,6 +496,7 @@ export function CoursePage() {
 
           <div className="min-w-0 lg:col-start-1 lg:row-start-4">
             <Curriculum sections={c.sections} onPreview={setPreview} />
+            <div className="mt-6"><LiveIntakes slug={c.slug} /></div>
           </div>
 
           <div id="overview" className="grid min-w-0 scroll-mt-24 gap-4 md:grid-cols-3 lg:col-span-2">

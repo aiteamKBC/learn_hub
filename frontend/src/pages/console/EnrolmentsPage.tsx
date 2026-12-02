@@ -12,9 +12,9 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Table, Td, Th, Tr } from '@/components/ui/table'
 import { type ConsoleEnrolment, type EnrolmentFilters, useCreateEnrolment, useEnrolmentKpis, useEnrolmentOptions, useEnrolments, useUpdateEnrolment } from '@/features/console/enrolments'
 import { ConfirmDialog, DetailSheet, InfoRow, LoadMore, StatusPill, useParam } from '@/features/console/ui'
-import { useDebounced } from '@/features/org/ui'
 import { count, shortDate } from '@/lib/format'
 import { Link } from '@/lib/router'
+import { type Schema, useUrlSearch, useUrlState } from '@/lib/url-state'
 
 const STATUSES = { active: 'Active', completed: 'Completed', expired: 'Expired', revoked: 'Revoked' }
 const SOURCES = { purchase: 'Purchased', free: 'Free course', subscription: 'Subscription', organization: 'Assigned by company', admin_grant: 'Granted by staff', instalment: 'Instalment purchase' }
@@ -46,6 +46,7 @@ function CreateEnrolment({ open, onOpenChange }: { open: boolean; onOpenChange: 
   const close = () => (onOpenChange(false), setStudent(''), setCourse(''), setScope('personal'), setCompany(''))
   const submit = (event: FormEvent) => {
     event.preventDefault()
+    if (create.isPending) return
     create.mutate({ user_id: student, course_id: course, company_id: scope === 'company' ? company : null }, {
       onSuccess: () => (toast.success('Enrolment added'), close()),
       onError: (error) => toast.error(error.message),
@@ -60,7 +61,7 @@ function CreateEnrolment({ open, onOpenChange }: { open: boolean; onOpenChange: 
           <Field label="Course">{(field) => <NativeSelect {...field} value={course} onChange={(event) => setCourse(event.target.value)} required disabled={options.isLoading}><option value="">Choose a published course</option>{options.data?.courses.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}</NativeSelect>}</Field>
           <Field label="Enrolment type">{(field) => <NativeSelect {...field} value={scope} onChange={(event) => (setScope(event.target.value as 'personal' | 'company'), setCompany(''))}><option value="personal">Personal</option><option value="company">Company employee</option></NativeSelect>}</Field>
           {scope === 'company' ? <Field label="Company" hint="The student must already be an active member of this company.">{(field) => <NativeSelect {...field} value={company} onChange={(event) => setCompany(event.target.value)} required><option value="">Choose a company</option>{options.data?.companies.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}</NativeSelect>}</Field> : null}
-          <div className="mt-2 flex justify-end gap-2 border-t border-border pt-4"><Button type="button" variant="secondary" onClick={close}>Cancel</Button><Button type="submit" loading={create.isPending} disabled={!student || !course || (scope === 'company' && !company)}><Plus /> Add enrolment</Button></div>
+          <div className="mt-2 flex justify-end gap-2 border-t border-border pt-4"><Button type="button" variant="secondary" onClick={close}>Cancel</Button><Button type="submit" loading={create.isPending} loadingText="Adding…" disabled={!student || !course || (scope === 'company' && !company)}><Plus /> Add enrolment</Button></div>
         </form>
       </DialogContent>
     </Dialog>
@@ -74,6 +75,7 @@ function EnrolmentEditor({ item, onClose }: { item: ConsoleEnrolment; onClose: (
   const [revoking, setRevoking] = useState(false)
   const save = (event: FormEvent) => {
     event.preventDefault()
+    if (update.isPending) return
     const value = Math.max(0, Math.min(100, Number(progress)))
     update.mutate({ id: item.id, status, progress_pct: status === 'completed' ? 100 : value }, {
       onSuccess: () => (toast.success('Enrolment updated'), onClose()),
@@ -97,7 +99,7 @@ function EnrolmentEditor({ item, onClose }: { item: ConsoleEnrolment; onClose: (
         <Field label="Progress" hint={status === 'completed' ? 'Completed enrolments are saved at 100%.' : 'From 0 to 100%.'}>{(field) => <Input {...field} type="number" min="0" max="100" step="0.01" value={status === 'completed' ? '100' : progress} onChange={(event) => setProgress(event.target.value)} disabled={status === 'completed'} required />}</Field>
         <div className="flex flex-wrap justify-between gap-2 border-t border-border pt-4">
           <Button type="button" variant="danger" onClick={() => setRevoking(true)} disabled={item.status === 'revoked'}><XCircle /> Revoke access</Button>
-          <Button type="submit" loading={update.isPending}>Save changes</Button>
+          <Button type="submit" loading={update.isPending} loadingText="Saving…">Save changes</Button>
         </div>
       </form>
       <ConfirmDialog open={revoking} onOpenChange={setRevoking} title="Revoke this enrolment?" body="The learner loses course access. Their progress and history stay available for audit and reporting." confirmLabel="Revoke access" loading={update.isPending} onConfirm={() => update.mutate({ id: item.id, status: 'revoked', progress_pct: item.progress_pct }, { onSuccess: () => (toast.success('Enrolment revoked'), setRevoking(false), onClose()), onError: (error) => toast.error(error.message) })} />
@@ -105,19 +107,29 @@ function EnrolmentEditor({ item, onClose }: { item: ConsoleEnrolment; onClose: (
   )
 }
 
+const ENROLMENT_FILTERS = {
+  q: { kind: 'text' },
+  status: { kind: 'choice', options: ['', ...Object.keys(STATUSES)], default: '' },
+  scope: { kind: 'choice', options: ['', 'personal', 'company'] as const, default: '' },
+  source: { kind: 'choice', options: ['', ...Object.keys(SOURCES)], default: '' },
+  course: { kind: 'text', max: 64 },
+  company: { kind: 'text', max: 64 },
+} satisfies Schema
+
 export function ConsoleEnrolmentsPage() {
   const [openId, setOpenId] = useParam('enrolment')
-  const [search, setSearch] = useState('')
-  const [filters, setFilters] = useState<EnrolmentFilters>({})
+  const [search, setSearch, searchUrl] = useUrlSearch('q')
+  const { value: urlFilters, set: setUrlFilters, reset: resetFilters } = useUrlState(ENROLMENT_FILTERS)
+  const filters: EnrolmentFilters = Object.fromEntries(Object.entries(urlFilters).filter(([k, v]) => k !== 'q' && v)) as EnrolmentFilters
   const [creating, setCreating] = useState(false)
   const options = useEnrolmentOptions()
-  const queryFilters = { ...filters, q: useDebounced(search).trim() || undefined }
+  const queryFilters = { ...filters, q: searchUrl.trim() || undefined }
   const query = useEnrolments(queryFilters)
   const rows = query.data?.pages.flatMap((page) => page.items) ?? []
   const current = rows.find((item) => item.id === openId)
   const filtered = !!(queryFilters.q || filters.status || filters.scope || filters.source || filters.course || filters.company)
-  const set = (key: keyof EnrolmentFilters) => (event: ChangeEvent<HTMLSelectElement>) => setFilters((currentFilters) => ({ ...currentFilters, [key]: event.target.value || undefined }))
-  const reset = () => (setSearch(''), setFilters({}))
+  const set = (key: keyof typeof ENROLMENT_FILTERS) => (event: ChangeEvent<HTMLSelectElement>) => setUrlFilters({ [key]: event.target.value } as Partial<Record<keyof typeof ENROLMENT_FILTERS, string>>)
+  const reset = resetFilters
 
   return (
     <>

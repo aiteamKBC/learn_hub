@@ -164,6 +164,7 @@ export function BasketForm({ options, bundle, initial }: { options: Option[]; bu
   const ok = seats > 0 && seats <= MAX_SEATS && active.every(complete)
 
   const pay = () =>
+    !checkout.isPending &&
     checkout.mutate(
       {
         bundleId: bundle?.id,
@@ -208,7 +209,7 @@ export function BasketForm({ options, bundle, initial }: { options: Option[]; bu
         <Totals seats={seats} total={total} note={ok ? 'One payment for all courses. Employees are emailed after payment.' : 'Add an employee for every seat to continue.'} />
         <div className="flex flex-wrap justify-end gap-2">
           {cancelButton}
-          <Button onClick={pay} loading={checkout.isPending} disabled={!ok}>
+          <Button onClick={pay} loading={checkout.isPending} loadingText="Opening checkout…" disabled={!ok}>
             <CreditCard /> Continue to payment
           </Button>
         </div>
@@ -296,7 +297,7 @@ export function BasketForm({ options, bundle, initial }: { options: Option[]; bu
           <Totals seats={seats} total={total} note="One payment for all courses. Employees are emailed after payment." />
           <div className="flex flex-wrap justify-end gap-2">
             {cancelButton}
-            <Button onClick={pay} loading={checkout.isPending} disabled={!ok}>
+            <Button onClick={pay} loading={checkout.isPending} loadingText="Opening checkout…" disabled={!ok}>
               <CreditCard /> Continue to payment
             </Button>
           </div>

@@ -12,6 +12,7 @@ import { gbp } from '@/features/corporate/format'
 import { QueryBlock } from '@/features/corporate/ui'
 import { useIsOrgAdmin } from '@/features/org/api'
 import { Link } from '@/lib/router'
+import { useUrlState } from '@/lib/url-state'
 
 function PackageCard({ pkg, admin }: { pkg: Package; admin: boolean }) {
   const live = pkg.delivery_type === 'live'
@@ -116,6 +117,7 @@ function Bundles({ admin }: { admin: boolean }) {
 export function PackagesPage() {
   const admin = useIsOrgAdmin()
   const q = usePackages()
+  const { value: url, set: setUrl } = useUrlState({ tab: { kind: 'choice', options: ['recorded', 'bundles'] as const, default: 'recorded', push: true } })
   useEffect(() => {
     document.title = 'Course packages · LearnHub'
   }, [])
@@ -129,7 +131,7 @@ export function PackagesPage() {
       ) : null}
       <QueryBlock query={q} rows={6} empty={{ icon: <PackageIcon />, title: 'No courses available yet', body: 'Published, paid recorded courses appear here automatically. Live courses appear when LearnHub makes them available for company requests.' }}>
         {(items) => (
-          <Tabs defaultValue={new URLSearchParams(window.location.search).get('tab') === 'bundles' ? 'bundles' : 'recorded'}>
+          <Tabs value={url.tab} onValueChange={(v) => setUrl({ tab: v })}>
             <div className="flex flex-wrap items-center justify-between gap-3">
               <TabsList aria-label="Package type">
                 <TabsTrigger value="recorded">Recorded courses</TabsTrigger>

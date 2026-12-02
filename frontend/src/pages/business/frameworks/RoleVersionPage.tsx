@@ -1,6 +1,7 @@
 import { CheckCircle2, ClipboardList, GaugeCircle, Plus, Save, Send, Undo2 } from 'lucide-react'
 import { useState } from 'react'
 import { useParams } from 'react-router-dom'
+import { BackLink } from '@/components/ui/back-link'
 import { toast } from '@/lib/toast'
 
 import { Badge } from '@/components/ui/badge'
@@ -67,6 +68,7 @@ function DraftForm({ version, onDirtyChange }: { version: Version; onDirtyChange
       onChangeCapture={() => onDirtyChange(true)}
       onSubmit={(e) => {
         e.preventDefault()
+        if (save.isPending) return
         save.mutate(
           {
             job_description: form.job_description,
@@ -99,7 +101,7 @@ function DraftForm({ version, onDirtyChange }: { version: Version; onDirtyChange
       <QualPicker label="Required qualifications" ids={form.required_qualification_ids} all={active} onToggle={(id, on) => toggle('required_qualification_ids', id, on)} />
       <QualPicker label="Recommended qualifications" ids={form.recommended_qualification_ids} all={active} onToggle={(id, on) => toggle('recommended_qualification_ids', id, on)} />
       <div className="flex justify-end">
-        <Button type="submit" loading={save.isPending}>
+        <Button type="submit" loading={save.isPending} loadingText="Saving…">
           <Save /> Save draft
         </Button>
       </div>
@@ -116,6 +118,7 @@ function RequirementForm({ versionId, onDone }: { versionId: string; onDone: () 
       className="grid gap-4 p-1"
       onSubmit={(e) => {
         e.preventDefault()
+        if (add.isPending) return
         add.mutate(
           { kind: form.kind, text: form.text.trim(), competency_id: form.competency_id || null, level: Number(form.level), priority: form.priority, weight: Number(form.weight), source: '' },
           {
@@ -170,7 +173,7 @@ function RequirementForm({ versionId, onDone }: { versionId: string; onDone: () 
         <Field label="Weight">{(p) => <Input {...p} type="number" min={1} max={10} value={form.weight} onChange={(e) => setForm((f) => ({ ...f, weight: e.target.value }))} />}</Field>
       </div>
       <div className="mt-2 flex justify-end">
-        <Button type="submit" loading={add.isPending} disabled={!form.text.trim()}>
+        <Button type="submit" loading={add.isPending} loadingText="Adding…" disabled={!form.text.trim()}>
           <Plus /> Add requirement
         </Button>
       </div>
@@ -186,7 +189,7 @@ function Workflow({ version, admin, dirty }: { version: Version; admin: boolean;
 
   if (!admin) return null
   const pending = dirty || submit.isPending || approve.isPending || reject.isPending
-  const run = (m: typeof submit, done: string) => m.mutate(comment, { onSuccess: () => (toast.success(done), setComment('')), onError: (err) => toast.error((err as Error).message) })
+  const run = (m: typeof submit, done: string) => !pending && m.mutate(comment, { onSuccess: () => (toast.success(done), setComment('')), onError: (err) => toast.error((err as Error).message) })
 
   if (version.status === 'approved' || version.status === 'superseded')
     return <p className="text-sm text-muted">This version is {VERSION_STATUS[version.status]?.label.toLowerCase()}. Start a new draft from the role page to make changes.</p>
@@ -200,16 +203,16 @@ function Workflow({ version, admin, dirty }: { version: Version; admin: boolean;
       </div>
       <div className="flex flex-wrap gap-2">
         {version.status === 'draft' || version.status === 'changes_requested' ? (
-          <Button loading={submit.isPending} disabled={pending} onClick={() => run(submit, 'Sent for review')}>
+          <Button loading={submit.isPending} loadingText="Sending…" disabled={pending} onClick={() => run(submit, 'Sent for review')}>
             <Send /> Submit for review
           </Button>
         ) : null}
         {version.status === 'submitted' ? (
           <>
-            <Button loading={approve.isPending} disabled={pending} onClick={() => run(approve, 'Version approved')}>
+            <Button loading={approve.isPending} loadingText="Approving…" disabled={pending} onClick={() => run(approve, 'Version approved')}>
               <CheckCircle2 /> Approve
             </Button>
-            <Button variant="secondary" loading={reject.isPending} disabled={pending} onClick={() => run(reject, 'Changes requested')}>
+            <Button variant="secondary" loading={reject.isPending} loadingText="Sending…" disabled={pending} onClick={() => run(reject, 'Changes requested')}>
               <Undo2 /> Request changes
             </Button>
           </>
@@ -228,9 +231,7 @@ export function RoleVersionPage() {
   const editable = admin && (version?.status === 'draft' || version?.status === 'changes_requested')
 
   const back = (
-    <Link to={version ? `/business/frameworks/roles/${version.framework_id}` : '/business/frameworks/roles'} className="mb-2 inline-flex items-center gap-1 text-sm text-muted hover:text-text">
-      ← Back to role
-    </Link>
+    <BackLink to={version ? `/business/frameworks/roles/${version.framework_id}` : '/business/frameworks/roles'}>Back to role</BackLink>
   )
 
   return (

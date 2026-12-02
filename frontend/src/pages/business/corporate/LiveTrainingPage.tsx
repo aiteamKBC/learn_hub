@@ -100,7 +100,7 @@ function CancelRequest({ r }: { r: TrainingRequest }) {
           <DialogClose asChild>
             <Button variant="secondary">Keep it</Button>
           </DialogClose>
-          <Button variant="danger" loading={cancel.isPending} onClick={() => cancel.mutate(r.id, { onSuccess: () => (toast.success('Request cancelled'), setOpen(false)), onError: (e) => toast.error((e as Error).message) })}>
+          <Button variant="danger" loading={cancel.isPending} loadingText="Cancelling…" onClick={() => cancel.mutate(r.id, { onSuccess: () => (toast.success('Request cancelled'), setOpen(false)), onError: (e) => toast.error((e as Error).message) })}>
             Cancel request
           </Button>
         </div>
@@ -283,7 +283,7 @@ function PayButton({ b }: { b: LiveBooking }) {
         </p>
         <Button
           disabled={!canUseIncluded}
-          loading={included.isPending}
+          loading={included.isPending} loadingText="Accepting…"
           onClick={() => included.mutate(b.id, { onSuccess: () => toast.success('Included Live places accepted.'), onError: (e) => toast.error((e as Error).message) })}
         >
           <CheckCircle2 /> Accept included places
@@ -293,7 +293,7 @@ function PayButton({ b }: { b: LiveBooking }) {
   }
   return (
     <Button
-      loading={pay.isPending}
+      loading={pay.isPending} loadingText="Opening checkout…"
       onClick={() => pay.mutate(b.id, { onSuccess: (r) => window.location.assign(r.checkout_url), onError: (e) => toast.error((e as Error).message) })}
     >
       <CreditCard /> Pay {b.total_minor != null ? gbp(b.total_minor) : ''}
@@ -426,7 +426,7 @@ function SeatBookings() {
                           {b.next_due_on ? `, due ${shortDate(b.next_due_on)}` : ''} · {b.instalments_left} left
                         </p>
                         {admin ? (
-                          <Button size="sm" loading={payNext.isPending && payNext.variables === b.id} onClick={() => payNext.mutate(b.id, { onError: (e) => toast.error((e as Error).message) })}>
+                          <Button size="sm" loading={payNext.isPending && payNext.variables === b.id} loadingText="Opening checkout…" onClick={() => payNext.mutate(b.id, { onError: (e) => toast.error((e as Error).message) })}>
                             <CreditCard /> Pay next instalment
                           </Button>
                         ) : null}

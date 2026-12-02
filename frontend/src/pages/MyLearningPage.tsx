@@ -1,6 +1,4 @@
 import { BookOpen, Building2, CalendarClock, LayoutGrid, List, PlayCircle } from 'lucide-react'
-import { useState } from 'react'
-
 import { LearnerHeader } from '@/components/layout/learner-header'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -14,6 +12,7 @@ import { useMyCourses } from '@/features/learning/api'
 import { cn } from '@/lib/cn'
 import { shortDate } from '@/lib/format'
 import { Link } from '@/lib/router'
+import { useUrlState } from '@/lib/url-state'
 
 type CourseFilter = 'all' | 'in-progress' | 'not-started' | 'completed'
 
@@ -41,8 +40,14 @@ function AccessNote({ expiresAt }: { expiresAt: string | null | undefined }) {
 
 export function MyLearningPage() {
   const { data, isLoading, error, refetch } = useMyCourses()
-  const [view, setView] = useState<'grid' | 'list'>('grid')
-  const [filter, setFilter] = useState<CourseFilter>('all')
+  const { value: urlState, set } = useUrlState({
+    view: { kind: 'choice', options: ['grid', 'list'] as const, default: 'grid' },
+    filter: { kind: 'choice', options: ['all', 'in-progress', 'not-started', 'completed'] as const, default: 'all' },
+  })
+  const view = urlState.view as 'grid' | 'list'
+  const filter = urlState.filter as CourseFilter
+  const setView = (v: 'grid' | 'list') => set({ view: v })
+  const setFilter = (f: CourseFilter) => set({ filter: f })
   const items = data?.items ?? []
   const current = items.find((i) => i.progress_pct > 0 && i.progress_pct < 100) ?? items[0]
   const counts: Record<CourseFilter, number> = {
@@ -93,7 +98,7 @@ export function MyLearningPage() {
         <>
           {current ? (
             <Card className="flex animate-reveal flex-col gap-5 rounded-2xl p-5 sm:flex-row sm:items-center sm:p-6">
-              <CourseThumb src={current.thumbnail_url} title={current.title} className="sm:w-56" />
+              <CourseThumb src={current.thumbnail_url} title={current.title} className="sm:w-56" priority sizes="(min-width: 640px) 224px, 100vw" />
               <div className="min-w-0 flex-1">
                 <Badge tone="primary">{current.progress_pct > 0 ? 'In progress' : 'Up next'}</Badge>
                 <h2 className="mt-2 text-lg font-semibold tracking-tight">{current.title}</h2>
@@ -120,7 +125,7 @@ export function MyLearningPage() {
                   aria-selected={filter === option.value}
                   onClick={() => setFilter(option.value)}
                   className={cn(
-                    'flex h-11 items-center justify-center gap-3 rounded-xl px-3 text-sm font-semibold transition-all',
+                    'flex h-11 items-center justify-center gap-3 rounded-xl px-3 text-sm font-semibold transition-lift',
                     filter === option.value
                       ? 'bg-gradient-to-r from-[#ff9418] to-[#f26a00] text-white shadow-[0_6px_16px_rgba(242,106,0,0.2)]'
                       : 'text-muted hover:bg-surface-2 hover:text-text',
@@ -175,7 +180,7 @@ export function MyLearningPage() {
           ) : view === 'grid' ? (
             <div className="stagger grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
               {filteredItems.map((c) => (
-                <Link key={c.enrollment_id} to={`/learn/${c.slug}`} className="group rounded-2xl border border-border bg-surface p-3 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow">
+                <Link key={c.enrollment_id} to={`/learn/${c.slug}`} className="group rounded-2xl border border-border bg-surface p-3 shadow-sm transition-lift hover:-translate-y-0.5 hover:shadow">
                   <CourseThumb src={c.thumbnail_url} title={c.title} />
                   <div className="px-1 pt-3 pb-1">
                     <h3 className="line-clamp-2 text-[15px] font-semibold group-hover:text-primary">{c.title}</h3>
@@ -198,7 +203,7 @@ export function MyLearningPage() {
           ) : (
             <div className="stagger grid gap-3">
               {filteredItems.map((c) => (
-                <Link key={c.enrollment_id} to={`/learn/${c.slug}`} className="group flex items-center gap-4 rounded-2xl border border-border bg-surface p-3 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow">
+                <Link key={c.enrollment_id} to={`/learn/${c.slug}`} className="group flex items-center gap-4 rounded-2xl border border-border bg-surface p-3 shadow-sm transition-lift hover:-translate-y-0.5 hover:shadow">
                   <CourseThumb src={c.thumbnail_url} title={c.title} className="w-40 shrink-0 sm:w-48" />
                   <div className="min-w-0 flex-1">
                     <h3 className="line-clamp-2 text-[15px] font-semibold group-hover:text-primary">{c.title}</h3>

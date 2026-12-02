@@ -94,6 +94,7 @@ export function CourseInstalments({ courseId }: { courseId: string }) {
     })
   })
   const submit = () => {
+    if (save.isPending) return
     const selectedCurrency = currencies.data?.find((c) => c.code === currency)
     if (!selectedCurrency) return toast.error('Choose an available currency.')
     const totalMinor = inputToMinor(total, selectedCurrency.exponent)
@@ -139,7 +140,7 @@ export function CourseInstalments({ courseId }: { courseId: string }) {
             <div><p className="mb-2 text-xs font-medium">Payments that unlock this stage</p><div className="flex flex-wrap gap-3">{Array.from({ length: paymentCount }, (_, n) => n + 1).map((number) => <label key={number} className="flex items-center gap-1.5 text-xs"><input type="checkbox" checked={stage.instalment_numbers.includes(number)} onChange={() => toggleStageNumber(index, number)} className="accent-primary" />Payment {number}</label>)}</div></div>
           </section>
         ))}
-        <Button onClick={submit} loading={save.isPending}><Save /> Save new plan version</Button>
+        <Button onClick={submit} loading={save.isPending} loadingText="Saving…"><Save /> Save new plan version</Button>
       </Card>
 
       <Card className="grid gap-3 p-4">

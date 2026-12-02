@@ -37,7 +37,7 @@ export function CourseCard({ course }: { course: CourseCardData }) {
       <Link
         to={`/courses/${course.slug}`}
         onClick={nameForMorph}
-        className="group flex flex-1 flex-col rounded-lg border border-border bg-surface p-2.5 shadow-sm transition-all hover:-translate-y-0.5 hover:border-border-strong hover:shadow"
+        className="group flex flex-1 flex-col rounded-lg border border-border bg-surface p-2.5 shadow-sm transition-lift hover:-translate-y-0.5 hover:border-border-strong hover:shadow"
       >
         <div className="relative" data-morph="cover">
           <CourseThumb src={course.thumbnail_url} title={course.title} category={course.category} />
@@ -69,15 +69,24 @@ export function CourseCard({ course }: { course: CourseCardData }) {
   )
 }
 
+/** Same box, cover, lines and footer as CourseCard, so nothing moves when cards arrive. */
 export function CourseCardSkeleton() {
   return (
-    <div className="rounded-lg border border-border bg-surface p-2.5">
+    <div aria-hidden className="pointer-events-none flex flex-col rounded-lg border border-border bg-surface p-2.5 shadow-sm">
       <Skeleton className="aspect-video w-full" />
-      <div className="space-y-2 px-1 pt-3 pb-1">
+      <div className="flex flex-1 flex-col px-1 pt-3 pb-1">
         <Skeleton className="h-4 w-11/12" />
-        <Skeleton className="h-3 w-1/2" />
-        <Skeleton className="h-3 w-2/5" />
-        <Skeleton className="mt-4 h-5 w-16" />
+        <Skeleton className="mt-1.5 h-4 w-3/5" />
+        <Skeleton className="mt-2 h-3 w-1/2" />
+        <Skeleton className="mt-2.5 h-3.5 w-28" />
+        <div className="mt-2.5 flex gap-3">
+          <Skeleton className="h-3 w-14" />
+          <Skeleton className="h-3 w-20" />
+        </div>
+        <div className="mt-auto flex items-end justify-between pt-3">
+          <Skeleton className="h-5 w-16" />
+          <Skeleton className="h-5 w-16 rounded-full" />
+        </div>
       </div>
     </div>
   )
