@@ -1,0 +1,15 @@
+{
+  "result": "PASS",
+  "commit": "3be7ba4c240c27024749e5ccdfbff273dcde1b75",
+  "migration": "learning.0014_lms_scoped_purchases",
+  "destination_new_tables": 2,
+  "new_learner_force_rls_tables": 1,
+  "new_parent_identity_triggers": 2,
+  "learning_commerce_catalog_backup_verified": true,
+  "existing_plan_empty_scope_verified": true,
+  "owner_migration_and_app_read_verified": true,
+  "preexisting_data_signatures_unchanged": true,
+  "new_tables_empty": true,
+  "source_database_changes": false,
+  "synthetic_production_rows": false
+}

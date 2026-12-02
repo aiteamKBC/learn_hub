@@ -1,0 +1,16 @@
+{
+  "result": "PASS",
+  "successful_focused_tests": 93,
+  "integration_commerce_query_tests": 84,
+  "native_fixed_instalment_tests": 9,
+  "initial_invocation_module_typo": "test_instalments corrected to test_course_instalments; no implementation failure",
+  "cash_upgrade_refund_and_retained_partial_rights": true,
+  "live_subscription_no_duplicate_charge": true,
+  "expired_old_enrolment_independent_receipts": true,
+  "cached_running_unpaid_attempt_rejected": true,
+  "offline_offer_hide": true,
+  "whole_project_baseline": "separate existing failures, not green",
+  "frontend_types_lint_build": "PASS (existing lint/bundle warnings retained)",
+  "exact_clean_release_lint_format_django_and_migration_state": "PASS",
+  "source_writes": false
+}

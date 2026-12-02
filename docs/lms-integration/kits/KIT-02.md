@@ -13,3 +13,5 @@ Checkout pins source identity, descriptor, delivery mode, group/cohort, delivery
 Applied phase1 migrations: catalog0015, commerce0014, learning0009, in addition to the earlier additive catalogue/learning migrations. Delivery playback adds learning0010 (one integer duration field); its release receipt records the production application. Runtime uses lms_app; schema changes use the verified owner connection.
 
 Monthly work migration learning0011 is applied in the destination: five new local-only work/file/coaching tables, four FORCE RLS learner policies and four parent identity triggers. The full learning-schema backup was verified and preexisting data signatures were unchanged. See [work release](../WORK-RELEASE-20261202.md).
+
+Current destination migrations also include attendance0012, achievement0013 and scoped sales0014, with11 learner FORCE RLS tables. catalog0016 stores only explicit Source-ID/token-price metadata; commerce0015 pins those Source references on fixed-instalment plans. Financial binding histories, local work/files and completion evidence remain destination-only. [Current deployment](../SCOPED-SALES-PRODUCTION-20261202.json).
