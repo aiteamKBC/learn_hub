@@ -22,7 +22,7 @@ Open `/console/courses?tab=lms-content`. Choose a Source material, adjust its Co
 |06d|Required-only progress/time reporting and destination completion certificate/PDF/public verification|[Achievement release](ACHIEVEMENT-RELEASE-20261202.md)|
 |07|Explicit activity/stage selection, token pricing/confirmation, receipt-pinned partial/full upgrades and retained history|[Scoped sales release](SCOPED-SALES-RELEASE-20261202.md)|
 
-Source main/deployed is `fc73002aa6fd54f22748eac0eb91d6c85f236136` (PR905). Destination currently deployed is PR42/main `7b0f4a67754d3dd335355c35ffa77c78f166deaa`, through learning0013. Kit07 browser acceptance passes; final regression and reviewed destination deployment are in progress. Source is unchanged in Kit07.
+Source main/deployed is `fc73002aa6fd54f22748eac0eb91d6c85f236136` (PR905). Destination PR43/main `3be7ba4c240c27024749e5ccdfbff273dcde1b75` is deployed, through catalog0016, commerce0015 and learning0014. All listed Source-integration kits have implementation and acceptance evidence. [Production receipt](SCOPED-SALES-PRODUCTION-20261202.json), [schema receipt](SCOPED-SALES-SCHEMA-20261202.json), [93 focused tests](validation-scoped-sales-tests-20261202.json). Source is unchanged by scoped sales.
 
 ## Verification and operating limits
 

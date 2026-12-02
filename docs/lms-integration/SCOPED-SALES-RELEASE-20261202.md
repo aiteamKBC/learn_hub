@@ -1,6 +1,6 @@
 # Explicit Source selections and purchases
 
-Status: implemented and actual browser acceptance PASS; final regression and reviewed deployment pending. Production currently remains PR42/main7b0f4a67. No Source code/configuration/database changes are included.
+Status: deployed in [PR43](https://github.com/aiteamKBC/learn_hub/pull/43) / main `3be7ba4c240c27024749e5ccdfbff273dcde1b75`, with green backend/frontend/secrets CI.93 focused tests, actual Source browser acceptance, clean exact-tree checks and production/local/source/storage acceptance PASS. [Production receipt](SCOPED-SALES-PRODUCTION-20261202.json), [schema receipt](SCOPED-SALES-SCHEMA-20261202.json). No Source code/configuration/database change. The three additive migrations are applied with a verified backup and unchanged previous data signatures.
 
 Staff can price a lecture, week or named stage using actual Source activity IDs, publish/hide its token offer and revise it. Paid selections retain their old IDs and one canonical learner history. Changing a sold selection creates a new offer; title/price changes require optimistic versions. Hiding an unchanged offer works during Source outages. Public responses expose price/title/count, not private activities or answers.
 
