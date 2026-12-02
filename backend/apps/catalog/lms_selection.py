@@ -24,9 +24,17 @@ def material_for(course, *, published=False, source_id=None):
     if source_id:
         rows = rows.filter(pk=source_id)
     if published:
-        rows = rows.filter(is_public=True, published_revision__supported=True)
+        rows = rows.filter(
+            is_public=True,
+            published_revision__supported=True,
+            mapping_info__bunny_verification__eligible=True,
+        )
     elif not source_id and rows.filter(is_public=True, published_revision__supported=True).exists():
-        rows = rows.filter(is_public=True, published_revision__supported=True)
+        rows = rows.filter(
+            is_public=True,
+            published_revision__supported=True,
+            mapping_info__bunny_verification__eligible=True,
+        )
     rows = list(rows.select_related("connection", "latest_revision", "published_revision")[:2])
     if not rows:
         return None
@@ -48,8 +56,12 @@ def references(course, *, refresh=False, source_id=None):
     return material, content_outline(material, material.latest_revision, refresh=refresh)
 
 
-def validate_ids(values, outline):
-    known = {row["id"] for row in outline["components"]}
+def validate_ids(values, outline, *, allow_hidden=False):
+    known = {
+        row["id"]
+        for row in outline["components"]
+        if allow_hidden or not (row.get("local_hidden") or row.get("local_removed"))
+    }
     if (
         not isinstance(values, list)
         or not 1 <= len(values) <= 10000

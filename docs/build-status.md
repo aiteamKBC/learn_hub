@@ -1,5 +1,27 @@
 # Build status
 
+## Bunny-qualified LMS administration (2026-12-02)
+
+Verified source collections restrict discovery to Bunny-backed LMS courses. Four
+teaching categories and source hierarchy filters use real dates/relationships.
+Catalogue, weeks, activities and selected assets load incrementally. Local component
+edits, hide/remove/restore, quiz/settings protection and existing tutor assignment
+preserve Source and paid history. Selected Word/PPT files use protected, bounded PDF
+conversion. Readiness ignores excluded activities while retaining empty-course checks.
+
+50 focused backend tests, generated types, clean build/format/lint, migration drift,
+13 real-source browser checks and typed media previews passed. The broader suite's
+previous progress-fixture failure remains documented in the local evidence receipt.
+With explicit user approval, only LearnHub/local domains were added to both Bunny
+libraries; Source domains and existing token protections were retained and checked.
+
+Roll out through the existing Hostinger updater after installing the Office converter,
+adding the four selected Bunny environment references and completing qualification.
+No new models/migrations or Source changes. Pre-deployment local evidence is historical;
+the deployment receipt records the resulting live release. Demo Start/Submit and running
+learner timers remain the next requested step, not completed by stateless quiz checking.
+See [scope and validation](lms-integration/BUNNY-ADMIN-CHECKLIST-20261202.md).
+
 ## Admin LMS course review (2026-12-02, local only)
 
 Implemented a readable full-page Source course workspace, hierarchy filters, actual

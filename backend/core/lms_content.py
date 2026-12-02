@@ -1,7 +1,28 @@
 """Source policy parsing shared by readiness and actual playback enforcement."""
 
 import math
+import re
 from urllib.parse import urlsplit
+from uuid import UUID
+
+
+def bunny_reference(uri):
+    """Known Source libraries only; this is an identity, never a public grant."""
+    try:
+        parts = urlsplit(uri)
+        match = re.fullmatch(r"/embed/(798153|796471)/([a-fA-F0-9-]{36})", parts.path)
+        if (
+            parts.scheme != "https"
+            or parts.hostname not in {"iframe.mediadelivery.net", "player.mediadelivery.net"}
+            or parts.username
+            or parts.password
+            or parts.port not in {None, 443}
+            or not match
+        ):
+            return None
+        return match[1], str(UUID(match[2]))
+    except (TypeError, ValueError):
+        return None
 
 
 def media_supported(uri, kind=None):
@@ -15,6 +36,8 @@ def media_supported(uri, kind=None):
     if kind == "image" and public_quiz_image(uri):
         return True
     if kind == "external_link" and parts.scheme == "https":
+        return True
+    if kind in {None, "video", "bunny_embed"} and bunny_reference(uri):
         return True
     embeds = {
         "drive_embed": "drive.google.com",

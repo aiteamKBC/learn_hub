@@ -9167,6 +9167,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/console/lms-sources/{source_id}/review/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lms Review Summary */
+        get: operations["apps_platform_console_lms_review_lms_review_summary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/lms-sources/{source_id}/review/weeks/{week_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lms Review Week */
+        get: operations["apps_platform_console_lms_review_lms_review_week"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/console/lms-sources/{source_id}/cover": {
         parameters: {
             query?: never;
@@ -9244,6 +9278,40 @@ export interface paths {
         };
         /** Lms Review Asset */
         get: operations["apps_platform_console_lms_review_lms_review_asset"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/lms-sources/{source_id}/review/activities/{component_id}/assets/{asset_id}/document-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lms Review Document */
+        get: operations["apps_platform_console_lms_review_lms_review_document"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/lms-sources/{source_id}/review/activities/{component_id}/assets/{asset_id}/preview.pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lms Review Document Pdf */
+        get: operations["apps_platform_console_lms_review_lms_review_document_pdf"];
         put?: never;
         post?: never;
         delete?: never;
@@ -9346,6 +9414,23 @@ export interface paths {
         };
         /** Lms Review Readiness */
         get: operations["apps_platform_console_lms_review_lms_review_readiness"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/lms-tutors": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lms Tutor Options */
+        get: operations["apps_platform_console_lms_review_lms_tutor_options"];
         put?: never;
         post?: never;
         delete?: never;
@@ -25479,6 +25564,11 @@ export interface components {
             synchronising: boolean;
             /** Refresh Failed */
             refresh_failed: boolean;
+            /**
+             * Qualification Error
+             * @default
+             */
+            qualification_error: string;
         };
         /** ConsoleLmsCatalogueRow */
         ConsoleLmsCatalogueRow: {
@@ -25563,6 +25653,15 @@ export interface components {
             source_learners: number | null;
             /** Platform Learners */
             platform_learners: number;
+            /**
+             * Assigned Tutor Name
+             * @default
+             */
+            assigned_tutor_name: string;
+            /** Bunny Video Count */
+            bunny_video_count: number;
+            /** Bunny Collection Count */
+            bunny_collection_count: number;
         };
         /** ConsoleLmsSelectionActivityOut */
         ConsoleLmsSelectionActivityOut: {
@@ -25641,6 +25740,16 @@ export interface components {
             question_count: number;
             /** Asset Count */
             asset_count: number;
+            /**
+             * Hidden
+             * @default false
+             */
+            hidden: boolean;
+            /**
+             * Removed
+             * @default false
+             */
+            removed: boolean;
         };
         /** ConsoleReviewBundle */
         ConsoleReviewBundle: {
@@ -25723,6 +25832,11 @@ export interface components {
             counts: {
                 [key: string]: number;
             };
+            /**
+             * Activity Count
+             * @default 0
+             */
+            activity_count: number;
             /** Retired Draft Components */
             retired_draft_components: number;
             /** Content Rules */
@@ -25756,6 +25870,8 @@ export interface components {
             featured: boolean;
             /** Sort Order */
             sort_order: number;
+            /** Tutor Id */
+            tutor_id?: string | null;
         };
         /** ConsoleReviewWeek */
         ConsoleReviewWeek: {
@@ -25763,9 +25879,19 @@ export interface components {
             id: string;
             /** Title */
             title: string;
+            /**
+             * Component Count
+             * @default 0
+             */
+            component_count: number;
         };
         /** ConsoleReviewSaveIn */
         ConsoleReviewSaveIn: {
+            /**
+             * Partial Prices
+             * @default false
+             */
+            partial_prices: boolean;
             /** Expected Version */
             expected_version: number;
             /** Base Signature */
@@ -25773,6 +25899,18 @@ export interface components {
             /** Source Fingerprint */
             source_fingerprint: string;
             data: components["schemas"]["ConsoleReviewData"];
+        };
+        /** ConsoleReviewWeekOut */
+        ConsoleReviewWeekOut: {
+            week: components["schemas"]["ConsoleReviewWeek"];
+            /** Version */
+            version: number;
+            /** Activities */
+            activities: components["schemas"]["ConsoleReviewActivity"][];
+            /** Prices */
+            prices: components["schemas"]["ConsoleReviewComponentPrice"][];
+            /** Next Cursor */
+            next_cursor: string | null;
         };
         /** ConsoleReviewVersionIn */
         ConsoleReviewVersionIn: {
@@ -25805,6 +25943,35 @@ export interface components {
             quiz_fingerprint: string | null;
             /** Requirements */
             requirements: string[];
+            /**
+             * Has Delivery
+             * @default false
+             */
+            has_delivery: boolean;
+            /**
+             * Hidden
+             * @default false
+             */
+            hidden: boolean;
+            /**
+             * Removed
+             * @default false
+             */
+            removed: boolean;
+            /** Settings */
+            settings?: {
+                [key: string]: unknown;
+            };
+        };
+        /** ConsoleReviewDocumentOut */
+        ConsoleReviewDocumentOut: {
+            /** Url */
+            url: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
         };
         /** ConsoleReviewQuizOut */
         ConsoleReviewQuizOut: {
@@ -25868,6 +26035,8 @@ export interface components {
             timezone: string;
             /** Can Join */
             can_join: boolean;
+            /** Join Url */
+            join_url?: string | null;
             /** Component Ids */
             component_ids: string[];
             /** Recordings */
@@ -25887,6 +26056,50 @@ export interface components {
             body: string;
             /** Source Kind */
             source_kind: string;
+            /** Settings */
+            settings?: {
+                [key: string]: unknown;
+            };
+            /**
+             * Hidden
+             * @default false
+             */
+            hidden: boolean;
+            /**
+             * Removed
+             * @default false
+             */
+            removed: boolean;
+            /** Questions */
+            questions?: components["schemas"]["ConsoleReviewEditorQuestion"][];
+        };
+        /** ConsoleReviewEditorAnswer */
+        ConsoleReviewEditorAnswer: {
+            /** Id */
+            id: string;
+            /** Text */
+            text: string;
+            /** Is Correct */
+            is_correct: boolean;
+        };
+        /** ConsoleReviewEditorQuestion */
+        ConsoleReviewEditorQuestion: {
+            /** Id */
+            id: string;
+            /** Text */
+            text: string;
+            /**
+             * Type
+             * @default
+             */
+            type: string;
+            /**
+             * Points
+             * @default 1
+             */
+            points: number;
+            /** Answers */
+            answers?: components["schemas"]["ConsoleReviewEditorAnswer"][];
         };
         /** ConsoleReviewContentIn */
         ConsoleReviewContentIn: {
@@ -25913,6 +26126,16 @@ export interface components {
             title?: string | null;
             /** Body */
             body?: string | null;
+            /** Settings */
+            settings?: {
+                [key: string]: unknown;
+            } | null;
+            /** Question Edits */
+            question_edits?: components["schemas"]["ConsoleReviewEditorQuestion"][] | null;
+            /** Hidden */
+            hidden?: boolean | null;
+            /** Removed */
+            removed?: boolean | null;
         };
         /** ConsoleReviewReadinessOut */
         ConsoleReviewReadinessOut: {
@@ -25920,6 +26143,22 @@ export interface components {
             ready: boolean;
             /** Issues */
             issues: string[];
+        };
+        /** ConsoleLmsTutorOut */
+        ConsoleLmsTutorOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Headline */
+            headline: string;
+            /** Avatar Url */
+            avatar_url: string;
+            /** Slug */
+            slug: string | null;
         };
         /** LmsCoachChoiceOut */
         LmsCoachChoiceOut: {
@@ -43651,7 +43890,9 @@ export interface operations {
     };
     apps_platform_console_lms_review_lms_review_save: {
         parameters: {
-            query?: never;
+            query?: {
+                compact?: boolean;
+            };
             header?: never;
             path: {
                 source_id: string;
@@ -43671,6 +43912,53 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ConsoleReviewOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_lms_review_lms_review_summary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleReviewOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_lms_review_lms_review_week: {
+        parameters: {
+            query?: {
+                cursor?: string;
+            };
+            header?: never;
+            path: {
+                source_id: string;
+                week_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleReviewWeekOut"];
                 };
             };
         };
@@ -43706,7 +43994,9 @@ export interface operations {
     };
     apps_platform_console_lms_review_lms_review_discard: {
         parameters: {
-            query?: never;
+            query?: {
+                compact?: boolean;
+            };
             header?: never;
             path: {
                 source_id: string;
@@ -43732,7 +44022,9 @@ export interface operations {
     };
     apps_platform_console_lms_review_lms_review_publish: {
         parameters: {
-            query?: never;
+            query?: {
+                compact?: boolean;
+            };
             header?: never;
             path: {
                 source_id: string;
@@ -43803,6 +44095,72 @@ export interface operations {
             };
         };
     };
+    apps_platform_console_lms_review_lms_review_document: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: string;
+                component_id: string;
+                asset_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleReviewDocumentOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_lms_review_lms_review_document_pdf: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: string;
+                component_id: string;
+                asset_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string;
+                };
+            };
+            /** @description Partial Content */
+            206: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string;
+                };
+            };
+            /** @description Requested Range Not Satisfiable */
+            416: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string;
+                };
+            };
+        };
+    };
     apps_platform_console_lms_review_lms_review_quiz: {
         parameters: {
             query?: never;
@@ -43834,6 +44192,7 @@ export interface operations {
         parameters: {
             query?: {
                 mode?: string;
+                component?: string;
             };
             header?: never;
             path: {
@@ -43903,7 +44262,9 @@ export interface operations {
     };
     apps_platform_console_lms_review_lms_review_content: {
         parameters: {
-            query?: never;
+            query?: {
+                compact?: boolean;
+            };
             header?: never;
             path: {
                 source_id: string;
@@ -43945,6 +44306,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ConsoleReviewReadinessOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_lms_review_lms_tutor_options: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleLmsTutorOut"][];
                 };
             };
         };

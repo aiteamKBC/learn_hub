@@ -44,6 +44,18 @@ class ScopedSourceSalesTests(SchemaTransactionTestCase):
                 delivery_kind="recorded",
                 source_present=True,
                 is_public=True,
+                mapping_info={
+                    "bunny_verification": {
+                        "eligible": True,
+                        "collections": [
+                            {
+                                "library_id": "798153",
+                                "collection_id": "11111111-1111-1111-1111-111111111111",
+                                "video_count": 1,
+                            }
+                        ],
+                    }
+                },
             )
             self.revision = LmsContentRevision.objects.create(
                 source_course=self.material,

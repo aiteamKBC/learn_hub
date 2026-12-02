@@ -4,6 +4,7 @@ from datetime import datetime
 from typing import Literal
 from uuid import UUID
 
+from django.http import HttpResponse
 from ninja import Field, Schema
 from pydantic import ConfigDict, StrictInt
 
@@ -31,6 +32,7 @@ class ConsoleReviewPresentation(Schema):
     category_id: UUID | None
     featured: bool
     sort_order: StrictInt = Field(..., ge=0, le=100000)
+    tutor_id: UUID | None = None
 
 
 class ConsoleReviewComponentPrice(Schema):
@@ -63,6 +65,7 @@ class ConsoleReviewData(Schema):
 class ConsoleReviewWeek(Schema):
     id: str
     title: str
+    component_count: int = 0
 
 
 class ConsoleReviewActivity(Schema):
@@ -73,6 +76,8 @@ class ConsoleReviewActivity(Schema):
     duration_seconds: int | None
     question_count: int
     asset_count: int
+    hidden: bool = False
+    removed: bool = False
 
 
 class ConsoleReviewContentRule(Schema):
@@ -97,8 +102,23 @@ class ConsoleReviewOut(Schema):
     weeks: list[ConsoleReviewWeek]
     activities: list[ConsoleReviewActivity]
     counts: dict[str, int]
+    activity_count: int = 0
     retired_draft_components: int
     content_rules: list[ConsoleReviewContentRule]
+
+
+class ConsoleReviewEditorAnswer(Schema):
+    id: str
+    text: str = Field(..., max_length=20000)
+    is_correct: bool
+
+
+class ConsoleReviewEditorQuestion(Schema):
+    id: str
+    text: str = Field(..., max_length=100000)
+    type: str = ""
+    points: float = Field(1, gt=0, le=1000)
+    answers: list[ConsoleReviewEditorAnswer] = Field(default_factory=list, max_length=1000)
 
 
 class ConsoleReviewEditOut(Schema):
@@ -108,6 +128,10 @@ class ConsoleReviewEditOut(Schema):
     title: str
     body: str
     source_kind: str
+    settings: dict = Field(default_factory=dict)
+    hidden: bool = False
+    removed: bool = False
+    questions: list[ConsoleReviewEditorQuestion] = Field(default_factory=list)
 
 
 class ConsoleReviewContentIn(Schema):
@@ -119,9 +143,14 @@ class ConsoleReviewContentIn(Schema):
     source_fingerprint: str = Field("", max_length=64)
     title: str | None = Field(None, max_length=160)
     body: str | None = Field(None, max_length=100000)
+    settings: dict | None = None
+    question_edits: list[ConsoleReviewEditorQuestion] | None = Field(None, max_length=2000)
+    hidden: bool | None = None
+    removed: bool | None = None
 
 
 class ConsoleReviewSaveIn(Schema):
+    partial_prices: bool = False
     model_config = ConfigDict(extra="forbid")
     expected_version: StrictInt = Field(..., ge=0)
     base_signature: str = Field(..., min_length=64, max_length=64)
@@ -148,12 +177,21 @@ class ConsoleReviewActivityOut(Schema):
     quiz: LmsQuizOut | None
     quiz_fingerprint: str | None
     requirements: list[str]
+    has_delivery: bool = False
+    hidden: bool = False
+    removed: bool = False
+    settings: dict = Field(default_factory=dict)
 
 
 class ConsoleReviewQuizIn(Schema):
     model_config = ConfigDict(extra="forbid")
     fingerprint: str = Field(..., min_length=64, max_length=64)
     answers: dict
+
+
+class ConsoleReviewDocumentOut(Schema):
+    url: str
+    expires_at: datetime
 
 
 class ConsoleReviewQuizOut(Schema):
@@ -178,6 +216,7 @@ class ConsoleReviewSession(Schema):
     end_at: datetime
     timezone: str
     can_join: bool
+    join_url: str | None = None
     component_ids: list[str]
     recordings: list[ConsoleReviewRecording]
 
@@ -198,6 +237,26 @@ def lms_review_workspace(request, source_id: UUID):
     return review_out(source_id)
 
 
+@router.get("/lms-sources/{source_id}/review/summary", response=ConsoleReviewOut)
+def lms_review_summary(request, source_id: UUID):
+    staff(request)
+    return review_out(source_id, service.compact(service.workspace(service.listing(source_id))))
+
+
+class ConsoleReviewWeekOut(Schema):
+    week: ConsoleReviewWeek
+    version: int
+    activities: list[ConsoleReviewActivity]
+    prices: list[ConsoleReviewComponentPrice]
+    next_cursor: str | None
+
+
+@router.get("/lms-sources/{source_id}/review/weeks/{week_id}", response=ConsoleReviewWeekOut)
+def lms_review_week(request, source_id: UUID, week_id: str, cursor: str = ""):
+    staff(request)
+    return service.week(source_id, week_id, cursor)
+
+
 @router.get("/lms-sources/{source_id}/cover", response={200: bytes, 302: None})
 def lms_review_cover(request, source_id: UUID):
     from apps.catalog.lms_covers import redirect
@@ -215,27 +274,27 @@ def review_out(source_id, result=None):
 
 
 @router.put("/lms-sources/{source_id}/review", response=ConsoleReviewOut)
-def lms_review_save(request, source_id: UUID, data: ConsoleReviewSaveIn):
+def lms_review_save(request, source_id: UUID, data: ConsoleReviewSaveIn, compact: bool = False):
     staff(request)
     result = service.save_draft(source_id=source_id, **data.model_dump(mode="json"))
     audit_request(request, "lms_review.saved", "lms_course", source_id, {"version": result["version"]})
-    return review_out(source_id, result)
+    return review_out(source_id, service.compact(result) if compact else result)
 
 
 @router.post("/lms-sources/{source_id}/review/discard", response=ConsoleReviewOut)
-def lms_review_discard(request, source_id: UUID, data: ConsoleReviewVersionIn):
+def lms_review_discard(request, source_id: UUID, data: ConsoleReviewVersionIn, compact: bool = False):
     staff(request)
     result = service.discard_draft(source_id=source_id, **data.model_dump())
     audit_request(request, "lms_review.discarded", "lms_course", source_id, {"version": result["version"]})
-    return review_out(source_id, result)
+    return review_out(source_id, service.compact(result) if compact else result)
 
 
 @router.post("/lms-sources/{source_id}/review/publish", response=ConsoleReviewOut)
-def lms_review_publish(request, source_id: UUID, data: ConsoleReviewPublishIn):
+def lms_review_publish(request, source_id: UUID, data: ConsoleReviewPublishIn, compact: bool = False):
     staff(request)
     result = service.publish(source_id=source_id, actor=request.user, request=request, **data.model_dump())
     audit_request(request, "lms_review.published", "lms_course", source_id, {"version": result["version"]})
-    return review_out(source_id, result)
+    return review_out(source_id, service.compact(result) if compact else result)
 
 
 @router.get("/lms-sources/{source_id}/review/activities/{component_id}", response=ConsoleReviewActivityOut)
@@ -252,6 +311,54 @@ def lms_review_asset(request, source_id: UUID, component_id: str, asset_id: str)
     return preview.media(source_id, component_id, asset_id)
 
 
+@router.get(
+    "/lms-sources/{source_id}/review/activities/{component_id}/assets/{asset_id}/document-preview",
+    response=ConsoleReviewDocumentOut,
+)
+def lms_review_document(request, source_id: UUID, component_id: str, asset_id: str):
+    from apps.catalog.lms_documents import prepare
+
+    staff(request)
+    return prepare(source_id, component_id, asset_id)
+
+
+@router.get(
+    "/lms-sources/{source_id}/review/activities/{component_id}/assets/{asset_id}/preview.pdf",
+    response={200: bytes, 206: bytes, 416: bytes},
+)
+def lms_review_document_pdf(request, source_id: UUID, component_id: str, asset_id: str):
+    import re
+
+    from apps.catalog.lms_documents import pdf
+
+    staff(request)
+    data = pdf(source_id, component_id, asset_id)
+    headers = {
+        "Cache-Control": "private, no-store",
+        "Content-Disposition": 'inline; filename="learning-material.pdf"',
+        "X-Content-Type-Options": "nosniff",
+        "Accept-Ranges": "bytes",
+        "X-Frame-Options": "SAMEORIGIN",
+    }
+    requested = request.headers.get("Range")
+    if requested:
+        match = re.fullmatch(r"bytes=(\d*)-(\d*)", requested)
+        if not match or not any(match.groups()):
+            return HttpResponse(status=416, headers={**headers, "Content-Range": f"bytes */{len(data)}"})
+        first, last = match.groups()
+        start = int(first) if first else max(0, len(data) - int(last))
+        end = min(int(last), len(data) - 1) if first and last else len(data) - 1
+        if not start <= end or start >= len(data):
+            return HttpResponse(status=416, headers={**headers, "Content-Range": f"bytes */{len(data)}"})
+        return HttpResponse(
+            data[start : end + 1],
+            status=206,
+            content_type="application/pdf",
+            headers={**headers, "Content-Range": f"bytes {start}-{end}/{len(data)}"},
+        )
+    return HttpResponse(data, content_type="application/pdf", headers=headers)
+
+
 @router.post(
     "/lms-sources/{source_id}/review/activities/{component_id}/try-quiz", response=ConsoleReviewQuizOut
 )
@@ -261,9 +368,9 @@ def lms_review_quiz(request, source_id: UUID, component_id: str, data: ConsoleRe
 
 
 @router.get("/lms-sources/{source_id}/review/delivery", response=ConsoleReviewDeliveryOut)
-def lms_review_delivery(request, source_id: UUID, mode: str = "mix"):
+def lms_review_delivery(request, source_id: UUID, mode: str = "mix", component: str = ""):
     staff(request)
-    return preview.delivery(source_id, mode)
+    return preview.delivery(source_id, mode, component)
 
 
 @router.get(
@@ -283,7 +390,7 @@ def lms_review_edit(request, source_id: UUID, component_id: str):
 
 
 @router.post("/lms-sources/{source_id}/review/content", response=ConsoleReviewOut)
-def lms_review_content(request, source_id: UUID, data: ConsoleReviewContentIn):
+def lms_review_content(request, source_id: UUID, data: ConsoleReviewContentIn, compact: bool = False):
     from apps.catalog.lms_overrides import save
     from core.errors import ServiceError
 
@@ -298,7 +405,7 @@ def lms_review_content(request, source_id: UUID, data: ConsoleReviewContentIn):
         source_id,
         {"scope": data.scope, "target_id": data.target_id, "mode": data.mode},
     )
-    return review_out(source_id, result)
+    return review_out(source_id, service.compact(result) if compact else result)
 
 
 @router.get("/lms-sources/{source_id}/review/readiness", response=ConsoleReviewReadinessOut)
@@ -317,3 +424,33 @@ def lms_review_readiness(request, source_id: UUID):
     row.mapping_info = {**row.mapping_info, "content_overrides": rules(row, draft=True)}
     issues, _ = review(row, row.latest_revision, refresh=True)
     return {"ready": not issues, "issues": issues}
+
+
+class ConsoleLmsTutorOut(Schema):
+    id: UUID
+    name: str
+    headline: str
+    avatar_url: str
+    slug: str | None
+
+
+@router.get("/lms-tutors", response=list[ConsoleLmsTutorOut])
+def lms_tutor_options(request):
+    from apps.identity.models import InstructorProfile
+
+    staff(request)
+    rows = (
+        InstructorProfile.objects.filter(status="approved", user__is_active=True)
+        .select_related("user")
+        .order_by("user__full_name")[:500]
+    )
+    return [
+        {
+            "id": p.user_id,
+            "name": p.user.full_name,
+            "headline": p.headline,
+            "avatar_url": p.user.avatar_url or "",
+            "slug": p.public_slug,
+        }
+        for p in rows
+    ]

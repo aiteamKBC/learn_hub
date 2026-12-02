@@ -8,6 +8,16 @@ def review(course, revision, *, refresh=False):
     from apps.learning.lms_services import content_outline
 
     content = content_outline(course, revision, refresh=refresh)
+    # Validate the activities being offered here. Hidden/removed references stay
+    # available for staff review and historical rights, but cannot block new sales.
+    content = {
+        **content,
+        "components": [
+            item
+            for item in content["components"]
+            if not item.get("local_hidden") and not item.get("local_removed")
+        ],
+    }
     if not is_live(revision):
         from .lms_sync import inspect_content
 
