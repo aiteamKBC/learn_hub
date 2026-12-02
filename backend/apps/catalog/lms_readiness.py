@@ -12,7 +12,40 @@ def review(course, revision, *, refresh=False):
         from .lms_sync import inspect_content
 
         return inspect_content({"payload": content}), None
-    errors = inspect_outline(content, sessions_supported=True)
+    errors = inspect_outline(content, sessions_supported=True, assignments_supported=True)
+    assignments = [c for c in content["components"] if c["type"] == "assignment"]
+    if assignments:
+        from django.utils import timezone
+
+        from apps.learning.lms_work_models import LmsCoachingSlot
+        from apps.learning.lms_work_rules import engine
+        from core.errors import ServiceError
+
+        from .lms_live import read_live
+        from .lms_source import SourceError
+
+        if not LmsCoachingSlot.objects.filter(
+            source_course=course,
+            starts_at__gt=timezone.now(),
+            cancelled_at__isnull=True,
+            reserved_at__isnull=True,
+            coach__is_active=True,
+        ).exists():
+            errors.append("coaching_availability_required")
+        for assignment in assignments:
+            try:
+                activity = read_live(course, assignment["id"], refresh=refresh)["payload"]
+            except SourceError as exc:
+                raise ServiceError(
+                    exc.code, "The source assignment is temporarily unavailable.", status=503
+                ) from None
+            policy = activity.get("work_requirements") or {}
+            if policy.get("engine") != engine():
+                errors.append("assignment_policy_review:" + assignment["id"])
+            if not policy.get("ksbs"):
+                errors.append("assignment_ksbs_missing:" + assignment["id"])
+            if not policy.get("topics"):
+                errors.append("assignment_topics_missing:" + assignment["id"])
     components = [c for c in content["components"] if c["type"] in {"live_session", "recording_placeholder"}]
     scope = None
     if components or course.delivery_kind in {"live", "mix"}:

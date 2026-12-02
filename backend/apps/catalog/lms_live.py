@@ -29,7 +29,7 @@ def is_live(revision):
     return getattr(revision, "fingerprint", None) == LIVE_MARKER
 
 
-def inspect_outline(payload, *, sessions_supported=False):
+def inspect_outline(payload, *, sessions_supported=False, assignments_supported=False):
     """Readiness uses source references; it never saves lesson/quiz definitions."""
     from core.lms_content import media_supported, playback_policy
 
@@ -61,7 +61,7 @@ def inspect_outline(payload, *, sessions_supported=False):
                 errors.append("attempt_policy_review:" + key)
         if kind in {"live_session", "recording_placeholder"} and not sessions_supported:
             errors.append("recording_or_schedule_review:" + key)
-        if (
+        if not (kind == "assignment" and assignments_supported) and (
             kind == "assignment"
             or row.get("workplace_evidence_required")
             or row.get("tutor_validation_required")

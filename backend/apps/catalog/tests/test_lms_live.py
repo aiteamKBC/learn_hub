@@ -68,6 +68,7 @@ class AuthoritativeLmsTests(SchemaTransactionTestCase):
         with (
             tenant_context(user_id=self.learner.pk),
             patch("apps.learning.lms_services.read_live", return_value={"payload": outline}),
+            patch("apps.catalog.lms_live.read_live", return_value={"payload": {}}),
             self.assertRaises(ServiceError) as blocked,
         ):
             purchase_bindings([row.course])

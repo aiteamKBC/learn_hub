@@ -1,0 +1,29 @@
+{
+  "result": "PASS",
+  "deployed_engine": "apprentice-monthly-v1:a9532e75cbcbbafa11a44ec3cc26915189e4736d3494225b5905b7c472a97033",
+  "catalogue_records": 399,
+  "actual_assignments": [
+    {
+      "topics": 1,
+      "ksbs": 71,
+      "reflection_prompt": true
+    },
+    {
+      "topics": 1,
+      "ksbs": 0,
+      "reflection_prompt": true
+    },
+    {
+      "topics": 1,
+      "ksbs": 33,
+      "reflection_prompt": true
+    }
+  ],
+  "source_learner_writes": false,
+  "source_learner_queries": false,
+  "metrics": {
+    "requests": 11,
+    "response_bytes": 844447,
+    "retries": 0
+  }
+}

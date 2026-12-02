@@ -22,10 +22,15 @@ Actual local recording playback/heartbeat and cross-user404 passed in desktop/mo
 
 ## Remaining work
 
-Formal assignments/evidence and tutor/coach review; verified live attendance; source-equivalent apprenticeship OTJ/certification; explicit partial-stage/lecture/token mappings. Readiness continues to block workflows whose requirements are not implemented. Do not claim every kit is closed. Whole-suite baseline failures are recorded in HANDOFF; focused passes do not replace that result.
+Monthly assignment submission, local coaching and staff review have passed browser acceptance; destination publication/application is pending. See [work release](WORK-RELEASE-20261202.md). Generic non-assignment evidence/review, verified live attendance, official apprenticeship OTJ/certification and explicit partial-stage/lecture/token mappings remain open. Readiness continues to block workflows whose requirements are not implemented. Do not claim every kit is closed. Whole-suite baseline failures are recorded in HANDOFF; focused passes do not replace that result.
 
 ## Operations
 
 Source SQL is independent READ ONLY, with no source models/migrations/tables or student account intermediary. Keep day/night export references aligned and preserve current autoscaling/routing/business settings. The service bearer expires8 December2026 at19:03 Cairo. Rotation is separate from learner access expiry.
 
 Tests use synthetic users only in separate local Postgres. No production/source synthetic learner, payment or attempt was created. Keep secrets, signed links, local profiles/logs and stopped Bunny work out of releases. Local working branches remain unchanged.
+
+
+## Verified delivery deployment
+
+Destination PR38 is merged and deployed: `8340dc42c4658fb12f0be1510840c176adbe6dab`, with green backend/frontend/secrets CI. learning0010 is applied; the affected table backup was verified and existing data signatures were unchanged. All three services are active. Production, localhost5173 and127.0.0.1:5173 return200 for root/health/readiness and401 for unauthorised learner/staff APIs. Server-to-source delivery reads38 real sessions. There are399 references,272 active mappings,236 programme links,272 category links, zero full curriculum copies and zero source learner rights in production.22 unedited hidden delivery types were refreshed; manually edited/public mappings were preserved. See [deployment receipt](DELIVERY-PRODUCTION-20261202.json).67 focused tests, clean release checks and both final browser journeys pass. No production synthetic learner/payment/attempt was created.

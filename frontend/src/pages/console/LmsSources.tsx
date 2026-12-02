@@ -1,3 +1,4 @@
+import { LmsCoachingPlanner } from './LmsWork'
 import { BookOpen, CheckCircle2, Eye, EyeOff, RefreshCw, ShieldCheck } from 'lucide-react'
 import { useState } from 'react'
 import { Badge } from '@/components/ui/badge'
@@ -27,6 +28,10 @@ const ISSUE_LABELS: Record<string, string> = {
   missing_schedule: 'Link this activity to a valid source session before publishing.',
   delivery_identity_changed: 'The source delivery group changed. Hide and review this offering before publishing it again.',
   recording_not_ready: 'A required session recording is still being prepared or hidden.',
+  coaching_availability_required: 'Publish actual coaching availability before offering this assignment course.',
+  assignment_policy_review: 'The source assignment rules need a compatibility review.',
+  assignment_ksbs_missing: 'The source programme needs authored KSB definitions for this assignment.',
+  assignment_topics_missing: 'The source assignment needs its authored topics.',
   playback_policy_review: 'Confirm the source playback duration and completion percentage.',
   unsupported_media: 'A file provider needs a supported playback method.',
 }
@@ -127,6 +132,7 @@ function EditSource({ source }: { source: LmsSourceDetail }) {
       <Button type="submit" loading={save.isPending}>Save display details</Button>
     </form>
     {course ? <SourcePrice key={course} id={course} /> : null}
+    <LmsCoachingPlanner source={source.id} />
     {issues.length ? <div className="rounded-lg border border-warning/30 bg-warning/5 p-4"><h3 className="font-medium">Content needs attention</h3><ul className="mt-2 list-disc space-y-2 pl-5 text-sm text-muted">{issues.map(code => <li key={code}>{ISSUE_LABELS[code] ?? 'An activity needs review before learning can be enabled.'}</li>)}</ul></div> : <p className="flex items-center gap-2 text-sm text-success"><CheckCircle2 className="size-4" /> The source activities are ready for publication.</p>}
     <Button variant="secondary" disabled={publication.isPending || (!source.is_public && (issues.length > 0 || kind === 'review' || !source.source_present))} onClick={() => publication.mutate({ visible: !source.is_public, revision_id: source.latest_revision_id }, { onSuccess: () => toast.success(source.is_public ? 'Material hidden' : 'Material approved'), onError: error => toast.error(error.message) })}>{source.is_public ? <EyeOff /> : <Eye />}{source.is_public ? 'Hide material' : 'Approve reviewed material'}</Button>
     <Button variant="ghost" loading={archive.isPending} onClick={() => archive.mutate(!source.archived, { onSuccess: () => toast.success(source.archived ? 'Material restored and hidden' : 'Material archived'), onError: error => toast.error(error.message) })}>{source.archived ? 'Restore material' : 'Archive material'}</Button>

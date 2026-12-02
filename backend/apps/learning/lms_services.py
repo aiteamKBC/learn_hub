@@ -218,10 +218,10 @@ def content_outline(source_course, revision, *, refresh=False):
         ) from None
 
 
-def component_for(access, component_id):
+def component_for(access, component_id, *, refresh=False):
     if is_live(access.revision):
         try:
-            return read_live(access.source_course, component_id)["payload"]
+            return read_live(access.source_course, component_id, refresh=refresh)["payload"]
         except SourceError as exc:
             raise ServiceError(
                 exc.code,
