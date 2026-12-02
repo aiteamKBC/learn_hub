@@ -971,6 +971,7 @@ class CourseInstalmentPlan(BaseModel):
     retry_interval_days = models.PositiveSmallIntegerField(null=True, blank=True)
     enabled = models.BooleanField(default=False)
     is_current = models.BooleanField(default=True)
+    lms_scope = models.JSONField(default=dict)
 
     class Meta:
         db_table = table(SCHEMA, "course_instalment_plans")

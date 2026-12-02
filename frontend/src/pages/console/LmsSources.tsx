@@ -1,5 +1,6 @@
 import { LmsCoachingPlanner } from './LmsWork'
 import { LmsAttendance } from './LmsAttendance'
+import { LmsOffers } from './LmsOffers'
 import { BookOpen, CheckCircle2, Eye, EyeOff, RefreshCw, ShieldCheck } from 'lucide-react'
 import { useState } from 'react'
 import { Badge } from '@/components/ui/badge'
@@ -135,6 +136,7 @@ function EditSource({ source }: { source: LmsSourceDetail }) {
     </form>
     {course ? <SourcePrice key={course} id={course} /> : null}
     <LmsCoachingPlanner source={source.id} />
+    {course && source.content_storage === 'source' ? <LmsOffers source={source.id} /> : null}
     {issues.length ? <div className="rounded-lg border border-warning/30 bg-warning/5 p-4"><h3 className="font-medium">Content needs attention</h3><ul className="mt-2 list-disc space-y-2 pl-5 text-sm text-muted">{issues.map(code => <li key={code}>{ISSUE_LABELS[code] ?? 'An activity needs review before learning can be enabled.'}</li>)}</ul></div> : <p className="flex items-center gap-2 text-sm text-success"><CheckCircle2 className="size-4" /> The source activities are ready for publication.</p>}
     <Button variant="secondary" disabled={publication.isPending || (!source.is_public && (issues.length > 0 || kind === 'review' || !source.source_present))} onClick={() => publication.mutate({ visible: !source.is_public, revision_id: source.latest_revision_id }, { onSuccess: () => toast.success(source.is_public ? 'Material hidden' : 'Material approved'), onError: error => toast.error(error.message) })}>{source.is_public ? <EyeOff /> : <Eye />}{source.is_public ? 'Hide material' : 'Approve reviewed material'}</Button>
     <Button variant="ghost" loading={archive.isPending} onClick={() => archive.mutate(!source.archived, { onSuccess: () => toast.success(source.archived ? 'Material restored and hidden' : 'Material archived'), onError: error => toast.error(error.message) })}>{source.archived ? 'Restore material' : 'Archive material'}</Button>

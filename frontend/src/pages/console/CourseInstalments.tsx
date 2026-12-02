@@ -20,6 +20,7 @@ type StageDraft = { title: string; release_month: string; lecture_keys: string[]
 
 const LESSON_KIND_LABEL: Record<string, string> = {
   video: 'Video', article: 'Reading', quiz: 'Quiz', assignment: 'Assignment',
+  reading: 'Reading', powerpoint: 'Slides', podcast: 'Audio', reflection: 'Reflection', recording_placeholder: 'Recording',
   live_session: 'Live session', external_link: 'Link', download: 'Download',
 }
 

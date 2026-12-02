@@ -1,36 +1,35 @@
-# LMS integration â€” current plan and evidence
+# Authoritative LMS integration: current status
 
-## Agreed architecture
+Content uploads and edits remain in the LMS database and existing storage. LearnHub reads the complete authorised catalogue, current curriculum, files, quizzes and recordings on demand. Its own database stores editable catalogue mappings, presentation, prices, purchases, learner work, progress and results. It does not persist a second curriculum or create Source learner tables/accounts. See [content agreement](AUTHORITATIVE-CONTENT.md).
 
-All content uploads and edits remain in LMS. Evidrise reads its catalogue, curriculum, quizzes, files and session recordings on demand. Evidrise stores editable initial catalogue mappings, display/pricing, local learner rights, notes, progress and attempts. There is no second persisted curriculum database. See [AUTHORITATIVE-CONTENT](AUTHORITATIVE-CONTENT.md).
+## Catalogue and administration
 
-## Completed and deployed foundation
+399 Source references are discoverable;272 active materials have initial editable course/category mappings and236 programme memberships. Initial F-drive/Evidrise identity matches are suggestions. Metadata refresh runs every300 seconds; on-demand content uses a temporary30-second cache. Staff edits, paid identities and historical attempts survive refresh. Source removals stop new sales without deleting history.
 
-Destination PR37 / main `b2adc0929e1c3ab8be1869a5e825c49d9291b687` is deployed and enabled locally/on the server.399 metadata references,272 active mapped materials,236 programme memberships and272 category links were verified. All source listings were initially hidden pending admin approval. No persisted full curriculum copies remain. Native local course authoring is preserved separately.
+Open `/console/courses?tab=lms-content`. Choose a Source material, adjust its Course/Programme/Category, presentation, delivery, price/free choice, access duration and home-page placement, then publish. Hide/archive, remap and reorder remain available. All production Source listings are initially hidden until the administrator chooses their actual commercial presentation and price; acceptance never invents public production prices.
 
-Admin discovery/editable mapping, price/free choice, publication/hide/archive, featured-home placement, paid identity binding, My learning and authoritative native/legacy content reads are implemented. Automatic metadata refresh runs every300 seconds; content has a temporary30-second cache. Manual edits and historical attempts survive source refresh/outages. Initial F-drive/Evidrise references are metadata suggestions, not invented learning material.
+## Implementation and evidence
 
-The actual local browser journey passes admin pricing/publication, featured home, free checkout, My learning, a source PDF and a10-question native quiz scoring100%, with another learner rejected404. Desktop/mobile/dark screenshots were reviewed; no overflow/exceptions/API5xx. [Foundation acceptance](validation-authoritative-20261202.json).
+| Kit | Implemented behaviour | Evidence |
+| --- | --- | --- |
+|00-01|Complete read-only Source contract; native/legacy content and protected existing storage|[Source contract](kits/KIT-01.md)|
+|02-03|Metadata-only descriptors, editable initial mapping, pricing/publication/home, pinned purchase rights|[Catalogue](kits/KIT-02.md), [admin](kits/KIT-03.md)|
+|04|My learning, Source activities/PDF/video, eight native quiz types and legacy engines, local history|[Actual full learner journey](validation-authoritative-20261202.json)|
+|05|Scoped Live/Mix/Recorded delivery, ready recordings/resume, bounded watch coverage, audited date amendments|[Delivery deployment](DELIVERY-PRODUCTION-20261202.json)|
+|06a|Monthly assignments, actual Source topics/KSBs/rules, private evidence, local coaching, staff assessment|[Work release](WORK-RELEASE-20261202.md)|
+|06b|Seven-check Source reflection, benefits/KSBs, private evidence, staff feedback/revisions|[Reflection release](REFLECTION-RELEASE-20261202.md)|
+|06c|Explicit local staff attendance, corrections/history and stale-schedule guards|[Attendance release](ATTENDANCE-RELEASE-20261202.md)|
+|06d|Required-only progress/time reporting and destination completion certificate/PDF/public verification|[Achievement release](ACHIEVEMENT-RELEASE-20261202.md)|
+|07|Explicit activity/stage selection, token pricing/confirmation, receipt-pinned partial/full upgrades and retained history|[Scoped sales release](SCOPED-SALES-RELEASE-20261202.md)|
 
-## Delivery release
+Source main/deployed is `fc73002aa6fd54f22748eac0eb91d6c85f236136` (PR905). Destination currently deployed is PR42/main `7b0f4a67754d3dd335355c35ffa77c78f166deaa`, through learning0013. Kit07 browser acceptance passes; final regression and reviewed destination deployment are in progress. Source is unchanged in Kit07.
 
-Source PRs902/903 are merged and deployed at `eef99f6f3884ba1cdbed60951b327760d8482118`; CI/CD46771896067 passed.49 hermetic source tests pass. Actual HTTPS acceptance reads source schedules and obtains scoped recording grants; S3 range206 and wrong occurrence404. [Source evidence](validation-delivery-source-20261202.json).
+## Verification and operating limits
 
-Destination delivery adds scoped Live/Mix/Recorded sessions, source-signed recording playback/resume, honest local watch coverage, and explicit audited same-group date amendments. Checkout pins the reviewed mode/group/dates before payment. Source group/schedule-owner changes require renewed publication review. No source learner, meeting, calendar, attendee or attendance writes are introduced.
+Actual Source acceptance covers admin publication/home/free checkout, My learning, PDF and a10-question100% quiz; recording playback; private assignment/reflection evidence and staff decisions; attendance correction; certificate PDF/verification; and selected-content wallet purchases with exact debit and locked unpaid activities. Browser journeys run only with synthetic accounts in isolated local Postgres, including mobile/dark and other-user404 checks. Production/source receive no synthetic learners, payments or attempts.
 
-Actual local recording playback/heartbeat and cross-user404 passed in desktop/mobile/dark, without exceptions,5xx or overflow. A Recorded right exposes no live joining. [Browser acceptance](validation-delivery-browser-20261202.json). Destination migration learning0010 adds only one duration field; production deployment/application evidence is recorded in HANDOFF after rollout.
+Focused release tests and clean release checks are recorded with each receipt. The historic whole-project suite remains a separate failing baseline (683 tests,10 failures,73 errors,1 skip); focused passes are not described as a green whole suite.
 
-## Remaining work
+Destination certificates certify its own completed Required activities. Official apprenticeship OTJ/qualification awards and Source student results are not fabricated or imported. Live attendance is explicit local staff verification; replay is not attendance. Source fixed-instalment mapping consumes the existing verified payment ledger; browser acceptance settles synthetic local callbacks and collects no real funds. Existing native fixed-instalment provider collection remains pending. The Source token offer flow is usable without enabling the unfinished generic native lecture-token endpoint.
 
-Monthly assignment submission, local coaching and staff review are deployed in PR39/main24b053ca with learning0011 applied and final production/local acceptance. See [work release](WORK-RELEASE-20261202.md). Generic activity reflection/evidence/review is deployed in PR40/main04947930, with real browser and production/local/source/storage acceptance; see [reflection release](REFLECTION-RELEASE-20261202.md). Verified local live attendance is deployed in PR41/main df40adb5, with learning0012, nine learner forced-RLS tables and actual browser/production/local/source acceptance. Learning-time reporting, completion certification and explicit partial-stage/lecture/token mappings remain open. Readiness continues to block workflows whose requirements are not implemented. Do not claim every kit is closed. Whole-suite baseline failures are recorded in HANDOFF; focused passes do not replace that result.
-
-## Operations
-
-Source SQL is independent READ ONLY, with no source models/migrations/tables or student account intermediary. Keep day/night export references aligned and preserve current autoscaling/routing/business settings. The service bearer expires8 December2026 at19:03 Cairo. Rotation is separate from learner access expiry.
-
-Tests use synthetic users only in separate local Postgres. No production/source synthetic learner, payment or attempt was created. Keep secrets, signed links, local profiles/logs and stopped Bunny work out of releases. Local working branches remain unchanged.
-
-
-## Verified delivery deployment
-
-Destination PR38 is merged and deployed: `8340dc42c4658fb12f0be1510840c176adbe6dab`, with green backend/frontend/secrets CI. learning0010 is applied; the affected table backup was verified and existing data signatures were unchanged. All three services are active. Production, localhost5173 and127.0.0.1:5173 return200 for root/health/readiness and401 for unauthorised learner/staff APIs. Server-to-source delivery reads38 real sessions. There are399 references,272 active mappings,236 programme links,272 category links, zero full curriculum copies and zero source learner rights in production.22 unedited hidden delivery types were refreshed; manually edited/public mappings were preserved. See [deployment receipt](DELIVERY-PRODUCTION-20261202.json).67 focused tests, clean release checks and both final browser journeys pass. No production synthetic learner/payment/attempt was created.
+Keep runtime lms_app, owner-only schema changes, Source read-only, and both current source day/night references and autoscaling/business settings intact. The Source service bearer expires8 December2026 at19:03 Cairo; rotate its pinned references on both source services and destination together. No secrets or signed media links belong in these records.

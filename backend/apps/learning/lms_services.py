@@ -38,14 +38,29 @@ def access_for(user, access_id, *, lock=False, cached=None, light=False):
         if cached is not None and cached.pk == access_id and cached.user_id == user.pk
         else get_object_or_404(query, pk=access_id, user=user)
     )
-    if access.status != "active" or (access.access_expires_at and access.access_expires_at <= timezone.now()):
+    from .lms_sale_access import dynamic, selection
+
+    partial = dynamic(access)
+    if access.status != "active" or (
+        not partial and access.access_expires_at and access.access_expires_at <= timezone.now()
+    ):
         raise ServiceError("no_access", "Your access to this material has ended.", status=403)
     if access.enrollment_id:
         from .services import _check_access
 
-        _check_access(access.enrollment)
+        if not partial:
+            _check_access(access.enrollment)
+        elif access.enrollment.status in {"revoked", "superseded"}:
+            raise ServiceError("no_access", "Your course enrolment is no longer active.", status=403)
         if access.enrollment.user_id != access.user_id or access.enrollment.org_id != access.org_id:
             raise ServiceError("no_access", "The enrolment does not match this access.", status=403)
+        if access.org_id is None:
+            from .lms_sale_access import hard_revoked
+
+            if hard_revoked(access.user_id, access.enrollment.course_id):
+                raise ServiceError(
+                    "admin_revoked", "The course administrator has withdrawn this access.", status=403
+                )
     if access.revision.source_course_id != access.source_course_id:
         raise ServiceError(
             "invalid_binding", "This content version does not belong to the course.", status=409
@@ -53,6 +68,12 @@ def access_for(user, access_id, *, lock=False, cached=None, light=False):
     if is_live(access.revision) and not access.source_course.source_present:
         raise ServiceError(
             "source_unavailable", "This material is no longer available from the LMS.", status=409
+        )
+    if partial and selection(access, refresh=True) == set():
+        raise ServiceError(
+            "no_access",
+            "No paid content is currently available. Check your payments or unlock a part of this course.",
+            status=403,
         )
     return access
 
@@ -128,11 +149,28 @@ def grant(*, user, source_course, grant_key, org_id=None, enrollment=None, purch
     if previous:
         if (previous.user_id, previous.org_id, previous.source_course_id) != (user.pk, org_id, course.pk):
             raise ServiceError("idempotency_conflict", "This grant key was already used.", status=409)
-        return previous
+        from .lms_sale_access import dynamic
+
+        if not paid or not dynamic(previous):
+            return previous
     current = LmsAccess.objects.filter(
         user=user, org_id=org_id, source_course=course, status="active"
     ).first()
     if current:
+        from .lms_sale_access import attach, dynamic
+
+        if paid and dynamic(current):
+            return attach(
+                enrollment=enrollment,
+                receipt_kind="paid_order",
+                receipt_id=paid.pk,
+                scope={
+                    "source_course_id": str(course.pk),
+                    "source_revision_id": str(revision.pk),
+                    "course_id": str(enrollment.course_id),
+                    "delivery": deepcopy(paid.lms_scope),
+                },
+            )
         if enrollment and current.enrollment_id is None and enrollment.access_expires_at is None:
             current.enrollment = enrollment
             current.save(update_fields=["enrollment", "updated_at"])
@@ -160,16 +198,8 @@ def revoke(access):
 
 
 def bind_enrollment(enrollment, *, purchase_item=None):
-    if enrollment.status not in {"active", "completed"}:
-        return None
-    # Staged/lecture purchases need an explicit component mapping. A partial
-    # purchase must never turn into a whole mirrored curriculum right.
-    if enrollment.source not in {"purchase", "free", "organization", "admin_grant", "subscription"}:
-        return None
-    if enrollment.source == "subscription":
-        from .services import _check_access
-
-        _check_access(enrollment)
+    # A verified full-course receipt can upgrade an existing partial enrolment,
+    # including one whose older, independent access window has ended.
     if purchase_item is not None and purchase_item.lms_source_course_id:
         source = get_object_or_404(LmsCourse, pk=purchase_item.lms_source_course_id)
         return grant(
@@ -180,6 +210,16 @@ def bind_enrollment(enrollment, *, purchase_item=None):
             grant_key="enrollment:" + str(enrollment.pk),
             purchase_item=purchase_item,
         )
+    if enrollment.status not in {"active", "completed"}:
+        return None
+    # Staged/lecture purchases need an explicit component mapping. A partial
+    # purchase must never turn into a whole mirrored curriculum right.
+    if enrollment.source not in {"purchase", "free", "organization", "admin_grant", "subscription"}:
+        return None
+    if enrollment.source == "subscription":
+        from .services import _check_access
+
+        _check_access(enrollment)
     candidates = list(
         LmsCourse.objects.filter(
             course_id=enrollment.course_id,
@@ -219,6 +259,9 @@ def content_outline(source_course, revision, *, refresh=False):
 
 
 def component_for(access, component_id, *, refresh=False):
+    from .lms_sale_access import assert_component
+
+    assert_component(access, component_id)
     if is_live(access.revision):
         try:
             return read_live(access.source_course, component_id, refresh=refresh)["payload"]
@@ -238,7 +281,9 @@ def authorised_media(user, access, component_id, asset):
     """Reuse a scoped file grant only after rechecking the learner's local right."""
     from apps.catalog.lms_source import ApprenticeSource, SourceConfig, SourceError
 
-    access_for(user, access.pk, light=True)
+    from .lms_sale_access import assert_component
+
+    assert_component(access_for(user, access.pk, light=True), component_id, refresh=True)
     uri = asset["uri"]
     parts = urlsplit(uri)
     if parts.scheme == "https" and parts.hostname in {"youtube.com", "www.youtube.com", "youtu.be"}:
@@ -288,14 +333,16 @@ def authorised_media(user, access, component_id, asset):
                 finally:
                     if cache.get(lock) == lease:
                         cache.delete(lock)
-    access_for(user, access.pk, light=True)
+    assert_component(access_for(user, access.pk, light=True), component_id, refresh=True)
     return result
 
 
 def player(access):
     from .lms_achievement import hours
+    from .lms_sale_access import selection
 
     payload = content_outline(access.source_course, access.revision)
+    selected = selection(access)
     progress = {
         p.component_id: p for p in LmsProgress.objects.filter(access=access, revision=access.revision)
     }
@@ -311,7 +358,10 @@ def player(access):
                     "id": component["id"],
                     "title": html.plain(component["title"]),
                     "kind": component["type"],
-                    "completed": bool(p and p.completed_at),
+                    "completed": bool(
+                        p and p.completed_at and (selected is None or component["id"] in selected)
+                    ),
+                    "locked": selected is not None and component["id"] not in selected,
                     "required": bool(hours(component.get("expected_otjh")))
                     if is_live(access.revision)
                     else None,
@@ -327,12 +377,12 @@ def player(access):
         )
     ordered = [item for week in weeks for item in week["components"]]
     ids = {item["id"] for item in ordered}
-    saved = [p for key, p in progress.items() if key in ids]
+    saved = [p for key, p in progress.items() if key in ids and (selected is None or key in selected)]
     latest = max(saved, key=lambda p: p.updated_at, default=None)
     resume = (
         latest.component_id
         if latest and not latest.completed_at
-        else next((c["id"] for c in ordered if not c["completed"]), None)
+        else next((c["id"] for c in ordered if not c["completed"] and not c["locked"]), None)
     )
     completed = sum(c["completed"] for c in ordered)
     if is_live(access.revision):
@@ -340,7 +390,8 @@ def player(access):
         from .lms_achievement import required_ids
 
         percentage = required_percentage(
-            required_ids(payload), {key for key, p in progress.items() if p.completed_at}
+            required_ids(payload),
+            {key for key, p in progress.items() if p.completed_at and (selected is None or key in selected)},
         )
     else:
         percentage = round(completed * 100 / len(ordered), 2) if ordered else 0
@@ -350,6 +401,7 @@ def player(access):
         "title": access.source_course.title or access.source_course.source_title,
         "version_id": access.revision_id,
         "source_course_id": access.source_course_id,
+        "course_slug": access.enrollment.course.slug if access.enrollment_id else None,
         "weeks": weeks,
         "resume_component_id": resume,
         "completed_count": completed,
@@ -385,6 +437,11 @@ def refresh_enrollment_progress(access, *, payload=None, progress=None, touch_ac
             ).values_list("component_id", flat=True)
         )
     )
+    from .lms_sale_access import selection
+
+    selected = selection(access)
+    if selected is not None:
+        completed &= selected
     pct = Decimal(len(ids & completed) * 100) / len(ids) if ids else Decimal(0)
     from .models import Enrollment
 
@@ -702,6 +759,9 @@ def start_attempt(*, user, access_id, component_id):
 @transaction.atomic
 def _start_attempt(*, user, access_id, component_id):
     access = access_for(user, access_id, lock=True)
+    from .lms_sale_access import assert_component
+
+    assert_component(access, component_id)
     current = LmsAttempt.objects.filter(
         access=access, component_id=component_id, status="in_progress"
     ).first()
@@ -757,6 +817,9 @@ def submit_attempt(*, user, access_id, attempt_id, answers):
     attempt = get_object_or_404(
         LmsAttempt.objects.select_for_update(), pk=attempt_id, access=access, user=user
     )
+    from .lms_sale_access import assert_component
+
+    assert_component(access, attempt.component_id)
     if attempt.status == "graded":
         return attempt
     if attempt.revision_id != access.revision_id:

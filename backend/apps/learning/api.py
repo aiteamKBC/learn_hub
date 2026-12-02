@@ -63,9 +63,15 @@ def _mine(request, enrollment_id, *, allow_lms=False) -> Enrollment:
     from apps.platform.access import has_staged_course_access
 
     staged = e.org_id is None and has_staged_course_access(request.user, e.course_id)
-    if e.status not in LIVE and not staged:
+    bound = getattr(e, "lms_access", None)
+    partial = bool(bound and bound.entitlement_scope.get("commercial_partial"))
+    if partial:
+        from .lms_services import access_for
+
+        access_for(request.user, bound.pk, light=True)
+    if not partial and e.status not in LIVE and not staged:
         raise ServiceError("no_access", "This enrolment is not active.", status=403)
-    if e.access_expires_at and e.access_expires_at < timezone.now() and not staged:
+    if not partial and e.access_expires_at and e.access_expires_at < timezone.now() and not staged:
         raise ServiceError("access_expired", "Your access to this course has ended.", status=403)
     if not allow_lms and getattr(e, "lms_access", None) is not None:
         raise ServiceError(
@@ -150,6 +156,7 @@ def my_courses(
     qs = (
         Enrollment.objects.filter(user=request.user)
         .filter(Q(status__in=LIVE) | Q(pk__in=staged_enrollment_ids(request.user)))
+        .exclude(status="expired", lms_access__entitlement_scope__commercial_partial=True)
         .distinct()
         .annotate(seen=Coalesce("last_accessed_at", "enrolled_at"))
         .select_related("course", "org")

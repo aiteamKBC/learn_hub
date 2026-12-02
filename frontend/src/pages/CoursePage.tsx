@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { useLocation, useParams } from 'react-router-dom'
 import { toast } from '@/lib/toast'
 import { InformationCoursePage } from '@/pages/CataloguePages'
+import { LmsOffers } from '@/pages/shop/LmsOffers'
 
 import { Backdrop } from '@/components/art/backdrops'
 import { Avatar } from '@/components/ui/avatar'
@@ -465,6 +466,7 @@ export function CoursePage() {
             {companyAccount ? (
               <p className="rounded-xl border border-border bg-surface p-4 text-sm text-muted">This is a company account. To buy this course for yourself, sign up with a personal email.</p>
             ) : <BuyBox course={c} />}
+            {!companyAccount ? <LmsOffers course={c} /> : null}
             <TeamBuy courseId={c.id} title={c.title} />
           </aside>
 

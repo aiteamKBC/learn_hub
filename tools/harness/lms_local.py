@@ -91,7 +91,15 @@ settings.PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
 settings.CSRF_TRUSTED_ORIGINS = ["http://127.0.0.1:5187"]
 
 if __name__ == "__main__":
-    if sys.argv[1:] == ["fixture-achievement"]:
+    if sys.argv[1:] == ["fixture-partial"]:
+        from lms_partial_fixture import main
+
+        main()
+    elif len(sys.argv) == 4 and sys.argv[1] == "settle-partial":
+        from lms_partial_fixture import settle
+
+        settle(sys.argv[2], int(sys.argv[3]))
+    elif sys.argv[1:] == ["fixture-achievement"]:
         from lms_achievement_fixture import main
 
         main()

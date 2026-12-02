@@ -139,7 +139,14 @@ def rows_for(access, *, refresh=False):
         )
     scope = access.entitlement_scope or scope_for(access.source_course)
     payload = source_delivery(access.source_course, refresh=refresh)
-    return scope, payload, scoped_occurrences(scope, payload)
+    rows = scoped_occurrences(scope, payload)
+    from .lms_sale_access import selection
+
+    selected = selection(access)
+    if selected is not None:
+        # A shared or unlinked meeting cannot reveal an unpaid activity.
+        rows = [row for row in rows if row.get("component_ids") and set(row["component_ids"]) <= selected]
+    return scope, payload, rows
 
 
 def scope_proposal(access):
@@ -318,7 +325,11 @@ def join(*, user, access_id, occurrence_id):
         or url.password
     ):
         raise ServiceError("session_unavailable", "The source meeting link is unavailable.", status=503)
-    access_for(user, access.pk, light=True)
+    _, _, current_rows = rows_for(access_for(user, access.pk, light=True))
+    if not any(current["id"] == occurrence_id for current in current_rows):
+        raise ServiceError(
+            "session_unavailable", "This session is no longer included in your access.", status=404
+        )
     return {"url": row["join_url"]}
 
 
@@ -357,7 +368,7 @@ def recording_media(*, user, access_id, occurrence_id, artifact_id):
                         pass  # Bounded leases expire without masking the provider result.
     except SourceError as exc:
         raise ServiceError(exc.code, "The LMS recording is temporarily unavailable.", status=503) from None
-    access_for(user, access.pk, light=True)
+    recording_for(access_for(user, access.pk, light=True), occurrence_id, artifact_id)
     return {key: value[key] for key in ("url", "kind", "expires_at")}
 
 

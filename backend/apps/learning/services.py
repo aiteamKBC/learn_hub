@@ -51,13 +51,20 @@ def enrol(
         }:
             from .lms_models import LmsAccess
 
-            LmsAccess.objects.filter(enrollment=existing, status="active").update(
-                status="revoked", revoked_at=timezone.now()
+            preserve_parts = (
+                existing.status == Enrollment.Status.EXPIRED
+                and LmsAccess.objects.filter(
+                    enrollment=existing, status="active", entitlement_scope__commercial_partial=True
+                ).exists()
             )
-            Enrollment.objects.filter(pk=existing.pk).update(
-                status=Enrollment.Status.SUPERSEDED, updated_at=timezone.now()
-            )
-            existing = None
+            if not preserve_parts:
+                LmsAccess.objects.filter(enrollment=existing, status="active").update(
+                    status="revoked", revoked_at=timezone.now()
+                )
+                Enrollment.objects.filter(pk=existing.pk).update(
+                    status=Enrollment.Status.SUPERSEDED, updated_at=timezone.now()
+                )
+                existing = None
     if existing:
         from .lms_services import bind_enrollment
 

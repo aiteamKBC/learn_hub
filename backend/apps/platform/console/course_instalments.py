@@ -23,7 +23,7 @@ from .courses import _course
 class ConsoleB2CStageIn(Schema):
     title: str = Field(..., min_length=1, max_length=120)
     release_month: int = Field(..., ge=1, le=120)
-    lecture_keys: list[UUID] = Field(..., min_length=1, max_length=1000)
+    lecture_keys: list[str] = Field(..., min_length=1, max_length=10000)
     instalment_numbers: list[int] = Field(..., min_length=1, max_length=120)
 
 
@@ -66,7 +66,7 @@ class ConsoleB2CCoursePlanOut(Schema):
 
 
 class ConsoleB2CLectureOut(Schema):
-    lecture_key: UUID
+    lecture_key: str
     title: str
     section: str
     kind: str
@@ -94,6 +94,21 @@ def course_instalment_content(request, course_id: UUID):
     course = _course(course_id)
     if not course.live_version_id:
         return []
+    from apps.catalog.lms_selection import references
+
+    _, source = references(course)
+    if source is not None:
+        weeks = {row["id"]: row for row in source["weeks"]}
+        return [
+            {
+                "lecture_key": row["id"],
+                "title": row["title"],
+                "section": weeks[row["week_id"]]["title"],
+                "kind": row["type"],
+                "position": row["display_order"],
+            }
+            for row in source["components"]
+        ]
     rows = (
         Lecture.objects.filter(version_id=course.live_version_id)
         .select_related("section")
@@ -101,7 +116,7 @@ def course_instalment_content(request, course_id: UUID):
     )
     return [
         {
-            "lecture_key": row.lecture_key,
+            "lecture_key": str(row.lecture_key),
             "title": row.title,
             "section": row.section.title,
             "kind": row.kind,
