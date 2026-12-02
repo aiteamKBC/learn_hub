@@ -36,7 +36,7 @@ def overlay(card, material):
     }
 
 
-def purchase_bindings(courses):
+def purchase_bindings(courses, *, user=None):
     """Reserve the approved source identity before a payment can be created."""
     from core.errors import ServiceError
 
@@ -108,4 +108,17 @@ def purchase_bindings(courses):
                 "access_days": by_id[row.course_id].access_days,
             },
         }
+        if user is not None:
+            from apps.learning.lms_sale_access import ensure_compatible
+
+            ensure_compatible(
+                user=user,
+                full_purchase=True,
+                scope={
+                    "source_course_id": str(row.pk),
+                    "source_revision_id": str(row.published_revision_id),
+                    "course_id": str(row.course_id),
+                    "delivery": result[row.course_id]["lms_scope"],
+                },
+            )
     return result

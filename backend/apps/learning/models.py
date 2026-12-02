@@ -41,6 +41,7 @@ class Enrollment(MixedTenantModel):
         ORGANIZATION = "organization", "Assigned by company"
         ADMIN_GRANT = "admin_grant", "Granted by staff"
         INSTALMENT = "instalment", "Fixed instalment purchase"
+        LMS_PARTIAL = "lms_partial", "Partial course purchase"
 
     class Status(models.TextChoices):
         ACTIVE = "active", "Active"
@@ -260,4 +261,5 @@ class Certificate(MixedTenantModel):
 from .lms_achievement_models import LmsAchievement  # noqa: E402,F401
 from .lms_attendance_models import LmsAttendance, LmsAttendanceRevision  # noqa: E402,F401
 from .lms_models import LmsAccess, LmsAttempt, LmsProgress  # noqa: E402,F401
+from .lms_sale_models import LmsSaleBinding  # noqa: E402,F401
 from .lms_work_models import LmsCoachingBooking, LmsCoachingSlot, LmsSubmission, LmsWorkFile, LmsWorkRevision  # noqa: E402,F401

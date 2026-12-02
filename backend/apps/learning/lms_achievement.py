@@ -223,6 +223,11 @@ def report(access, *, payload=None, progress=None):
                 attendance_seconds += row.attended_seconds or 0
                 present[row.component_id] = row.completion_override
     done = evidence_done(access, components, progress, submissions, scope, sessions, present)
+    from .lms_sale_access import selection
+
+    selected = selection(access)
+    if selected is not None:
+        done &= selected
     award = LmsAchievement.objects.filter(access=access).select_related("certificate").first()
     reasons = []
     if award and award.certificate.revoked_at:
@@ -233,6 +238,8 @@ def report(access, *, payload=None, progress=None):
         reasons.append("A full course enrolment is required for a completion certificate.")
     if access.entitlement_scope.get("component_ids") is not None:
         reasons.append("Complete the full course to receive its certificate.")
+    elif selected is not None:
+        reasons.append("Full course access is required for its completion certificate.")
     if not required:
         reasons.append("The LMS has not allocated any Required activities to this course.")
     elif required - done:
@@ -282,8 +289,15 @@ def claim(*, user, access_id):
     # names also cannot be used by PostgreSQL's FOR UPDATE OF clause.
     Enrollment.objects.select_for_update().get(pk=access.enrollment_id)
     enrollment = Enrollment.objects.select_related("course", "user").get(pk=access.enrollment_id)
-    _check_access(enrollment)
-    if enrollment.status not in {"active", "completed"}:
+    from .lms_sale_access import dynamic
+
+    if not dynamic(access):
+        _check_access(enrollment)
+    else:
+        access_for(user, access.pk, lock=True)
+    if enrollment.status not in (
+        {"active", "completed", "expired"} if dynamic(access) else {"active", "completed"}
+    ):
         raise ServiceError("no_access", "This course enrolment is no longer active.", status=403)
     if Certificate.objects.filter(enrollment=enrollment).exists():
         raise ServiceError(

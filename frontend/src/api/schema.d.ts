@@ -833,6 +833,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/learning/lms-offers/{course_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lms Public Token Offers */
+        get: operations["apps_learning_lms_sale_api_lms_public_token_offers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learning/lms-offers/{course_id}/unlock-course": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Lms Unlock Full Course */
+        post: operations["apps_learning_lms_sale_api_lms_unlock_full_course"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learning/lms-offers/{offer_id}/unlock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Lms Unlock Token Offer */
+        post: operations["apps_learning_lms_sale_api_lms_unlock_token_offer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/learning/lms/{access_id}/attendance": {
         parameters: {
             query?: never;
@@ -8789,6 +8840,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/console/lms-sources/{source_id}/selection": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lms Source Selection */
+        get: operations["apps_platform_console_lms_offers_lms_source_selection"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/lms-sources/{source_id}/token-offers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lms Token Offers */
+        get: operations["apps_platform_console_lms_offers_lms_token_offers"];
+        put?: never;
+        /** Lms Create Token Offer */
+        post: operations["apps_platform_console_lms_offers_lms_create_token_offer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/lms-sources/{source_id}/token-offers/{offer_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Lms Update Token Offer */
+        put: operations["apps_platform_console_lms_offers_lms_update_token_offer"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/console/lms-sources": {
         parameters: {
             query?: never;
@@ -12755,6 +12858,69 @@ export interface components {
             /** Programmes */
             programmes: components["schemas"]["CatalogueProgrammeCard"][];
         };
+        /** LmsPublicTokenOfferOut */
+        LmsPublicTokenOfferOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Title */
+            title: string;
+            /** Token Price */
+            token_price: number;
+            /** Version */
+            version: number;
+            /** Component Count */
+            component_count: number;
+            /** Owned */
+            owned: boolean;
+        };
+        /** LmsPublicTokenOffersOut */
+        LmsPublicTokenOffersOut: {
+            /** Items */
+            items: components["schemas"]["LmsPublicTokenOfferOut"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+            /** Source Course Id */
+            source_course_id?: string | null;
+            /** Access Id */
+            access_id?: string | null;
+            /**
+             * Full Access
+             * @default false
+             */
+            full_access: boolean;
+            /** Full Course Token Price */
+            full_course_token_price?: number | null;
+        };
+        /** LmsTokenUnlockOut */
+        LmsTokenUnlockOut: {
+            /**
+             * Access Id
+             * Format: uuid
+             */
+            access_id: string;
+            /**
+             * Entitlement Id
+             * Format: uuid
+             */
+            entitlement_id: string;
+            /** Tokens Spent */
+            tokens_spent: number;
+            /** Balance */
+            balance: number;
+        };
+        /** LmsFullTokenUnlockIn */
+        LmsFullTokenUnlockIn: {
+            /** Expected Price */
+            expected_price: number;
+        };
+        /** LmsTokenUnlockIn */
+        LmsTokenUnlockIn: {
+            /** Expected Version */
+            expected_version: number;
+        };
         /** LmsAttendanceHistoryOut */
         LmsAttendanceHistoryOut: {
             /** Version */
@@ -13555,6 +13721,11 @@ export interface components {
             completed: boolean;
             /** Required */
             required?: boolean | null;
+            /**
+             * Locked
+             * @default false
+             */
+            locked: boolean;
         };
         /** LmsPlayerOut */
         LmsPlayerOut: {
@@ -13587,6 +13758,8 @@ export interface components {
             progress_pct: number;
             /** Has Delivery */
             has_delivery: boolean;
+            /** Course Slug */
+            course_slug?: string | null;
         };
         /** LmsWeekOut */
         LmsWeekOut: {
@@ -24247,10 +24420,7 @@ export interface components {
         };
         /** ConsoleB2CLectureOut */
         ConsoleB2CLectureOut: {
-            /**
-             * Lecture Key
-             * Format: uuid
-             */
+            /** Lecture Key */
             lecture_key: string;
             /** Title */
             title: string;
@@ -24618,6 +24788,67 @@ export interface components {
              * @default
              */
             evidence_reference: string;
+        };
+        /** ConsoleLmsSelectionActivityOut */
+        ConsoleLmsSelectionActivityOut: {
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
+            /** Kind */
+            kind: string;
+        };
+        /** ConsoleLmsSelectionOut */
+        ConsoleLmsSelectionOut: {
+            /** Weeks */
+            weeks: components["schemas"]["ConsoleLmsSelectionWeekOut"][];
+        };
+        /** ConsoleLmsSelectionWeekOut */
+        ConsoleLmsSelectionWeekOut: {
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
+            /** Activities */
+            activities: components["schemas"]["ConsoleLmsSelectionActivityOut"][];
+        };
+        /** ConsoleLmsTokenOfferOut */
+        ConsoleLmsTokenOfferOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Title */
+            title: string;
+            /** Component Ids */
+            component_ids: string[];
+            /** Token Price */
+            token_price: number;
+            /** Version */
+            version: number;
+            /** Is Active */
+            is_active: boolean;
+        };
+        /** ConsoleLmsTokenOffersOut */
+        ConsoleLmsTokenOffersOut: {
+            /** Items */
+            items: components["schemas"]["ConsoleLmsTokenOfferOut"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+        };
+        /** ConsoleLmsTokenOfferIn */
+        ConsoleLmsTokenOfferIn: {
+            /** Expected Version */
+            expected_version: number;
+            /** Title */
+            title: string;
+            /** Component Ids */
+            component_ids: string[];
+            /** Token Price */
+            token_price: number;
+            /** Is Active */
+            is_active: boolean;
         };
         /** ConsoleLmsPageOut */
         ConsoleLmsPageOut: {
@@ -29776,6 +30007,82 @@ export interface operations {
                 };
                 content: {
                     "application/json": string;
+                };
+            };
+        };
+    };
+    apps_learning_lms_sale_api_lms_public_token_offers: {
+        parameters: {
+            query?: {
+                cursor?: string | null;
+            };
+            header?: never;
+            path: {
+                course_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LmsPublicTokenOffersOut"];
+                };
+            };
+        };
+    };
+    apps_learning_lms_sale_api_lms_unlock_full_course: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                course_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LmsFullTokenUnlockIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LmsTokenUnlockOut"];
+                };
+            };
+        };
+    };
+    apps_learning_lms_sale_api_lms_unlock_token_offer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                offer_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LmsTokenUnlockIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LmsTokenUnlockOut"];
                 };
             };
         };
@@ -42081,6 +42388,105 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LmsAttendanceSavedOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_lms_offers_lms_source_selection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleLmsSelectionOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_lms_offers_lms_token_offers: {
+        parameters: {
+            query?: {
+                cursor?: string | null;
+            };
+            header?: never;
+            path: {
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleLmsTokenOffersOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_lms_offers_lms_create_token_offer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsoleLmsTokenOfferIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleLmsTokenOfferOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_lms_offers_lms_update_token_offer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: string;
+                offer_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsoleLmsTokenOfferIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleLmsTokenOfferOut"];
                 };
             };
         };

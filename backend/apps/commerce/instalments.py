@@ -74,8 +74,16 @@ def configure_plan(
         )
     if not stages:
         raise ServiceError("stages_required", "Add and map at least one named content stage.")
-    live_keys = set(
-        Lecture.objects.filter(version_id=course.live_version_id).values_list("lecture_key", flat=True)
+    from apps.catalog.lms_selection import approved_scope, references
+
+    source_material, source_outline = references(course, refresh=True)
+    source_scope = approved_scope(course) if source_material else None
+    live_keys = (
+        {row["id"] for row in source_outline["components"]}
+        if source_outline is not None
+        else set(
+            Lecture.objects.filter(version_id=course.live_version_id).values_list("lecture_key", flat=True)
+        )
     )
     seen, cleaned, mapped_payments = set(), [], set()
     for pos, stage in enumerate(stages, 1):
@@ -124,6 +132,7 @@ def configure_plan(
             retry_count=retry_count,
             retry_interval_days=retry_interval_days,
             enabled=enabled,
+            lms_scope=source_scope or {},
         )
         for row in cleaned:
             CourseInstalmentStage.objects.create(plan=plan, **row)
@@ -184,6 +193,18 @@ def start_purchase(
         raise ServiceError(
             "instalments_unavailable", "Fixed instalments are not available for this course.", status=404
         )
+    if plan.lms_scope:
+        from apps.catalog.lms_selection import approved_scope
+        from apps.learning.lms_sale_access import ensure_compatible
+
+        current_scope = approved_scope(course)
+        if current_scope != plan.lms_scope:
+            raise ServiceError(
+                "source_plan_changed",
+                "The LMS delivery changed. Ask the administrator to publish a current instalment plan.",
+                status=409,
+            )
+        ensure_compatible(user=user, scope=plan.lms_scope)
     if (
         Enrollment.objects.filter(
             user=user,
@@ -191,7 +212,7 @@ def start_purchase(
             org__isnull=True,
             status__in=[Enrollment.Status.ACTIVE, Enrollment.Status.COMPLETED],
         )
-        .exclude(source=Enrollment.Source.INSTALMENT)
+        .exclude(source__in=[Enrollment.Source.INSTALMENT, Enrollment.Source.LMS_PARTIAL])
         .exists()
         and not existing_learner_rule
     ):
@@ -258,6 +279,21 @@ def _ensure_staged_enrollment(purchase: CourseInstalmentPurchase) -> None:
             course=purchase.course,
             source=Enrollment.Source.INSTALMENT,
             source_ref=purchase.id,
+        )
+    if purchase.plan.lms_scope:
+        from apps.learning.lms_sale_access import attach
+
+        enrollment = Enrollment.objects.get(
+            user=purchase.user,
+            course=purchase.course,
+            org__isnull=True,
+            status__in=["active", "completed", "expired"],
+        )
+        attach(
+            enrollment=enrollment,
+            receipt_kind="instalment",
+            receipt_id=purchase.pk,
+            scope=purchase.plan.lms_scope,
         )
 
 

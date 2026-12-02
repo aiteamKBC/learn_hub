@@ -166,7 +166,9 @@ def unlock_material(*, user, material_id: UUID, actor=None, request=None) -> Con
 
 
 @transaction.atomic
-def unlock_course(*, user, course_id: UUID, actor=None, request=None) -> ContentEntitlement:
+def unlock_course(
+    *, user, course_id: UUID, actor=None, request=None, expected_price=None
+) -> ContentEntitlement:
     from apps.catalog.models import Course
 
     from . import conversion
@@ -181,6 +183,12 @@ def unlock_course(*, user, course_id: UUID, actor=None, request=None) -> Content
         raise NoPriceSet(str(exc)) from exc
     if token_price is None or token_price <= 0:
         raise NoPriceSet("This course does not have a full-course token price.")
+    if expected_price is not None and expected_price != token_price:
+        from core.errors import ServiceError
+
+        raise ServiceError(
+            "offer_changed", "The full course token price changed. Refresh it before unlocking.", status=409
+        )
 
     existing = (
         ContentEntitlement.objects.filter(
@@ -196,6 +204,12 @@ def unlock_course(*, user, course_id: UUID, actor=None, request=None) -> Content
     if existing:
         raise AlreadyUnlocked("You already have full access to this course.")
 
+    from apps.catalog.lms_selection import approved_scope
+    from apps.learning.lms_sale_access import ensure_compatible
+
+    lms_scope = approved_scope(course)
+    if lms_scope:
+        ensure_compatible(user=user, scope=lms_scope, full_purchase=True)
     instructor_id = _instructor_id(course_id)
 
     spend = wallet.spend_tokens(
@@ -209,18 +223,36 @@ def unlock_course(*, user, course_id: UUID, actor=None, request=None) -> Content
         request=request,
     )
 
-    ent = ContentEntitlement.objects.create(
-        user=user,
-        scope=ContentEntitlement.Scope.COURSE,
-        target_id=course_id,
-        source=ContentEntitlement.Source.FULL_COURSE_TOKEN_UNLOCK,
-        source_ref=spend.id,
-        source_ref_kind="token_spend",
-        granted_at=timezone.now(),
-    )
+    from core.tenancy import tenant_context
+
+    with tenant_context(user_id=user.pk, staff=True):
+        ContentEntitlement.objects.filter(
+            user=user,
+            scope="course",
+            target_id=course_id,
+            source="full_course_token_unlock",
+            revoked_at__isnull=True,
+            expires_at__lte=timezone.now(),
+        ).update(revoked_at=timezone.now(), revoked_reason="Replaced after expiry")
+        ent = ContentEntitlement.objects.create(
+            user=user,
+            scope=ContentEntitlement.Scope.COURSE,
+            target_id=course_id,
+            source=ContentEntitlement.Source.FULL_COURSE_TOKEN_UNLOCK,
+            source_ref=spend.id,
+            source_ref_kind="token_spend",
+            granted_at=timezone.now(),
+        )
 
     spend.entitlement = ent
     spend.save(update_fields=["entitlement", "updated_at"])
+
+    if lms_scope:
+        from apps.learning.lms_token_sales import enrol_and_bind
+
+        enrol_and_bind(
+            user=user, course=course, scope=lms_scope, receipt_kind="course_token", receipt_id=ent.pk
+        )
 
     if request:
         audit_request(

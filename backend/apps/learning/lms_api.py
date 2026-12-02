@@ -19,6 +19,7 @@ class LmsActivityOut(Schema):
     kind: str
     completed: bool
     required: bool | None = None
+    locked: bool = False
 
 
 class LmsWeekOut(Schema):
@@ -39,6 +40,7 @@ class LmsPlayerOut(Schema):
     component_count: int
     progress_pct: float
     has_delivery: bool
+    course_slug: str | None = None
 
 
 class LmsAssetRefOut(Schema):
@@ -157,6 +159,9 @@ class LmsCertificateClaimOut(Schema):
 
 
 def register(router):
+    from .lms_sale_api import register as register_sales
+
+    register_sales(router)
     from .lms_delivery_api import register as register_delivery
 
     register_delivery(router)
@@ -198,7 +203,11 @@ def register(router):
                     "id": access.pk,
                     "title": access.source_course.title or access.source_course.source_title,
                     "version_id": access.revision_id,
-                    "enrollment_id": access.enrollment_id,
+                    "enrollment_id": None
+                    if access.enrollment_id
+                    and access.enrollment.status == "expired"
+                    and access.entitlement_scope.get("commercial_partial")
+                    else access.enrollment_id,
                     "group_label": access.entitlement_scope.get("group_label")
                     or access.source_course.group_label,
                 }

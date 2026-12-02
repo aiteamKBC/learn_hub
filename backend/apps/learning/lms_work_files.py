@@ -16,6 +16,7 @@ from redis.exceptions import RedisError
 from core import html, storage
 from core.errors import ServiceError
 
+from .lms_sale_access import assert_component
 from .lms_services import access_for
 from .lms_work import work_component
 from .lms_work_models import LmsWorkFile
@@ -86,6 +87,7 @@ def upload_content(*, user, access_id, file_id, file):
     access = access_for(user, access_id)
     with transaction.atomic():
         row = get_object_or_404(LmsWorkFile.objects.select_for_update(), pk=file_id, access=access)
+        assert_component(access, row.component_id, refresh=True)
         if row.status == "ready":
             return row
         if row.status != "uploading":
@@ -199,6 +201,7 @@ def confirm(*, user, access_id, file_id):
     rejected = False
     with transaction.atomic():
         row = get_object_or_404(LmsWorkFile.objects.select_for_update(), pk=file_id, access=access)
+        assert_component(access, row.component_id, refresh=True)
         if row.status == "ready":
             return row
         if row.status == "rejected":
@@ -228,8 +231,9 @@ def confirm(*, user, access_id, file_id):
 def download(*, user, access_id, file_id):
     access = access_for(user, access_id)
     row = get_object_or_404(LmsWorkFile, pk=file_id, access=access, status="ready")
+    assert_component(access, row.component_id, refresh=True)
     result = signed_download(row)
-    access_for(user, access.pk, light=True)
+    assert_component(access_for(user, access.pk, light=True), row.component_id, refresh=True)
     return result
 
 
