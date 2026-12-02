@@ -1,3 +1,4 @@
+import { ISSUE_LABELS } from '@/features/console/lms-labels'
 import { LmsCoachingPlanner } from './LmsWork'
 import { LmsAttendance } from './LmsAttendance'
 import { LmsOffers } from './LmsOffers'
@@ -20,24 +21,7 @@ import { useDebounced } from '@/features/org/ui'
 import { Checkbox } from '@/components/ui/switch'
 import { Link } from '@/lib/router'
 
-const ISSUE_LABELS: Record<string, string> = {
-  not_synchronised: 'Download the content for review.', missing_media: 'A media file is missing.',
-  missing_quiz: 'The quiz definition is missing.', unsupported_quiz: 'The quiz needs a supported grading definition.',
-  unsupported_legacy: 'This imported activity needs a content adapter.', unsupported_type: 'This activity type needs review.',
-  empty_reading: 'A reading activity has no content.', recording_or_schedule_review: 'Review the session schedule and recording availability.',
-  evidence_workflow_required: 'This activity needs the evidence submission workflow.', attempt_policy_review: 'Confirm the source quiz attempt limit.',
-  empty_curriculum: 'No learning activities are available.',
-  missing_schedule: 'Link this activity to a valid source session before publishing.',
-  delivery_identity_changed: 'The source delivery group changed. Hide and review this offering before publishing it again.',
-  recording_not_ready: 'A required session recording is still being prepared or hidden.',
-  coaching_availability_required: 'Publish actual coaching availability before offering this assignment course.',
-  assignment_policy_review: 'The source assignment rules need a compatibility review.',
-  reflection_policy_review: 'The LMS activity reflection workflow needs review.',
-  assignment_ksbs_missing: 'The source programme needs authored KSB definitions for this assignment.',
-  assignment_topics_missing: 'The source assignment needs its authored topics.',
-  playback_policy_review: 'Confirm the source playback duration and completion percentage.',
-  unsupported_media: 'A file provider needs a supported playback method.',
-}
+
 
 function SourcePrice({ id }: { id: string }) {
   const query = useConsoleCourse(id)
@@ -71,7 +55,7 @@ function UpdateDelivery({ source, access }: { source: string; access: string }) 
   </DialogContent></Dialog></>
 }
 
-function LearnerAccess({ source }: { source: LmsSourceDetail }) {
+export function LearnerAccess({ source }: { source: Pick<LmsSourceDetail, 'id' | 'published_revision_id' | 'archived' | 'delivery_kind'> }) {
   const [search, setSearch] = useState('')
   const [learner, setLearner] = useState('')
   const [reference, setReference] = useState(() => `staff:${crypto.randomUUID()}`)

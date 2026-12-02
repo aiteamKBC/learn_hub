@@ -44,6 +44,30 @@ def _require(obj, message="Not found."):
 
 
 router = Router(tags=["catalog"])
+
+
+@router.get("/lms-covers/{source_id}", response={200: bytes, 302: None})
+def lms_course_cover(request, source_id: str):
+    from uuid import UUID
+
+    from .lms_covers import redirect
+    from .lms_models import LmsCourse
+
+    try:
+        identity = UUID(source_id)
+    except ValueError:
+        raise ServiceError("not_found", "This course image is unavailable.", status=404) from None
+    row = LmsCourse.objects.filter(pk=identity, source_present=True).first()
+    allowed = bool(row and row.is_public and not row.archived_at)
+    if row and not allowed and request.user.is_authenticated:
+        from apps.learning.lms_models import LmsAccess
+
+        allowed = LmsAccess.objects.filter(user=request.user, source_course=row, status="active").exists()
+    if not allowed:
+        raise ServiceError("not_found", "This course image is unavailable.", status=404)
+    return redirect(row)
+
+
 router.add_router("", programme_router)
 
 SORTS = {  # name -> (field, cursor cast)

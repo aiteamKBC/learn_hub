@@ -246,10 +246,12 @@ def bind_enrollment(enrollment, *, purchase_item=None):
 
 
 def content_outline(source_course, revision, *, refresh=False):
+    from apps.catalog.lms_overrides import apply_outline
+
     if not is_live(revision):
         return revision.payload
     try:
-        return read_live(source_course, refresh=refresh)["payload"]
+        return apply_outline(source_course, read_live(source_course, refresh=refresh)["payload"])
     except SourceError as exc:
         raise ServiceError(
             exc.code,
@@ -262,9 +264,23 @@ def component_for(access, component_id, *, refresh=False):
     from .lms_sale_access import assert_component
 
     assert_component(access, component_id)
+    from apps.catalog.lms_overrides import apply_component, frozen_component
+
+    preview = getattr(access, "review_workspace", False)
+    frozen = (
+        frozen_component(access.source_course, component_id, draft=preview)
+        if is_live(access.revision)
+        else None
+    )
+    if frozen is not None:
+        return frozen
     if is_live(access.revision):
         try:
-            return read_live(access.source_course, component_id, refresh=refresh)["payload"]
+            return apply_component(
+                access.source_course,
+                read_live(access.source_course, component_id, refresh=refresh)["payload"],
+                draft=preview,
+            )
         except SourceError as exc:
             raise ServiceError(
                 exc.code,
@@ -479,6 +495,8 @@ def component_content(access, component_id):
 
 
 def activity_body(component, *, image_url=None):
+    if "local_body" in component:
+        return source_html(component["local_body"], component.get("assets", []), image_url=image_url)
     values = component["settings"]
     fields = (
         "shortDescription",
