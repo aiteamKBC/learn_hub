@@ -13,7 +13,7 @@ export const useLmsAsset = (id: string, component: string, asset: string) => use
 export function useLmsProgress(id: string, component: string) {
   const client = useQueryClient()
   return useMutation({ mutationFn: (body: components['schemas']['LmsProgressIn']) => unwrap(api.POST('/api/v1/learning/lms/{access_id}/components/{component_id}/progress', { params: { path: { access_id: id, component_id: component } }, body })),
-    onSuccess: (_data, body) => { if (body.complete) { void client.invalidateQueries({ queryKey: ['lms-player', id] }); void client.invalidateQueries({ queryKey: ['lms-activity', id, component] }); void client.invalidateQueries({ queryKey: ['my-courses'] }) } } })
+    onSuccess: (_data, body) => { if (body.complete) { void client.invalidateQueries({ queryKey: ['lms-player', id] }); void client.invalidateQueries({ queryKey: ['lms-achievement', id] }); void client.invalidateQueries({ queryKey: ['lms-activity', id, component] }); void client.invalidateQueries({ queryKey: ['my-courses'] }) } } })
 }
 
 export function useLmsStartQuiz(id: string, component: string) {

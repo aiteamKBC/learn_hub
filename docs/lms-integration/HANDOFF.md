@@ -1,6 +1,6 @@
 # Continue the authoritative LMS integration
 
-Read [ROADMAP](ROADMAP.md), [AUTHORITATIVE-CONTENT](AUTHORITATIVE-CONTENT.md), current Kits01–06 and the linked acceptance receipts. Kit00 and older dated production/night receipts are historical; they must not reinstate full curriculum copies or the four-material scope.
+Read [ROADMAP](ROADMAP.md), [AUTHORITATIVE-CONTENT](AUTHORITATIVE-CONTENT.md), current Kits01â€“06 and the linked acceptance receipts. Kit00 and older dated production/night receipts are historical; they must not reinstate full curriculum copies or the four-material scope.
 
 The user explicitly authorised implementation, configuration and server deployment. Continue without repeating those questions. LMS is read-only. Local marketing/rights/student results belong to the destination. No source student account, table or curriculum copy.
 
@@ -32,3 +32,7 @@ Normal frontend5173/backend8000 use the shared project database; no synthetic E2
 Destination PR38 is merged and deployed: `8340dc42c4658fb12f0be1510840c176adbe6dab`, with green backend/frontend/secrets CI. learning0010 is applied; the affected table backup was verified and existing data signatures were unchanged. All three services are active. Production, localhost5173 and127.0.0.1:5173 return200 for root/health/readiness and401 for unauthorised learner/staff APIs. Server-to-source delivery reads38 real sessions. There are399 references,272 active mappings,236 programme links,272 category links, zero full curriculum copies and zero source learner rights in production.22 unedited hidden delivery types were refreshed; manually edited/public mappings were preserved. See [deployment receipt](DELIVERY-PRODUCTION-20261202.json).67 focused tests, clean release checks and both final browser journeys pass. No production synthetic learner/payment/attempt was created.
 
 Attendance release WIP: explicit local staff verification, correction history, stale-schedule/version guards and Source-equivalent manual completion override are implemented. Nine owned-verification tests and the actual schedule/local browser path are being finalised; learning0012 adds two local RLS tables, applied only to isolated Postgres so far. No provider attendance or Teams call/write is made. Production still runs PR40 with learning0011. Do not import the new attendance code into shared/local8000 before reviewed0012 owner application and deployment.
+
+Attendance rollout complete: PR41/main df40adb565e2574926c61837370a0376ed31cedb, learning0012 applied; nine learner forced-RLS tables, all services active, production/local/source acceptance PASS. Normal localhost backend restarted, runtime lms_app, Source live enabled. No production synthetic learners or Source writes. Phase6 is now local work in progress: Required-activity time reporting and destination completion certificate evidence.
+
+Local phase6 acceptance: actual Source Required reading/reflection -> owned staff review -> full local enrolment certificate/PDF/public verification PASS, other learner404, desktop/mobile/dark. learning0013 is local only; destination rollout pending. See ACHIEVEMENT-RELEASE-20261202.md.

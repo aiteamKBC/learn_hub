@@ -18,6 +18,7 @@ class LmsActivityOut(Schema):
     title: str
     kind: str
     completed: bool
+    required: bool | None = None
 
 
 class LmsWeekOut(Schema):
@@ -134,6 +135,27 @@ class LmsAttemptHistoryOut(Schema):
     items: list[LmsResultOut]
 
 
+class LmsAchievementOut(Schema):
+    required_count: int
+    required_completed_count: int
+    progress_pct: float
+    allocated_hours: float
+    completed_allocated_hours: float
+    watched_hours: float
+    verified_attendance_hours: float
+    verified_attendance_count: int
+    declared_hours: float
+    reviewed_declared_hours: float
+    official_otjh: None = None
+    certificate_eligible: bool
+    certificate_id: UUID | None
+    certificate_reasons: list[str]
+
+
+class LmsCertificateClaimOut(Schema):
+    certificate_id: UUID
+
+
 def register(router):
     from .lms_delivery_api import register as register_delivery
 
@@ -141,6 +163,18 @@ def register(router):
     from .lms_work_api import register as register_work
 
     register_work(router)
+
+    @router.get("/lms/{access_id}/achievement", response=LmsAchievementOut)
+    def lms_achievement(request, access_id: UUID):
+        from .lms_achievement import report
+
+        return report(service.access_for(request.user, access_id))
+
+    @router.post("/lms/{access_id}/certificate", response=LmsCertificateClaimOut)
+    def lms_claim_certificate(request, access_id: UUID):
+        from .lms_achievement import claim
+
+        return {"certificate_id": claim(user=request.user, access_id=access_id).pk}
 
     @router.get("/lms", response=LmsLibraryOut)
     def lms_library(request, cursor: UUID | None = None):
