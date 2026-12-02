@@ -1,0 +1,14 @@
+{
+  "result": "PASS",
+  "commit": "df40adb565e2574926c61837370a0376ed31cedb",
+  "migration": "learning.0012_lms_verified_attendance",
+  "destination_new_tables": 2,
+  "new_learner_force_rls_tables": 2,
+  "new_parent_identity_triggers": 2,
+  "learning_backup_verified": true,
+  "owner_migration_and_app_read_verified": true,
+  "preexisting_data_signatures_unchanged": true,
+  "new_tables_empty": true,
+  "source_database_changes": false,
+  "synthetic_production_rows": false
+}

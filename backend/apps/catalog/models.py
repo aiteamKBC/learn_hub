@@ -54,8 +54,16 @@ class Category(BaseModel):
     name = models.CharField(max_length=120)
     slug = models.SlugField(max_length=80, unique=True)
     icon = models.CharField(max_length=48, blank=True)  # lucide icon name
+    # NULL preserves legacy card copy; an explicitly saved empty string hides it.
+    description = models.CharField(max_length=240, blank=True, null=True)  # noqa: DJ001
+    overview = models.TextField(blank=True, max_length=12000)
+    image_url = models.CharField(max_length=500, blank=True)
+    source_url = models.URLField(blank=True, max_length=500)
+    in_catalogue = models.BooleanField(default=False)
     sort_order = models.PositiveIntegerField(default=0)
     is_active = models.BooleanField(default=True)
+    archived_at = models.DateTimeField(null=True, blank=True)
+    deleted_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         db_table = table(SCHEMA, "categories")
@@ -632,11 +640,69 @@ class LearningPathItem(OwnedContent):
     course = models.ForeignKey(Course, on_delete=models.PROTECT, related_name="+")
     position = models.PositiveIntegerField()
     is_required = models.BooleanField(default=True)
+    display_title = models.CharField(max_length=160, blank=True)
+    caption = models.CharField(max_length=600, blank=True)
+    pathways = ArrayField(models.CharField(max_length=120), default=list, blank=True)
 
     class Meta:
         db_table = table(SCHEMA, "learning_path_items")
         constraints = [models.UniqueConstraint(fields=["path", "course"], name="uq_path_course")]
         indexes = [models.Index(fields=["path", "position"], name="ix_path_items_order")]
+
+
+class Programme(BaseModel):
+    """Public programme presentation over the existing ordered learning path."""
+
+    path = models.OneToOneField(LearningPath, on_delete=models.PROTECT, related_name="programme")
+    category = models.ForeignKey(Category, on_delete=models.PROTECT, related_name="programmes")
+    caption = models.CharField(max_length=240, blank=True)
+    overview = models.TextField(blank=True, max_length=20000)
+    image_url = models.CharField(max_length=500, blank=True)
+    provider = models.CharField(max_length=160, blank=True)
+    academic_level = models.CharField(max_length=80, blank=True)
+    qualification = models.CharField(max_length=240, blank=True)
+    study_duration = models.CharField(max_length=160, blank=True)
+    study_format = models.CharField(max_length=160, blank=True)
+    curriculum_note = models.TextField(blank=True, max_length=5000)
+    pathways = models.JSONField(default=list, blank=True)
+    source_url = models.URLField(blank=True, max_length=500)
+    source_snapshot = models.JSONField(default=dict, blank=True)
+    featured = models.BooleanField(default=False)
+    sort_order = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        db_table = table(SCHEMA, "programmes")
+        ordering = ["sort_order", "id"]
+
+
+class CatalogueEntry(BaseModel):
+    """Information listing; never an entitlement, price or approved lesson version."""
+
+    course = models.OneToOneField(Course, on_delete=models.PROTECT, related_name="catalogue_entry")
+    provider = models.CharField(max_length=160, blank=True)
+    academic_level = models.CharField(max_length=80, blank=True)
+    study_duration = models.CharField(max_length=160, blank=True)
+    study_format = models.CharField(max_length=160, blank=True)
+    outline = models.JSONField(default=list, blank=True)
+    is_public = models.BooleanField(default=False)
+    source_key = models.CharField(max_length=600, unique=True)
+    source_url = models.URLField(blank=True, max_length=500)
+    source_snapshot = models.JSONField(default=dict, blank=True)
+
+    class Meta:
+        db_table = table(SCHEMA, "catalogue_entries")
+
+
+class CatalogueImage(BaseModel):
+    """Bounded public-cover images; generated or explicitly uploaded by staff."""
+
+    digest = models.CharField(max_length=64, unique=True)
+    content = models.BinaryField()
+    mime = models.CharField(max_length=32)
+    alt = models.CharField(max_length=160, blank=True)
+
+    class Meta:
+        db_table = table(SCHEMA, "catalogue_images")
 
 
 # ---------------------------------------------------------------- instructor permissions
@@ -654,3 +720,7 @@ class InstructorPermission(BaseModel):
 
     class Meta:
         db_table = table(SCHEMA, "instructor_permissions")
+
+
+from .lms_models import LmsConnection, LmsContentRevision, LmsCourse, LmsSyncRun  # noqa: E402,F401
+from .lms_offer_models import LmsTokenOffer  # noqa: E402,F401

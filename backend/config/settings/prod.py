@@ -17,6 +17,8 @@ from .base import (
     SECRET_KEY,
     STRIPE_SECRET_KEY,
     STRIPE_WEBHOOK_SECRET,
+    WORKSPACE_PREVIEW_ENABLED,
+    WORKSPACE_PREVIEW_SECRET,
 )
 
 DEBUG = False
@@ -41,6 +43,13 @@ if STRIPE_SECRET_KEY and not STRIPE_WEBHOOK_SECRET:
     _problems.append("STRIPE_WEBHOOK_SECRET is required when STRIPE_SECRET_KEY is set")
 if not FRONTEND_URL.startswith("https://") or "localhost" in FRONTEND_URL or "127.0.0.1" in FRONTEND_URL:
     _problems.append("FRONTEND_URL must be the site's public https address (links in emails use it)")
+if WORKSPACE_PREVIEW_ENABLED:
+    if len(WORKSPACE_PREVIEW_SECRET) < 50:
+        _problems.append("Private workspace preview requires a random access secret of 50+ characters")
+    if MAIL_MODE != "console":
+        _problems.append("Workspace preview requires MAIL_MODE=console")
+    if STRIPE_SECRET_KEY and not STRIPE_SECRET_KEY.startswith("sk_test_"):
+        _problems.append("Workspace preview requires Stripe test credentials")
 if _problems:
     raise ImproperlyConfigured("Unsafe production settings: " + "; ".join(_problems))
 

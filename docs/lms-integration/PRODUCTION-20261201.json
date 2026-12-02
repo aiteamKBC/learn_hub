@@ -1,0 +1,48 @@
+{
+  "result": "PASS",
+  "database_role": "lms_app",
+  "separate_project_database_verified": true,
+  "learner_rls_tables": 3,
+  "migrations_applied": 3,
+  "hidden_materials": 4,
+  "content_versions": 2,
+  "recorded_components": 90,
+  "recorded_weeks": 18,
+  "current_readiness_rechecked": true,
+  "real_learner_grants": 0,
+  "production_test_learner_attempts": 0,
+  "sync_enabled": true,
+  "sync_schedule_seconds": 300,
+  "last_sync_at": "2026-12-01T20:10:36.596368+00:00",
+  "last_sync_error": "",
+  "latest_sync_metrics": {
+    "retries": 0,
+    "requests": 3,
+    "new_courses": 0,
+    "new_revisions": 0,
+    "response_bytes": 3448,
+    "content_modules": 0,
+    "inventory_items": 4
+  },
+  "services": {
+    "lmsdemo-gunicorn": "active",
+    "lmsdemo-celery": "active",
+    "lmsdemo-celerybeat": "active"
+  },
+  "release": "457f4017e7a7f9562b7bfb01123345e6cba63e80",
+  "https_statuses": {
+    "/": 200,
+    "/api/v1/health": 200,
+    "/api/v1/ready": 200,
+    "/api/v1/learning/lms": 401,
+    "/api/v1/console/lms-sources": 401
+  },
+  "source_release": "1245b3c6ca6911cfa3afdf46d927e7c990c2b775",
+  "destination_main_ci_run": 46732397525,
+  "source_active_task_definition": "lms-staging-night-api:11",
+  "source_daytime_task_definition": "lms-staging-login-api:32",
+  "source_night_recovery": "SOURCE-NIGHT-20261201.json",
+  "source_tables_created": false,
+  "source_learner_writes": false,
+  "checkpoint": "Verified PR 35 deployment and actual automatic-sync recovery on the night service; later Recorded-only publication guard is tracked by its reviewed release"
+}

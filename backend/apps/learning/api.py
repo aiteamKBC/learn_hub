@@ -50,20 +50,37 @@ from .schemas import (
 )
 
 router = Router(tags=["learning"], auth=session_auth)
+from .lms_api import register as _register_lms  # noqa: E402
+
+_register_lms(router)
 LIVE = ("active", "completed")
 
 
-def _mine(request, enrollment_id) -> Enrollment:
+def _mine(request, enrollment_id, *, allow_lms=False) -> Enrollment:
     e = get_object_or_404(
-        Enrollment.objects.select_related("course__live_version"), pk=enrollment_id, user=request.user
+        Enrollment.objects.select_related("course__live_version", "lms_access"),
+        pk=enrollment_id,
+        user=request.user,
     )
     from apps.platform.access import has_staged_course_access
 
     staged = e.org_id is None and has_staged_course_access(request.user, e.course_id)
-    if e.status not in LIVE and not staged:
+    bound = getattr(e, "lms_access", None)
+    partial = bool(bound and bound.entitlement_scope.get("commercial_partial"))
+    if partial:
+        from .lms_services import access_for
+
+        access_for(request.user, bound.pk, light=True)
+    if not partial and e.status not in LIVE and not staged:
         raise ServiceError("no_access", "This enrolment is not active.", status=403)
-    if e.access_expires_at and e.access_expires_at < timezone.now() and not staged:
+    if not partial and e.access_expires_at and e.access_expires_at < timezone.now() and not staged:
         raise ServiceError("access_expired", "Your access to this course has ended.", status=403)
+    if not allow_lms and getattr(e, "lms_access", None) is not None:
+        raise ServiceError(
+            "lms_material_required",
+            "Open this course from My learning to use its assigned materials.",
+            status=409,
+        )
     return e
 
 
@@ -149,6 +166,7 @@ def my_courses(
     qs = (
         Enrollment.objects.filter(user=request.user)
         .filter(Q(status__in=LIVE) | Q(pk__in=staged_enrollment_ids(request.user)))
+        .exclude(status="expired", lms_access__entitlement_scope__commercial_partial=True)
         .distinct()
         .annotate(seen=Coalesce("last_accessed_at", "enrolled_at"))
         .select_related("course", "org")
@@ -236,7 +254,24 @@ def my_live_sessions(request):
 @router.get("/enrollments/{enrollment_id}", response=PlayerOut)
 def player(request, enrollment_id: str):
     """Everything the player sidebar needs, in a fixed number of queries."""
-    e = _mine(request, enrollment_id)
+    e = _mine(request, enrollment_id, allow_lms=True)
+    bound = getattr(e, "lms_access", None)
+    if bound is not None:
+        from .lms_services import access_for
+
+        access = access_for(request.user, bound.pk, light=True)
+        return {
+            "enrollment_id": e.pk,
+            "course_id": e.course_id,
+            "slug": e.course.slug,
+            "title": e.course.title,
+            "progress_pct": float(e.progress_pct),
+            "status": e.status,
+            "last_lecture_key": None,
+            "certificate_id": None,
+            "sections": [],
+            "lms_access_id": access.pk,
+        }
     done = {
         p.lecture_key: p
         for p in LectureProgress.objects.filter(enrollment=e).only(

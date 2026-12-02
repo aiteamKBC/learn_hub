@@ -10,6 +10,7 @@ import { PageHeader } from '@/components/ui/misc'
 import { cn } from '@/lib/cn'
 import { useSaveSettings } from '@/features/console/settings'
 import { usePublicSettings } from '@/features/platform/api'
+import { Link } from '@/lib/router'
 
 type Section = { id: string; label: string; note: string; visible: boolean; locked?: boolean }
 
@@ -90,6 +91,7 @@ export function ConsoleHomeLayoutPage() {
         }
       />
 
+      <Card className="mb-5 flex flex-wrap items-center justify-between gap-4 p-5"><div><h2 className="font-semibold">Browse by category cards</h2><p className="mt-1 text-sm text-muted">Write each card’s name and description, choose its icon, and set its order and visibility.</p></div><Button asChild variant="secondary"><Link to="/console/courses?tab=categories">Edit category cards</Link></Button></Card>
       <Card className="p-2 sm:p-3">
         <ul className="grid gap-1.5">
           {sections.map((s, i) => (

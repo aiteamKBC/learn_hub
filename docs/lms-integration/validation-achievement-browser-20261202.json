@@ -1,0 +1,19 @@
+{
+  "result": "PASS",
+  "actual_source_reading_and_required_allocation": true,
+  "source_reflection_checks": 7,
+  "source_ksbs_and_confidence": true,
+  "local_full_admin_enrolment": true,
+  "local_draft_submit_review_feedback": true,
+  "certificate_after_all_required_evidence": true,
+  "owned_pdf": true,
+  "public_verification": true,
+  "other_learner_status": 404,
+  "source_learner_writes": false,
+  "production_synthetic_actors": false,
+  "official_otjh_awarded": false,
+  "desktop_mobile_dark": true,
+  "no_page_overflow": true,
+  "browser_errors": [],
+  "server_errors": []
+}

@@ -28,7 +28,7 @@ export const courseKeys = {
 }
 
 export type SearchIn = 'courses' | 'instructors' | 'topics'
-export type CourseFilters = { q?: string; search_in?: SearchIn; category?: string; level?: string; price?: 'free' | 'paid'; rating?: number; delivery?: 'recorded' | 'live' | 'both'; sort?: string; limit?: number }
+export type CourseFilters = { q?: string; search_in?: SearchIn; category?: string; programme?: string; level?: string; price?: 'free' | 'paid'; rating?: number; delivery?: 'recorded' | 'live' | 'both'; sort?: string; limit?: number; featured?: boolean }
 
 export function useCategories() {
   return useQuery({ queryKey: ['categories'], queryFn: () => unwrap(api.GET('/api/v1/catalog/categories')), staleTime: 10 * 60_000 })

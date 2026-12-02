@@ -2,6 +2,7 @@ import { LockKeyhole, Mail, MailCheck, Sparkles } from 'lucide-react'
 import { type FormEvent, useState } from 'react'
 
 import { Button } from '@/components/ui/button'
+import { useWorkspacePreview } from '@/components/dev/ActorSwitcher'
 import { Field, Input } from '@/components/ui/input'
 import { PasswordInput, PasswordStrength } from '@/components/ui/password'
 import { AuthError, landingForMe, useLogin, useMfaAuthenticate, useSignup } from '@/features/identity/auth'
@@ -151,7 +152,10 @@ function SignupForm() {
 
 /** The tabbed log-in / create-account card, for use inside the navbar/hero dialog. */
 export function AuthTabs({ initialTab = 'login' }: { initialTab?: Tab }) {
+  const preview = useWorkspacePreview()
   const [tab, setTab] = useState<Tab>(initialTab)
+  if (preview.loading) return null
+  if (preview.enabled) return <div className="p-8 text-center"><h2 className="text-2xl font-semibold">Choose your workspace</h2><p className="mt-2 text-sm text-muted">Open a workspace to continue.</p><Button className="mt-5" asChild><Link to="/workspaces">Open workspaces</Link></Button></div>
 
   return (
     <div className="relative isolate overflow-hidden px-6 py-7 sm:px-10 sm:py-8">

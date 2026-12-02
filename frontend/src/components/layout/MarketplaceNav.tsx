@@ -3,7 +3,7 @@ import { useState } from 'react'
 
 import { Button } from '@/components/ui/button'
 import { Logo } from '@/components/ui/logo'
-import { ActorSwitcher } from '@/components/dev/ActorSwitcher'
+import { ActorSwitcher, useWorkspacePreview } from '@/components/dev/ActorSwitcher'
 import { useMe } from '@/features/identity/auth'
 import { cn } from '@/lib/cn'
 import { Link, NavLink } from '@/lib/router'
@@ -19,6 +19,7 @@ const link = ({ isActive }: { isActive: boolean }) =>
  * public catalogue, cart and account from the console. This is the solid (non-hero) variant of
  * the header in PublicLayout; it carries no hero-overlay or scroll behaviour. */
 export function MarketplaceNav({ workspace = false }: { workspace?: boolean }) {
+  const preview = useWorkspacePreview()
   const { data: me, isLoading } = useMe()
   const [searchOpen, setSearchOpen] = useState(false)
   // "My learning" is a plain-learner feature; most console users are staff, so it rarely shows.
@@ -48,9 +49,9 @@ export function MarketplaceNav({ workspace = false }: { workspace?: boolean }) {
             <Search />
           </Button>
           <ActorSwitcher />
-          {isLoading ? null : me ? (
+          {isLoading || preview.loading ? null : me ? (
             <AuthenticatedHeaderMenu marketplaceLinks onSearch={() => setSearchOpen(true)} />
-          ) : (
+          ) : preview.enabled ? null : (
             <Button size="sm" className="!text-on-primary sm:h-10 sm:px-4 sm:text-sm" asChild>
               <Link to="/login">Log in</Link>
             </Button>

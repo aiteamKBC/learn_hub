@@ -1,0 +1,132 @@
+"""Public offer metadata and authenticated, server-priced wallet purchases."""
+
+from uuid import UUID
+
+from ninja import Field, Schema
+from pydantic import ConfigDict, StrictInt
+
+from apps.catalog.lms_models import LmsCourse
+from apps.catalog.lms_offer_models import LmsTokenOffer
+from apps.catalog.models import Course
+from core.errors import ServiceError
+
+
+class LmsPublicTokenOfferOut(Schema):
+    id: UUID
+    title: str
+    token_price: int
+    version: int
+    component_count: int
+    owned: bool
+
+
+class LmsPublicTokenOffersOut(Schema):
+    items: list[LmsPublicTokenOfferOut]
+    next_cursor: UUID | None = None
+    source_course_id: UUID | None = None
+    access_id: UUID | None = None
+    full_access: bool = False
+    full_course_token_price: int | None = None
+
+
+class LmsTokenUnlockIn(Schema):
+    model_config = ConfigDict(extra="forbid")
+    expected_version: StrictInt = Field(..., ge=1)
+
+
+class LmsFullTokenUnlockIn(Schema):
+    model_config = ConfigDict(extra="forbid")
+    expected_price: StrictInt = Field(..., ge=1)
+
+
+class LmsTokenUnlockOut(Schema):
+    access_id: UUID
+    entitlement_id: UUID
+    tokens_spent: int
+    balance: int
+
+
+def register(router):
+    @router.get("/lms-offers/{course_id}", response=LmsPublicTokenOffersOut, auth=None)
+    def lms_public_token_offers(request, course_id: UUID, cursor: UUID | None = None):
+        from .lms_token_sales import owned_access
+
+        course = Course.objects.filter(
+            pk=course_id, owner_org__isnull=True, status="published", deleted_at__isnull=True
+        ).first()
+        if not course:
+            return {"items": []}
+        materials = list(
+            LmsCourse.objects.filter(
+                course=course,
+                is_public=True,
+                archived_at__isnull=True,
+                source_present=True,
+                published_revision__supported=True,
+            ).values_list("pk", flat=True)[:2]
+        )
+        if len(materials) != 1:
+            return {"items": []}
+        access, selected = owned_access(request.user, materials[0])
+        if access is None and request.user.is_authenticated:
+            from apps.platform.access import resolve
+
+            if resolve(request.user, "course", course.pk).allowed:
+                selected = None
+        rows = LmsTokenOffer.objects.filter(
+            source_course_id=materials[0], course=course, is_active=True
+        ).order_by("-id")
+        if cursor:
+            rows = rows.filter(id__lt=cursor)
+        page = list(rows[:101])
+        return {
+            "items": [
+                {
+                    "id": row.pk,
+                    "title": row.title,
+                    "token_price": row.token_price,
+                    "version": row.version,
+                    "component_count": len(row.component_ids),
+                    "owned": selected is None or set(row.component_ids) <= selected,
+                }
+                for row in page[:100]
+            ],
+            "next_cursor": page[99].pk if len(page) > 100 else None,
+            "source_course_id": materials[0],
+            "access_id": access.pk if access else None,
+            "full_access": selected is None,
+            "full_course_token_price": course.full_course_token_price,
+        }
+
+    @router.post("/lms-offers/{course_id}/unlock-course", response=LmsTokenUnlockOut)
+    def lms_unlock_full_course(request, course_id: UUID, data: LmsFullTokenUnlockIn):
+        from apps.commerce.unlock import AlreadyUnlocked, NoPriceSet
+        from apps.commerce.wallet import InsufficientTokens
+
+        from .lms_token_sales import unlock_full
+
+        try:
+            return unlock_full(
+                user=request.user, course_id=course_id, expected_price=data.expected_price, request=request
+            )
+        except (AlreadyUnlocked, NoPriceSet) as error:
+            raise ServiceError("offer_unavailable", str(error), status=409) from None
+        except InsufficientTokens:
+            raise ServiceError(
+                "insufficient_tokens", "You do not have enough tokens for this course.", status=409
+            ) from None
+
+    @router.post("/lms-offers/{offer_id}/unlock", response=LmsTokenUnlockOut)
+    def lms_unlock_token_offer(request, offer_id: UUID, data: LmsTokenUnlockIn):
+        from apps.commerce.wallet import InsufficientTokens
+
+        from .lms_token_sales import unlock
+
+        try:
+            return unlock(
+                user=request.user, offer_id=offer_id, expected_version=data.expected_version, request=request
+            )
+        except InsufficientTokens:
+            raise ServiceError(
+                "insufficient_tokens", "You do not have enough tokens for this offer.", status=409
+            ) from None

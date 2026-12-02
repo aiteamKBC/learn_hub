@@ -1,0 +1,141 @@
+{
+  "result": "PASS",
+  "cause": "Scheduled day-to-night ECS handover used a night task without the five export references",
+  "evidence": "CloudTrail UpdateService at 2026-12-01T20:00:23Z was issued by the ECS Application Auto Scaling service role; login-api desired count became zero",
+  "fix": "Add only the same five pinned read-only export references to night-api; preserve its existing task settings and image",
+  "daytime_task_definition": "lms-staging-login-api:32",
+  "daytime_zero_is_scheduled": true,
+  "night_runtime": {
+    "task_definition": "arn:aws:ecs:eu-west-2:824892928722:task-definition/lms-staging-night-api:11",
+    "desired": 6,
+    "running": 6,
+    "pending": 0,
+    "new_running": 6,
+    "rollout_complete": true,
+    "result": "PASS",
+    "autoscaling_unchanged": true,
+    "routing_unchanged": true,
+    "business_settings_unchanged": true
+  },
+  "activation": {
+    "result": "rolling",
+    "previous_task_definition": "arn:aws:ecs:eu-west-2:824892928722:task-definition/lms-staging-night-api:10",
+    "task_definition": "arn:aws:ecs:eu-west-2:824892928722:task-definition/lms-staging-night-api:11",
+    "setting_names": [
+      "EVIDRISE_EXPORT_ENABLED",
+      "EVIDRISE_EXPORT_EXPIRES_AT",
+      "EVIDRISE_EXPORT_MODULE_IDS",
+      "EVIDRISE_EXPORT_SOURCE_ID",
+      "EVIDRISE_EXPORT_TOKEN_SHA256"
+    ],
+    "image_unchanged": true,
+    "business_settings_unchanged": true,
+    "routing_unchanged": true,
+    "autoscaling_unchanged": true,
+    "desired_count_not_modified": true,
+    "observed_desired": 7
+  },
+  "night_https": {
+    "result": "PASS",
+    "transport": "deployed HTTPS",
+    "source_tables_created": false,
+    "source_business_writes": false,
+    "capabilities": {
+      "inventory": true,
+      "content": true,
+      "quizzes": true,
+      "media": true,
+      "legacy": false,
+      "writes": false
+    },
+    "native_engine": "apprentice-native-v1:68562297f1522ce5aae12e243df6cca7495a98c95f9e287ef1b3fc52592be1fe",
+    "modules": 4,
+    "pilot": {
+      "weeks": 18,
+      "components": 90,
+      "quizzes": 18
+    },
+    "media": [
+      {
+        "component_kind": "video",
+        "asset_kind": "video",
+        "short_lived": true
+      },
+      {
+        "component_kind": "reading",
+        "asset_kind": "reading",
+        "short_lived": true,
+        "status": 206,
+        "validated_bytes": 128
+      },
+      {
+        "component_kind": "reading",
+        "asset_kind": "reading",
+        "short_lived": true,
+        "status": 206,
+        "validated_bytes": 128
+      },
+      {
+        "component_kind": "reading",
+        "asset_kind": "reading",
+        "short_lived": true,
+        "status": 206,
+        "validated_bytes": 128
+      }
+    ],
+    "scope_denied": 403,
+    "invalid_token_denied": 401,
+    "post_denied": 403,
+    "metrics": {
+      "requests": 14,
+      "response_bytes": 894743,
+      "retries": 0
+    }
+  },
+  "destination_recovery": {
+    "result": "PASS",
+    "database_role": "lms_app",
+    "separate_project_database_verified": true,
+    "learner_rls_tables": 3,
+    "migrations_applied": 3,
+    "hidden_materials": 4,
+    "content_versions": 2,
+    "recorded_components": 90,
+    "recorded_weeks": 18,
+    "current_readiness_rechecked": true,
+    "real_learner_grants": 0,
+    "production_test_learner_attempts": 0,
+    "sync_enabled": true,
+    "sync_schedule_seconds": 300,
+    "last_sync_at": "2026-12-01T20:10:36.596368+00:00",
+    "last_sync_error": "",
+    "latest_sync_metrics": {
+      "retries": 0,
+      "requests": 3,
+      "new_courses": 0,
+      "new_revisions": 0,
+      "response_bytes": 3448,
+      "content_modules": 0,
+      "inventory_items": 4
+    },
+    "services": {
+      "lmsdemo-gunicorn": "active",
+      "lmsdemo-celery": "active",
+      "lmsdemo-celerybeat": "active"
+    },
+    "release": "457f4017e7a7f9562b7bfb01123345e6cba63e80",
+    "https_statuses": {
+      "/": 200,
+      "/api/v1/health": 200,
+      "/api/v1/ready": 200,
+      "/api/v1/learning/lms": 401,
+      "/api/v1/console/lms-sources": 401
+    }
+  },
+  "source_tables_created": false,
+  "source_learner_writes": false,
+  "autoscaling_changed": false,
+  "routing_changed": false,
+  "business_settings_changed": false,
+  "future_deploys": "Existing source deploy workflow force-restarts each service using its current task definition, preserving both variants"
+}

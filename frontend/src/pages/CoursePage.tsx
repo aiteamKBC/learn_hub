@@ -2,6 +2,8 @@ import { Award, BarChart3, BookOpen, Check, ChevronRight, CircleHelp, Clock, Coi
 import { useState } from 'react'
 import { useLocation, useParams } from 'react-router-dom'
 import { toast } from '@/lib/toast'
+import { InformationCoursePage } from '@/pages/CataloguePages'
+import { LmsOffers } from '@/pages/shop/LmsOffers'
 
 import { Backdrop } from '@/components/art/backdrops'
 import { Avatar } from '@/components/ui/avatar'
@@ -233,7 +235,7 @@ function BuyBox({ course }: { course: Detail }) {
   const highlights: Array<[LucideIcon, string, string]> = [
     [Clock, 'Duration', duration(course.total_duration_sec)],
     [BarChart3, 'Level', levelLabel(course.level)],
-    [Laptop, 'Delivery', 'Online (self-paced)'],
+    [Laptop, 'Delivery', course.delivery.includes('mix') ? 'Live and self-paced' : course.delivery.includes('live') ? 'Live online' : 'Online (self-paced)'],
     [Globe, 'Access', course.access_days ? `${course.access_days} days` : 'No expiry'],
     [Languages, 'Language', 'English'],
   ]
@@ -414,6 +416,7 @@ export function CoursePage() {
       )
     return <ErrorState message={(error as Error).message || 'We couldn’t load this course.'} onRetry={() => void refetch()} />
   }
+  if (c.catalogue_only) return <InformationCoursePage course={c} />
   const firstPreview = c.sections.flatMap((s) => s.lectures).find((l) => l.is_preview && l.kind === 'video')
   const catSlug = cats?.find((x) => x.name === c.category)?.slug
   const relatedCourses = [...(related.data ?? []), ...(relatedFallback.data?.items ?? [])]
@@ -483,6 +486,7 @@ export function CoursePage() {
             {companyAccount ? (
               <p className="rounded-xl border border-border bg-surface p-4 text-sm text-muted">This is a company account. To buy this course for yourself, sign up with a personal email.</p>
             ) : <BuyBox course={c} />}
+            {!companyAccount ? <LmsOffers course={c} /> : null}
             <TeamBuy courseId={c.id} title={c.title} />
           </aside>
 

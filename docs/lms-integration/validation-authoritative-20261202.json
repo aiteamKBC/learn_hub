@@ -1,0 +1,19 @@
+{
+  "result": "PASS",
+  "source_records": 399,
+  "authoritative_source": true,
+  "metadata_only": true,
+  "admin_edit_price_publish": true,
+  "featured_home": true,
+  "free_checkout": true,
+  "my_learning": true,
+  "source_pdf": true,
+  "source_native_quiz_questions": 10,
+  "grade_pct": 100,
+  "other_learner_status": 404,
+  "no_page_overflow": true,
+  "desktop_mobile_dark": true,
+  "source_learner_writes": false,
+  "browser_errors": [],
+  "server_errors": []
+}

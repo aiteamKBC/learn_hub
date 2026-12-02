@@ -1,0 +1,58 @@
+{
+  "result": "PASS",
+  "release": "24b053ca5d4777cb5e8924e07f19617331906b90",
+  "source_records": 399,
+  "active_records": 272,
+  "mapped_courses": 272,
+  "mapped_programmes": 236,
+  "mapped_categories": 272,
+  "public_source_listings": 0,
+  "persisted_curriculum_copies": 0,
+  "synthetic_production_learners": false,
+  "local_source_rights": 0,
+  "runtime_role": "lms_app",
+  "learner_rls_tables": 7,
+  "student_work_migration_applied": true,
+  "duration_migration_applied": true,
+  "sync_schedule_seconds": 300,
+  "last_sync_at": "2026-12-02T01:20:26.837166+00:00",
+  "server_to_source_sessions": 38,
+  "server_to_source_assignment": {
+    "topics": 1,
+    "actual_ksbs": 71,
+    "source_engine_match": true
+  },
+  "destination_private_storage_read_access": true,
+  "services": {
+    "lmsdemo-gunicorn": "active",
+    "lmsdemo-celery": "active",
+    "lmsdemo-celerybeat": "active"
+  },
+  "production_http": {
+    "/": 200,
+    "/api/v1/health": 200,
+    "/api/v1/ready": 200,
+    "/api/v1/learning/lms": 401,
+    "/api/v1/console/lms-sources": 401,
+    "/api/v1/console/lms-work": 401,
+    "/api/v1/console/lms-coaches": 401
+  },
+  "localhost_http": {
+    "/": 200,
+    "/api/v1/health": 200,
+    "/api/v1/ready": 200,
+    "/api/v1/learning/lms": 401,
+    "/api/v1/console/lms-sources": 401,
+    "/api/v1/console/lms-work": 401,
+    "/api/v1/console/lms-coaches": 401
+  },
+  "local_ipv4_http": {
+    "/": 200,
+    "/api/v1/health": 200,
+    "/api/v1/ready": 200,
+    "/api/v1/learning/lms": 401,
+    "/api/v1/console/lms-sources": 401,
+    "/api/v1/console/lms-work": 401,
+    "/api/v1/console/lms-coaches": 401
+  }
+}

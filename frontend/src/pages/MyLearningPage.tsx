@@ -9,10 +9,12 @@ import { NativeSelect } from '@/components/ui/input'
 import { Progress } from '@/components/ui/progress'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useMyCourses } from '@/features/learning/api'
+import { useLmsLibrary } from '@/features/learning/lms'
 import { cn } from '@/lib/cn'
 import { shortDate } from '@/lib/format'
 import { Link } from '@/lib/router'
 import { useUrlState } from '@/lib/url-state'
+import { LmsLibraryCards } from '@/pages/learn/LmsLearningPage'
 
 type CourseFilter = 'all' | 'in-progress' | 'not-started' | 'completed'
 
@@ -40,6 +42,8 @@ function AccessNote({ expiresAt }: { expiresAt: string | null | undefined }) {
 
 export function MyLearningPage() {
   const { data, isLoading, error, refetch } = useMyCourses()
+  const assigned = useLmsLibrary()
+  const hasAssigned = assigned.data?.pages.some(page => page.items.length > 0)
   const { value: urlState, set } = useUrlState({
     view: { kind: 'choice', options: ['grid', 'list'] as const, default: 'grid' },
     filter: { kind: 'choice', options: ['all', 'in-progress', 'not-started', 'completed'] as const, default: 'all' },
@@ -79,6 +83,7 @@ export function MyLearningPage() {
         </div>
       </LearnerHeader>
 
+      <LmsLibraryCards />
       {error ? (
         <ErrorState message={(error as Error).message} onRetry={() => void refetch()} />
       ) : isLoading ? (
@@ -90,7 +95,7 @@ export function MyLearningPage() {
             ))}
           </div>
         </div>
-      ) : !items.length ? (
+      ) : !items.length ? assigned.isLoading || assigned.error || hasAssigned ? null : (
         <Card>
           <EmptyState icon={<BookOpen />} title="No courses yet" body="Courses you buy, and training your company assigns, appear here." action={<Button asChild><Link to="/courses">Browse courses</Link></Button>} />
         </Card>

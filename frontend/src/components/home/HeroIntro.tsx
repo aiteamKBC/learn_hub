@@ -18,7 +18,8 @@ export const skipHeroIntro = () => window.dispatchEvent(new Event(SKIP_INTRO_EVE
 /** Play before the public homepage on every visit or refresh, unless motion is reduced. */
 export function HeroIntro() {
   const videoRef = useRef<HTMLVideoElement>(null)
-  const fallbackTimer = useRef<number | undefined>(undefined)
+  const closeTimer = useRef<number | undefined>(undefined)
+  const closingRef = useRef(false)
   // A link to a section (/#sales, /#courses...) means the visitor wants that section, not the clip.
   const [active, setActive] = useState(() => !reducedMotion() && window.location.hash.length <= 1)
   const [closing, setClosing] = useState(false)
@@ -26,12 +27,11 @@ export function HeroIntro() {
   const [remaining, setRemaining] = useState<number | null>(null)
 
   const close = useCallback(() => {
-    setClosing((alreadyClosing) => {
-      if (alreadyClosing) return true
-      window.clearTimeout(fallbackTimer.current)
-      window.setTimeout(() => setActive(false), FADE_MS)
-      return true
-    })
+    if (closingRef.current) return
+    closingRef.current = true
+    setClosing(true)
+    videoRef.current?.pause()
+    closeTimer.current = window.setTimeout(() => setActive(false), FADE_MS)
   }, [])
 
   // Offers / Courses / Instructors clicked while the clip plays: step aside at once.
@@ -46,6 +46,7 @@ export function HeroIntro() {
       window.removeEventListener('hashchange', onHash)
     }
   }, [active])
+  useEffect(() => () => window.clearTimeout(closeTimer.current), [])
 
   // Escape and Enter both dismiss the intro immediately.
   useEffect(() => {
@@ -72,13 +73,20 @@ export function HeroIntro() {
     }
   }, [active])
 
-  // Safety net only for media that never loads/decodes. It must outlast the clip itself,
-  // so once we know the real duration we extend it to just past the end (onEnded is what
-  // normally closes the intro). Starts generous in case metadata never arrives.
+  // Watch actual playback progress, including stalls after a successful start. A
+  // frozen frame must not block the whole site for the duration of the clip.
   useEffect(() => {
     if (!active) return
-    fallbackTimer.current = window.setTimeout(close, 25_000)
-    return () => window.clearTimeout(fallbackTimer.current)
+    let previousTime = 0
+    let lastProgress = performance.now()
+    const timer = window.setInterval(() => {
+      const currentTime = videoRef.current?.currentTime ?? 0
+      const now = performance.now()
+      if (document.hidden || currentTime > previousTime + 0.02) lastProgress = now
+      previousTime = currentTime
+      if (now - lastProgress >= 6000) close()
+    }, 500)
+    return () => window.clearInterval(timer)
   }, [active, close])
 
   if (!active) return null
@@ -86,8 +94,7 @@ export function HeroIntro() {
   const beginPlayback = () => {
     const video = videoRef.current
     if (!video) return
-    setReady(true)
-    void video.play().catch(close)
+    if (video.paused && !closingRef.current) void video.play().catch(close)
   }
 
   return (
@@ -112,13 +119,11 @@ export function HeroIntro() {
           if (!video) return
           if (Number.isFinite(video.duration)) {
             setRemaining(Math.max(1, Math.ceil(video.duration)))
-            // Push the safety net to just past the real end so it never cuts the clip short.
-            window.clearTimeout(fallbackTimer.current)
-            fallbackTimer.current = window.setTimeout(close, (video.duration + 3) * 1000)
           }
           beginPlayback()
         }}
         onCanPlay={beginPlayback}
+        onPlaying={() => setReady(true)}
         onTimeUpdate={() => {
           const video = videoRef.current
           if (!video || !Number.isFinite(video.duration)) return

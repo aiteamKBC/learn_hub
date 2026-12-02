@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogTrigger } from '@/components/ui/dialog'
 import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from '@/components/ui/menu'
 import { Logo } from '@/components/ui/logo'
-import { ActorSwitcher } from '@/components/dev/ActorSwitcher'
+import { ActorSwitcher, useWorkspacePreview } from '@/components/dev/ActorSwitcher'
 import { useMe } from '@/features/identity/auth'
 import { cn } from '@/lib/cn'
 import { scrollToAnchor, smoothScrollTo } from '@/lib/smooth-scroll'
@@ -22,6 +22,7 @@ const YEAR = new Date().getFullYear()
 
 /** Marketplace pages: top navigation, footer; phones get the learner bottom bar. */
 export function PublicLayout() {
+  const preview = useWorkspacePreview()
   const { data: me, isLoading } = useMe()
   const [searchOpen, setSearchOpen] = useState(false)
   const [authOpen, setAuthOpen] = useState(false)
@@ -138,6 +139,7 @@ export function PublicLayout() {
           {hasLearnerSidebar ? null : (
             <nav className="ml-4 hidden items-center gap-1 xl:flex" aria-label="Primary">
               <a href="/#courses" onClick={scrollToId('courses')} className={link({ isActive: activeSection === 'courses' })}>Courses</a>
+              <NavLink to="/programmes" className={link}>Programmes</NavLink>
               {companyLearner ? null : <NavLink to="/plans" className={link}>Plans</NavLink>}
               <a href="/#sales" onClick={scrollToId('sales')} className={link({ isActive: activeSection === 'sales' })}>Offers</a>
               <a href="/#instructors" onClick={scrollToId('instructors')} className={link({ isActive: activeSection === 'instructors' })}>Instructors</a>
@@ -148,9 +150,9 @@ export function PublicLayout() {
           <SearchBox className="hidden max-w-md flex-1 lg:block" overlay={overlay} />
           <div className="flex flex-1 items-center justify-end gap-1">
             <ActorSwitcher />
-            {isLoading ? null : me ? (
+            {isLoading || preview.loading ? null : me ? (
               <AuthenticatedHeaderMenu onDark={overlay} marketplaceLinks onSearch={() => setSearchOpen(true)} />
-            ) : (
+            ) : preview.enabled ? null : (
               <Dialog open={authOpen} onOpenChange={setAuthOpen}>
                 <DialogTrigger asChild>
                   <Button size="sm" className="!text-on-primary sm:h-10 sm:px-4 sm:text-sm">
@@ -172,6 +174,7 @@ export function PublicLayout() {
               </MenuTrigger>
               <MenuContent className="min-w-52">
                 <MenuItem onSelect={() => goSection('courses')}>Courses</MenuItem>
+                <MenuItem onSelect={() => navigate('/programmes')}>Programmes</MenuItem>
                 {companyLearner ? null : <MenuItem onSelect={() => navigate('/plans')}>Plans</MenuItem>}
                 <MenuItem onSelect={() => goSection('sales')}>Offers</MenuItem>
                 <MenuItem onSelect={() => goSection('instructors')}>Instructors</MenuItem>

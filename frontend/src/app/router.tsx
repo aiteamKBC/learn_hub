@@ -26,6 +26,12 @@ import { PageSpinner, RequireAuth, RequireCompanyMember, RequireGuest, RequireMa
 const named = <K extends string>(load: () => Promise<Record<K, React.ComponentType>>, name: K) =>
   lazy(() => load().then((m) => ({ default: m[name] })))
 const CoursesPage = named(() => import('@/pages/CoursesPage'), 'CoursesPage')
+const WorkspacesPage = named(() => import('@/pages/WorkspacesPage'), 'WorkspacesPage')
+const CategoryArchivePage = named(() => import('@/pages/console/CategoryArchivePage'), 'CategoryArchivePage')
+const ProgrammesPage = named(() => import('@/pages/CataloguePages'), 'ProgrammesPage')
+const ProgrammePage = named(() => import('@/pages/CataloguePages'), 'ProgrammePage')
+const CategoryPage = named(() => import('@/pages/CataloguePages'), 'CategoryPage')
+const ConsoleCataloguePage = named(() => import('@/pages/console/CataloguePage'), 'CataloguePage')
 // Same course browser, embedded in the learner workspace (keeps the sidebar, no Back button).
 const BrowseCoursesPage = lazy(() => import('@/pages/CoursesPage').then((m) => ({ default: () => <m.CoursesPage embedded /> })))
 const CoursePage = named(() => import('@/pages/CoursePage'), 'CoursePage')
@@ -45,6 +51,7 @@ const WishlistPage = named(() => import('@/pages/shop/WishlistPage'), 'WishlistP
 const OrdersPage = named(() => import('@/pages/shop/OrdersPage'), 'OrdersPage')
 const CourseInstalmentsPage = named(() => import('@/pages/shop/CourseInstalmentsPage'), 'CourseInstalmentsPage')
 const PlayerPage = named(() => import('@/pages/learn/PlayerPage'), 'PlayerPage')
+const LmsLearningPage = named(() => import('@/pages/learn/LmsLearningPage'), 'LmsLearningPage')
 const CertificatesPage = named(() => import('@/pages/learner/CertificatesPage'), 'CertificatesPage')
 const LearnerLiveSessionsPage = named(() => import('@/pages/learner/LiveSessionsPage'), 'LiveSessionsPage')
 const AchievementsPage = named(() => import('@/pages/learner/AchievementsPage'), 'AchievementsPage')
@@ -232,6 +239,10 @@ export const router = createBrowserRouter([{ element: <SiteRoot />, children: [
     children: [
       { path: '/', element: <HomePage /> },
       { path: '/courses', element: page(<CoursesPage />) },
+      { path: '/programmes', element: page(<ProgrammesPage />) },
+      { path: '/programmes/:slug', element: page(<ProgrammePage />) },
+      { path: '/categories/:slug', element: page(<CategoryPage />) },
+      { path: '/workspaces', element: page(<WorkspacesPage />) },
       { path: '/courses/:slug', element: page(<CoursePage />) },
       { path: '/design', element: page(<DesignPage />) },
       { path: '/about', element: page(<InfoPage />) },
@@ -289,6 +300,7 @@ export const router = createBrowserRouter([{ element: <SiteRoot />, children: [
     ],
   },
   // the player is full-screen: its own header, no site footer
+  { path: '/learn/materials/:accessId', element: <RequireAuth>{page(<LmsLearningPage />)}</RequireAuth> },
   { path: '/learn/:slug/*', element: <RequireAuth>{page(<PlayerPage />)}</RequireAuth> },
   { path: '/login', element: <RequireGuest>{page(<LoginPage />)}</RequireGuest> },
   { path: '/signup', element: <RequireGuest>{page(<SignupPage />)}</RequireGuest> },
@@ -364,6 +376,8 @@ export const router = createBrowserRouter([{ element: <SiteRoot />, children: [
     children: [
       { index: true, element: page(<ConsoleDashboardPage />) },
       { path: 'courses', element: page(<ConsoleCoursesPage />), handle: { art: 'mosaic' } },
+      { path: 'categories/archive', element: page(<CategoryArchivePage />), handle: { art: 'mosaic' } },
+      { path: 'catalogue', element: page(<ConsoleCataloguePage />), handle: { art: 'mosaic' } },
       { path: 'instructors', element: page(<ConsoleInstructorsPage />), handle: { art: 'orgchart' } },
       { path: 'students', element: page(<ConsoleStudentsPage />), handle: { art: 'orgchart' } },
       { path: 'enrolments', element: page(<ConsoleEnrolmentsPage />), handle: { art: 'orgchart' } },

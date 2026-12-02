@@ -1,4 +1,5 @@
 import { Megaphone, Wrench, X } from 'lucide-react'
+import { useWorkspaceActivation } from '@/components/dev/ActorSwitcher'
 import { useEffect, useState } from 'react'
 import { Navigate, Outlet, useLocation } from 'react-router-dom'
 
@@ -119,6 +120,7 @@ function SiteBanner() {
  * catalogue needs sign-in when guest browsing is off). The API enforces both too.
  */
 export function SiteRoot() {
+  useWorkspaceActivation()
   useAuthSessionSync()
   const { settings } = usePublicSettings()
   const { data: me, isLoading } = useMe()

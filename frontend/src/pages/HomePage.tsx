@@ -3,7 +3,7 @@ import { BuyBundle } from '@/features/corporate/BasketDialog'
 import { useIsOrgAdmin } from '@/features/org/api'
 import { useMe } from '@/features/identity/auth'
 import { DeliveryTabs } from '@/features/catalog/DeliveryTabs'
-import { ArrowRight, ArrowUpRight, Briefcase, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, Clock, Code2, GraduationCap, HeartPulse, Megaphone, Package, Palette, PlayCircle, Server, ShieldCheck, Sparkles, Star, type LucideIcon } from 'lucide-react'
+import { ArrowRight, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, Clock, GraduationCap, Package, PlayCircle, ShieldCheck, Star } from 'lucide-react'
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react'
 
 import { Navigate, useLocation } from 'react-router-dom'
@@ -15,6 +15,9 @@ import heroSectionMobile from '@/assets/brand/opt/section-dashboard-941.webp'
 import heroSectionMobileSmall from '@/assets/brand/opt/section-dashboard-520.webp'
 import { BlurText } from '@/components/art/blur-text'
 import { HeroIntro } from '@/components/home/HeroIntro'
+import { CategoryCard } from '@/components/catalog/CategoryCard'
+import { FeaturedProgrammes } from '@/features/catalogue/FeaturedProgrammes'
+import { InformationCourseCard } from '@/features/catalogue/cards'
 import { PackageCard } from '@/components/PackageCard'
 import { Button } from '@/components/ui/button'
 import { Avatar } from '@/components/ui/avatar'
@@ -33,8 +36,6 @@ import { duration, money } from '@/lib/format'
 import { reducedMotion } from '@/lib/motion'
 import { scrollToAnchor } from '@/lib/smooth-scroll'
 import { Link } from '@/lib/router'
-
-const categoryIcons: Record<string, LucideIcon> = { code: Code2, briefcase: Briefcase, palette: Palette, server: Server, 'shield-check': ShieldCheck, 'heart-pulse': HeartPulse, megaphone: Megaphone }
 
 /**
  * Shared section eyebrow: the bordered "pill" badge with a star, used for every
@@ -216,34 +217,7 @@ function Hero() {
   )
 }
 
-const categoryNotes: Record<string, string> = {
-  development: 'Build and ship real software',
-  business: 'Skills that move the needle',
-  design: 'Craft that users notice',
-  'it-software': 'Systems that stay up',
-  'health-safety': 'Keep your workplace safe',
-  'care-compliance': 'Training that keeps you compliant',
-  marketing: 'Reach the right people',
-}
-
 type Category = NonNullable<ReturnType<typeof useCategories>['data']>[number]
-
-/** One category card: icon, name and a one-line note, linking to its filtered catalogue. */
-function CategoryCard({ c }: { c: Category }) {
-  const Icon = categoryIcons[c.icon] ?? Sparkles
-  return (
-    <Link to={`/courses?category=${c.slug}`} className="group relative flex h-full flex-col rounded-2xl border border-border bg-gradient-to-br from-surface to-primary-soft/40 p-6 shadow-sm transition-lift hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md motion-reduce:transition-none motion-reduce:hover:translate-y-0">
-      <span className="flex size-11 items-center justify-center rounded-xl bg-primary-soft text-primary-soft-text">
-        <Icon className="size-5" />
-      </span>
-      <h3 className="mt-6 text-lg font-semibold tracking-tight text-text">{c.name}</h3>
-      <div className="mt-1.5 flex items-end justify-between gap-2">
-        <p className="text-sm text-muted">{categoryNotes[c.slug] ?? 'Explore this track'}</p>
-        <ArrowUpRight className="size-4 shrink-0 text-subtle transition-lift group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-primary" />
-      </div>
-    </Link>
-  )
-}
 
 /**
  * Horizontal category carousel: a scroll-snap track (three cards on desktop, two on tablet,
@@ -598,10 +572,10 @@ function Membership() {
               {t.badge ? <span className="absolute top-5 right-5 rounded-full bg-primary px-2.5 py-1 font-mono text-[10px] tracking-[0.1em] text-on-primary uppercase">{t.badge}</span> : null}
               <h3 className={cn('text-base font-semibold', t.featured ? 'text-white' : 'text-text')}>{t.name}</h3>
               <p className={cn('mt-1 text-sm', t.featured ? 'text-white/60' : 'text-muted')}>{t.tagline}</p>
-              <p className={cn('mt-5 text-4xl font-bold tracking-tight tabular', t.featured ? 'text-white' : 'text-text')}>
+              <div className={cn('mt-5 text-4xl font-bold tracking-tight tabular', t.featured ? 'text-white' : 'text-text')}>
                 {t.price ?? (isLoading ? <Skeleton className="h-9 w-24" /> : '—')}
                 {t.unit ? <span className={cn('ml-1.5 text-sm font-normal', t.featured ? 'text-white/55' : 'text-muted')}>{t.unit}</span> : null}
-              </p>
+              </div>
               {t.note ? <p className={cn('mt-1 text-[12.5px]', t.featured ? 'text-white/55' : 'text-subtle')}>{t.note}</p> : null}
               <ul className="mt-5 grid flex-1 gap-2.5 text-sm">
                 {t.features.map((f) => (
@@ -1034,6 +1008,7 @@ function FeaturedCourseCard({ course }: { course: CourseCardData }) {
   // Prefer the course's own thumbnail; fall back to the local generated cover (never an
   // external stock photo) and if the thumbnail fails to load, swap to the same cover.
   const [broken, setBroken] = useState(false)
+  if (course.catalogue_only) return <InformationCourseCard course={course} />
   return (
     <Link to={`/courses/${course.slug}`} className="group flex flex-col overflow-hidden rounded-2xl border border-border bg-surface shadow-sm transition-lift hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-lg motion-reduce:transition-none motion-reduce:hover:translate-y-0">
       <div className="aspect-[16/10] overflow-hidden bg-surface-2">
@@ -1092,7 +1067,14 @@ function FeaturedCourses() {
   const [active, setActive] = useState('')
   const company = useIsCompanyMember()
   const [delivery, setDelivery] = useState<'' | 'recorded' | 'live' | 'both'>('')
-  const { data, error, isLoading, isPlaceholderData, refetch } = useCourses({ category: active || undefined, delivery: delivery || undefined, sort: 'popular', limit: 6 })
+  const { data, error, isLoading, isPlaceholderData, refetch } = useCourses({ category: active || undefined, delivery: delivery || undefined, sort: 'popular', limit: active ? 6 : 60 })
+  const curated = useCourses({ category: active || undefined, delivery: delivery || undefined, featured: true, limit: 6 })
+  const pool = [...(curated.data?.items ?? []), ...(data?.items ?? []).filter(course => !curated.data?.items.some(item => item.id === course.id))]
+  const featured: CourseCardData[] = []
+  if (!active && !curated.data?.items.length && pool.some((course) => course.catalogue_only)) {
+    for (const category of cats ?? []) featured.push(...pool.filter((course) => course.category === category.name).slice(0, 2))
+  }
+  for (const course of pool) if (featured.length < 6 && !featured.some((selected) => selected.id === course.id)) featured.push(course)
   const tabs = [{ slug: '', name: 'All' }, ...(cats ?? []).map((c) => ({ slug: c.slug, name: c.name }))]
   return (
     <section id="courses" className="relative scroll-mt-20 overflow-hidden border-y border-border">
@@ -1176,7 +1158,7 @@ function FeaturedCourses() {
           ) : isLoading || isPlaceholderData || !data ? (
             Array.from({ length: 6 }, (_, i) => <Skeleton key={i} className="h-[380px] rounded-2xl" />)
           ) : data.items.length ? (
-            data.items.map((c) => <FeaturedCourseCard key={c.id} course={c} />)
+            featured.slice(0, 6).map((c) => <FeaturedCourseCard key={c.id} course={c} />)
           ) : (
             <p className="col-span-full py-12 text-center text-muted">No courses in this track yet.</p>
           )}
@@ -1208,7 +1190,7 @@ export function HomePage() {
       <Hero />
     ),
     categories: (
-      <CategorySection />
+      <><CategorySection /><FeaturedProgrammes /></>
     ),
     courses: (
       <FeaturedCourses />

@@ -26,12 +26,17 @@ from . import (  # noqa: F401 - each module adds its routes to the shared router
     courses,
     dashboard,
     enrolments,
+    lms_attendance,  # noqa: F401
+    lms_offers,  # noqa: F401
+    lms_sources,  # noqa: F401
+    lms_work,  # noqa: F401
     moderation,
     packages,
     payouts,
     people,
     platform_settings,
     pricing,
+    programmes,
     promotions,
     recording_sources,
     reports,
