@@ -363,7 +363,9 @@ class LmsDeliveryTests(SchemaTransactionTestCase):
                 watched_intervals=[[0, 285]],
                 last_heartbeat_at=self.now - timedelta(seconds=15),
             )
-            with patch("apps.learning.lms_services.component_for", return_value={"id": "c1"}):
+            with patch(
+                "apps.learning.lms_services.component_for", return_value={"id": "c1", "type": "live_session"}
+            ):
                 value = lms_delivery.save_watch(
                     user=self.user,
                     access_id=access.pk,

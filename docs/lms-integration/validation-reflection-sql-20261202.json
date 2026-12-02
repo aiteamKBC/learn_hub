@@ -1,0 +1,39 @@
+{
+  "result": "PASS",
+  "read_only_verified": true,
+  "source_learner_queries": false,
+  "source_writes": false,
+  "engine": "apprentice-reflection-v1:6b77bfb3d77d069f4a6e0b005ae004830cbba0c411102cad16d85afbf2ee9a20",
+  "actual_activities": [
+    {
+      "kind": "reading",
+      "ksbs": 0,
+      "benefits": 12,
+      "reflection_prompt": true
+    },
+    {
+      "kind": "reading",
+      "ksbs": 71,
+      "benefits": 12,
+      "reflection_prompt": true
+    },
+    {
+      "kind": "video",
+      "ksbs": 62,
+      "benefits": 12,
+      "reflection_prompt": true
+    },
+    {
+      "kind": "quiz",
+      "ksbs": 71,
+      "benefits": 12,
+      "reflection_prompt": true
+    },
+    {
+      "kind": "quiz",
+      "ksbs": 27,
+      "benefits": 12,
+      "reflection_prompt": true
+    }
+  ]
+}

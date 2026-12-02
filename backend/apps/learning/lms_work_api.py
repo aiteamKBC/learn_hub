@@ -6,7 +6,7 @@ from uuid import UUID
 from ninja import File
 from ninja.files import UploadedFile
 
-from . import lms_coaching, lms_work, lms_work_files
+from . import lms_coaching, lms_reflection, lms_work, lms_work_files
 from .lms_services import access_for
 from .lms_work_models import LmsCoachingBooking
 from .lms_work_schemas import (
@@ -14,6 +14,8 @@ from .lms_work_schemas import (
     LmsCoachingBookingOut,
     LmsCoachingBookingsOut,
     LmsCoachingSlotsOut,
+    LmsReflectionPageOut,
+    LmsReflectionSaveIn,
     LmsWorkDocumentOut,
     LmsWorkDownloadOut,
     LmsWorkFileOut,
@@ -39,6 +41,30 @@ def booking_out(row):
 
 
 def register(router):
+    @router.get("/lms/{access_id}/components/{component_id}/reflection", response=LmsReflectionPageOut)
+    def lms_reflection_page(request, access_id: UUID, component_id: str):
+        return lms_reflection.page(user=request.user, access_id=access_id, component_id=component_id)
+
+    @router.patch("/lms/{access_id}/components/{component_id}/reflection", response=LmsWorkDocumentOut)
+    def lms_reflection_save(request, access_id: UUID, component_id: str, data: LmsReflectionSaveIn):
+        return lms_reflection.save(
+            user=request.user,
+            access_id=access_id,
+            component_id=component_id,
+            expected_version=data.expected_version,
+            source_revision=data.source_revision,
+            answers=data.answers.model_dump(),
+        )
+
+    @router.post("/lms/{access_id}/components/{component_id}/reflection/submit", response=LmsWorkDocumentOut)
+    def lms_reflection_submit(request, access_id: UUID, component_id: str, data: LmsWorkVersionIn):
+        return lms_reflection.submit(
+            user=request.user,
+            access_id=access_id,
+            component_id=component_id,
+            expected_version=data.expected_version,
+        )
+
     @router.get("/lms/{access_id}/components/{component_id}/work", response=LmsWorkPageOut)
     def lms_work_page(request, access_id: UUID, component_id: str):
         return lms_work.page(user=request.user, access_id=access_id, component_id=component_id)

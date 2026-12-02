@@ -22,7 +22,7 @@ Actual local recording playback/heartbeat and cross-user404 passed in desktop/mo
 
 ## Remaining work
 
-Monthly assignment submission, local coaching and staff review have passed browser acceptance; destination publication/application is pending. See [work release](WORK-RELEASE-20261202.md). Generic non-assignment evidence/review, verified live attendance, official apprenticeship OTJ/certification and explicit partial-stage/lecture/token mappings remain open. Readiness continues to block workflows whose requirements are not implemented. Do not claim every kit is closed. Whole-suite baseline failures are recorded in HANDOFF; focused passes do not replace that result.
+Monthly assignment submission, local coaching and staff review are deployed in PR39/main24b053ca with learning0011 applied and final production/local acceptance. See [work release](WORK-RELEASE-20261202.md). Generic activity reflection/evidence/review passes real browser acceptance and is pending destination rollout; see [reflection release](REFLECTION-RELEASE-20261202.md). Verified live attendance, official apprenticeship OTJ/certification and explicit partial-stage/lecture/token mappings remain open. Readiness continues to block workflows whose requirements are not implemented. Do not claim every kit is closed. Whole-suite baseline failures are recorded in HANDOFF; focused passes do not replace that result.
 
 ## Operations
 

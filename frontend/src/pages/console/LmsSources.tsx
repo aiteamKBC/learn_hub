@@ -30,6 +30,7 @@ const ISSUE_LABELS: Record<string, string> = {
   recording_not_ready: 'A required session recording is still being prepared or hidden.',
   coaching_availability_required: 'Publish actual coaching availability before offering this assignment course.',
   assignment_policy_review: 'The source assignment rules need a compatibility review.',
+  reflection_policy_review: 'The LMS activity reflection workflow needs review.',
   assignment_ksbs_missing: 'The source programme needs authored KSB definitions for this assignment.',
   assignment_topics_missing: 'The source assignment needs its authored topics.',
   playback_policy_review: 'Confirm the source playback duration and completion percentage.',

@@ -76,11 +76,24 @@ def lms_work_detail(request, submission_id: UUID):
     row = get_object_or_404(
         LmsSubmission.objects.select_related("access__source_course", "user"), pk=submission_id
     )
+    monthly = row.payload.get("monthlyAssignment") or {}
+    reflection = row.payload.get("reflection") or {}
+    references = [item.get("id") for item in monthly.get("evidence", [])]
+    references += [(monthly.get(key) or {}).get("id") for key in ("answerFile", "uploadedPresentation")]
+    references += reflection.get("evidence") or []
+    file_ids = set()
+    for identity in references:
+        try:
+            file_ids.add(UUID(identity))
+        except (ValueError, TypeError, AttributeError):
+            continue
     return {
         "row": row_out(row),
         "document": service.document_out(row, topic_id=row.topic_id),
         "files": list(
-            LmsWorkFile.objects.filter(access=row.access, component_id=row.component_id).order_by("id")
+            LmsWorkFile.objects.filter(
+                access=row.access, component_id=row.component_id, pk__in=file_ids, status="ready"
+            ).order_by("id")
         ),
         "source_context": row.source_context,
     }

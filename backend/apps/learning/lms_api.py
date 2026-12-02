@@ -54,6 +54,7 @@ class LmsComponentOut(Schema):
     position_sec: int
     completed: bool
     response: str
+    reflection_work_required: bool = False
 
 
 class LmsProgressIn(Schema):

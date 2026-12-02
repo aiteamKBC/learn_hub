@@ -393,7 +393,16 @@ def review(*, by, submission_id, expected_version, decision, feedback):
     record_revision(row, by)
     # The source current_learning/home_progress count accepted and partial
     # decisions as reviewed work. This awards no official KSB/OTJ credit.
-    if decision in {"accepted", "partial"}:
+    if row.source_context.get("workflow") == "reflection":
+        if decision == "accepted":
+            from .lms_completion import complete_reviewed
+
+            try:
+                complete_reviewed(row.access, component_for(row.access, row.component_id))
+            except ServiceError:
+                # A source outage cannot undo an already saved tutor decision.
+                pass
+    elif decision in {"accepted", "partial"}:
         progress, _ = LmsProgress.objects.get_or_create(
             access=row.access,
             revision=row.access.revision,

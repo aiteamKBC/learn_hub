@@ -12,7 +12,17 @@ def review(course, revision, *, refresh=False):
         from .lms_sync import inspect_content
 
         return inspect_content({"payload": content}), None
-    errors = inspect_outline(content, sessions_supported=True, assignments_supported=True)
+    errors = inspect_outline(
+        content, sessions_supported=True, assignments_supported=True, reflections_supported=True
+    )
+    from apps.learning.lms_reflection import required as reflection_required
+    from apps.learning.lms_work_rules.reflection_policy import engine as reflection_engine
+
+    if (
+        any(reflection_required(component) for component in content["components"])
+        and content.get("reflection_engine") != reflection_engine()
+    ):
+        errors.append("reflection_policy_review")
     assignments = [c for c in content["components"] if c["type"] == "assignment"]
     if assignments:
         from django.utils import timezone

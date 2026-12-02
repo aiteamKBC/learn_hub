@@ -1,0 +1,7 @@
+{
+  "result": "PASS",
+  "actual_source_typescript_cases": 11,
+  "checks_per_case": 7,
+  "readiness_block_sha256": "728382bf219bfab03ccd73513c85697d8b4460f9f483a667894f7d23c2fc63f7",
+  "source_learner_reads_or_writes": false
+}

@@ -1,0 +1,16 @@
+{
+  "result": "PASS",
+  "actual_source_reading": true,
+  "source_reflection_checks": 7,
+  "source_ksbs_and_confidence": true,
+  "real_private_evidence_upload": true,
+  "local_draft_submit_review_feedback": true,
+  "reading_completion_after_review": true,
+  "other_learner_status": 404,
+  "source_learner_writes": false,
+  "production_synthetic_actors": false,
+  "desktop_mobile_dark": true,
+  "no_page_overflow": true,
+  "browser_errors": [],
+  "server_errors": []
+}

@@ -354,7 +354,7 @@ def recording_media(*, user, access_id, occurrence_id, artifact_id):
 
 @transaction.atomic
 def save_watch(*, user, access_id, occurrence_id, artifact_id, position_sec, duration_seconds):
-    from .lms_services import access_for, component_for, refresh_enrollment_progress
+    from .lms_services import access_for
 
     access = access_for(user, access_id, lock=True)
     scope, payload, rows, _, asset = recording_for(access, occurrence_id, artifact_id)
@@ -408,55 +408,62 @@ def save_watch(*, user, access_id, occurrence_id, artifact_id, position_sec, dur
     p.save()
     # Replaying never fabricates live attendance. Recorded delivery completes
     # only explicitly linked activities after all their recordings were watched.
-    if p.completed_at and scope.get("delivery_kind") in {"recorded", "mix"}:
-        done = set(
-            LmsProgress.objects.filter(access=access, completed_at__isnull=False).values_list(
-                "component_id", flat=True
-            )
-        )
-        for component_id in {c for row in rows for c in row.get("component_ids", [])}:
-            related = [r for r in rows if component_id in r.get("component_ids", [])]
-            if scope.get("delivery_kind") == "mix" and any(
-                instant(r["end_at"]) > access.granted_at for r in related
-            ):
-                continue
-
-            def watched(row):
-                groups = {}
-                for recording in row.get("recordings", []):
-                    groups.setdefault(recording.get("media_identity") or recording["id"], []).append(
-                        recording
-                    )
-                return bool(groups) and all(
-                    any(a["state"] == "ready" and progress_key(row["id"], a["id"]) in done for a in aliases)
-                    for aliases in groups.values()
-                )
-
-            if not related or not all(watched(r) for r in related):
-                continue
-            component = component_for(access, component_id)
-            if any(
-                component.get(flag)
-                for flag in (
-                    "reflection_required",
-                    "workplace_evidence_required",
-                    "tutor_validation_required",
-                    "coach_validation_required",
-                )
-            ):
-                continue
-            LmsProgress.objects.get_or_create(
-                access=access,
-                revision=access.revision,
-                component_id=component_id,
-                defaults={"user": user, "org_id": access.org_id, "completed_at": now},
-            )
-            LmsProgress.objects.filter(
-                access=access, revision=access.revision, component_id=component_id, completed_at__isnull=True
-            ).update(completed_at=now, updated_at=now)
-        refresh_enrollment_progress(access)
+    if p.completed_at:
+        complete_watched_components(user=user, access=access, scope=scope, rows=rows, now=now)
     return {
         "position_sec": p.position_sec,
         "duration_seconds": p.duration_seconds,
         "completed": bool(p.completed_at),
     }
+
+
+def complete_watched_components(*, user, access, scope, rows, now=None):
+    """Only actual completed recordings plus required tutor decisions count."""
+    from .lms_services import component_for, refresh_enrollment_progress
+
+    if scope.get("delivery_kind") not in {"recorded", "mix"}:
+        return
+    now = now or timezone.now()
+    done = set(
+        LmsProgress.objects.filter(access=access, completed_at__isnull=False).values_list(
+            "component_id", flat=True
+        )
+    )
+    for component_id in {c for row in rows for c in row.get("component_ids", [])}:
+        related = [r for r in rows if component_id in r.get("component_ids", [])]
+        if scope.get("delivery_kind") == "mix" and any(
+            instant(r["end_at"]) > access.granted_at for r in related
+        ):
+            continue
+
+        def watched(row):
+            groups = {}
+            for recording in row.get("recordings", []):
+                groups.setdefault(recording.get("media_identity") or recording["id"], []).append(recording)
+            return bool(groups) and all(
+                any(a["state"] == "ready" and progress_key(row["id"], a["id"]) in done for a in aliases)
+                for aliases in groups.values()
+            )
+
+        if not related or not all(watched(r) for r in related):
+            continue
+        component = component_for(access, component_id)
+        from .lms_completion import reviewed
+        from .lms_reflection import required
+
+        if (
+            component["type"] in {"quiz", "assignment"}
+            or required(component)
+            and not reviewed(access, component_id)
+        ):
+            continue
+        LmsProgress.objects.get_or_create(
+            access=access,
+            revision=access.revision,
+            component_id=component_id,
+            defaults={"user": user, "org_id": access.org_id, "completed_at": now},
+        )
+        LmsProgress.objects.filter(
+            access=access, revision=access.revision, component_id=component_id, completed_at__isnull=True
+        ).update(completed_at=now, updated_at=now)
+    refresh_enrollment_progress(access)
