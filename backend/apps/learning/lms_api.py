@@ -73,7 +73,7 @@ class LmsProgressOut(Schema):
 
 
 class LmsQuizAnswerOut(Schema):
-    id: int
+    id: int | str
     text: str | None = None
     left: str | None = None
     label: str | None = None
@@ -83,7 +83,7 @@ class LmsQuizAnswerOut(Schema):
 
 
 class LmsQuizQuestionOut(Schema):
-    id: int
+    id: int | str
     text: str
     type: str
     points: float

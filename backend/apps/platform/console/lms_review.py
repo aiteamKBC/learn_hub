@@ -1,10 +1,11 @@
 """Typed staff review workspace. Draft saves cannot change the public listing."""
 
 from datetime import datetime
-from typing import Literal
+from typing import Any, Literal
 from uuid import UUID
 
-from ninja import Field, Schema
+from ninja import Field, File, Form, Schema
+from ninja.files import UploadedFile
 from pydantic import ConfigDict, StrictInt
 
 from apps.catalog import lms_review as service
@@ -65,6 +66,7 @@ class ConsoleReviewWeek(Schema):
     id: str
     title: str
     component_count: int = 0
+    origin: str = "lms"
 
 
 class ConsoleReviewActivity(Schema):
@@ -77,6 +79,7 @@ class ConsoleReviewActivity(Schema):
     asset_count: int
     hidden: bool = False
     removed: bool = False
+    origin: str = "lms"
 
 
 class ConsoleReviewContentRule(Schema):
@@ -117,7 +120,46 @@ class ConsoleReviewEditorQuestion(Schema):
     text: str = Field(..., max_length=100000)
     type: str = ""
     points: float = Field(1, gt=0, le=1000)
+    image_url: str = Field("", max_length=2000)
     answers: list[ConsoleReviewEditorAnswer] = Field(default_factory=list, max_length=1000)
+
+
+class ConsoleReviewTopic(Schema):
+    id: str = Field(..., max_length=200)
+    name: str = Field("", max_length=500)
+    question: str = Field("", max_length=100000)
+    instructions: str = Field("", max_length=100000)
+
+
+class ConsoleReviewField(Schema):
+    key: str
+    label: str
+
+
+class ConsoleReviewChange(ConsoleReviewField):
+    source: Any
+    local: Any
+    baseline: Any
+    source_changed: bool
+
+
+class ConsoleReviewMaterial(Schema):
+    id: str
+    kind: str
+    uri: str
+    filename: str
+    origin: str
+
+
+class ConsoleReviewResponse(Schema):
+    kind: str
+    topics: list[ConsoleReviewTopic]
+    ksbs: list[dict[str, str]]
+    benefits: list[str]
+    evidence_required: bool
+    expected_hours: float
+    rubric: str
+    fingerprint: str
 
 
 class ConsoleReviewEditOut(Schema):
@@ -131,6 +173,11 @@ class ConsoleReviewEditOut(Schema):
     hidden: bool = False
     removed: bool = False
     questions: list[ConsoleReviewEditorQuestion] = Field(default_factory=list)
+    fields: list[ConsoleReviewField]
+    changes: list[ConsoleReviewChange]
+    assets: list[ConsoleReviewMaterial]
+    origin: str = "lms"
+    topics: list[ConsoleReviewTopic]
 
 
 class ConsoleReviewContentIn(Schema):
@@ -146,6 +193,28 @@ class ConsoleReviewContentIn(Schema):
     question_edits: list[ConsoleReviewEditorQuestion] | None = Field(None, max_length=2000)
     hidden: bool | None = None
     removed: bool | None = None
+    reset_fields: list[str] | None = Field(None, max_length=100)
+    topic_edits: list[ConsoleReviewTopic] | None = Field(None, max_length=100)
+
+
+class ConsoleReviewStructureIn(Schema):
+    model_config = ConfigDict(extra="forbid")
+    expected_version: StrictInt = Field(..., ge=0)
+    operation: Literal[
+        "add_week", "add_component", "rename_week", "move_component", "order_weeks", "order_components"
+    ]
+    target_id: str = Field("", max_length=200)
+    week_id: str = Field("", max_length=200)
+    title: str = Field("", max_length=160)
+    kind: str = Field("", max_length=50)
+    order: list[str] | None = Field(None, max_length=10000)
+
+
+class ConsoleReviewFileIn(Schema):
+    model_config = ConfigDict(extra="forbid")
+    expected_version: StrictInt = Field(..., ge=0)
+    asset_id: str = Field("", max_length=200)
+    operation: Literal["remove", "restore_source"]
 
 
 class ConsoleReviewSaveIn(Schema):
@@ -180,12 +249,17 @@ class ConsoleReviewActivityOut(Schema):
     hidden: bool = False
     removed: bool = False
     settings: dict = Field(default_factory=dict)
+    response: ConsoleReviewResponse | None = None
 
 
 class ConsoleReviewQuizIn(Schema):
     model_config = ConfigDict(extra="forbid")
     fingerprint: str = Field(..., min_length=64, max_length=64)
     answers: dict
+
+
+class ConsoleReviewResponseIn(ConsoleReviewQuizIn):
+    pass
 
 
 class ConsoleReviewDocumentOut(Schema):
@@ -340,6 +414,12 @@ def lms_review_quiz(request, source_id: UUID, component_id: str, data: ConsoleRe
     return preview.try_quiz(source_id, component_id, **data.model_dump())
 
 
+@router.post("/lms-sources/{source_id}/review/activities/{component_id}/try-response", response=dict)
+def lms_review_response(request, source_id: UUID, component_id: str, data: ConsoleReviewResponseIn):
+    staff(request)
+    return preview.try_response(source_id, component_id, **data.model_dump())
+
+
 @router.get("/lms-sources/{source_id}/review/delivery", response=ConsoleReviewDeliveryOut)
 def lms_review_delivery(request, source_id: UUID, mode: str = "mix", component: str = ""):
     staff(request)
@@ -379,6 +459,59 @@ def lms_review_content(request, source_id: UUID, data: ConsoleReviewContentIn, c
         {"scope": data.scope, "target_id": data.target_id, "mode": data.mode},
     )
     return review_out(source_id, service.compact(result) if compact else result)
+
+
+@router.post("/lms-sources/{source_id}/review/structure", response=ConsoleReviewOut)
+def lms_review_structure(request, source_id: UUID, data: ConsoleReviewStructureIn):
+    from apps.catalog.lms_authoring import save
+
+    staff(request)
+    result = save(source_id=source_id, **data.model_dump())
+    audit_request(
+        request, "lms_review.structure_saved", "lms_course", source_id, {"operation": data.operation}
+    )
+    return review_out(source_id, service.compact(result))
+
+
+@router.post("/lms-sources/{source_id}/review/activities/{component_id}/upload", response=ConsoleReviewOut)
+def lms_review_upload(
+    request,
+    source_id: UUID,
+    component_id: str,
+    expected_version: Form[int],
+    file: File[UploadedFile],
+    replace_asset: Form[str] = "",
+):
+    from apps.catalog.lms_materials import upload
+
+    staff(request)
+    result = upload(
+        source_id=source_id,
+        component_id=component_id,
+        expected_version=expected_version,
+        file=file,
+        replace_asset=replace_asset,
+    )
+    audit_request(
+        request, "lms_review.material_uploaded", "lms_course", source_id, {"component_id": component_id}
+    )
+    return review_out(source_id, service.compact(result))
+
+
+@router.post("/lms-sources/{source_id}/review/activities/{component_id}/files", response=ConsoleReviewOut)
+def lms_review_files(request, source_id: UUID, component_id: str, data: ConsoleReviewFileIn):
+    from apps.catalog.lms_materials import change
+
+    staff(request)
+    result = change(source_id=source_id, component_id=component_id, **data.model_dump())
+    audit_request(
+        request,
+        "lms_review.material_changed",
+        "lms_course",
+        source_id,
+        {"component_id": component_id, "operation": data.operation},
+    )
+    return review_out(source_id, service.compact(result))
 
 
 @router.get("/lms-sources/{source_id}/review/readiness", response=ConsoleReviewReadinessOut)

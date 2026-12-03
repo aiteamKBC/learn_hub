@@ -9,7 +9,8 @@ import { toast } from '@/lib/toast'
 import { Question } from '@/pages/learn/LmsLearningPage'
 import { NativeSelect } from '@/components/ui/input'
 import { LmsDeliveryPreview } from './LmsDeliveryPreview'
-import { DemoActivity, DemoBunnyFrame, DemoQuiz, DemoResponse } from './LmsLearnerDemo'
+import { DemoActivity, DemoBunnyFrame, DemoQuiz } from './LmsLearnerDemo'
+import { LmsResponseDemo } from './LmsResponseDemo'
 import { useDemoPlayback } from '@/features/console/lms-demo-playback'
 
 function OfficePreview({ source, component, asset }: { source: string; component: string; asset: string }) {
@@ -37,7 +38,7 @@ function PreviewAsset({ source, component, asset }: { source: string; component:
   return <div className="grid min-w-0 gap-3">{['powerpoint', 'document'].includes(kind) ? <OfficePreview source={source} component={component} asset={asset} /> : kind === 'bunny_embed' ? <DemoBunnyFrame url={url} title="Learning material preview" className="h-[60vh] min-h-72 w-full rounded-xl border border-border bg-surface" /> : embedded ? <iframe src={embedded} title="Learning material preview" className="h-[60vh] min-h-72 w-full rounded-xl border border-border bg-surface" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowFullScreen />
     : kind === 'video' ? <video src={url} controls preload="none" className="aspect-video w-full rounded-xl bg-black" onPlay={playback?.start} onPause={playback?.pause} onEnded={playback?.pause} />
       : kind === 'podcast' ? <audio src={url} controls preload="none" className="w-full" onPlay={playback?.start} onPause={playback?.pause} onEnded={playback?.pause} />
-        : kind === 'external_link' ? <p className="rounded-xl bg-surface-2 p-5">Open this resource to view it on its provider’s website.</p>
+        : kind === 'image' ? <img src={url} alt="Activity material" className="max-h-[65vh] max-w-full rounded-xl object-contain" /> : kind === 'external_link' ? <p className="rounded-xl bg-surface-2 p-5">Open this resource to view it on its provider’s website.</p>
           : <iframe src={url} title="Document preview" className="h-[65vh] min-h-80 w-full rounded-xl border border-border" />}
     <div className="flex flex-wrap gap-2"><Button asChild variant="secondary"><a href={url} target="_blank" rel="noopener noreferrer"><ExternalLink /> Open material</a></Button><Button variant="ghost" onClick={() => void query.refetch()}><RefreshCw /> Refresh file</Button></div>
   </div>
@@ -64,7 +65,7 @@ export function LmsComponentPreview({ source, component, activity, learnerPrevie
       {grade.data ? <p role="status" className="rounded-xl bg-primary-soft p-5 font-semibold">Preview result: {grade.data.grade_pct}% · {grade.data.passed ? 'Passed' : 'Not passed'}</p> : null}
       <Button type="submit" loading={grade.isPending}>Check preview answers</Button>
     </form> : null}
-    {['assignment', 'reflection'].includes(item.kind) && learnerPreview ? <DemoResponse /> : null}
+    {item.response && learnerPreview ? <LmsResponseDemo key={item.response.fingerprint} source={source} component={component} definition={item.response} /> : null}
     {item.requirements.length ? <section className="rounded-xl border border-border p-5"><h3 className="mb-3 font-semibold">Activity requirements</h3><ul className="list-inside list-disc space-y-2">{item.requirements.map(requirement => <li key={requirement}>{requirement}</li>)}</ul></section> : null}
     {!item.body && !item.assets.length && !item.quiz && !item.has_delivery ? <EmptyState icon={<BookOpen />} title="No material supplied for this activity" body="The LMS has not supplied a file, text or assessment for this activity." /> : null}
   </>

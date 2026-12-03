@@ -25,6 +25,29 @@ def review(course, revision, *, refresh=False):
     errors = inspect_outline(
         content, sessions_supported=True, assignments_supported=True, reflections_supported=True
     )
+    from types import SimpleNamespace
+
+    from apps.learning.lms_services import _quiz, component_for
+    from core.errors import ServiceError
+
+    from .lms_overrides import rules
+
+    # Explicit local assessment edits need their current full definition checked.
+    # Catalogue and week browsing still read metadata only.
+    policy = rules(course)
+    for summary in content["components"]:
+        entry = policy.get("component:" + summary["id"], {})
+        if summary["type"] != "quiz" or not (
+            entry.get("questions") or entry.get("quiz_structure") or entry.get("assets")
+        ):
+            continue
+        access = SimpleNamespace(source_course=course, revision=revision)
+        try:
+            _quiz(access, component_for(access, summary["id"], refresh=refresh))
+        except ServiceError:
+            errors.append("invalid_quiz:" + summary["id"])
+        else:
+            errors = [error for error in errors if error != "missing_quiz:" + summary["id"]]
     from apps.learning.lms_reflection import required as reflection_required
     from apps.learning.lms_work_rules.reflection_policy import engine as reflection_engine
 

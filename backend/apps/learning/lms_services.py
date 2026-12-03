@@ -274,6 +274,8 @@ def component_for(access, component_id, *, refresh=False):
     )
     if frozen is not None:
         return _check_local_removal(access, frozen)
+    if component_id.startswith("LOCAL-C-"):
+        raise ServiceError("not_found", "This local activity is not published in your course.", status=404)
     if is_live(access.revision):
         try:
             return _check_local_removal(
@@ -311,6 +313,19 @@ def authorised_media(user, access, component_id, asset):
     from .lms_sale_access import assert_component
 
     assert_component(access_for(user, access.pk, light=True), component_id, refresh=True)
+    if asset.get("origin") == "local":
+        from apps.catalog.lms_materials import grant
+
+        current = component_for(access, component_id, refresh=True)
+        attached = next(
+            (a for a in current.get("assets", []) if a["id"] == asset["id"] and a.get("origin") == "local"),
+            None,
+        )
+        if attached is None:
+            raise ServiceError("not_found", "This file is no longer attached to the activity.", status=404)
+        result = grant(access.source_course, component_id, attached)
+        assert_component(access_for(user, access.pk, light=True), component_id, refresh=True)
+        return result
     uri = asset["uri"]
     parts = urlsplit(uri)
     if parts.scheme == "https" and parts.hostname in {"youtube.com", "www.youtube.com", "youtu.be"}:
@@ -504,7 +519,9 @@ def component_content(access, component_id):
             ),
         ),
         "assets": [
-            {"id": a["id"], "kind": a["kind"]} for a in component.get("assets", []) if a["kind"] != "image"
+            {"id": a["id"], "kind": a["kind"]}
+            for a in component.get("assets", [])
+            if a["kind"] != "image" or a.get("origin") == "local" and component["type"] != "quiz"
         ],
         "position_sec": progress.position_sec if progress else 0,
         "completed": bool(progress and progress.completed_at),
@@ -529,6 +546,9 @@ def activity_body(component, *, image_url=None):
         "reflectionPrompt",
         "assignmentBrief",
         "submissionInstructions",
+        "lessonMaterialsNotes",
+        "learnerInstruction",
+        "markingRubric",
     )
     assets = component.get("assets", [])
     bodies = [source_html(component.get("description") or "", assets, image_url)]

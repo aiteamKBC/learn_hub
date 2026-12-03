@@ -269,6 +269,7 @@ def workspace(row):
                 "id": w["id"],
                 "title": html.plain(w["title"]),
                 "component_count": sum(c["week_id"] == w["id"] for c in payload["components"]),
+                "origin": w.get("origin", "lms"),
             }
             for w in payload["weeks"]
         ],
@@ -284,6 +285,7 @@ def workspace(row):
                 "asset_count": len(c.get("assets", [])),
                 "hidden": bool(c.get("local_hidden")),
                 "removed": bool(c.get("local_removed")),
+                "origin": c.get("origin", "lms"),
             }
             for c in payload["components"]
         ],
