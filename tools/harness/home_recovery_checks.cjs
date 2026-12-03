@@ -58,6 +58,13 @@ test('activation rejects another site or an empty link before making a request',
   }
 })
 
+test('direct links select only a fixed demo role appropriate to the route', async () => {
+  const app = await workspace()
+  for (const [url, role] of [['/console/courses', 'admin'], ['/studio/courses', 'instructor'], ['/business/people', 'employer'], ['/learn', 'b2c_learner'], ['/account', 'b2c_learner'], ['/console-other', 'b2c_learner']]) {
+    assert.equal(app.workspaceForPath(url), role)
+  }
+})
+
 test('an invalid capability stays on the access form; an expired switch returns there', async () => {
   const app = await workspace({ ok: false, status: 403, data: { error: { code: 'workspace_locked', message: 'Access expired' } } })
   await assert.rejects(app.activateWorkspace('test-expired-capability'))

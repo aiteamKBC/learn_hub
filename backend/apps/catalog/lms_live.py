@@ -33,7 +33,7 @@ def inspect_outline(
     payload, *, sessions_supported=False, assignments_supported=False, reflections_supported=False
 ):
     """Readiness uses source references; it never saves lesson/quiz definitions."""
-    from core.lms_content import media_supported, playback_policy
+    from core.lms_content import incomplete_media_reference, media_supported, playback_policy
 
     from .lms_sync import KNOWN_TYPES
 
@@ -47,7 +47,9 @@ def inspect_outline(
             errors.append("unsupported_type:" + key)
         if kind in {"video", "podcast", "powerpoint"} and not row.get("assets"):
             errors.append("missing_media:" + key)
-        if any(not media_supported(a.get("uri"), a.get("kind")) for a in row.get("assets", [])):
+        if any(incomplete_media_reference(a.get("uri")) for a in row.get("assets", [])):
+            errors.append("source_reference_incomplete:" + key)
+        elif any(not media_supported(a.get("uri"), a.get("kind")) for a in row.get("assets", [])):
             errors.append("unsupported_media:" + key)
         if kind in {"video", "podcast"} and playback_policy(values) is None:
             errors.append("playback_policy_review:" + key)
@@ -79,9 +81,7 @@ def inspect_outline(
 
 class LiveSource(ApprenticeSource):
     operations = frozenset({"capabilities", "catalogue"})
-    operation_pattern = (
-        r"modules/[A-Za-z0-9_.:-]{1,128}/(outline|media|delivery|recording|components/[A-Za-z0-9_.:-]{1,128})"
-    )
+    operation_pattern = r"modules/[A-Za-z0-9_.:-]{1,128}/(outline|media|delivery|recording|cover|components/[A-Za-z0-9_.:-]{1,128})"
     max_response_bytes = 8 * 1024 * 1024
 
     def __init__(self, config=None, **kwargs):
@@ -203,6 +203,25 @@ class LiveSource(ApprenticeSource):
             or len(payload["occurrences"]) > 10000
         ):
             raise SourceError("invalid_live_contract")
+        return result
+
+    def cover(self, module_id):
+        result = self._envelope(self._get(f"modules/{module_id}/cover"), module_id)
+        try:
+            parsed = urlsplit(result["url"])
+            expiry = datetime.fromisoformat(result["expires_at"].replace("Z", "+00:00"))
+            if (
+                result.get("kind") != "image"
+                or parsed.scheme != "https"
+                or not parsed.hostname
+                or parsed.username
+                or parsed.password
+                or expiry.tzinfo is None
+                or not 0 < (expiry - datetime.now(UTC)).total_seconds() <= 600
+            ):
+                raise ValueError()
+        except (ValueError, KeyError, TypeError, AttributeError):
+            raise SourceError("invalid_media_contract") from None
         return result
 
     def recording(self, module_id, occurrence_id, artifact_id):

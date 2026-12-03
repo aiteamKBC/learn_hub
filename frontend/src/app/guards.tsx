@@ -1,6 +1,6 @@
 import { Building2 } from 'lucide-react'
-import { useWorkspacePreview } from '@/components/dev/ActorSwitcher'
-import { useEffect, type ReactNode } from 'react'
+import { switchActor, useWorkspacePreview, workspaceForPath } from '@/components/dev/ActorSwitcher'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Navigate, useLocation } from 'react-router-dom'
 
 import { useMe } from '@/features/identity/auth'
@@ -35,6 +35,19 @@ export function PageSpinner() {
   )
 }
 
+function EnterTestWorkspace({ actor }: { actor: string }) {
+  const { pathname, search } = useLocation()
+  const started = useRef(false)
+  const [error, setError] = useState('')
+  useEffect(() => {
+    if (started.current) return
+    started.current = true
+    void switchActor(actor, pathname + search).catch((cause: Error) => setError(cause.message))
+  }, [actor, pathname, search])
+  if (!error) return <PageSpinner />
+  return <EmptyState icon={<Building2 />} title="Choose a workspace" body={error} action={<Button asChild><Link to={`/workspaces?next=${encodeURIComponent(pathname + search)}`}>Open workspaces</Link></Button>} />
+}
+
 /** Signed-in only; visitors choose a preview workspace or log in, then return. */
 export function RequireAuth({ children }: { children: ReactNode }) {
   const { data: me, isLoading, isFetching } = useMe()
@@ -42,6 +55,7 @@ export function RequireAuth({ children }: { children: ReactNode }) {
   // a cached "visitor" answer may be refreshing right after sign-in: wait for it
   const preview = useWorkspacePreview()
   if (isLoading || preview.loading || (!me && isFetching)) return <PageSpinner />
+  if (!me && preview.directEntry) return <EnterTestWorkspace actor={workspaceForPath(pathname)} />
   if (!me && preview.enabled) return <Navigate to={`/workspaces?next=${encodeURIComponent(pathname + search)}`} replace />
   if (!me) return <Navigate to={`/login?next=${encodeURIComponent(pathname + search)}`} replace />
   return children
@@ -63,6 +77,7 @@ export function RequireManager({ children }: { children: ReactNode }) {
   const { data: me } = useMe()
   const { org, memberships, switchTo, canManage } = useWorkspace()
   const roleCapabilities = useRoleCapabilities()
+  const preview = useWorkspacePreview()
   if (canManage) return children
   if (roleCapabilities.data?.can_manage_responsibilities) return children
   if (roleCapabilities.data?.responsibilities.some((role) => ['hr_admin', 'executive', 'department_head', 'line_manager'].includes(role.code))) return children
@@ -72,13 +87,16 @@ export function RequireManager({ children }: { children: ReactNode }) {
     switchTo(managed.org_id)
     return <PageSpinner />
   }
+  if (preview.directEntry) return <EnterTestWorkspace actor="employer" />
   return <Navigate to={me ? '/learn' : '/login'} replace />
 }
 
 export function RequireRole({ allowed, children }: { allowed: 'instructor' | 'staff'; children: ReactNode }) {
   const { data: me } = useMe()
+  const preview = useWorkspacePreview()
   // staff open the course builder for platform-owned courses made in the console
   const ok = allowed === 'staff' ? me?.is_staff : me?.is_instructor || me?.is_staff
+  if (!ok && preview.directEntry) return <EnterTestWorkspace actor={allowed === 'staff' ? 'admin' : 'instructor'} />
   // someone who isn't an approved instructor yet goes to the "teach" page (apply / pending)
   return ok ? children : <Navigate to={allowed === 'instructor' ? '/teach' : '/learn'} replace />
 }

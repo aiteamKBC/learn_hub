@@ -1,0 +1,309 @@
+{
+  "deployed": false,
+  "base": "bf938956ba8446ab7414f9db635ec02c2c500e36",
+  "local_url": "http://localhost:5187/console/courses?tab=lms-content",
+  "source_writes": false,
+  "bunny_writes": true,
+  "migrations": [],
+  "files": [
+    {
+      "path": "backend/apps/catalog/api.py",
+      "sha256": "279ef4239be5289af169be99a6b26d5159dffc0988af064741b02ee5ae04b11c"
+    },
+    {
+      "path": "backend/apps/catalog/tasks.py",
+      "sha256": "416b8130a1da1c410db97f0fe9dfcf8d418cf65f789323b7678c85b5249865fd"
+    },
+    {
+      "path": "backend/apps/catalog/lms_bunny.py",
+      "sha256": "e275ce5558d04e4cba7061199ebf25e5f7a6eadb8fd28e22209e331cc05ddb22"
+    },
+    {
+      "path": "backend/apps/catalog/lms_catalog.py",
+      "sha256": "e0f94d686d5f08e4b8fa231fa66a58b4eeedd738f8cc99b7e11c0e8c98a3ad7f"
+    },
+    {
+      "path": "backend/apps/catalog/lms_component_edits.py",
+      "sha256": "298da23e791ce06a98c8ae79ac202a760900d76208fdfcf01a0dc9158045b9b1"
+    },
+    {
+      "path": "backend/apps/catalog/lms_management.py",
+      "sha256": "4deaed53a76011a98b4e18df4365811510b8fe5c19ba2ff6b3c54ca168176885"
+    },
+    {
+      "path": "backend/apps/catalog/lms_overrides.py",
+      "sha256": "2d71cb2f386b7afd21d013dd77aa86d2bfdea704730bd2cca6c18c088d8981d2"
+    },
+    {
+      "path": "backend/apps/catalog/lms_review.py",
+      "sha256": "1a93bc1e21d2165b77a4c9c3ee8cc51ba1bdfbde954ec9a04b949e4751571bd2"
+    },
+    {
+      "path": "backend/apps/catalog/lms_review_preview.py",
+      "sha256": "99e24f806b01a6c4aa6b6d2b24a7cc28908654768fda50fc1ecd0658c21be586"
+    },
+    {
+      "path": "backend/apps/catalog/lms_selection.py",
+      "sha256": "4e9e10044fbbb44ebdb64770dadec3c020ea3e9203b44d94048a2383ff707fc0"
+    },
+    {
+      "path": "backend/apps/catalog/lms_tutors.py",
+      "sha256": "c43f9a34644313c5bffffec30b4ce5feafc335b6fccef4a37ed5c8986eb28fad"
+    },
+    {
+      "path": "backend/apps/catalog/tests/test_lms_review.py",
+      "sha256": "b78fb8a616386c0329220c843afb07ade850b6222f3fe8b2f6b2bc52b61bc4bb"
+    },
+    {
+      "path": "backend/apps/catalog/tests/test_lms_bunny_admin.py",
+      "sha256": "9a275ef7a3cf900ebd59a636ec51dbde84c05b98d9484cd7e81295d82e85bac4"
+    },
+    {
+      "path": "backend/apps/learning/lms_services.py",
+      "sha256": "b530243e82319fcd6844c9b7501b2c656936daba23cd3de5009f0e8ae47f4b84"
+    },
+    {
+      "path": "backend/apps/learning/lms_achievement.py",
+      "sha256": "b08f0861aea3f1af7dafe848c58674b471ee9268fd1dbbe1fad29971b75bd9e1"
+    },
+    {
+      "path": "backend/apps/platform/console/lms_catalogue.py",
+      "sha256": "21d452d0e0536d0c350df9c6659d9a0175d0a84bcddd0182c0dfc9a5d6504a6a"
+    },
+    {
+      "path": "backend/apps/platform/console/lms_review.py",
+      "sha256": "a1e9d9e20353cbfaa9f470aee68fead48ecda39d776a300d84cd600a1c9a595a"
+    },
+    {
+      "path": "frontend/src/api/schema.d.ts",
+      "sha256": "d024a29471346e1481c2401633ab458a1c25fab2d5816f08c6238f13889f6d99"
+    },
+    {
+      "path": "frontend/src/features/console/lms-review.ts",
+      "sha256": "4d054a632ead2afdd94fa3585c73c894b6005595e2dcf49b580e40e6dbff249b"
+    },
+    {
+      "path": "frontend/src/pages/console/LmsCatalogue.tsx",
+      "sha256": "e5ad83386ba9e56d8bba0f8c5ab11b08b672f67590d2bc41c22e863374101b41"
+    },
+    {
+      "path": "frontend/src/pages/console/LmsComponentPreview.tsx",
+      "sha256": "3ec3336c455802575e96042f7aa0ed68abd0c9ae22e294823d1b4f2fe4c69f43"
+    },
+    {
+      "path": "frontend/src/pages/console/LmsContentEditor.tsx",
+      "sha256": "b1bc8558c4826bbc561d7a4b81fca188f50f8a5e1db2b9366fb2fe67a3285092"
+    },
+    {
+      "path": "frontend/src/pages/console/LmsCourseReviewPage.tsx",
+      "sha256": "73522d98ab6b7ebd7e7f6365fbd9ba355e432900d05594b80073018fb92d651c"
+    },
+    {
+      "path": "frontend/src/pages/console/LmsDeliveryPreview.tsx",
+      "sha256": "d209e8ac72c298d89355552a922fe29a88144d5d0bd10fb99922f8025a96779d"
+    },
+    {
+      "path": "frontend/src/pages/console/LmsQuizEditor.tsx",
+      "sha256": "13c3be94f3633aa59525dda7aa755fe664aeac70251363f4635f64f9cc0beb3e"
+    },
+    {
+      "path": "frontend/src/pages/console/LmsReviewSettings.tsx",
+      "sha256": "1dd95b65622cfbf8901202319a70e20b4d5312971d48ae6af90d33188f475e4f"
+    },
+    {
+      "path": "backend/apps/catalog/tests/test_lms_live.py",
+      "sha256": "d3463fcef7d8cabc176d435460b95ccdffa850bb1a008a7bbc9369d24abbaa30"
+    },
+    {
+      "path": "backend/apps/learning/tests/test_lms_scoped_sales.py",
+      "sha256": "12a2d7877b34753fcb4843d26eb12832c5dc60fd09dbc6e2497b606500c33e47"
+    },
+    {
+      "path": "backend/apps/catalog/lms_metadata.py",
+      "sha256": "570ac745928c7372791f4159720009e32577050dfee99f0662fd4177ed42e12b"
+    },
+    {
+      "path": "backend/apps/catalog/lms_registry.py",
+      "sha256": "b89ee5d9395a82aa3176642a936e495f96053ec9130c9b7d0efab8d409afae1c"
+    },
+    {
+      "path": "backend/apps/catalog/lms_readiness.py",
+      "sha256": "7d5314dc0c0afe3ba7e0cff95b7647416afce2d3e8904b1165ffc72a95c24e8a"
+    },
+    {
+      "path": "backend/core/lms_content.py",
+      "sha256": "21107185fd5d210f007f33aa00dbe7eed22d4de8274632b9b977c1e6f01cd2d5"
+    },
+    {
+      "path": "backend/apps/catalog/lms_documents.py",
+      "sha256": "0e4b41003e69cb14152d9292695790e1b81390684e697bb586f7e36bb6ad3d21"
+    }
+  ],
+  "checks": {
+    "focused": {
+      "distinct_checks": 50,
+      "passed": 50,
+      "runs": [
+        "bunny-admin-latest-tests (50)",
+        "bunny-admin-pdf-header (same scoped range/authorisation regression with same-origin assertion)"
+      ]
+    },
+    "broader": {
+      "tests": 88,
+      "passed": 87,
+      "pre_existing_failures": [
+        "AuthoritativeLmsTests.test_admin_publishes_priced_reference_purchase_grants_it_and_hide_stops_new_sales: progress 0 vs 50, reproduced before this task"
+      ]
+    },
+    "build": "pass",
+    "types": "pass",
+    "lint": "pass with warnings",
+    "migration_drift": "none"
+  },
+  "browser": {
+    "result": "PASS",
+    "source": "actual read-only LMS data",
+    "desktop_mobile_dark": true,
+    "admin_checks": [
+      "metadata-only catalogue and four categories",
+      "week headers without eager activity bodies",
+      "one selected week only",
+      "stateless quiz answer selection and grade",
+      "actual Source PDF resource",
+      "powerpoint original rendered as authenticated PDF",
+      "reading original rendered as authenticated PDF",
+      "actual Source audio",
+      "local rename, hide/show, remove/restore",
+      "caption and instructor saved to private draft",
+      "lazy price workspace",
+      "discard restored original hidden course",
+      "mobile and dark layout without overflow"
+    ],
+    "media_checks": [
+      "powerpoint protected inline PDF 967149 bytes",
+      "reading protected inline PDF 240547 bytes",
+      "real Teams link shown without joining",
+      "selected actual Bunny player accepts signed grant"
+    ],
+    "console_errors": 0,
+    "api_5xx_in_final_run": 0,
+    "page_overflow": false,
+    "private_acceptance_drafts": "discarded; original hidden state retained",
+    "video_playback_clicked": false,
+    "earlier_runs": "selector fixes; transient Source 503; isolated runserver connection exhaustion fixed in local launcher only",
+    "logs": [
+      "logs/bunny-admin-real-browser.log",
+      "logs/bunny-admin-media-browser.log",
+      "logs/bunny-admin-provider-security.log"
+    ]
+  },
+  "eligible_source_courses": 24,
+  "categories_current": {
+    "mix": 24,
+    "future": 0,
+    "recorded": 0
+  },
+  "real_source": {
+    "qualified_courses": 24,
+    "catalogue_collections": 483,
+    "sample_quiz_questions": 20,
+    "sample_teams_links": 14,
+    "http_206_types": [
+      "application/pdf",
+      "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+      "audio/mpeg"
+    ],
+    "actual_bunny_recording": true,
+    "destination_signer_verified": true
+  },
+  "bunny_content_writes": false,
+  "bunny_configuration_changes": {
+    "user_approved": true,
+    "libraries": [
+      "798153",
+      "796471"
+    ],
+    "operation": "add allowed referrers only",
+    "added": [
+      "learnhub.abcsolutions.ai",
+      "localhost",
+      "127.0.0.1"
+    ],
+    "retained": [
+      "lms.kentbusinesscollege.org",
+      "dev-lms.kentbusinesscollege.net"
+    ],
+    "security_checks": [
+      {
+        "library": "798153",
+        "origins": [
+          {
+            "origin": "https://learnhub.abcsolutions.ai/",
+            "accepted": true
+          },
+          {
+            "origin": "http://localhost:5187/",
+            "accepted": true
+          },
+          {
+            "origin": "http://127.0.0.1:5187/",
+            "accepted": true
+          },
+          {
+            "origin": "https://lms.kentbusinesscollege.org/",
+            "accepted": true
+          },
+          {
+            "origin": "https://dev-lms.kentbusinesscollege.net/",
+            "accepted": true
+          }
+        ],
+        "embed_token_required": false,
+        "invalid_token_rejected": false
+      },
+      {
+        "library": "796471",
+        "origins": [
+          {
+            "origin": "https://learnhub.abcsolutions.ai/",
+            "accepted": true
+          },
+          {
+            "origin": "http://localhost:5187/",
+            "accepted": true
+          },
+          {
+            "origin": "http://127.0.0.1:5187/",
+            "accepted": true
+          },
+          {
+            "origin": "https://lms.kentbusinesscollege.org/",
+            "accepted": true
+          },
+          {
+            "origin": "https://dev-lms.kentbusinesscollege.net/",
+            "accepted": true
+          }
+        ],
+        "embed_token_required": true,
+        "invalid_token_rejected": true
+      }
+    ],
+    "direct_play_and_token_settings": "unchanged"
+  },
+  "patch_sha256": "e2e6de04e479879d8ca05ddaca828db1e32da1d2696c0f55ee473cbe6b12b581",
+  "office_preview": {
+    "ppt_pdf_bytes": 967149,
+    "ppt_pages": 23,
+    "word_pdf_bytes": 240547,
+    "input": "actual selected Source grants",
+    "persisted_curriculum_copy": false,
+    "cache_seconds": 240,
+    "local_converter": "existing Windows Office",
+    "hostinger_converter_present": false,
+    "deployment_requirement": "Approved LibreOffice installation; no package installed on Hostinger"
+  },
+  "learner_demo_start_submit_timer": "deferred next step; not implemented or claimed complete",
+  "release_scope": "33 allowlisted application/test files only; no env/models/migrations or unrelated WIP"
+}

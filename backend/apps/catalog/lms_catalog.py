@@ -2,6 +2,8 @@
 
 from collections import Counter
 
+from django.db.models import F
+
 from .lms_models import LmsCourse
 
 
@@ -13,7 +15,11 @@ def public_deliveries(courses):
             archived_at__isnull=True,
             source_present=True,
             published_revision__supported=True,
-        ).defer("source_metadata", "manual_fields")
+            mapping_info__bunny_verification__eligible=True,
+        )
+        .select_related("latest_revision")
+        .annotate(source_cover_url=F("source_metadata__cover_image_url"))
+        .defer("source_metadata", "manual_fields", "mapping_info", "latest_revision__payload")
     )
     counts = Counter(row.course_id for row in rows)
     # An ambiguous batch never silently replaces a catalogue item's presentation.
@@ -23,15 +29,17 @@ def public_deliveries(courses):
 def overlay(card, material):
     if not material:
         return card
+    from .lms_covers import image_url
+
     return {
         **card,
         "title": material.title or card["title"],
         "subtitle": material.caption or card["subtitle"],
-        "thumbnail_url": material.image_url or card["thumbnail_url"],
-        "instructors": [material.lecturer_name] if material.lecturer_name else card["instructors"],
-        "instructor_avatars": [material.lecturer_image_url]
-        if material.lecturer_name
-        else card["instructor_avatars"],
+        "thumbnail_url": image_url(material) or card["thumbnail_url"],
+        "show_on_home": material.featured,
+        "instructors": card["instructors"] or ([material.lecturer_name] if material.lecturer_name else []),
+        "instructor_avatars": card["instructor_avatars"]
+        or ([material.lecturer_image_url] if material.lecturer_name else []),
         "delivery": [material.delivery_kind],
     }
 
@@ -50,6 +58,7 @@ def purchase_bindings(courses, *, user=None):
             archived_at__isnull=True,
             source_present=True,
             published_revision__supported=True,
+            mapping_info__bunny_verification__eligible=True,
         ).select_related("published_revision")
     )
     counts = Counter(row.course_id for row in rows)

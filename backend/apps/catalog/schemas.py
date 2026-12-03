@@ -36,6 +36,7 @@ class InstructorBrief(Schema):
 
 
 class CourseCard(Schema):
+    show_on_home: bool = True
     id: UUID
     slug: str
     title: str

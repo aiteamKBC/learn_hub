@@ -305,5 +305,29 @@ class PublicationRollback(unittest.TestCase):
         self.assertEqual(self.head, self.old)
 
 
+class DirectWorkspaceDeployment(unittest.TestCase):
+    def test_explicit_direct_entry_requires_test_mode_and_preserves_anonymous_api_denials(self):
+        values = {
+            "LEARNHUB_WORKSPACE_PREVIEW": "1",
+            "LEARNHUB_WORKSPACE_PREVIEW_PUBLIC": "1",
+            "MAIL_MODE": "console",
+            "STRIPE_SECRET_KEY": "sk_test_local_settings_placeholder",
+        }
+        actors = json.dumps([{"key": str(n)} for n in range(9)]).encode()
+        state = json.dumps({"enabled": True, "unlocked": True, "actor": None, "direct_entry": True}).encode()
+        with patch.object(
+            engine, "status", side_effect=[(200, actors), (200, state), (401, b""), (401, b"")]
+        ):
+            engine.verify_workspace_access(values)
+        for change in [{"MAIL_MODE": "graph"}, {"STRIPE_SECRET_KEY": "sk_live_local_settings_placeholder"}]:
+            with self.subTest(change=change), self.assertRaises(RuntimeError):
+                engine.verify_workspace_access({**values, **change})
+        with (
+            patch.object(engine, "status", side_effect=[(200, actors), (200, state), (200, b"")]),
+            self.assertRaisesRegex(RuntimeError, "real workspace session"),
+        ):
+            engine.verify_workspace_access(values)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -1069,7 +1069,7 @@ function FeaturedCourses() {
   const [delivery, setDelivery] = useState<'' | 'recorded' | 'live' | 'both'>('')
   const { data, error, isLoading, isPlaceholderData, refetch } = useCourses({ category: active || undefined, delivery: delivery || undefined, sort: 'popular', limit: active ? 6 : 60 })
   const curated = useCourses({ category: active || undefined, delivery: delivery || undefined, featured: true, limit: 6 })
-  const pool = [...(curated.data?.items ?? []), ...(data?.items ?? []).filter(course => !curated.data?.items.some(item => item.id === course.id))]
+  const pool = [...(curated.data?.items ?? []), ...(data?.items ?? []).filter(course => course.show_on_home !== false && !curated.data?.items.some(item => item.id === course.id))]
   const featured: CourseCardData[] = []
   if (!active && !curated.data?.items.length && pool.some((course) => course.catalogue_only)) {
     for (const category of cats ?? []) featured.push(...pool.filter((course) => course.category === category.name).slice(0, 2))

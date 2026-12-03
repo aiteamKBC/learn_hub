@@ -44,6 +44,30 @@ def _require(obj, message="Not found."):
 
 
 router = Router(tags=["catalog"])
+
+
+@router.get("/lms-covers/{source_id}", response={200: bytes, 302: None})
+def lms_course_cover(request, source_id: str):
+    from uuid import UUID
+
+    from .lms_covers import redirect
+    from .lms_models import LmsCourse
+
+    try:
+        identity = UUID(source_id)
+    except ValueError:
+        raise ServiceError("not_found", "This course image is unavailable.", status=404) from None
+    row = LmsCourse.objects.filter(pk=identity, source_present=True).first()
+    allowed = bool(row and row.is_public and not row.archived_at)
+    if row and not allowed and request.user.is_authenticated:
+        from apps.learning.lms_models import LmsAccess
+
+        allowed = LmsAccess.objects.filter(user=request.user, source_course=row, status="active").exists()
+    if not allowed:
+        raise ServiceError("not_found", "This course image is unavailable.", status=404)
+    return redirect(row)
+
+
 router.add_router("", programme_router)
 
 SORTS = {  # name -> (field, cursor cast)
@@ -78,6 +102,20 @@ def _public():
         .filter(deleted_at__isnull=True, owner_org_id__isnull=True)
         .filter(Q(status="published", live_version__isnull=False) | programmes.information_courses())
         .filter(Q(recording_source__isnull=True) | Q(recording_source__reviewed_at__isnull=False))
+    )
+    from django.db.models import Exists, OuterRef
+
+    from .lms_models import LmsCourse
+
+    bound = LmsCourse.objects.filter(course_id=OuterRef("pk"))
+    qualified = bound.filter(
+        is_public=True,
+        source_present=True,
+        archived_at__isnull=True,
+        mapping_info__bunny_verification__eligible=True,
+    )
+    rows = rows.annotate(has_lms_reference=Exists(bound), has_qualified_lms=Exists(qualified)).filter(
+        Q(has_lms_reference=False) | Q(has_qualified_lms=True)
     )
     return rows.filter(catalogue_entry__isnull=False) if programmes.kbc_only() else rows
 
@@ -425,7 +463,7 @@ def course_detail(request, slug: str, currency: str | None = None):
         ]
     from apps.commerce import conversion
 
-    if material and material.lecturer_name:
+    if material and material.lecturer_name and not profiles:
         profiles = [
             {
                 "id": material.pk,

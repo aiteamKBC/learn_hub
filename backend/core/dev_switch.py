@@ -19,6 +19,7 @@ from core.workspace_preview import (
     SESSION_ACTOR,
     activate,
     allowed,
+    direct_entry_enabled,
     enabled,
     require_access,
     require_csrf,
@@ -80,6 +81,7 @@ class DevWorkspaceStatus(Schema):
     enabled: bool
     unlocked: bool
     actor: str | None
+    direct_entry: bool = False
 
 
 class DevWorkspaceActivate(Schema):
@@ -164,7 +166,12 @@ def status(request):
     unlocked = allowed(request)
     actor = request.session.get(SESSION_ACTOR) if unlocked else None
     return JsonResponse(
-        {"enabled": enabled(), "unlocked": unlocked, "actor": actor},
+        {
+            "enabled": enabled(),
+            "unlocked": unlocked,
+            "actor": actor,
+            **({"direct_entry": True} if direct_entry_enabled() else {}),
+        },
         headers={"Cache-Control": "private, no-store"},
     )
 
