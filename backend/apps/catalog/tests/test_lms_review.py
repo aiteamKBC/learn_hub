@@ -2,7 +2,7 @@
 
 import json
 from copy import deepcopy
-from datetime import datetime
+from datetime import datetime, timedelta
 from unittest.mock import patch
 from zoneinfo import ZoneInfo
 
@@ -324,17 +324,24 @@ class LmsReviewTests(SchemaTransactionTestCase):
         )
         self.assertEqual(self.client.get(path, {"cohort": "a-different-cohort"}).json()["total"], 0)
 
-    def test_ended_does_not_imply_recordings_ready(self):
+    def test_ended_bunny_course_is_recorded_and_readiness_is_separate(self):
         from apps.platform.console.lms_catalogue import catalogue_row
 
         self.row.source_metadata.update(
             end_date="2000-01-01", ready_recording_count=1, unready_recording_count=1
         )
-        self.assertEqual(catalogue_row(self.row)["activity_status"], "review")
+        # Delivery classification follows the owner's end-date + Bunny rule;
+        # the separate publication readiness gate still reviews incomplete files.
+        self.assertEqual(catalogue_row(self.row)["activity_status"], "recorded")
         self.row.source_metadata["unready_recording_count"] = 0
         self.assertEqual(catalogue_row(self.row)["activity_status"], "recorded")
         today = datetime.now(ZoneInfo("Europe/London")).date().isoformat()
-        self.row.source_metadata.update(start_date=today, last_live_date=today, future_occurrence_count=1)
+        self.row.source_metadata.update(
+            start_date=today,
+            end_date=(datetime.now(ZoneInfo("Europe/London")) + timedelta(days=1)).date().isoformat(),
+            last_live_date=today,
+            future_occurrence_count=1,
+        )
         self.assertTrue(catalogue_row(self.row)["teaching_active"])
         self.assertEqual(catalogue_row(self.row)["activity_status"], "mix")
 

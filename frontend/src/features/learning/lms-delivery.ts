@@ -7,12 +7,12 @@ export type LmsRecording = components['schemas']['LmsRecordingStateOut']
 
 export function useLmsDelivery(access: string, enabled = true) {
   return useQuery({ queryKey: ['lms-delivery', access], enabled, staleTime: 30_000, refetchInterval: enabled ? 60_000 : false,
-    queryFn: () => unwrap(api.GET('/api/v1/learning/lms/{access_id}/delivery', { params: { path: { access_id: access } } })) })
+    queryFn: ({ signal }) => unwrap(api.GET('/api/v1/learning/lms/{access_id}/delivery', { signal, params: { path: { access_id: access } } })) })
 }
 
 export function useLmsRecording(access: string, occurrence: string, recording: string) {
   return useQuery({ queryKey: ['lms-recording', access, occurrence, recording], staleTime: 240_000, refetchInterval: 240_000, retry: false,
-    queryFn: () => unwrap(api.GET('/api/v1/learning/lms/{access_id}/delivery/{occurrence_id}/recordings/{artifact_id}', { params: { path: { access_id: access, occurrence_id: occurrence, artifact_id: recording } } })) })
+    queryFn: ({ signal }) => unwrap(api.GET('/api/v1/learning/lms/{access_id}/delivery/{occurrence_id}/recordings/{artifact_id}', { signal, params: { path: { access_id: access, occurrence_id: occurrence, artifact_id: recording } } })) })
 }
 
 export function useLmsRecordingProgress(access: string, occurrence: string, recording: string) {

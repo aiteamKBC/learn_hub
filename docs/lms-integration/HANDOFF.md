@@ -1,4 +1,106 @@
+## Applied missing course artwork — 3 December 2026
+
+- Four unavailable Source covers replaced with ImageGen Evidrise artwork: PMP, PMO, Project Planning and Control, and Managing Successful Programmes. Scope is the 51 courses returned here; the other 47 working covers were preserved.
+- Originals and exact prompts: `output/evidrise-missing-covers-20261203/`. Source modules use the existing stable curriculum module-cover upload route, with private Source objects and fresh authorised media grants.
+- Updated the four Source cover fields and refreshed only their production/local catalogue image references. All other Source module fields, unrelated course images, commercial settings and local edits were checked and preserved. Private before-state backups remain outside the checkout.
+- PASS: four real Source cover grants and served image checksums; four production and four local cover responses; new artwork decoded in the actual production/local admin catalogue (14 checks). No Source authenticated Module Builder screen inspection, purchase or learner-progress test.
+- Artwork and data are applied live. No application code commit, push, deployment, `.env`, permission or Teams changes in this task. The previous catalogue UI/lazy-loading implementation remains local.
+- Teams baseline / expanded checks: NOT REQUIRED. Live Teams: NOT RUN. Evidence: `docs/lms-integration/EVIDRISE-COVERS-20261203.json`.
+
 # Continue the authoritative LMS integration
+
+## Validated local catalogue and loading update, 3 December 2026 — NOT DEPLOYED
+
+The owner requested Module Builder style cards, original/slanted covers, coloured
+labels, Upcoming discovery without Bunny, ended+Bunny Recorded filtering, and
+selection-driven course/week/activity loading. A complete repository-independent
+[Lovable prompt](LOVABLE-MY-LEARNING-PROMPT.txt) is ready for the owner's parallel
+learner design work. The full learner redesign awaits that export.
+
+The focused candidate is ready at `http://127.0.0.1:5187/console/courses?tab=lms-content`
+with the isolated backend at8018. It has not been committed, pushed or deployed;
+the current live release remains PR48/main2e27d3c7. Do not imply these new UI/API
+changes are on the Hostinger site. Keep the current branch and unrelated WIP.
+
+Source dates use Europe/London. Any future teaching/module start is Upcoming,
+even without sessions, activities or Bunny. Started courses still require the
+verified Bunny proof for discovery. Past end+Bunny is Recorded; an active start/end
+window+Bunny is Live & recorded. Classification does not bypass publication or
+sale readiness. The actual isolated catalogue returned51 references,27 Upcoming.
+
+Four Source cover blobs returned404. Their exact originals were recovered from
+the Source's public20261113 cover manifest, with matching SHA256 and valid WebP
+decoding. Twenty other original cover grants returned usable image headers.
+The four static recoveries apply only while module identity and canonical Source
+URI match; a new Source image leaves the exception automatically, and custom
+local images remain intact. Source files, permissions and database were not changed.
+
+Learner GET `/learning/lms/{access_id}?summary=true` returns week counts without
+activity arrays. The existing default full-outline response remains compatible.
+The new paged `/weeks/{week_id}` read uses existing ownership/sold-selection/removal
+rules and does not touch progress. The UI expands one week, loads only the selected
+activity/resource, cancels obsolete reads, and avoids activity refetches when
+changing resources. The admin preview puts media before collapsed notes, keeping
+the original table/image formatting.
+
+Validation:110 feature/shared-consumer tests passed, then11 overlapping final
+date/catalogue cases passed after the final timing refinement. TypeScript/Vite,
+focused oxlint and schema-drift checks passed; three existing frontend lint
+warnings remain. Six browser acceptance groups passed, including real local
+catalogue/compact Source metadata and four original images, plus controlled API
+responses for pagination/cancellation/locked-content tests. No real purchase,
+progress submission or live Teams action was exercised. Teams checks were not
+required. An existing pending-payment fixture's missing Source read mock was
+reproduced on the pre-edit service and repaired without weakening its assertions.
+
+[Local evidence](CATALOGUE-LAZY-LOCAL-20261203.json) includes exact candidate hashes
+and validation limits. The private allowlist/baselines/scripts are in
+`tmp/lms-catalogue-20261203/`, excluded from Git. Use that explicit candidate;
+never publish all modified/untracked files. Production data was read only.
+
+## SharePoint video repair, 3 December 2026
+
+The owner explicitly requested copying the affected SharePoint videos to Bunny.
+Three distinct MP4s in Managing Successful Programmes and Risk Management are now
+ready in the existing main-library collections and bound on live LearnHub through
+three scoped protected asset replacements. Original asset IDs and all other
+activity fields/OTJ rules are retained. Exact Graph identities, source versions,
+sizes and both file edges were verified; same-named files were kept separate.
+No Source file, curriculum, database or Microsoft permission was changed.
+
+Actual HTTPS admin learner previews passed for all three signed Bunny resources:
+beginning playback, a decoded end frame, matching file duration, and playback-driven
+timer start/pause. No Microsoft playback requests, browser exceptions, application
+5xx or learner-state writes. Thirteen protected learner/payment/pricing/tutor
+datasets matched the pre-change hashes after browser acceptance. Visibility and
+publication remained unchanged. Periodic Bunny inventory timestamps advanced
+independently and were recorded, without resetting them.
+
+This is an asset/data repair, with no new application release: live code remains
+PR48/main `2e27d3c739253c43fd7be279a7295593170314ff`. Teams checks were not
+required. The copies are pinned protected exceptions, not a new curriculum mirror
+or automatic Microsoft-to-Bunny import service. Other SharePoint hyperlinks in
+reading text, including MP3 references, were inventoried only and were not part of
+the three video-material replacements. Do not claim all external links migrated.
+Private source identities and operation journals are excluded from Git under
+`tmp/sharepoint-bunny-20261203/` and backed up on the destination server.
+See [repair evidence](SHAREPOINT-BUNNY-20261203.json).
+
+## Deployed admin authoring update, 3 December 2026
+
+The authoring update is merged as PR48 and deployed to Hostinger at `2e27d3c739253c43fd7be279a7295593170314ff`. Exact candidate and merged-main backend/frontend/secrets CI passed, followed by the existing updater and eight actual HTTPS browser acceptance groups. All 24 application hashes and three services were verified. Fourteen protected learner/payment/pricing/local-content datasets remained unchanged. No migration or Source mutation. Live admin: `https://learnhub.abcsolutions.ai/console/courses?tab=lms-content`; isolated local review remains at port 5187/8018.
+
+- Per-type learner text fields, duration/completion controls, protected-field comparisons and individual restore; assignment topic edits retain Source topic identities and requirements.
+- Add local weeks, reading/video/audio/presentation/quiz activities; rename/reorder weeks, reorder or move activities. Source additions continue to arrive. Local activity IDs remain subject to purchased selections.
+- Add/remove questions and options, set correct choices/points, and select uploaded quiz images. Edited assessments use the existing native grader; past attempts keep their original snapshots. Images still used by a quiz cannot be detached.
+- Add/replace private LearnHub resources (PDF, DOCX, PPTX, PNG/JPG, MP4, MP3/WAV, up to 50 MB). Original LMS resources stay linked to Source. No automatic curriculum/media mirror or Source upload.
+- Actual Source assignment topics, KSBs and reflection requirements appear in the learner demo, with the existing pure submission checks. Demo attachments and coaching are not treated as verified learner evidence. No saved submissions, progress or charges.
+- Freeze protects text/assessment definitions, not immutable Source file bytes. Re-saving a frozen activity preserves a separate base so local edits can be reset.
+
+Validation: 102 shared feature/consumer tests passed; 32 final authoring/review regressions passed after the final changes, including the additional readiness regression. Production frontend build (including TypeScript) and lint pass. Actual local browser checks cover creating a private week/quiz, options, 100% demo grade, reopening/comparison, Source assignment requirements/checks, and mobile layout. Private cloud storage tests use a controlled adapter; no new live cloud upload was performed. No migration or Source Teams change. Evidence: [ADMIN-AUTHORING-20261203.json](ADMIN-AUTHORING-20261203.json).
+
+The older deployment and kit records below are historical; the PR48 release above is the latest verified destination deployment.
+
 
 
 Latest observed Source release: PR934 /942a984c, CI/CD46950900358 completed
@@ -7,34 +109,30 @@ legacy grants and both complete PDF originals. LearnHub's final preview selectio
 refresh fix and clear freeze label are included in the updated PR47 candidate.
 Its exact new CI/Linux checks and Hostinger update remain required.
 
-## Latest task status, 2 December 2026
+## Latest verified deployment, 2 December 2026
 
-The latest repairs are verified locally:88 LearnHub feature/shared tests,68
-Source reader/shared hermetic tests,13 admin browser checks,5 learner demo checks,
-and2 actual audio/Bunny playback timer checks. Both damaged PDFs have exact
-complete originals with every page verified (10 and26 pages). All28 legacy file
-grants resolve through the changed Source helper. No Source database, curriculum,
-student or storage file was changed.
+The requested Bunny/admin/media/preview repairs are deployed and observed.
+LearnHub PR47/main/live:1d764bcfb20a9a4c5337fa1952ad4e1c121c368d on the existing
+Hostinger site. Source PR934/main/live:942a984c362b728f83fbe7aa236a2b8ff70506e0,
+CI/CD46950900358 passed all checks, rollout and monitoring. Source HTTPS acceptance
+verified all28 legacy grants and both complete original PDF grants. No curriculum,
+student or material file mutation/clone; reader code only.
 
-The user explicitly ordered all repairs before publishing. Source PR934 contains
-only4 read/export reader/test files on the existing integration branch; no Teams
-files. LearnHub PR47 is being updated with the complete repaired candidate. Normal
-working branches and indices stay untouched; preserve unrelated WIP. The old0aa
-checks are green but cannot approve new code. Require the new exact checks.
+88 destination regressions,68 hermetic shared Source tests,13 actual production
+browser checks, demo/late-Bunny-SDK and Source-selection-refresh checks pass.
+All40 deployed code hashes,3 active services, RLS and unchanged protected data were
+verified after browser acceptance. No real learner attempt, progress/token write,
+price change or course publication was made.24 Bunny-qualified courses are in the
+admin catalogue; publishing and actual pricing remain the administrator's choice.
 
-Production LearnHub is still last verified atbf938956. Deploy Source checked main
-through its existing CI/CD, verify actual new grants, then the checked LearnHub
-main using `bash /root/deploy-learnhub.sh`. Never bypass freshness/calendar,
-main/check, data-fingerprint or rollback gates. Hostinger prerequisites (LibreOffice,
-four selected Bunny references and24 qualified courses) are already prepared at
-`/var/backups/learnhub/bunny-pr47-preflight-20261202`; do not rerun one-shot setup.
-Rerun the new candidate's private Linux preflight; olda792 evidence is historical.
+The existing `bash /root/deploy-learnhub.sh` completed with zero migrations and
+backup `/var/backups/learnhub/20261202T195530Z-f0d0b6f1`. Do not rerun old one-shot
+setup or superseded merge helpers. Normal local branches/indices and unrelated WIP
+were preserved. The private5187/8018 preview contains these changes; normal5173/8000
+launchers were not changed during this release.
 
-Local preview is5187/8018 on isolatedworkspace_review; normal5173/8000 untouched.
-No production course prices/publications, learner attempts or purchases were made.
-No extra agents were authorised. See the current media and deployment receipts.
-
-Read [ROADMAP](ROADMAP.md), [content agreement](AUTHORITATIVE-CONTENT.md) and the latest linked release receipts. The user authorised implementation/configuration/deployment. Do not repeat permission questions or reinstate the old four-material/full-snapshot pilot. Content stays Source-authoritative; local presentation, commercial rights and learner work stay in the destination.
+See [production evidence](BUNNY-ADMIN-DEPLOYMENT-20261202.json) and [current roadmap](ROADMAP.md).
+Older release boundaries below are historical and superseded by this section.
 
 ## Current release boundary
 
