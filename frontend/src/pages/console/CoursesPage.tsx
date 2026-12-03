@@ -1,4 +1,4 @@
-import { Archive, ArrowDown, ArrowUp, BarChart3, BookOpen, Clock, Copy, ExternalLink, Eye, EyeOff, FileText, FolderTree, History, LayoutList, MoreHorizontal, Pencil, Plus, Send, Star, Tag, Trash2, Undo2, Users } from 'lucide-react'
+import { Archive, ArrowDown, ArrowLeft, ArrowUp, BarChart3, BookOpen, Clock, Copy, ExternalLink, Eye, EyeOff, FileText, FolderTree, History, LayoutList, MoreHorizontal, Pencil, Plus, Send, Star, Tag, Trash2, Undo2, Users } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { toast } from '@/lib/toast'
 
@@ -18,6 +18,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useSetCourseTemplate, useCertTemplates } from '@/features/console/certificates'
 import { CourseInstalments } from '@/pages/console/CourseInstalments'
 import { RecordingSources } from '@/pages/console/RecordingSources'
+import { LmsCatalogue } from '@/pages/console/LmsCatalogue'
+import { LmsWorkQueue } from '@/pages/console/LmsWork'
 import { CoverField } from '@/features/catalogue/CoverField'
 import { RichText } from '@/pages/studio/builder/curriculum/RichText'
 import {
@@ -42,15 +44,15 @@ import {
   useUpdateCourse,
 } from '@/features/console/courses'
 import { SearchBox, Toolbar } from '@/features/console/money-ui'
-import { ConfirmDialog, DetailSheet, gbp, InfoRow, LoadMore, StatusPill, useParam, useTabParam } from '@/features/console/ui'
+import { ConfirmDialog, gbp, InfoRow, LoadMore, StatusPill, useParam, useTabParam } from '@/features/console/ui'
 import { useDebounced } from '@/features/org/ui'
 import { cn } from '@/lib/cn'
 import { duration, shortDate } from '@/lib/format'
 import { Link, useNavigate } from '@/lib/router'
 
-const TABS = ['all', 'recordings', 'company', 'instructor', 'categories', 'archived'] as const
+const TABS = ['all', 'lms-content', 'lms-work', 'recordings', 'company', 'instructor', 'categories', 'archived'] as const
 type PageTab = (typeof TABS)[number]
-const TAB_LABEL: Record<PageTab, string> = { all: 'All courses', recordings: 'LMS recordings', company: 'Company courses', instructor: 'Instructor courses', categories: 'Categories', archived: 'Archived courses' }
+const TAB_LABEL: Record<PageTab, string> = { all: 'All courses', 'lms-content': 'LMS content', 'lms-work': 'LMS student work', recordings: 'LMS recordings', company: 'Company courses', instructor: 'Instructor courses', categories: 'Categories', archived: 'Archived courses' }
 const STATUS_LABEL: Record<string, string> = { published: 'Published', draft: 'Draft', unlisted: 'Unpublished', archived: 'Archived', pending: 'Pending approval' }
 const OWNERSHIP: Record<string, string> = { platform: 'Company course', instructor: 'Instructor course', organization: 'Company private' }
 
@@ -68,18 +70,19 @@ function CourseStatusPill({ c }: { c: ConsoleCourseRow }) {
 function CompanyCourseDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
   const [title, setTitle] = useState('')
   const [category, setCategory] = useState('')
+  const [weeks, setWeeks] = useState(1)
   const cats = useConsoleCategories()
   const create = useCreateCompanyCourse()
   const navigate = useNavigate()
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent title="Create company course" description="A course owned by the platform. It opens in the course builder; company courses publish without review.">
+      <DialogContent title="Add a course" description="Create a course here, organise its weeks and upload your learning materials.">
         <form
           className="grid gap-4"
           onSubmit={(e) => {
             e.preventDefault()
             create.mutate(
-              { title: title.trim(), category_id: category || undefined },
+              { title: title.trim(), category_id: category || undefined, initial_weeks: weeks },
               { onSuccess: (r) => (toast.success('Course created'), onOpenChange(false), navigate(`/studio/courses/${r.id}`)), onError: (err) => toast.error((err as Error).message) },
             )
           }}
@@ -93,6 +96,7 @@ function CompanyCourseDialog({ open, onOpenChange }: { open: boolean; onOpenChan
               </NativeSelect>
             )}
           </Field>
+          <Field label="Initial number of weeks">{props => <Input {...props} type="number" min={1} max={104} value={weeks} onChange={event => setWeeks(Number(event.target.value))} />}</Field>
           <div className="flex flex-wrap justify-end gap-2">
             <Button type="button" variant="secondary" onClick={() => onOpenChange(false)}>Cancel</Button>
             <Button type="submit" loading={create.isPending} disabled={title.trim().length < 3}>Create and open builder</Button>
@@ -483,7 +487,7 @@ function CourseList({ tab }: { tab: CourseTab }) {
   const [status, setStatus] = useState('')
   const [category, setCategory] = useState('')
   const term = useDebounced(q, 300)
-  const list = useConsoleCourses({ tab, status, category, q: term })
+  const list = useConsoleCourses({ tab, status, category, q: term, origin: tab === 'all' || tab === 'company' ? 'local' : undefined })
   const cats = useConsoleCategories()
   const bulk = useBulkCourses()
   const [openId, setOpenId] = useParam('course')
@@ -510,6 +514,8 @@ function CourseList({ tab }: { tab: CourseTab }) {
         onError: (e) => toast.error((e as Error).message),
       },
     )
+
+  if (openId) return <div className="grid gap-5"><Button variant="ghost" className="justify-self-start" onClick={() => setOpenId('')}><ArrowLeft /> Back to courses</Button><Card className="p-5 sm:p-7"><CourseDetail id={openId} languages={languages} onClose={() => setOpenId('')} /></Card></div>
 
   return (
     <div className="grid gap-4">
@@ -635,9 +641,6 @@ function CourseList({ tab }: { tab: CourseTab }) {
       <ConfirmDialog open={ask === 'archive'} onOpenChange={(o) => !o && setAsk(null)} title={`Archive ${selected.length} ${selected.length === 1 ? 'course' : 'courses'}?`} body="Hidden everywhere except for learners who already have them. You can relist them later." confirmLabel="Archive" loading={bulk.isPending} onConfirm={() => runBulk('archive')} />
       <ConfirmDialog open={ask === 'delete'} onOpenChange={(o) => !o && setAsk(null)} title={`Delete ${selected.length} ${selected.length === 1 ? 'course' : 'courses'}?`} body="Deleted courses disappear from every list but are kept on record (Archived tab). Courses with learners can't be deleted: archive them instead." confirmLabel="Delete" phrase="DELETE" loading={bulk.isPending} onConfirm={() => runBulk('delete')} />
       <CategoryPicker open={ask === 'category'} onOpenChange={(o) => !o && setAsk(null)} count={selected.length} loading={bulk.isPending} onPick={(id) => runBulk('category', { category_id: id })} />
-      <DetailSheet open={!!openId} onOpenChange={(o) => !o && setOpenId('')} title="Course details">
-        {openId ? <CourseDetail id={openId} languages={languages} onClose={() => setOpenId('')} /> : null}
-      </DetailSheet>
     </div>
   )
 }
@@ -739,7 +742,10 @@ function Categories() {
 
 // ---------------------------------------------------------------- page
 export function ConsoleCoursesPage() {
-  const [tab, setTab] = useTabParam(TABS, 'all')
+  const [rawTab, setTab] = useTabParam(TABS, 'all')
+  const tab = rawTab === 'lms-content' ? 'all' : rawTab
+  const [initialCourse] = useParam('course')
+  const [origin, setOrigin] = useState<'source' | 'local'>(initialCourse ? 'local' : 'source')
   const [creating, setCreating] = useState(false)
   return (
     <>
@@ -748,7 +754,7 @@ export function ConsoleCoursesPage() {
         description="Every course on the platform: details, pricing and access, and bulk operations."
         actions={
           <>
-            <Button onClick={() => setCreating(true)}><Plus /> Create company course</Button>
+            <Button onClick={() => setCreating(true)}><Plus /> Add course</Button>
             <Button asChild variant="secondary"><Link to="/console/catalogue"><BookOpen /> Programmes & modules</Link></Button>
             <Button asChild variant="secondary"><Link to="/console/reports?tab=courses"><BarChart3 /> Course reports</Link></Button>
           </>
@@ -756,14 +762,14 @@ export function ConsoleCoursesPage() {
       />
       <Tabs value={tab} onValueChange={(v) => setTab(v as PageTab)}>
         <TabsList indicator={false} aria-label="Course lists" className="mb-1">
-          {TABS.map((t) => (
-            <TabsTrigger key={t} value={t} className="border-b-2 border-transparent data-[state=active]:rounded-b-none data-[state=active]:border-primary">
+          {TABS.filter(t => t !== 'lms-content').map((t) => (
+            <TabsTrigger key={t} value={t} className="border-b-2 border-transparent data-[state=active]:border-primary">
               {t === 'categories' ? <FolderTree /> : t === 'archived' ? <Archive /> : t === 'company' ? <Star /> : t === 'instructor' ? <Users /> : <BookOpen />} {TAB_LABEL[t]}
             </TabsTrigger>
           ))}
         </TabsList>
-        {TABS.map((t) => (
-          <TabsContent key={t} value={t}>{t === 'categories' ? <Categories /> : t === 'recordings' ? <RecordingSources /> : <CourseList tab={t as CourseTab} />}</TabsContent>
+        {TABS.filter(t => t !== 'lms-content').map((t) => (
+          <TabsContent key={t} value={t}>{t === 'categories' ? <Categories /> : t === 'all' ? <div className="grid gap-5"><div className="flex flex-wrap gap-2"><Button variant={origin === 'source' ? 'primary' : 'secondary'} onClick={() => setOrigin('source')}>From LMS</Button><Button variant={origin === 'local' ? 'primary' : 'secondary'} onClick={() => setOrigin('local')}>Created here</Button></div>{origin === 'source' ? <LmsCatalogue /> : <CourseList tab="all" />}</div> : t === 'lms-work' ? <LmsWorkQueue /> : t === 'recordings' ? <RecordingSources /> : <CourseList tab={t as CourseTab} />}</TabsContent>
         ))}
       </Tabs>
       <CompanyCourseDialog open={creating} onOpenChange={setCreating} />

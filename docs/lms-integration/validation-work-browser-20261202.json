@@ -1,0 +1,20 @@
+{
+  "result": "PASS",
+  "actual_source_assignment": true,
+  "source_policy_checks": 13,
+  "source_ksbs": true,
+  "admin_published_real_local_availability": true,
+  "owned_coaching_booking": true,
+  "real_pptx_export": true,
+  "real_private_evidence_upload": true,
+  "local_draft_submission_and_staff_review": true,
+  "learner_feedback": true,
+  "other_learner_status": 404,
+  "source_learner_writes": false,
+  "source_calendar_writes": false,
+  "production_synthetic_actors": false,
+  "desktop_mobile_dark": true,
+  "no_page_overflow": true,
+  "browser_errors": [],
+  "server_errors": []
+}

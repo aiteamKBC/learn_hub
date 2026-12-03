@@ -18,7 +18,13 @@ TTL = 60
 VERSION_KEY = "catalog-cache:version"
 # models whose changes show in course cards: courses, prices, categories, offerings...
 WATCHED_APPS = ("catalog",)
-WATCHED_MODELS = (("corporate", "CorporateOffering"), ("corporate", "LiveCourseTerms"))
+WATCHED_MODELS = (
+    ("corporate", "CorporateOffering"),
+    ("corporate", "LiveCourseTerms"),
+    ("commerce", "CoursePrice"),
+    ("commerce", "PriceTierAmount"),
+    ("commerce", "RegionalPrice"),
+)
 
 
 def _version() -> int:

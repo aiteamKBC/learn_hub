@@ -50,6 +50,7 @@ const WishlistPage = named(() => import('@/pages/shop/WishlistPage'), 'WishlistP
 const OrdersPage = named(() => import('@/pages/shop/OrdersPage'), 'OrdersPage')
 const CourseInstalmentsPage = named(() => import('@/pages/shop/CourseInstalmentsPage'), 'CourseInstalmentsPage')
 const PlayerPage = named(() => import('@/pages/learn/PlayerPage'), 'PlayerPage')
+const LmsLearningPage = named(() => import('@/pages/learn/LmsLearningPage'), 'LmsLearningPage')
 const CertificatesPage = named(() => import('@/pages/learner/CertificatesPage'), 'CertificatesPage')
 const LearnerLiveSessionsPage = named(() => import('@/pages/learner/LiveSessionsPage'), 'LiveSessionsPage')
 const AchievementsPage = named(() => import('@/pages/learner/AchievementsPage'), 'AchievementsPage')
@@ -97,6 +98,7 @@ const StudioCertificatesPage2 = named(() => import('@/pages/studio/CertificatesP
 const ConsoleShell = named(() => import('@/pages/console/ConsoleShell'), 'ConsoleShell')
 const ConsoleDashboardPage = named(() => import('@/pages/console/DashboardPage'), 'ConsoleDashboardPage')
 const ConsoleCoursesPage = named(() => import('@/pages/console/CoursesPage'), 'ConsoleCoursesPage')
+const LmsCourseReviewPage = named(() => import('@/pages/console/LmsCourseReviewPage'), 'LmsCourseReviewPage')
 const ConsoleInstructorsPage = named(() => import('@/pages/console/InstructorsPage'), 'ConsoleInstructorsPage')
 const ConsoleStudentsPage = named(() => import('@/pages/console/StudentsPage'), 'ConsoleStudentsPage')
 const ConsoleEnrolmentsPage = named(() => import('@/pages/console/EnrolmentsPage'), 'ConsoleEnrolmentsPage')
@@ -298,6 +300,7 @@ export const router = createBrowserRouter([{ element: <SiteRoot />, children: [
     ],
   },
   // the player is full-screen: its own header, no site footer
+  { path: '/learn/materials/:accessId', element: <RequireAuth>{page(<LmsLearningPage />)}</RequireAuth> },
   { path: '/learn/:slug/*', element: <RequireAuth>{page(<PlayerPage />)}</RequireAuth> },
   { path: '/login', element: <RequireGuest>{page(<LoginPage />)}</RequireGuest> },
   { path: '/signup', element: <RequireGuest>{page(<SignupPage />)}</RequireGuest> },
@@ -373,6 +376,7 @@ export const router = createBrowserRouter([{ element: <SiteRoot />, children: [
     children: [
       { index: true, element: page(<ConsoleDashboardPage />) },
       { path: 'courses', element: page(<ConsoleCoursesPage />), handle: { art: 'mosaic' } },
+      { path: 'courses/lms/:sourceId', element: page(<LmsCourseReviewPage />), handle: { art: 'mosaic' } },
       { path: 'categories/archive', element: page(<CategoryArchivePage />), handle: { art: 'mosaic' } },
       { path: 'catalogue', element: page(<ConsoleCataloguePage />), handle: { art: 'mosaic' } },
       { path: 'instructors', element: page(<ConsoleInstructorsPage />), handle: { art: 'orgchart' } },

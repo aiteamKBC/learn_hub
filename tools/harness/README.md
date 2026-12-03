@@ -38,6 +38,17 @@ To stop: close the Django, Celery and vite processes. On Windows:
 only do it when nothing else is running).
 
 ## Files
+
+The LMS mirror checks use a separate, local-only runner. With PostgreSQL at
+`127.0.0.1:55440`, database `workspace_review`, owner `lms_owner` (synthetic password
+`local_catalog_owner_only`) and app role `lms_app` (`local_catalog_app_only`), run
+`backend/.venv/Scripts/python.exe tools/harness/lms_local.py runserver 127.0.0.1:8018 --noreload`.
+Start Vite on port 5187 with `LEARNHUB_API_PROXY_TARGET=http://127.0.0.1:8018`, then
+run `node tools/harness/e2e_lms.mjs`. The fixture refuses every other database,
+creates synthetic local actors only, and disables server-side external DNS,
+source credentials, payments and email. Chrome runs hidden with a private profile.
+Screenshots and profiles are kept in the ignored `tmp/lms-integration-*/` directory.
+
 | File | What |
 |---|---|
 | `serve.py` | Starts the harness against `backend/.env.e2e` |
@@ -54,3 +65,7 @@ only do it when nothing else is running).
 | `phone_business.js` | `phone_check.js` over every business route as the admin of a fresh `e2e_org.py` company (no demo password) |
 | `stop.py` | Stops the harness (processes on :8000/:5173 and the harness Celery worker) so `serve.py` picks up new code |
 | `lib.js` | Shared paths, Python runner, e2e database env |
+
+## Authoritative LMS work acceptance
+
+`e2e_lms_work.mjs --storage` reads an actual Source assignment and exercises admin-published local coaching, an owned student booking, a real private evidence upload, PowerPoint export, submission and staff feedback. Synthetic identities and all learner writes stay in isolated local Postgres. The explicit test-only `LMS_TEST_ALLOW_SOURCE_MEDIA=1` / `LMS_TEST_LIVE_READ=1` opt-ins allow Source reads; `LMS_TEST_ALLOW_PROJECT_STORAGE=1` allows only the destination private Azure account and its sign-in host. No Source storage upload, student, calendar or attendance write is permitted. Project test blobs use uniquely owned access prefixes and must be removed after acceptance. These flags apply only to `lms_local.py`, never the application runtime.

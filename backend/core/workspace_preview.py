@@ -24,13 +24,23 @@ def enabled() -> bool:
     return local_enabled() or bool(getattr(settings, "WORKSPACE_PREVIEW_ENABLED", False))
 
 
+def direct_entry_enabled() -> bool:
+    """An explicit test-site setting; ordinary/private installations stay gated."""
+    return bool(
+        getattr(settings, "WORKSPACE_PREVIEW_ENABLED", False)
+        and getattr(settings, "WORKSPACE_PREVIEW_PUBLIC", False)
+        and settings.MAIL_MODE == "console"
+        and (not settings.STRIPE_SECRET_KEY or settings.STRIPE_SECRET_KEY.startswith("sk_test_"))
+    )
+
+
 def _grant() -> str:
     secret = getattr(settings, "WORKSPACE_PREVIEW_SECRET", "")
     return hmac.new(secret.encode(), SALT.encode(), hashlib.sha256).hexdigest()
 
 
 def allowed(request) -> bool:
-    if local_enabled():
+    if local_enabled() or direct_entry_enabled():
         return True
     if not enabled() or len(getattr(settings, "WORKSPACE_PREVIEW_SECRET", "")) < 50:
         return False

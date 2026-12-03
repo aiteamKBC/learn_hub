@@ -1,0 +1,10 @@
+{
+  "result": "PASS",
+  "actual_destination_private_storage": true,
+  "real_upload_seal_and_download": true,
+  "final_unchanged_after_staging_overwrite": true,
+  "download_write_denied": 403,
+  "source_writes": false,
+  "production_database_writes": false,
+  "temporary_blobs_removed": true
+}

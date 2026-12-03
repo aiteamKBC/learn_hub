@@ -106,7 +106,13 @@ def _legacy_enrollment_allows(user, course_id, now) -> bool:
         # Subscription enrolments are a temporary player record, never a legacy
         # purchase right. They must continue to the live subscription branch below
         # so current eligibility, period expiry and lecture exclusions are enforced.
-        .exclude(source__in=(Enrollment.Source.INSTALMENT, Enrollment.Source.SUBSCRIPTION))
+        .exclude(
+            source__in=(
+                Enrollment.Source.INSTALMENT,
+                Enrollment.Source.SUBSCRIPTION,
+                Enrollment.Source.LMS_PARTIAL,
+            )
+        )
         .filter(Q(access_expires_at__isnull=True) | Q(access_expires_at__gt=now))
     )
     return qs.exists()

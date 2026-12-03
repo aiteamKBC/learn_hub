@@ -1,5 +1,85 @@
 # Build status
 
+## Original media and learner-demo repairs verified; paired release pending (2026-12-02)
+
+All28 broken legacy references now have typed grants through Source PR934. Both
+truncated PDFs resolve read-only to complete existing originals, all10+26 pages
+verified. Distinct demo Start/Submit/result/retake, quiz expiry and activity timers
+are implemented; actual audio/Bunny playback starts/pauses time.88 destination
+tests,68 hermetic shared Source tests and13+5+2 browser checks pass. Source
+curriculum/database/storage and real learner attempts/tokens remain unchanged.
+The previous purchase fixture explicitly declares Required activities; production
+completion policy is unchanged. Source PR934 and updated LearnHub PR47 require
+exact checked-main deployments and live acceptance. Production is stillbf938956;
+the Hostinger updater has not run for this repaired release.
+
+## Media audit fixes prepared; release still pending CI (2026-12-02)
+
+Raised the bounded selected Office input to128MiB after13 actual large PPTX files
+converted on Hostinger. Real learner Word/PPT now uses the protected same-origin
+renderer with current access/asset checks, byte ranges and no progress writes.
+53 focused backend tests, actual learner browser previews, generated types/build,
+targeted lint, release Ruff and migration drift pass.3125 Source objects passed
+bounded read/header checks; this does not prove every original renders.
+
+28 legacy viewer references lack required file identities in the Source export.
+22 have existing migrated files; six have none at the inspected exact paths.
+Readiness now blocks these known incomplete references and preview explains the
+Source repair. They are not repaired or silently hidden. Source remains read-only.
+PR47 is not merged/deployed while GitHub Actions has a major outage. Existing
+production remains bf938956; the existing updater has not been bypassed. The
+distinct learner demo Start/Submit and running timers remain open.
+See [audit and limits](lms-integration/BUNNY-ADMIN-MEDIA-AUDIT-20261202.json).
+
+## Bunny admin deployment prepared; external CI pending (2026-12-02)
+
+User requested deployment to the existing Hostinger site. PR47 contains exactly the
+validated 33 application/test files and four evidence/scope documents, with the local
+branch/index and unrelated WIP untouched. Installed the Ubuntu Office converter,
+added only four selected Bunny environment references, and seeded all 24 eligible
+courses before changing the filtered application. Unrelated environment values and
+protected data were verified unchanged. Linux production checks, lint/build and real
+Word/PPT conversion passed. GitHub's confirmed Actions/Webhooks incident currently
+prevents PR checks from starting. Main/production remain bf938956; the updater has
+not been invoked and no gate has been bypassed. See the
+[deployment progress receipt](lms-integration/BUNNY-ADMIN-DEPLOYMENT-20261202.json).
+
+## Bunny-qualified LMS catalogue and incremental review (2026-12-02, local only)
+
+Implemented verified Bunny-only discovery, four teaching categories, metadata/week/
+activity/resource loading on selection, local component visibility/removal/quiz/settings
+edits and real instructor assignment. LMS and Bunny content remain read-only. Actual
+Word/PPT/MP3/PDF, a 20-question quiz and 14 Teams links verified. Fixed Office Online
+failure using selected, protected PDF conversion, and hidden/removed readiness checks.
+50 focused tests and 13 real-source browser checks pass; media acceptance also passed.
+Clean build/types/format/lint and migration drift checks completed. The broader suite
+retains its known progress-fixture failure. With specific user approval, added only
+LearnHub/local domains to both Bunny libraries; preserved Source domains and token
+protection, then verified actual players. This new application work is NOT DEPLOYED.
+See [checklist and exact limits](lms-integration/BUNNY-ADMIN-CHECKLIST-20261202.md) and
+[local receipt](lms-integration/BUNNY-ADMIN-LOCAL-20261202.json). Isolated preview 5187/8018;
+production remains bf938956. No new models, migrations, dependency files or Source changes.
+Hostinger has no Office converter: an approved LibreOffice installation is required for
+Word/PPT inline preview before deployment. No server installation/change was made here.
+The new demo Start/Submit and running learner timers remain the requested next step:
+[learner demo follow-up](lms-integration/LEARNER-DEMO-NEXT-20261202.md).
+
+## Admin LMS course review (2026-12-02, local only)
+
+Implemented a readable full-page Source course workspace, hierarchy filters, actual
+material/quiz previews, local review drafts, pricing/home placement, local text overrides
+and explicit week/component freeze. Native creation retains weekly authoring. See
+[LMS admin review](lms-integration/ADMIN-REVIEW-20261202.md) for scope, evidence and limits.
+
+42 distinct isolated destination checks and 21 hermetic Source checks pass, alongside
+actual-source browser review, local save/publish/hide, types/build/lint/format and no
+migration drift. These are focused results; historic whole-suite failures remain.
+
+NOT DEPLOYED: public and normal local 5173 remain on PR45. New preview runs on 5187
+against isolated local Postgres. Aggregate Source learner/date/recording facts and the
+cover grant require the prepared read-only Source extension before deployed acceptance.
+The learner journey is deliberately deferred until the user reviews the admin.
+
 ## Public KBC programmes and information-only modules (2026-12-01)
 
 Added three editable learning areas, seven programmes and 37 real KBC course/module
@@ -1220,37 +1300,125 @@ All 23 focused category, console-course and API-contract tests passed against
 isolated local PostgreSQL. Frontend lint and production type-check/build passed
 with existing repository warnings.
 
-## Teach on LearnHub application redesign (2026-12-01)
+## Apprentice content integration (2026-12-01)
 
-`/teach` now follows the supplied reference: a back link, a mortarboard illustration,
-a two-step form (Your profile → Teaching expertise), a "Why teach on LearnHub?" panel
-and a "How it works" timeline that highlights where the applicant really is (applying
-or under review). Step 1 needs a headline (3+ chars) and a bio (30+ chars). Step 2
-collects the topics the applicant teaches (chips, up to 10) and an optional website.
+LMS is a read-only source. Source PRs 886/887/891/893 are merged and deployed as
+1245b3c6 (workflow 46719005374, login-api:32 healthy 3/3). No source models, tables,
+migrations, student accounts or learner writes. The actual deployed HTTPS contract,
+scope rejection and PDF range bytes pass. Independent read-only SQL uses its own
+JSON adapter context so Django's global text loaders cannot break content export.
 
-Backend, additive and with no migration: `POST /studio/instructor-profile` accepts
-`expertise` (stored in the existing `InstructorProfile.expertise` JSON column, cleaned
-as plain text, de-duplicated, max 10 × 60 chars). `GET /console/instructors` returns
-it, and the console's applications list shows it as chips. Types regenerated.
+Evidrise owns seven mirror/rights/history tables. Additive catalog 0014 and learning
+0007/0008 migrations are applied to its verified separate database; learner tables
+FORCE RLS. Deployed import from the VPS: four hidden materials, two content versions,
+7 requests/1,058,499 bytes; repeat 2 requests/1,138 bytes and zero new versions/content.
+Scheduled read sync is enabled. No new users, real grants, sales or publications.
 
-Not done: the reference's "Location" field has no column. Adding one needs a
-migration on Neon, so it waits for the user's go-ahead.
+Console LMS content manages preview, display fields, explicit catalogue mappings,
+approval/hide/archive/restore and existing-learner grant/revoke. Rights pin a local
+content version. All progress and native quiz attempts/results stay local. Full
+ordinary enrolments can bind one approved Recorded delivery. Staff sync is audited;
+static sync precedes dynamic detail routes so staff guards run on every method.
 
-Verified: `tsc -b` clean, ruff clean, API contract tests pass, screenshots in light,
-dark and at 390 px with no horizontal scroll and no console errors (`/me` mocked, no
-writes). The new test `test_application_saves_cleaned_expertise_and_staff_see_it`
-could not run: the shared kept `test_*` database has a NOT NULL `role` column on
-`instructor_profiles` that no migration on this branch creates, so every studio and
-console test errors in `setUp`. The test database needs rebuilding (user's call).
+The real Recorded curriculum has 18 chapters/90 activities, 18 quizzes/180 single-choice
+questions. Local synthetic learner acceptance passes real PDF rendering, YouTube,
+native grading, all 90 activity DTOs/completions and all 18 quizzes at 100%. All 18 primary
+PDFs return actual PDF bytes. Desktop/mobile/dark browser checks pass with no app
+exceptions, 5xx or overflow. Test records are local only, without certificates/OTJ.
 
-## Home "New and noteworthy" banner (2026-12-02)
+Player hardening selects one media resource at a time, shows it before long text,
+deduplicates source summaries and preserves notes up to 20,000 characters. Public pinned YouTube needs no
+LMS request; private grants are briefly cached/coalesced with rights rechecked before
+and after access. Unrelated snapshots are deferred on library/admin-list reads.
 
-The `new` home section opens with `components/home/WhatsNewBanner.tsx`: a warm intro
-(pill, headline, "Explore what's new" → `/courses?sort=newest`) beside a drawn desk scene
-(our own SVG/HTML art, no stock photo). The laptop screen shows the newest real course
-(title, cover, lesson count, length) and links to it; the books are the real categories
-of the latest courses. The banner stands alone: on the home page its button opens a
-scrollable window with the 9 newest course cards (fetched only when opened), with
-"See all new courses" → `/courses?sort=newest`. Only the `new` block of `HomePage.tsx`
-changed (now a `NewSection` component). Checked in light/dark at 1440, 820 and 390 px: no
-horizontal scroll, no console errors.
+Validation: 30 source tests, 47 focused destination regressions, query-growth and release
+migration-state checks PASS; frontend types/lint/build PASS with existing bundle/GSAP
+warnings. The full 683 tests are NOT GREEN: 10 failures, 73 errors, 1 skip versus the recorded
+652-test baseline with 8 failures, 73 errors and 1 skip. No new errors; three added non-staff sync subtests
+failed due route ordering, were fixed and pass in the focused all-console guard.
+One older pricing failure did not recur; remaining failures/errors match baseline.
+Both catalogue query assertions use 11 queries against an old budget of 8. Do not claim
+the full suite passes. Evidence, source/runtime identifiers and scope are recorded
+in docs/lms-integration/validation-20261201.json.
+
+Legacy/evidence/tutor review, partial/token/subscription purchases, mirrored-content
+certificate completion and full commercial rollout, Live/Mix and automated Programme/category placement
+remain incomplete. Readiness blocks unsupported content. Source service credential
+expires 8 December 2026 at 19:03 Cairo and needs operational renewal; learner rights have no
+new default expiry. Local branches and stopped Bunny work remain preserved/excluded.
+
+
+Bound enrolments now return their authorised LmsAccess ID from the existing typed
+player API. The old course URL redirects to the pinned local material before any
+legacy lecture is fetched. Bound enrolments cannot fetch/complete legacy lectures,
+so that route cannot award an unrelated old-course completion. Revoked local rights
+return 403 without a legacy fallback; another learner receives 404. HTTP checks,
+constant-query growth and the desktop/mobile browser redirect pass. Existing
+unbound enrolments retain their player. No migration or source change is required.
+Certificate/OTJ issuance for mirrored curricula remains excluded pending its own
+completion policy and acceptance, without changing independent staff grants.
+
+Production receipt: PR 33 is merged, main CI 46729063674 succeeds, and release
+874df58e is deployed. Post-deployment read-only checks pass: healthy services, RLS,
+all migrations, four hidden materials/two versions, no real grants or learner attempts,
+and scheduled sync without errors. See docs/lms-integration/PRODUCTION-20261201.json.
+
+
+Final readiness review also rejects private/unrecognised native quiz images until
+question/pair asset grants exist. Attempt creation and safe question output repeat
+that gate for older approved snapshots. Known public quiz images still render;
+non-HTTPS or credential-bearing media references fail readiness. The actual pilot
+remains ready and all 29 final mirror/native tests pass. No source or schema change.
+
+
+A final timed-out native attempt is committed before a refused retake is raised.
+Previously the attempt-limit error could roll back the saved timeout result.
+Both allowed-retake and exhausted-limit regressions pass, along with all 30 final
+mirror/native tests and lint/format. No source, schema or API-contract changes.
+
+
+Live production check caught a scheduled ECS handover: login-api scales to zero
+at night while night-api serves the same target groups. The latter lacked the five
+export references and returned export_disabled/503. Only those existing pinned
+references were added to night-api:11. Its image, roles, business settings, routing,
+desired counts and scaling policies were preserved. The night rollout and full HTTPS
+contract/media boundaries pass. Automatic beat sync recovered its expired checkpoint
+with 3 requests/3,448 bytes and no duplicate content; the error cleared. Future source
+CI already restarts current service task definitions, preserving both variants.
+
+The verified app release is PR35/457f4017, main CI46732397525. Production services,
+separate DB/RLS, all migrations, four hidden materials/two versions and no real grants
+or attempts pass. Publication additionally permits only supported Recorded materials;
+Live/Mix/Review remain blocked until their workflows exist, including for complete
+static content. Focused publication positive/negative and archive/edit checks pass.
+See docs/lms-integration/SOURCE-NIGHT-20261201.json and PRODUCTION-20261201.json.
+
+
+## 2026-12-02 — Authoritative LMS catalogue and learner flow
+
+Supersedes the pilot mirror architecture at the user's explicit request. The deployed source v2 read-only adapter discovers all 399 source records (272 active, 36 legacy) and serves outlines/activities/media on demand. Evidrise stores descriptors and marketing/mappings/prices/local learner history, with no second persisted curriculum. Source PRs897/899 and41 source contract tests passed; deployed HTTPS validated PDF206, access boundaries and248-byte unchanged discovery. No source business database or learner writes.
+
+Initial editable catalogue/programme/category associations use explicit source identity and reference matches; actual missing products/programmes start hidden. Staff can edit/unlink, choose price and home placement, preview source activities, publish/hide and keep student rights. A local commercial release contains no lessons. Orders reserve source identity and access terms before payment, and fulfilment creates one local source right; remapping during payment does not substitute content. Background refresh is coalesced. Offline marketing editing and unused-pilot retirement protect learner/order history.
+
+Validation:91 focused integration/commerce/subscription/API/RLS/query tests passed, plus3 source-authoring/legacy guards. Real browser acceptance used synthetic actors only in verified local Postgres: admin edit/price/publication, featured home, free checkout, My learning, real source PDF,10-question native quiz100%, cross-student404, desktop/mobile/dark. Mobile content sizing and a home-page skeleton nesting error were corrected. TypeScript/lint/production build passed. Earlier full-suite baseline failures remain documented; this is not a whole-suite green claim.
+
+Additive migrations: catalog0015_lms_catalogue_mapping; commerce0014_lms_order_binding; learning0009_lms_entitlement_scope. Production application/deployment receipts are recorded separately after the pinned green release. Live/Mix, evidence/review, partial purchase and certificate/OTJ acceptance remain explicit unfinished kit work, blocked by readiness. Stopped Bunny changes and all private tooling/profiles/env files are excluded.
+
+
+### LMS delivery references — 2 December2026
+
+Source delivery/recording GET adapters are merged/deployed in PRs902/903 (eef99f6), CI/CD46771896067 success;49 source tests and actual HTTPS/S3 range206/occurrence404 pass. No source models, migrations, learner or calendar writes.
+
+The destination delivery release adds scoped Live/Mix/Recorded schedules, existing source recordings, short-lived renewable playback, local bounded watch coverage, paid group/date/mode snapshots and audited same-group date review. Source Windows timezone aliases preserve DST/local-date boundaries. Recorded never exposes live joining and replay never fabricates attendance. Existing native drafts are protected against a second source curriculum. Additive learning0010 stores one recording-duration integer. Real local recording browser acceptance passes playback heartbeat, other-student404, desktop/mobile/dark and no overflow/exceptions/API5xx. Final focused test and deployment receipts are linked in the integration handoff; whole-suite baseline failures and remaining formal evidence/review/OTJ/partial-sale workflows remain explicit.
+
+
+### Authoritative LMS current boundary:2 December2026
+
+See [current integration roadmap](lms-integration/ROADMAP.md). Delivery PR38, monthly work39, reflection40, attendance41 and Required-time/destination certificates42 are deployed, through learning0013. Older pilot and pending statements above are dated history. Explicit Source-ID token/stage purchases now pass the actual Source browser journey; final regression and destination-only rollout are pending. Source remains read-only and no second curriculum is persisted. Official Source student OTJ/qualification awards are not fabricated. Existing native fixed-instalment provider collection is not claimed complete.
+
+PR43/main 3be7ba4c240c27024749e5ccdfbff273dcde1b75 is deployed. Explicit Source-ID token/stage rights, preserved histories/full cash-token upgrades, refunds/expiry/subscriptions and all protected reads have93 focused tests plus actual Source browser acceptance. catalog0016/commerce0015/learning0014 are applied; backup and unchanged previous data signatures verified.11 learner FORCE RLS tables, all services active and production/local/source checks PASS. See docs/lms-integration/SCOPED-SALES-PRODUCTION-20261202.json. No Source writes or production synthetic records.
+
+
+### Direct test workspace entry:2 December2026
+
+At the owner's explicit request, the test installation can skip private-link activation with LEARNHUB_WORKSPACE_PREVIEW_PUBLIC=1. Existing nine allowlisted roles still use normal sessions, CSRF, role permissions and RLS. Direct console/studio/business/personal links select an appropriate demo role and the Workspace menu remains available. Private mode and ordinary login can be restored with their existing environment toggles. No Source changes, database migration or course/publication/payment mutation. The paused full-page LMS editor is excluded from this release. Deployed in PR45/main b081b23a2057f9fb00c250704848402e2e39b96f.16 focused workspace tests,7 frontend logic checks,14 deployer tests (2 platform skips), clean exact-release checks and production/local API/browser acceptance PASS. All nine roles are available without an activation key; a fresh browser opens the admin link directly and can switch to a non-staff learner. See docs/lms-integration/WORKSPACE-DIRECT-PRODUCTION-20261202.json.

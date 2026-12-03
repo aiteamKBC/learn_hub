@@ -1,0 +1,39 @@
+{
+  "result": "PASS",
+  "read_only_verified": true,
+  "source_learner_queries": false,
+  "source_writes": false,
+  "engine": "apprentice-monthly-v1:a9532e75cbcbbafa11a44ec3cc26915189e4736d3494225b5905b7c472a97033",
+  "actual_assignments": [
+    {
+      "topics": 1,
+      "ksbs": 0,
+      "resources": 0,
+      "reflection_prompt": true
+    },
+    {
+      "topics": 1,
+      "ksbs": 71,
+      "resources": 0,
+      "reflection_prompt": true
+    },
+    {
+      "topics": 1,
+      "ksbs": 62,
+      "resources": 0,
+      "reflection_prompt": true
+    },
+    {
+      "topics": 1,
+      "ksbs": 71,
+      "resources": 0,
+      "reflection_prompt": true
+    },
+    {
+      "topics": 1,
+      "ksbs": 33,
+      "resources": 0,
+      "reflection_prompt": true
+    }
+  ]
+}

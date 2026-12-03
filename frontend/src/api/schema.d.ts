@@ -625,6 +625,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/catalog/lms-covers/{source_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lms Course Cover */
+        get: operations["apps_catalog_api_lms_course_cover"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/catalog/categories": {
         parameters: {
             query?: never;
@@ -825,6 +842,570 @@ export interface paths {
         };
         /** Catalogue Image */
         get: operations["apps_catalog_programme_api_catalogue_image"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learning/lms-offers/{course_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lms Public Token Offers */
+        get: operations["apps_learning_lms_sale_api_lms_public_token_offers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learning/lms-offers/{course_id}/unlock-course": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Lms Unlock Full Course */
+        post: operations["apps_learning_lms_sale_api_lms_unlock_full_course"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learning/lms-offers/{offer_id}/unlock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Lms Unlock Token Offer */
+        post: operations["apps_learning_lms_sale_api_lms_unlock_token_offer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learning/lms/{access_id}/attendance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Attendance */
+        get: operations["apps_learning_lms_delivery_api_attendance"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learning/lms/{access_id}/delivery": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Delivery */
+        get: operations["apps_learning_lms_delivery_api_delivery"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learning/lms/{access_id}/delivery/{occurrence_id}/join": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Join */
+        get: operations["apps_learning_lms_delivery_api_join"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learning/lms/{access_id}/delivery/{occurrence_id}/recordings/{artifact_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Recording */
+        get: operations["apps_learning_lms_delivery_api_recording"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learning/lms/{access_id}/delivery/{occurrence_id}/recordings/{artifact_id}/progress": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Watch */
+        post: operations["apps_learning_lms_delivery_api_watch"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learning/lms/{access_id}/components/{component_id}/reflection": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lms Reflection Page */
+        get: operations["apps_learning_lms_work_api_lms_reflection_page"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Lms Reflection Save */
+        patch: operations["apps_learning_lms_work_api_lms_reflection_save"];
+        trace?: never;
+    };
+    "/api/v1/learning/lms/{access_id}/components/{component_id}/reflection/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Lms Reflection Submit */
+        post: operations["apps_learning_lms_work_api_lms_reflection_submit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learning/lms/{access_id}/components/{component_id}/work": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lms Work Page */
+        get: operations["apps_learning_lms_work_api_lms_work_page"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learning/lms/{access_id}/components/{component_id}/work/{topic_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Lms Work Save */
+        patch: operations["apps_learning_lms_work_api_lms_work_save"];
+        trace?: never;
+    };
+    "/api/v1/learning/lms/{access_id}/components/{component_id}/work/{topic_id}/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Lms Work Submit */
+        post: operations["apps_learning_lms_work_api_lms_work_submit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learning/lms/{access_id}/components/{component_id}/work/{topic_id}/presentation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Lms Work Presentation */
+        post: operations["apps_learning_lms_work_api_lms_work_presentation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learning/lms/{access_id}/components/{component_id}/work-files": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Lms Work Upload */
+        post: operations["apps_learning_lms_work_api_lms_work_upload"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learning/lms/{access_id}/work-files/{file_id}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Lms Work Confirm File */
+        post: operations["apps_learning_lms_work_api_lms_work_confirm_file"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learning/lms/{access_id}/work-files/{file_id}/content": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Lms Work Upload Content */
+        post: operations["apps_learning_lms_work_api_lms_work_upload_content"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learning/lms/{access_id}/work-files/{file_id}/download": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lms Work Download File */
+        get: operations["apps_learning_lms_work_api_lms_work_download_file"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learning/lms/{access_id}/coaching/slots": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lms Coaching Slots */
+        get: operations["apps_learning_lms_work_api_lms_coaching_slots"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learning/lms/{access_id}/coaching/bookings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lms Coaching Bookings */
+        get: operations["apps_learning_lms_work_api_lms_coaching_bookings"];
+        put?: never;
+        /** Lms Coaching Book */
+        post: operations["apps_learning_lms_work_api_lms_coaching_book"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learning/lms/{access_id}/coaching/bookings/{booking_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Lms Coaching Cancel */
+        post: operations["apps_learning_lms_work_api_lms_coaching_cancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learning/lms/{access_id}/achievement": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lms Achievement */
+        get: operations["apps_learning_lms_api_lms_achievement"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learning/lms/{access_id}/certificate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Lms Claim Certificate */
+        post: operations["apps_learning_lms_api_lms_claim_certificate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learning/lms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lms Library */
+        get: operations["apps_learning_lms_api_lms_library"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learning/lms/{access_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lms Player */
+        get: operations["apps_learning_lms_api_lms_player"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learning/lms/{access_id}/components/{component_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lms Component */
+        get: operations["apps_learning_lms_api_lms_component"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learning/lms/{access_id}/components/{component_id}/progress": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Lms Progress */
+        post: operations["apps_learning_lms_api_lms_progress"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learning/lms/{access_id}/components/{component_id}/attempts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lms Attempt History */
+        get: operations["apps_learning_lms_api_lms_attempt_history"];
+        put?: never;
+        /** Lms Start Attempt */
+        post: operations["apps_learning_lms_api_lms_start_attempt"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learning/lms/{access_id}/attempts/{attempt_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Lms Submit Attempt */
+        post: operations["apps_learning_lms_api_lms_submit_attempt"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learning/lms/{access_id}/components/{component_id}/assets/{asset_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lms Media */
+        get: operations["apps_learning_lms_api_lms_media"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learning/lms/{access_id}/components/{component_id}/assets/{asset_id}/document-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lms Document Preview */
+        get: operations["apps_learning_lms_api_lms_document_preview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learning/lms/{access_id}/components/{component_id}/assets/{asset_id}/preview.pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lms Document Pdf */
+        get: operations["apps_learning_lms_api_lms_document_pdf"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learning/lms/{access_id}/components/{component_id}/images/{asset_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lms Image */
+        get: operations["apps_learning_lms_api_lms_image"];
         put?: never;
         post?: never;
         delete?: never;
@@ -8276,6 +8857,810 @@ export interface paths {
         patch: operations["apps_platform_console_enrolments_update_enrolment"];
         trace?: never;
     };
+    "/api/v1/console/lms-sources/{source_id}/grants/{access_id}/attendance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lms Staff Attendance */
+        get: operations["apps_platform_console_lms_attendance_lms_staff_attendance"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/lms-sources/{source_id}/grants/{access_id}/attendance/{occurrence_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Lms Staff Verify Attendance */
+        post: operations["apps_platform_console_lms_attendance_lms_staff_verify_attendance"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/lms-sources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lms List */
+        get: operations["apps_platform_console_lms_sources_lms_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/lms-sources/sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Lms Sync */
+        post: operations["apps_platform_console_lms_sources_lms_sync"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/lms-sources/{source_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lms Detail */
+        get: operations["apps_platform_console_lms_sources_lms_detail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Lms Patch */
+        patch: operations["apps_platform_console_lms_sources_lms_patch"];
+        trace?: never;
+    };
+    "/api/v1/console/lms-sources/{source_id}/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lms Preview */
+        get: operations["apps_platform_console_lms_sources_lms_preview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/lms-sources/{source_id}/preview/{component_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lms Activity Preview */
+        get: operations["apps_platform_console_lms_sources_lms_activity_preview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/lms-sources/{source_id}/preview/{component_id}/images/{asset_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lms Preview Image */
+        get: operations["apps_platform_console_lms_sources_lms_preview_image"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/lms-sources/{source_id}/publication": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Lms Publication */
+        post: operations["apps_platform_console_lms_sources_lms_publication"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/lms-sources/{source_id}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Lms Archive */
+        post: operations["apps_platform_console_lms_sources_lms_archive"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/lms-sources/{source_id}/grants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lms Grants */
+        get: operations["apps_platform_console_lms_sources_lms_grants"];
+        put?: never;
+        /** Lms Grant */
+        post: operations["apps_platform_console_lms_sources_lms_grant"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/lms-sources/{source_id}/grants/{access_id}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Lms Revoke */
+        post: operations["apps_platform_console_lms_sources_lms_revoke"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/lms-sources/{source_id}/grants/{access_id}/delivery": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Lms Refresh Delivery */
+        post: operations["apps_platform_console_lms_sources_lms_refresh_delivery"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/lms-sources/{source_id}/grants/{access_id}/delivery-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lms Delivery Preview */
+        get: operations["apps_platform_console_lms_sources_lms_delivery_preview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/lms-catalogue/facets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lms Catalogue Facets */
+        get: operations["apps_platform_console_lms_catalogue_lms_catalogue_facets"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/lms-catalogue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lms Catalogue */
+        get: operations["apps_platform_console_lms_catalogue_lms_catalogue"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/lms-sources/{source_id}/selection": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lms Source Selection */
+        get: operations["apps_platform_console_lms_offers_lms_source_selection"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/lms-sources/{source_id}/token-offers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lms Token Offers */
+        get: operations["apps_platform_console_lms_offers_lms_token_offers"];
+        put?: never;
+        /** Lms Create Token Offer */
+        post: operations["apps_platform_console_lms_offers_lms_create_token_offer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/lms-sources/{source_id}/token-offers/{offer_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Lms Update Token Offer */
+        put: operations["apps_platform_console_lms_offers_lms_update_token_offer"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/lms-sources/{source_id}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lms Review Workspace */
+        get: operations["apps_platform_console_lms_review_lms_review_workspace"];
+        /** Lms Review Save */
+        put: operations["apps_platform_console_lms_review_lms_review_save"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/lms-sources/{source_id}/review/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lms Review Summary */
+        get: operations["apps_platform_console_lms_review_lms_review_summary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/lms-sources/{source_id}/review/weeks/{week_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lms Review Week */
+        get: operations["apps_platform_console_lms_review_lms_review_week"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/lms-sources/{source_id}/cover": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lms Review Cover */
+        get: operations["apps_platform_console_lms_review_lms_review_cover"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/lms-sources/{source_id}/review/discard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Lms Review Discard */
+        post: operations["apps_platform_console_lms_review_lms_review_discard"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/lms-sources/{source_id}/review/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Lms Review Publish */
+        post: operations["apps_platform_console_lms_review_lms_review_publish"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/lms-sources/{source_id}/review/activities/{component_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lms Review Activity */
+        get: operations["apps_platform_console_lms_review_lms_review_activity"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/lms-sources/{source_id}/review/activities/{component_id}/assets/{asset_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lms Review Asset */
+        get: operations["apps_platform_console_lms_review_lms_review_asset"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/lms-sources/{source_id}/review/activities/{component_id}/assets/{asset_id}/document-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lms Review Document */
+        get: operations["apps_platform_console_lms_review_lms_review_document"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/lms-sources/{source_id}/review/activities/{component_id}/assets/{asset_id}/preview.pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lms Review Document Pdf */
+        get: operations["apps_platform_console_lms_review_lms_review_document_pdf"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/lms-sources/{source_id}/review/activities/{component_id}/try-quiz": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Lms Review Quiz */
+        post: operations["apps_platform_console_lms_review_lms_review_quiz"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/lms-sources/{source_id}/review/activities/{component_id}/try-response": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Lms Review Response */
+        post: operations["apps_platform_console_lms_review_lms_review_response"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/lms-sources/{source_id}/review/delivery": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lms Review Delivery */
+        get: operations["apps_platform_console_lms_review_lms_review_delivery"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/lms-sources/{source_id}/review/delivery/{occurrence_id}/recordings/{artifact_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lms Review Recording */
+        get: operations["apps_platform_console_lms_review_lms_review_recording"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/lms-sources/{source_id}/review/activities/{component_id}/edit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lms Review Edit */
+        get: operations["apps_platform_console_lms_review_lms_review_edit"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/lms-sources/{source_id}/review/content": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Lms Review Content */
+        post: operations["apps_platform_console_lms_review_lms_review_content"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/lms-sources/{source_id}/review/structure": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Lms Review Structure */
+        post: operations["apps_platform_console_lms_review_lms_review_structure"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/lms-sources/{source_id}/review/activities/{component_id}/upload": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Lms Review Upload */
+        post: operations["apps_platform_console_lms_review_lms_review_upload"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/lms-sources/{source_id}/review/activities/{component_id}/files": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Lms Review Files */
+        post: operations["apps_platform_console_lms_review_lms_review_files"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/lms-sources/{source_id}/review/readiness": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lms Review Readiness */
+        get: operations["apps_platform_console_lms_review_lms_review_readiness"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/lms-tutors": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lms Tutor Options */
+        get: operations["apps_platform_console_lms_review_lms_tutor_options"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/lms-coaches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lms Coach Choices */
+        get: operations["apps_platform_console_lms_work_lms_coach_choices"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/lms-work": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lms Work Queue */
+        get: operations["apps_platform_console_lms_work_lms_work_queue"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/lms-work/{submission_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lms Work Detail */
+        get: operations["apps_platform_console_lms_work_lms_work_detail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/lms-work/{submission_id}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Lms Work Review */
+        post: operations["apps_platform_console_lms_work_lms_work_review"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/lms-work-files/{file_id}/download": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lms Staff Work File */
+        get: operations["apps_platform_console_lms_work_lms_staff_work_file"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/lms-sources/{source_id}/coaching-slots": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lms Staff Coaching Slots */
+        get: operations["apps_platform_console_lms_work_lms_staff_coaching_slots"];
+        put?: never;
+        /** Lms Staff Create Coaching Slot */
+        post: operations["apps_platform_console_lms_work_lms_staff_create_coaching_slot"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/lms-sources/{source_id}/coaching-slots/{slot_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Lms Staff Cancel Coaching Slot */
+        delete: operations["apps_platform_console_lms_work_lms_staff_cancel_coaching_slot"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/console/moderation/summary": {
         parameters: {
             query?: never;
@@ -11398,6 +12783,11 @@ export interface components {
              * @default popular
              */
             sort: string;
+            /**
+             * Featured
+             * @default false
+             */
+            featured: boolean;
             /** Delivery */
             delivery?: ("recorded" | "live" | "both") | null;
             /** Currency */
@@ -11412,6 +12802,11 @@ export interface components {
         };
         /** CourseCard */
         CourseCard: {
+            /**
+             * Show On Home
+             * @default true
+             */
+            show_on_home: boolean;
             /**
              * Id
              * Format: uuid
@@ -11521,6 +12916,11 @@ export interface components {
         };
         /** CourseDetail */
         CourseDetail: {
+            /**
+             * Show On Home
+             * @default true
+             */
+            show_on_home: boolean;
             /**
              * Id
              * Format: uuid
@@ -11911,6 +13311,1084 @@ export interface components {
             /** Programmes */
             programmes: components["schemas"]["CatalogueProgrammeCard"][];
         };
+        /** LmsPublicTokenOfferOut */
+        LmsPublicTokenOfferOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Title */
+            title: string;
+            /** Token Price */
+            token_price: number;
+            /** Version */
+            version: number;
+            /** Component Count */
+            component_count: number;
+            /** Owned */
+            owned: boolean;
+        };
+        /** LmsPublicTokenOffersOut */
+        LmsPublicTokenOffersOut: {
+            /** Items */
+            items: components["schemas"]["LmsPublicTokenOfferOut"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+            /** Source Course Id */
+            source_course_id?: string | null;
+            /** Access Id */
+            access_id?: string | null;
+            /**
+             * Full Access
+             * @default false
+             */
+            full_access: boolean;
+            /** Full Course Token Price */
+            full_course_token_price?: number | null;
+        };
+        /** LmsTokenUnlockOut */
+        LmsTokenUnlockOut: {
+            /**
+             * Access Id
+             * Format: uuid
+             */
+            access_id: string;
+            /**
+             * Entitlement Id
+             * Format: uuid
+             */
+            entitlement_id: string;
+            /** Tokens Spent */
+            tokens_spent: number;
+            /** Balance */
+            balance: number;
+        };
+        /** LmsFullTokenUnlockIn */
+        LmsFullTokenUnlockIn: {
+            /** Expected Price */
+            expected_price: number;
+        };
+        /** LmsTokenUnlockIn */
+        LmsTokenUnlockIn: {
+            /** Expected Version */
+            expected_version: number;
+        };
+        /** LmsAttendanceHistoryOut */
+        LmsAttendanceHistoryOut: {
+            /** Version */
+            version: number;
+            /**
+             * Changed At
+             * Format: date-time
+             */
+            changed_at: string;
+            /** Snapshot */
+            snapshot: {
+                [key: string]: unknown;
+            };
+        };
+        /** LmsAttendancePageOut */
+        LmsAttendancePageOut: {
+            /**
+             * Access Id
+             * Format: uuid
+             */
+            access_id: string;
+            /** Learner Name */
+            learner_name: string;
+            /** Delivery Kind */
+            delivery_kind: string;
+            /** Items */
+            items: components["schemas"]["LmsAttendanceRowOut"][];
+        };
+        /** LmsAttendanceRowOut */
+        LmsAttendanceRowOut: {
+            /** Occurrence Id */
+            occurrence_id: string;
+            /** Session Number */
+            session_number: number;
+            /**
+             * Start At
+             * Format: date-time
+             */
+            start_at: string;
+            /**
+             * End At
+             * Format: date-time
+             */
+            end_at: string;
+            /** Timezone */
+            timezone: string;
+            /** Status */
+            status: string;
+            /** Previous Status */
+            previous_status: string | null;
+            /** Attended Seconds */
+            attended_seconds: number | null;
+            /** Verification Method */
+            verification_method: string | null;
+            /** Verified At */
+            verified_at: string | null;
+            /** Stale */
+            stale: boolean;
+            /** Completion Override */
+            completion_override: boolean;
+            /** Version */
+            version: number;
+            /** Can Record */
+            can_record: boolean;
+            /** Fingerprint */
+            fingerprint: string;
+            /** Reason */
+            reason: string;
+            /** Evidence Reference */
+            evidence_reference: string;
+            /** History */
+            history: components["schemas"]["LmsAttendanceHistoryOut"][];
+        };
+        /** LmsDeliveryOut */
+        LmsDeliveryOut: {
+            /** Delivery Kind */
+            delivery_kind: string;
+            /** State */
+            state: string;
+            /** Start Date */
+            start_date: string | null;
+            /** End Date */
+            end_date: string | null;
+            /** Sessions */
+            sessions: components["schemas"]["LmsSessionOut"][];
+        };
+        /** LmsRecordingStateOut */
+        LmsRecordingStateOut: {
+            /** Id */
+            id: string;
+            /** State */
+            state: string;
+            /** Position Sec */
+            position_sec: number;
+            /** Duration Seconds */
+            duration_seconds: number;
+            /** Completed */
+            completed: boolean;
+        };
+        /** LmsSessionOut */
+        LmsSessionOut: {
+            /** Id */
+            id: string;
+            /** Session Number */
+            session_number: number;
+            /**
+             * Start At
+             * Format: date-time
+             */
+            start_at: string;
+            /**
+             * End At
+             * Format: date-time
+             */
+            end_at: string;
+            /** Timezone */
+            timezone: string;
+            /** Status */
+            status: string;
+            /** Can Join */
+            can_join: boolean;
+            /** Recordings */
+            recordings: components["schemas"]["LmsRecordingStateOut"][];
+            /** Component Ids */
+            component_ids: string[];
+            /**
+             * Attendance Status
+             * @default unconfirmed
+             */
+            attendance_status: string;
+            /** Attendance Verified At */
+            attendance_verified_at?: string | null;
+            /** Attendance Method */
+            attendance_method?: string | null;
+        };
+        /** LmsMeetingLinkOut */
+        LmsMeetingLinkOut: {
+            /** Url */
+            url: string;
+        };
+        /** LmsRecordingMediaOut */
+        LmsRecordingMediaOut: {
+            /** Url */
+            url: string;
+            /** Kind */
+            kind: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+        };
+        /** LmsRecordingWatchOut */
+        LmsRecordingWatchOut: {
+            /** Position Sec */
+            position_sec: number;
+            /** Duration Seconds */
+            duration_seconds: number;
+            /** Completed */
+            completed: boolean;
+        };
+        /** LmsRecordingWatchIn */
+        LmsRecordingWatchIn: {
+            /** Position Sec */
+            position_sec: number;
+            /** Duration Seconds */
+            duration_seconds: number;
+        };
+        /** LmsMonthlyAnswers */
+        LmsMonthlyAnswers: {
+            /**
+             * Month
+             * @default
+             */
+            month: string;
+            /**
+             * Understood
+             * @default
+             */
+            understood: string;
+            /**
+             * Gainedskills
+             * @default
+             */
+            gainedSkills: string;
+            /**
+             * Lmsreflection
+             * @default
+             */
+            lmsReflection: string;
+            /**
+             * Integratedreflection
+             * @default
+             */
+            integratedReflection: string;
+            /**
+             * Careerimpact
+             * @default
+             */
+            careerImpact: string;
+            /**
+             * Jobimpact
+             * @default
+             */
+            jobImpact: string;
+            /**
+             * Employerimpact
+             * @default
+             */
+            employerImpact: string;
+            /**
+             * Actionplan
+             * @default
+             */
+            actionPlan: string;
+            /**
+             * Epapreparedness
+             * @default
+             */
+            epaPreparedness: string;
+            /**
+             * Plannedreviewed
+             * @default false
+             */
+            plannedReviewed: boolean;
+            /**
+             * Newknowledge
+             * @default false
+             */
+            newKnowledge: boolean;
+            /**
+             * Newskills
+             * @default false
+             */
+            newSkills: boolean;
+            /**
+             * Sharingconsent
+             * @default false
+             */
+            sharingConsent: boolean;
+            /**
+             * Employerbenefit
+             * @default false
+             */
+            employerBenefit: boolean;
+            /**
+             * Presentationreviewed
+             * @default false
+             */
+            presentationReviewed: boolean;
+            /**
+             * Meetingkey
+             * @default
+             */
+            meetingKey: string;
+            /**
+             * Presentationtoken
+             * @default
+             */
+            presentationToken: string;
+            /** Timeentries */
+            timeEntries?: components["schemas"]["LmsWorkTimeEntry"][];
+            /** Evidence */
+            evidence?: components["schemas"]["LmsWorkEvidenceLink"][];
+            /** Claims */
+            claims?: components["schemas"]["LmsWorkClaim"][];
+            /** Slides */
+            slides?: components["schemas"]["LmsWorkSlide"][];
+            answerFile?: components["schemas"]["LmsWorkSelectedFile"];
+            uploadedPresentation?: components["schemas"]["LmsWorkSelectedFile"];
+        };
+        /** LmsReflectionAnswers */
+        LmsReflectionAnswers: {
+            /**
+             * Learningreflection
+             * @default
+             */
+            learningReflection: string;
+            /** Claims */
+            claims?: components["schemas"]["LmsReflectionClaim"][];
+            /**
+             * Applicationtype
+             * @default
+             * @enum {string}
+             */
+            applicationType: "" | "already" | "plan" | "unsure";
+            /**
+             * Applicationtext
+             * @default
+             */
+            applicationText: string;
+            /** Evidence */
+            evidence?: string[];
+            /**
+             * Evidenceconsent
+             * @default false
+             */
+            evidenceConsent: boolean;
+            /** Selectedbenefits */
+            selectedBenefits?: string[];
+            /**
+             * Benefitexplanation
+             * @default
+             */
+            benefitExplanation: string;
+            /** Actualtimehours */
+            actualTimeHours?: number | null;
+            /**
+             * Datecompleted
+             * @default
+             */
+            dateCompleted: string;
+            /**
+             * Paidhours
+             * @default yes
+             * @enum {string}
+             */
+            paidHours: "" | "yes" | "no";
+            /**
+             * Otjhconfirmed
+             * @default false
+             */
+            otjhConfirmed: boolean;
+            /**
+             * Signeddeclaration
+             * @default false
+             */
+            signedDeclaration: boolean;
+        };
+        /** LmsReflectionClaim */
+        LmsReflectionClaim: {
+            /** Code */
+            code: string;
+            /**
+             * Explanation
+             * @default
+             */
+            explanation: string;
+            /** Before */
+            before?: number | null;
+            /** After */
+            after?: number | null;
+        };
+        /** LmsReflectionPageOut */
+        LmsReflectionPageOut: {
+            /** Source Revision */
+            source_revision: string;
+            /** Engine */
+            engine: string;
+            /** Title */
+            title: string;
+            /** Kind */
+            kind: string;
+            /** Prompt */
+            prompt: string;
+            /** Expected Hours */
+            expected_hours: number;
+            /** Ksbs */
+            ksbs: components["schemas"]["LmsWorkKsbOut"][];
+            /** Benefits */
+            benefits: string[];
+            /** Evidence Required */
+            evidence_required: boolean;
+            calendar: components["schemas"]["LmsWorkCalendarOut"];
+            document: components["schemas"]["LmsWorkDocumentOut"];
+            /** Files */
+            files: components["schemas"]["LmsWorkFileOut"][];
+        };
+        /** LmsWorkAnswers */
+        LmsWorkAnswers: {
+            /**
+             * Assignmentanswer
+             * @default
+             */
+            assignmentAnswer: string;
+            /**
+             * Whatyoulearned
+             * @default
+             */
+            whatYouLearned: string;
+            /**
+             * Businessimpact
+             * @default
+             */
+            businessImpact: string;
+            /**
+             * Actualtimehours
+             * @default 0
+             */
+            actualTimeHours: number;
+            monthlyAssignment?: components["schemas"]["LmsMonthlyAnswers"];
+            reflection?: components["schemas"]["LmsReflectionAnswers"] | null;
+        };
+        /** LmsWorkCalendarOut */
+        LmsWorkCalendarOut: {
+            /** Today */
+            today: string;
+            /** Coveredyears */
+            coveredYears: number[];
+            /** Bankholidays */
+            bankHolidays: components["schemas"]["LmsWorkHolidayOut"][];
+        };
+        /** LmsWorkCheckOut */
+        LmsWorkCheckOut: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Passed */
+            passed: boolean;
+        };
+        /** LmsWorkClaim */
+        LmsWorkClaim: {
+            /** Code */
+            code: string;
+            /**
+             * Explanation
+             * @default
+             */
+            explanation: string;
+            /** Evidenceids */
+            evidenceIds?: string[];
+        };
+        /** LmsWorkDocumentOut */
+        LmsWorkDocumentOut: {
+            /** Id */
+            id: string | null;
+            /** Topic Id */
+            topic_id: string;
+            /** Version */
+            version: number;
+            /** Status */
+            status: string;
+            answers: components["schemas"]["LmsWorkAnswers"];
+            /** Checks */
+            checks: components["schemas"]["LmsWorkCheckOut"][];
+            /** Feedback */
+            feedback: string;
+            /** Submitted At */
+            submitted_at: string | null;
+            /** Reviewed At */
+            reviewed_at: string | null;
+            /** Source Changed */
+            source_changed: boolean;
+            /** History */
+            history: components["schemas"]["LmsWorkHistoryOut"][];
+        };
+        /** LmsWorkEvidenceLink */
+        LmsWorkEvidenceLink: {
+            /** Id */
+            id: string;
+            /**
+             * Url
+             * @default
+             */
+            url: string;
+            /**
+             * Points
+             * @default
+             */
+            points: string;
+        };
+        /** LmsWorkFileOut */
+        LmsWorkFileOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Filename */
+            filename: string;
+            /** Purpose */
+            purpose: string;
+            /** Mime Type */
+            mime_type: string;
+            /** Size Bytes */
+            size_bytes: number;
+            /** Status */
+            status: string;
+        };
+        /** LmsWorkHistoryOut */
+        LmsWorkHistoryOut: {
+            /** Version */
+            version: number;
+            /** Status */
+            status: string;
+            /** Feedback */
+            feedback: string;
+            /**
+             * Changed At
+             * Format: date-time
+             */
+            changed_at: string;
+        };
+        /** LmsWorkHolidayOut */
+        LmsWorkHolidayOut: {
+            /** Date */
+            date: string;
+            /** Title */
+            title: string;
+        };
+        /** LmsWorkKsbOut */
+        LmsWorkKsbOut: {
+            /** Code */
+            code: string;
+            /** Title */
+            title: string;
+            /** Description */
+            description: string;
+        };
+        /** LmsWorkSelectedFile */
+        LmsWorkSelectedFile: {
+            /**
+             * Id
+             * @default
+             */
+            id: string;
+            /**
+             * Name
+             * @default
+             */
+            name: string;
+        };
+        /** LmsWorkSlide */
+        LmsWorkSlide: {
+            /**
+             * Title
+             * @default
+             */
+            title: string;
+            /**
+             * Body
+             * @default
+             */
+            body: string;
+        };
+        /** LmsWorkTimeEntry */
+        LmsWorkTimeEntry: {
+            /**
+             * Topic
+             * @default
+             */
+            topic: string;
+            /**
+             * Date
+             * @default
+             */
+            date: string;
+            /**
+             * Hours
+             * @default 0
+             */
+            hours: number;
+        };
+        /** LmsReflectionSaveIn */
+        LmsReflectionSaveIn: {
+            /** Expected Version */
+            expected_version: number;
+            /** Source Revision */
+            source_revision: string;
+            answers: components["schemas"]["LmsReflectionAnswers"];
+        };
+        /** LmsWorkVersionIn */
+        LmsWorkVersionIn: {
+            /** Expected Version */
+            expected_version: number;
+        };
+        /** LmsWorkPageOut */
+        LmsWorkPageOut: {
+            /** Source Revision */
+            source_revision: string;
+            /** Engine */
+            engine: string;
+            /** Title */
+            title: string;
+            /** Expected Hours */
+            expected_hours: number;
+            /** Topics */
+            topics: components["schemas"]["LmsWorkTopicOut"][];
+            /** Ksbs */
+            ksbs: components["schemas"]["LmsWorkKsbOut"][];
+            calendar: components["schemas"]["LmsWorkCalendarOut"];
+            /** Documents */
+            documents: components["schemas"]["LmsWorkDocumentOut"][];
+            /** Files */
+            files: components["schemas"]["LmsWorkFileOut"][];
+        };
+        /** LmsWorkResourceOut */
+        LmsWorkResourceOut: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+        };
+        /** LmsWorkTopicOut */
+        LmsWorkTopicOut: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Question */
+            question: string;
+            /** Instructions */
+            instructions: string;
+            /** Resources */
+            resources: components["schemas"]["LmsWorkResourceOut"][];
+        };
+        /** LmsWorkSaveIn */
+        LmsWorkSaveIn: {
+            /** Expected Version */
+            expected_version: number;
+            /** Source Revision */
+            source_revision: string;
+            answers: components["schemas"]["LmsWorkAnswers"];
+        };
+        /** LmsWorkPresentationOut */
+        LmsWorkPresentationOut: {
+            /** Filename */
+            filename: string;
+            /** Content Type */
+            content_type: string;
+            /** Content Base64 */
+            content_base64: string;
+            /** Presentation Token */
+            presentation_token: string;
+        };
+        /** LmsWorkUploadOut */
+        LmsWorkUploadOut: {
+            file: components["schemas"]["LmsWorkFileOut"];
+        };
+        /** LmsWorkUploadIn */
+        LmsWorkUploadIn: {
+            /** Filename */
+            filename: string;
+            /**
+             * Purpose
+             * @enum {string}
+             */
+            purpose: "answer" | "evidence" | "presentation";
+            /** Size Bytes */
+            size_bytes: number;
+        };
+        /** LmsWorkDownloadOut */
+        LmsWorkDownloadOut: {
+            /** Url */
+            url: string;
+            /** Expires In */
+            expires_in: number;
+        };
+        /** LmsCoachingSlotOut */
+        LmsCoachingSlotOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Coach Name */
+            coach_name: string;
+            /**
+             * Starts At
+             * Format: date-time
+             */
+            starts_at: string;
+            /**
+             * Ends At
+             * Format: date-time
+             */
+            ends_at: string;
+        };
+        /** LmsCoachingSlotsOut */
+        LmsCoachingSlotsOut: {
+            /** Items */
+            items: components["schemas"]["LmsCoachingSlotOut"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+        };
+        /** LmsCoachingBookingOut */
+        LmsCoachingBookingOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Slot Id
+             * Format: uuid
+             */
+            slot_id: string;
+            /** Status */
+            status: string;
+            /** Coach Name */
+            coach_name: string;
+            /**
+             * Starts At
+             * Format: date-time
+             */
+            starts_at: string;
+            /**
+             * Ends At
+             * Format: date-time
+             */
+            ends_at: string;
+            /** Join Url */
+            join_url: string;
+        };
+        /** LmsCoachingBookingsOut */
+        LmsCoachingBookingsOut: {
+            /** Items */
+            items: components["schemas"]["LmsCoachingBookingOut"][];
+        };
+        /** LmsCoachingBookIn */
+        LmsCoachingBookIn: {
+            /**
+             * Slot Id
+             * Format: uuid
+             */
+            slot_id: string;
+            /** Month */
+            month: string;
+        };
+        /** LmsAchievementOut */
+        LmsAchievementOut: {
+            /** Required Count */
+            required_count: number;
+            /** Required Completed Count */
+            required_completed_count: number;
+            /** Progress Pct */
+            progress_pct: number;
+            /** Allocated Hours */
+            allocated_hours: number;
+            /** Completed Allocated Hours */
+            completed_allocated_hours: number;
+            /** Watched Hours */
+            watched_hours: number;
+            /** Verified Attendance Hours */
+            verified_attendance_hours: number;
+            /** Verified Attendance Count */
+            verified_attendance_count: number;
+            /** Declared Hours */
+            declared_hours: number;
+            /** Reviewed Declared Hours */
+            reviewed_declared_hours: number;
+            /** Official Otjh */
+            official_otjh?: null;
+            /** Certificate Eligible */
+            certificate_eligible: boolean;
+            /** Certificate Id */
+            certificate_id: string | null;
+            /** Certificate Reasons */
+            certificate_reasons: string[];
+        };
+        /** LmsCertificateClaimOut */
+        LmsCertificateClaimOut: {
+            /**
+             * Certificate Id
+             * Format: uuid
+             */
+            certificate_id: string;
+        };
+        /** LmsLibraryOut */
+        LmsLibraryOut: {
+            /** Items */
+            items: components["schemas"]["LmsLibraryRowOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /** LmsLibraryRowOut */
+        LmsLibraryRowOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Title */
+            title: string;
+            /**
+             * Version Id
+             * Format: uuid
+             */
+            version_id: string;
+            /** Enrollment Id */
+            enrollment_id: string | null;
+            /**
+             * Group Label
+             * @default
+             */
+            group_label: string;
+        };
+        /** LmsActivityOut */
+        LmsActivityOut: {
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
+            /** Kind */
+            kind: string;
+            /** Completed */
+            completed: boolean;
+            /** Required */
+            required?: boolean | null;
+            /**
+             * Locked
+             * @default false
+             */
+            locked: boolean;
+        };
+        /** LmsPlayerOut */
+        LmsPlayerOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Title */
+            title: string;
+            /**
+             * Version Id
+             * Format: uuid
+             */
+            version_id: string;
+            /**
+             * Source Course Id
+             * Format: uuid
+             */
+            source_course_id: string;
+            /** Weeks */
+            weeks: components["schemas"]["LmsWeekOut"][];
+            /** Resume Component Id */
+            resume_component_id: string | null;
+            /** Completed Count */
+            completed_count: number;
+            /** Component Count */
+            component_count: number;
+            /** Progress Pct */
+            progress_pct: number;
+            /** Has Delivery */
+            has_delivery: boolean;
+            /** Course Slug */
+            course_slug?: string | null;
+        };
+        /** LmsWeekOut */
+        LmsWeekOut: {
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
+            /** Position */
+            position: number;
+            /** Components */
+            components: components["schemas"]["LmsActivityOut"][];
+        };
+        /** LmsAssetRefOut */
+        LmsAssetRefOut: {
+            /** Id */
+            id: string;
+            /** Kind */
+            kind: string;
+        };
+        /** LmsComponentOut */
+        LmsComponentOut: {
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
+            /** Kind */
+            kind: string;
+            /** Body */
+            body: string;
+            /** Assets */
+            assets: components["schemas"]["LmsAssetRefOut"][];
+            /** Position Sec */
+            position_sec: number;
+            /** Completed */
+            completed: boolean;
+            /** Response */
+            response: string;
+            /**
+             * Reflection Work Required
+             * @default false
+             */
+            reflection_work_required: boolean;
+        };
+        /** LmsProgressOut */
+        LmsProgressOut: {
+            /** Completed At */
+            completed_at: string | null;
+            /** Position Sec */
+            position_sec: number;
+            /** Response */
+            response: string;
+        };
+        /** LmsProgressIn */
+        LmsProgressIn: {
+            /** Position Sec */
+            position_sec?: number | null;
+            /**
+             * Complete
+             * @default false
+             */
+            complete: boolean;
+            /** Response */
+            response?: string | null;
+        };
+        /** LmsQuizAnswerOut */
+        LmsQuizAnswerOut: {
+            /** Id */
+            id: number | string;
+            /** Text */
+            text?: string | null;
+            /** Left */
+            left?: string | null;
+            /** Label */
+            label?: string | null;
+            /** Leftkey */
+            leftKey?: string | null;
+            /** Imageurl */
+            imageUrl?: string | null;
+            /** Imageassetid */
+            imageAssetId?: string | null;
+        };
+        /** LmsQuizOut */
+        LmsQuizOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Status */
+            status: string;
+            /** Attempt No */
+            attempt_no: number;
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /** Questions */
+            questions: components["schemas"]["LmsQuizQuestionOut"][];
+            /** Duration Seconds */
+            duration_seconds: number;
+        };
+        /** LmsQuizQuestionOut */
+        LmsQuizQuestionOut: {
+            /** Id */
+            id: number | string;
+            /** Text */
+            text: string;
+            /** Type */
+            type: string;
+            /** Points */
+            points: number;
+            /**
+             * Imageurl
+             * @default
+             */
+            imageUrl: string;
+            /** Imageassetid */
+            imageAssetId?: string | null;
+            /** Answers */
+            answers: components["schemas"]["LmsQuizAnswerOut"][];
+            /**
+             * Rightoptions
+             * @default []
+             */
+            rightOptions: string[];
+            /**
+             * Answercount
+             * @default 0
+             */
+            answerCount: number;
+        };
+        /** LmsAttemptHistoryOut */
+        LmsAttemptHistoryOut: {
+            /** Items */
+            items: components["schemas"]["LmsResultOut"][];
+        };
+        /** LmsResultOut */
+        LmsResultOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Status */
+            status: string;
+            /** Attempt No */
+            attempt_no: number;
+            /** Result */
+            result: {
+                [key: string]: unknown;
+            };
+        };
+        /** LmsAnswersIn */
+        LmsAnswersIn: {
+            /** Answers */
+            answers: {
+                [key: string]: unknown;
+            };
+        };
+        /** LmsMediaOut */
+        LmsMediaOut: {
+            /** Url */
+            url: string;
+            /** Kind */
+            kind: string;
+            /** Expires At */
+            expires_at: string;
+        };
+        /** LmsDocumentOut */
+        LmsDocumentOut: {
+            /** Url */
+            url: string;
+            /** Expires At */
+            expires_at: string;
+        };
         /** MyCourse */
         MyCourse: {
             /**
@@ -12060,6 +14538,8 @@ export interface components {
             certificate_id: string | null;
             /** Sections */
             sections: components["schemas"]["PlayerSection"][];
+            /** Lms Access Id */
+            lms_access_id?: string | null;
         };
         /** PlayerSection */
         PlayerSection: {
@@ -22207,6 +24687,11 @@ export interface components {
             title: string;
             /** Category Id */
             category_id?: string | null;
+            /**
+             * Initial Weeks
+             * @default 0
+             */
+            initial_weeks: number;
         };
         /** ConsoleCategoryOut */
         ConsoleCategoryOut: {
@@ -22402,10 +24887,7 @@ export interface components {
         };
         /** ConsoleB2CLectureOut */
         ConsoleB2CLectureOut: {
-            /**
-             * Lecture Key
-             * Format: uuid
-             */
+            /** Lecture Key */
             lecture_key: string;
             /** Title */
             title: string;
@@ -22730,6 +25212,1355 @@ export interface components {
             status: "active" | "completed" | "expired" | "revoked";
             /** Progress Pct */
             progress_pct: number;
+        };
+        /** LmsAttendanceSavedOut */
+        LmsAttendanceSavedOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Version */
+            version: number;
+            /** Status */
+            status: string;
+            /**
+             * Verified At
+             * Format: date-time
+             */
+            verified_at: string;
+        };
+        /** LmsAttendanceIn */
+        LmsAttendanceIn: {
+            /** Expected Version */
+            expected_version: number;
+            /** Expected Fingerprint */
+            expected_fingerprint: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "present" | "absent";
+            /** Attended Seconds */
+            attended_seconds?: number | null;
+            /**
+             * Completion Override
+             * @default false
+             */
+            completion_override: boolean;
+            /** Reason */
+            reason: string;
+            /**
+             * Evidence Reference
+             * @default
+             */
+            evidence_reference: string;
+        };
+        /** ConsoleLmsPageOut */
+        ConsoleLmsPageOut: {
+            /** Items */
+            items: components["schemas"]["ConsoleLmsRowOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+            /** Source Id */
+            source_id: string;
+            /** Configured */
+            configured: boolean;
+            /** Last Success At */
+            last_success_at: string | null;
+            /** Last Error Code */
+            last_error_code: string;
+            /** Total */
+            total: number;
+            /** Synchronising */
+            synchronising: boolean;
+        };
+        /** ConsoleLmsRowOut */
+        ConsoleLmsRowOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** External Id */
+            external_id: string;
+            /** Source Title */
+            source_title: string;
+            /** Title */
+            title: string;
+            /** Caption */
+            caption: string;
+            /** Source Present */
+            source_present: boolean;
+            /** Is Public */
+            is_public: boolean;
+            /** Archived */
+            archived: boolean;
+            /** Delivery Kind */
+            delivery_kind: string;
+            /** Has Content */
+            has_content: boolean;
+            /** Week Count */
+            week_count: number;
+            /** Component Count */
+            component_count: number;
+            /** Readiness Errors */
+            readiness_errors: string[];
+            /** Latest Revision Id */
+            latest_revision_id: string | null;
+            /** Published Revision Id */
+            published_revision_id: string | null;
+            /** Course Id */
+            course_id: string | null;
+            /** Programme Id */
+            programme_id: string | null;
+            /** Category Id */
+            category_id: string | null;
+            /** Content Storage */
+            content_storage: string;
+            /** Mapping Method */
+            mapping_method: string;
+            /** Source Programme */
+            source_programme: string;
+            /** Featured */
+            featured: boolean;
+            /** Sort Order */
+            sort_order: number;
+        };
+        /** ConsoleLmsSyncOut */
+        ConsoleLmsSyncOut: {
+            /** New Courses */
+            new_courses: number;
+            /** New Revisions */
+            new_revisions: number;
+            /** Inventory Items */
+            inventory_items: number;
+            /** Content Modules */
+            content_modules: number;
+            /** Requests */
+            requests: number;
+            /** Response Bytes */
+            response_bytes: number;
+            /** Retries */
+            retries: number;
+            /**
+             * Queued
+             * @default false
+             */
+            queued: boolean;
+        };
+        /** ConsoleLmsSyncIn */
+        ConsoleLmsSyncIn: {
+            /**
+             * Module Ids
+             * @default []
+             */
+            module_ids: string[];
+            /**
+             * Full
+             * @default false
+             */
+            full: boolean;
+            /**
+             * Background
+             * @default true
+             */
+            background: boolean;
+        };
+        /** ConsoleLmsDetailOut */
+        ConsoleLmsDetailOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** External Id */
+            external_id: string;
+            /** Source Title */
+            source_title: string;
+            /** Title */
+            title: string;
+            /** Caption */
+            caption: string;
+            /** Source Present */
+            source_present: boolean;
+            /** Is Public */
+            is_public: boolean;
+            /** Archived */
+            archived: boolean;
+            /** Delivery Kind */
+            delivery_kind: string;
+            /** Has Content */
+            has_content: boolean;
+            /** Week Count */
+            week_count: number;
+            /** Component Count */
+            component_count: number;
+            /** Readiness Errors */
+            readiness_errors: string[];
+            /** Latest Revision Id */
+            latest_revision_id: string | null;
+            /** Published Revision Id */
+            published_revision_id: string | null;
+            /** Course Id */
+            course_id: string | null;
+            /** Programme Id */
+            programme_id: string | null;
+            /** Category Id */
+            category_id: string | null;
+            /** Content Storage */
+            content_storage: string;
+            /** Mapping Method */
+            mapping_method: string;
+            /** Source Programme */
+            source_programme: string;
+            /** Featured */
+            featured: boolean;
+            /** Sort Order */
+            sort_order: number;
+            /** Overview */
+            overview: string;
+            /** Image Url */
+            image_url: string;
+            /** Lecturer Name */
+            lecturer_name: string;
+            /** Lecturer Image Url */
+            lecturer_image_url: string;
+            /** Group Label */
+            group_label: string;
+            /** Manual Fields */
+            manual_fields: string[];
+            /** Reference Id */
+            reference_id: string;
+        };
+        /** ConsoleLmsPatchIn */
+        ConsoleLmsPatchIn: {
+            /** Title */
+            title?: string | null;
+            /** Caption */
+            caption?: string | null;
+            /** Overview */
+            overview?: string | null;
+            /** Image Url */
+            image_url?: string | null;
+            /** Lecturer Name */
+            lecturer_name?: string | null;
+            /** Lecturer Image Url */
+            lecturer_image_url?: string | null;
+            /** Group Label */
+            group_label?: string | null;
+            /** Delivery Kind */
+            delivery_kind?: string | null;
+            /** Course Id */
+            course_id?: string | null;
+            /** Programme Id */
+            programme_id?: string | null;
+            /** Category Id */
+            category_id?: string | null;
+            /** Featured */
+            featured?: boolean | null;
+            /** Sort Order */
+            sort_order?: number | null;
+        };
+        /** ConsoleLmsPreviewItemOut */
+        ConsoleLmsPreviewItemOut: {
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
+            /** Week Title */
+            week_title: string;
+            /** Kind */
+            kind: string;
+            /** Body */
+            body: string;
+            /** Asset Count */
+            asset_count: number;
+            /** Question Count */
+            question_count: number;
+        };
+        /** ConsoleLmsPreviewOut */
+        ConsoleLmsPreviewOut: {
+            /**
+             * Revision Id
+             * Format: uuid
+             */
+            revision_id: string;
+            /** Items */
+            items: components["schemas"]["ConsoleLmsPreviewItemOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /** ConsoleLmsActivityPreviewOut */
+        ConsoleLmsActivityPreviewOut: {
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
+            /** Body */
+            body: string;
+            /** Kind */
+            kind: string;
+            /** Asset Count */
+            asset_count: number;
+            /** Question Count */
+            question_count: number;
+        };
+        /** ConsoleLmsPublishIn */
+        ConsoleLmsPublishIn: {
+            /** Visible */
+            visible: boolean;
+            /** Revision Id */
+            revision_id?: string | null;
+        };
+        /** ConsoleLmsArchiveIn */
+        ConsoleLmsArchiveIn: {
+            /** Archived */
+            archived: boolean;
+        };
+        /** ConsoleLmsGrantOut */
+        ConsoleLmsGrantOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+            /**
+             * Source Course Id
+             * Format: uuid
+             */
+            source_course_id: string;
+            /**
+             * Revision Id
+             * Format: uuid
+             */
+            revision_id: string;
+            /** Status */
+            status: string;
+        };
+        /** ConsoleLmsGrantIn */
+        ConsoleLmsGrantIn: {
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+            /** Grant Key */
+            grant_key: string;
+        };
+        /** ConsoleLmsAccessPageOut */
+        ConsoleLmsAccessPageOut: {
+            /** Items */
+            items: components["schemas"]["ConsoleLmsAccessRowOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /** ConsoleLmsAccessRowOut */
+        ConsoleLmsAccessRowOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+            /**
+             * Source Course Id
+             * Format: uuid
+             */
+            source_course_id: string;
+            /**
+             * Revision Id
+             * Format: uuid
+             */
+            revision_id: string;
+            /** Status */
+            status: string;
+            /** Learner Name */
+            learner_name: string;
+            /** Learner Email */
+            learner_email: string;
+            /**
+             * Granted At
+             * Format: date-time
+             */
+            granted_at: string;
+            /** Delivery Start Date */
+            delivery_start_date: string | null;
+            /** Delivery End Date */
+            delivery_end_date: string | null;
+            /** Access Expires At */
+            access_expires_at: string | null;
+        };
+        /** ConsoleLmsDeliveryRefreshIn */
+        ConsoleLmsDeliveryRefreshIn: {
+            /** Reason */
+            reason: string;
+            /** Expected Fingerprint */
+            expected_fingerprint: string;
+        };
+        /** ConsoleLmsDeliveryPreviewOut */
+        ConsoleLmsDeliveryPreviewOut: {
+            /** Current Start */
+            current_start: string | null;
+            /** Current End */
+            current_end: string | null;
+            /** Proposed Start */
+            proposed_start: string | null;
+            /** Proposed End */
+            proposed_end: string | null;
+            /** Access Expires At */
+            access_expires_at: string | null;
+            /** Fingerprint */
+            fingerprint: string;
+        };
+        /** ConsoleLmsFacet */
+        ConsoleLmsFacet: {
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+            /**
+             * Programme Id
+             * @default
+             */
+            programme_id: string;
+            /**
+             * Cohort Id
+             * @default
+             */
+            cohort_id: string;
+            /**
+             * Group Id
+             * @default
+             */
+            group_id: string;
+        };
+        /** ConsoleLmsFacetsOut */
+        ConsoleLmsFacetsOut: {
+            /** Programmes */
+            programmes: components["schemas"]["ConsoleLmsFacet"][];
+            /** Cohorts */
+            cohorts: components["schemas"]["ConsoleLmsFacet"][];
+            /** Groups */
+            groups: components["schemas"]["ConsoleLmsFacet"][];
+            /** Courses */
+            courses: components["schemas"]["ConsoleLmsFacet"][];
+            /** Tutors */
+            tutors: string[];
+        };
+        /** ConsoleLmsCatalogueOut */
+        ConsoleLmsCatalogueOut: {
+            /** Items */
+            items: components["schemas"]["ConsoleLmsCatalogueRow"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+            /** Total */
+            total: number;
+            /** Time Zone */
+            time_zone: string;
+            /** As Of */
+            as_of: string;
+            /** Last Success At */
+            last_success_at: string | null;
+            /** Synchronising */
+            synchronising: boolean;
+            /** Refresh Failed */
+            refresh_failed: boolean;
+            /**
+             * Qualification Error
+             * @default
+             */
+            qualification_error: string;
+        };
+        /** ConsoleLmsCatalogueRow */
+        ConsoleLmsCatalogueRow: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** External Id */
+            external_id: string;
+            /** Source Title */
+            source_title: string;
+            /** Title */
+            title: string;
+            /** Caption */
+            caption: string;
+            /** Source Present */
+            source_present: boolean;
+            /** Is Public */
+            is_public: boolean;
+            /** Archived */
+            archived: boolean;
+            /** Delivery Kind */
+            delivery_kind: string;
+            /** Has Content */
+            has_content: boolean;
+            /** Week Count */
+            week_count: number;
+            /** Component Count */
+            component_count: number;
+            /** Readiness Errors */
+            readiness_errors: string[];
+            /** Latest Revision Id */
+            latest_revision_id: string | null;
+            /** Published Revision Id */
+            published_revision_id: string | null;
+            /** Course Id */
+            course_id: string | null;
+            /** Programme Id */
+            programme_id: string | null;
+            /** Category Id */
+            category_id: string | null;
+            /** Content Storage */
+            content_storage: string;
+            /** Mapping Method */
+            mapping_method: string;
+            /** Source Programme */
+            source_programme: string;
+            /** Featured */
+            featured: boolean;
+            /** Sort Order */
+            sort_order: number;
+            /** Image Url */
+            image_url: string;
+            /** Description */
+            description: string;
+            /** Source Programme Id */
+            source_programme_id: string;
+            /** Source Cohort Id */
+            source_cohort_id: string;
+            /** Source Cohort */
+            source_cohort: string;
+            /** Source Group Id */
+            source_group_id: string;
+            /** Source Group */
+            source_group: string;
+            /** Source Course Key */
+            source_course_key: string;
+            /** Tutor */
+            tutor: string;
+            /** Start Date */
+            start_date: string;
+            /** End Date */
+            end_date: string;
+            /** Last Live Date */
+            last_live_date: string;
+            /** Teaching Active */
+            teaching_active: boolean;
+            /** Activity Status */
+            activity_status: string;
+            /** Source Learners */
+            source_learners: number | null;
+            /** Platform Learners */
+            platform_learners: number;
+            /**
+             * Assigned Tutor Name
+             * @default
+             */
+            assigned_tutor_name: string;
+            /** Bunny Video Count */
+            bunny_video_count: number;
+            /** Bunny Collection Count */
+            bunny_collection_count: number;
+        };
+        /** ConsoleLmsSelectionActivityOut */
+        ConsoleLmsSelectionActivityOut: {
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
+            /** Kind */
+            kind: string;
+        };
+        /** ConsoleLmsSelectionOut */
+        ConsoleLmsSelectionOut: {
+            /** Weeks */
+            weeks: components["schemas"]["ConsoleLmsSelectionWeekOut"][];
+        };
+        /** ConsoleLmsSelectionWeekOut */
+        ConsoleLmsSelectionWeekOut: {
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
+            /** Activities */
+            activities: components["schemas"]["ConsoleLmsSelectionActivityOut"][];
+        };
+        /** ConsoleLmsTokenOfferOut */
+        ConsoleLmsTokenOfferOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Title */
+            title: string;
+            /** Component Ids */
+            component_ids: string[];
+            /** Token Price */
+            token_price: number;
+            /** Version */
+            version: number;
+            /** Is Active */
+            is_active: boolean;
+        };
+        /** ConsoleLmsTokenOffersOut */
+        ConsoleLmsTokenOffersOut: {
+            /** Items */
+            items: components["schemas"]["ConsoleLmsTokenOfferOut"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+        };
+        /** ConsoleLmsTokenOfferIn */
+        ConsoleLmsTokenOfferIn: {
+            /** Expected Version */
+            expected_version: number;
+            /** Title */
+            title: string;
+            /** Component Ids */
+            component_ids: string[];
+            /** Token Price */
+            token_price: number;
+            /** Is Active */
+            is_active: boolean;
+        };
+        /** ConsoleReviewActivity */
+        ConsoleReviewActivity: {
+            /** Id */
+            id: string;
+            /** Week Id */
+            week_id: string;
+            /** Title */
+            title: string;
+            /** Kind */
+            kind: string;
+            /** Duration Seconds */
+            duration_seconds: number | null;
+            /** Question Count */
+            question_count: number;
+            /** Asset Count */
+            asset_count: number;
+            /**
+             * Hidden
+             * @default false
+             */
+            hidden: boolean;
+            /**
+             * Removed
+             * @default false
+             */
+            removed: boolean;
+            /**
+             * Origin
+             * @default lms
+             */
+            origin: string;
+        };
+        /** ConsoleReviewBundle */
+        ConsoleReviewBundle: {
+            /** Offer Id */
+            offer_id?: string | null;
+            /**
+             * Version
+             * @default 0
+             */
+            version: number;
+            /** Title */
+            title: string;
+            /** Component Ids */
+            component_ids: string[];
+            /** Token Price */
+            token_price: number;
+            /** Enabled */
+            enabled: boolean;
+        };
+        /** ConsoleReviewComponentPrice */
+        ConsoleReviewComponentPrice: {
+            /** Component Id */
+            component_id: string;
+            /** Token Price */
+            token_price?: number | null;
+            /** Estimated Minutes */
+            estimated_minutes?: number | null;
+        };
+        /** ConsoleReviewContentRule */
+        ConsoleReviewContentRule: {
+            /** Scope */
+            scope: string;
+            /** Target Id */
+            target_id: string;
+            /** Mode */
+            mode: string;
+        };
+        /** ConsoleReviewData */
+        ConsoleReviewData: {
+            presentation: components["schemas"]["ConsoleReviewPresentation"];
+            /** Cash Price */
+            cash_price: string;
+            /** Cash Price Minor */
+            cash_price_minor?: number | null;
+            /** Full Course Tokens */
+            full_course_tokens?: number | null;
+            /** Components */
+            components: components["schemas"]["ConsoleReviewComponentPrice"][];
+            /** Bundles */
+            bundles: components["schemas"]["ConsoleReviewBundle"][];
+        };
+        /** ConsoleReviewOut */
+        ConsoleReviewOut: {
+            source: components["schemas"]["ConsoleLmsCatalogueRow"];
+            /** Version */
+            version: number;
+            /** Base Signature */
+            base_signature: string;
+            /** Source Fingerprint */
+            source_fingerprint: string;
+            /** Saved At */
+            saved_at: string | null;
+            /** Published At */
+            published_at: string | null;
+            /** Is Public */
+            is_public: boolean;
+            /** Stale */
+            stale: boolean;
+            /** Catalogue Changed */
+            catalogue_changed: boolean;
+            /** Source Changed */
+            source_changed: boolean;
+            data: components["schemas"]["ConsoleReviewData"];
+            current: components["schemas"]["ConsoleReviewData"];
+            /** Weeks */
+            weeks: components["schemas"]["ConsoleReviewWeek"][];
+            /** Activities */
+            activities: components["schemas"]["ConsoleReviewActivity"][];
+            /** Counts */
+            counts: {
+                [key: string]: number;
+            };
+            /**
+             * Activity Count
+             * @default 0
+             */
+            activity_count: number;
+            /** Retired Draft Components */
+            retired_draft_components: number;
+            /** Content Rules */
+            content_rules: components["schemas"]["ConsoleReviewContentRule"][];
+        };
+        /** ConsoleReviewPresentation */
+        ConsoleReviewPresentation: {
+            /** Title */
+            title: string;
+            /** Caption */
+            caption: string;
+            /** Overview */
+            overview: string;
+            /** Image Url */
+            image_url: string;
+            /** Lecturer Name */
+            lecturer_name: string;
+            /** Lecturer Image Url */
+            lecturer_image_url: string;
+            /** Group Label */
+            group_label: string;
+            /** Delivery Kind */
+            delivery_kind: string;
+            /** Course Id */
+            course_id: string | null;
+            /** Programme Id */
+            programme_id: string | null;
+            /** Category Id */
+            category_id: string | null;
+            /** Featured */
+            featured: boolean;
+            /** Sort Order */
+            sort_order: number;
+            /** Tutor Id */
+            tutor_id?: string | null;
+        };
+        /** ConsoleReviewWeek */
+        ConsoleReviewWeek: {
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
+            /**
+             * Component Count
+             * @default 0
+             */
+            component_count: number;
+            /**
+             * Origin
+             * @default lms
+             */
+            origin: string;
+        };
+        /** ConsoleReviewSaveIn */
+        ConsoleReviewSaveIn: {
+            /**
+             * Partial Prices
+             * @default false
+             */
+            partial_prices: boolean;
+            /** Expected Version */
+            expected_version: number;
+            /** Base Signature */
+            base_signature: string;
+            /** Source Fingerprint */
+            source_fingerprint: string;
+            data: components["schemas"]["ConsoleReviewData"];
+        };
+        /** ConsoleReviewWeekOut */
+        ConsoleReviewWeekOut: {
+            week: components["schemas"]["ConsoleReviewWeek"];
+            /** Version */
+            version: number;
+            /** Activities */
+            activities: components["schemas"]["ConsoleReviewActivity"][];
+            /** Prices */
+            prices: components["schemas"]["ConsoleReviewComponentPrice"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /** ConsoleReviewVersionIn */
+        ConsoleReviewVersionIn: {
+            /** Expected Version */
+            expected_version: number;
+        };
+        /** ConsoleReviewPublishIn */
+        ConsoleReviewPublishIn: {
+            /** Expected Version */
+            expected_version: number;
+            /** Reason */
+            reason: string;
+        };
+        /** ConsoleReviewActivityOut */
+        ConsoleReviewActivityOut: {
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
+            /** Kind */
+            kind: string;
+            /** Body */
+            body: string;
+            /** Assets */
+            assets: components["schemas"]["LmsAssetRefOut"][];
+            /** Duration Seconds */
+            duration_seconds: number | null;
+            quiz: components["schemas"]["LmsQuizOut"] | null;
+            /** Quiz Fingerprint */
+            quiz_fingerprint: string | null;
+            /** Requirements */
+            requirements: string[];
+            /**
+             * Has Delivery
+             * @default false
+             */
+            has_delivery: boolean;
+            /**
+             * Hidden
+             * @default false
+             */
+            hidden: boolean;
+            /**
+             * Removed
+             * @default false
+             */
+            removed: boolean;
+            /** Settings */
+            settings?: {
+                [key: string]: unknown;
+            };
+            response?: components["schemas"]["ConsoleReviewResponse"] | null;
+        };
+        /** ConsoleReviewResponse */
+        ConsoleReviewResponse: {
+            /** Kind */
+            kind: string;
+            /** Topics */
+            topics: components["schemas"]["ConsoleReviewTopic"][];
+            /** Ksbs */
+            ksbs: {
+                [key: string]: string;
+            }[];
+            /** Benefits */
+            benefits: string[];
+            /** Evidence Required */
+            evidence_required: boolean;
+            /** Expected Hours */
+            expected_hours: number;
+            /** Rubric */
+            rubric: string;
+            /** Fingerprint */
+            fingerprint: string;
+        };
+        /** ConsoleReviewTopic */
+        ConsoleReviewTopic: {
+            /** Id */
+            id: string;
+            /**
+             * Name
+             * @default
+             */
+            name: string;
+            /**
+             * Question
+             * @default
+             */
+            question: string;
+            /**
+             * Instructions
+             * @default
+             */
+            instructions: string;
+        };
+        /** ConsoleReviewDocumentOut */
+        ConsoleReviewDocumentOut: {
+            /** Url */
+            url: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+        };
+        /** ConsoleReviewQuizOut */
+        ConsoleReviewQuizOut: {
+            /** Grade Pct */
+            grade_pct: number;
+            /** Passed */
+            passed: boolean;
+            /** Earned */
+            earned: number;
+            /** Possible */
+            possible: number;
+            /** Question Results */
+            question_results: {
+                [key: string]: unknown;
+            }[];
+            /** Saved Attempt */
+            saved_attempt: boolean;
+        };
+        /** ConsoleReviewQuizIn */
+        ConsoleReviewQuizIn: {
+            /** Fingerprint */
+            fingerprint: string;
+            /** Answers */
+            answers: {
+                [key: string]: unknown;
+            };
+        };
+        /** ConsoleReviewResponseIn */
+        ConsoleReviewResponseIn: {
+            /** Fingerprint */
+            fingerprint: string;
+            /** Answers */
+            answers: {
+                [key: string]: unknown;
+            };
+        };
+        /** ConsoleReviewDeliveryOut */
+        ConsoleReviewDeliveryOut: {
+            /** Mode */
+            mode: string;
+            /** Sessions */
+            sessions: components["schemas"]["ConsoleReviewSession"][];
+        };
+        /** ConsoleReviewRecording */
+        ConsoleReviewRecording: {
+            /** Id */
+            id: string;
+            /** State */
+            state: string;
+            /** Duration Seconds */
+            duration_seconds: number | null;
+        };
+        /** ConsoleReviewSession */
+        ConsoleReviewSession: {
+            /** Id */
+            id: string;
+            /** Session Number */
+            session_number: number;
+            /**
+             * Start At
+             * Format: date-time
+             */
+            start_at: string;
+            /**
+             * End At
+             * Format: date-time
+             */
+            end_at: string;
+            /** Timezone */
+            timezone: string;
+            /** Can Join */
+            can_join: boolean;
+            /** Join Url */
+            join_url?: string | null;
+            /** Component Ids */
+            component_ids: string[];
+            /** Recordings */
+            recordings: components["schemas"]["ConsoleReviewRecording"][];
+        };
+        /** ConsoleReviewChange */
+        ConsoleReviewChange: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Source */
+            source: unknown;
+            /** Local */
+            local: unknown;
+            /** Baseline */
+            baseline: unknown;
+            /** Source Changed */
+            source_changed: boolean;
+        };
+        /** ConsoleReviewEditOut */
+        ConsoleReviewEditOut: {
+            /** Component Id */
+            component_id: string;
+            /** Source Fingerprint */
+            source_fingerprint: string;
+            /** Mode */
+            mode: string;
+            /** Title */
+            title: string;
+            /** Body */
+            body: string;
+            /** Source Kind */
+            source_kind: string;
+            /** Settings */
+            settings?: {
+                [key: string]: unknown;
+            };
+            /**
+             * Hidden
+             * @default false
+             */
+            hidden: boolean;
+            /**
+             * Removed
+             * @default false
+             */
+            removed: boolean;
+            /** Questions */
+            questions?: components["schemas"]["ConsoleReviewEditorQuestion"][];
+            /** Fields */
+            fields: components["schemas"]["ConsoleReviewField"][];
+            /** Changes */
+            changes: components["schemas"]["ConsoleReviewChange"][];
+            /** Assets */
+            assets: components["schemas"]["ConsoleReviewMaterial"][];
+            /**
+             * Origin
+             * @default lms
+             */
+            origin: string;
+            /** Topics */
+            topics: components["schemas"]["ConsoleReviewTopic"][];
+        };
+        /** ConsoleReviewEditorAnswer */
+        ConsoleReviewEditorAnswer: {
+            /** Id */
+            id: string;
+            /** Text */
+            text: string;
+            /** Is Correct */
+            is_correct: boolean;
+        };
+        /** ConsoleReviewEditorQuestion */
+        ConsoleReviewEditorQuestion: {
+            /** Id */
+            id: string;
+            /** Text */
+            text: string;
+            /**
+             * Type
+             * @default
+             */
+            type: string;
+            /**
+             * Points
+             * @default 1
+             */
+            points: number;
+            /**
+             * Image Url
+             * @default
+             */
+            image_url: string;
+            /** Answers */
+            answers?: components["schemas"]["ConsoleReviewEditorAnswer"][];
+        };
+        /** ConsoleReviewField */
+        ConsoleReviewField: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+        };
+        /** ConsoleReviewMaterial */
+        ConsoleReviewMaterial: {
+            /** Id */
+            id: string;
+            /** Kind */
+            kind: string;
+            /** Uri */
+            uri: string;
+            /** Filename */
+            filename: string;
+            /** Origin */
+            origin: string;
+        };
+        /** ConsoleReviewContentIn */
+        ConsoleReviewContentIn: {
+            /** Expected Version */
+            expected_version: number;
+            /**
+             * Scope
+             * @enum {string}
+             */
+            scope: "week" | "component";
+            /** Target Id */
+            target_id: string;
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "follow" | "protect" | "freeze";
+            /**
+             * Source Fingerprint
+             * @default
+             */
+            source_fingerprint: string;
+            /** Title */
+            title?: string | null;
+            /** Body */
+            body?: string | null;
+            /** Settings */
+            settings?: {
+                [key: string]: unknown;
+            } | null;
+            /** Question Edits */
+            question_edits?: components["schemas"]["ConsoleReviewEditorQuestion"][] | null;
+            /** Hidden */
+            hidden?: boolean | null;
+            /** Removed */
+            removed?: boolean | null;
+            /** Reset Fields */
+            reset_fields?: string[] | null;
+            /** Topic Edits */
+            topic_edits?: components["schemas"]["ConsoleReviewTopic"][] | null;
+        };
+        /** ConsoleReviewStructureIn */
+        ConsoleReviewStructureIn: {
+            /** Expected Version */
+            expected_version: number;
+            /**
+             * Operation
+             * @enum {string}
+             */
+            operation: "add_week" | "add_component" | "rename_week" | "move_component" | "order_weeks" | "order_components";
+            /**
+             * Target Id
+             * @default
+             */
+            target_id: string;
+            /**
+             * Week Id
+             * @default
+             */
+            week_id: string;
+            /**
+             * Title
+             * @default
+             */
+            title: string;
+            /**
+             * Kind
+             * @default
+             */
+            kind: string;
+            /** Order */
+            order?: string[] | null;
+        };
+        /** ConsoleReviewFileIn */
+        ConsoleReviewFileIn: {
+            /** Expected Version */
+            expected_version: number;
+            /**
+             * Asset Id
+             * @default
+             */
+            asset_id: string;
+            /**
+             * Operation
+             * @enum {string}
+             */
+            operation: "remove" | "restore_source";
+        };
+        /** ConsoleReviewReadinessOut */
+        ConsoleReviewReadinessOut: {
+            /** Ready */
+            ready: boolean;
+            /** Issues */
+            issues: string[];
+        };
+        /** ConsoleLmsTutorOut */
+        ConsoleLmsTutorOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Headline */
+            headline: string;
+            /** Avatar Url */
+            avatar_url: string;
+            /** Slug */
+            slug: string | null;
+        };
+        /** LmsCoachChoiceOut */
+        LmsCoachChoiceOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+        };
+        /** LmsCoachChoicesOut */
+        LmsCoachChoicesOut: {
+            /** Items */
+            items: components["schemas"]["LmsCoachChoiceOut"][];
+        };
+        /** LmsWorkReviewListOut */
+        LmsWorkReviewListOut: {
+            /** Items */
+            items: components["schemas"]["LmsWorkReviewRowOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /** LmsWorkReviewRowOut */
+        LmsWorkReviewRowOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Access Id
+             * Format: uuid
+             */
+            access_id: string;
+            /**
+             * Source Id
+             * Format: uuid
+             */
+            source_id: string;
+            /** Component Id */
+            component_id: string;
+            /** Topic Id */
+            topic_id: string;
+            /** Title */
+            title: string;
+            /** Learner Name */
+            learner_name: string;
+            /** Status */
+            status: string;
+            /** Version */
+            version: number;
+            /** Submitted At */
+            submitted_at: string | null;
+        };
+        /** LmsWorkReviewDetailOut */
+        LmsWorkReviewDetailOut: {
+            row: components["schemas"]["LmsWorkReviewRowOut"];
+            document: components["schemas"]["LmsWorkDocumentOut"];
+            /** Files */
+            files: components["schemas"]["LmsWorkFileOut"][];
+            source_context: components["schemas"]["LmsWorkSourceContextOut"];
+        };
+        /** LmsWorkSourceContextOut */
+        LmsWorkSourceContextOut: {
+            /**
+             * Workflow
+             * @default monthly
+             */
+            workflow: string;
+            /**
+             * Kind
+             * @default assignment
+             */
+            kind: string;
+            /** Source Revision */
+            source_revision: string;
+            /** Engine */
+            engine: string;
+            /** Title */
+            title: string;
+            /** Topic Id */
+            topic_id: string;
+            /** Topic Name */
+            topic_name: string;
+            /** Question */
+            question: string;
+            /** Instructions */
+            instructions: string;
+            /** Expected Hours */
+            expected_hours: number;
+        };
+        /** LmsWorkReviewIn */
+        LmsWorkReviewIn: {
+            /** Expected Version */
+            expected_version: number;
+            /**
+             * Decision
+             * @enum {string}
+             */
+            decision: "accepted" | "returned" | "partial";
+            /** Feedback */
+            feedback: string;
+        };
+        /** LmsCoachingSlotIn */
+        LmsCoachingSlotIn: {
+            /**
+             * Coach Id
+             * Format: uuid
+             */
+            coach_id: string;
+            /**
+             * Starts At
+             * Format: date-time
+             */
+            starts_at: string;
+            /**
+             * Ends At
+             * Format: date-time
+             */
+            ends_at: string;
+            /**
+             * Join Url
+             * @default
+             */
+            join_url: string;
         };
         /** ConsoleModSummaryOut */
         ConsoleModSummaryOut: {
@@ -27142,6 +30973,35 @@ export interface operations {
             };
         };
     };
+    apps_catalog_api_lms_course_cover: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string;
+                };
+            };
+            /** @description Found */
+            302: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     apps_catalog_api_categories: {
         parameters: {
             query?: never;
@@ -27193,6 +31053,7 @@ export interface operations {
                 price?: string | null;
                 rating?: number | null;
                 sort?: string;
+                featured?: boolean;
                 delivery?: ("recorded" | "live" | "both") | null;
                 currency?: string | null;
                 cursor?: string | null;
@@ -27398,6 +31259,926 @@ export interface operations {
                 content: {
                     "application/json": string;
                 };
+            };
+        };
+    };
+    apps_learning_lms_sale_api_lms_public_token_offers: {
+        parameters: {
+            query?: {
+                cursor?: string | null;
+            };
+            header?: never;
+            path: {
+                course_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LmsPublicTokenOffersOut"];
+                };
+            };
+        };
+    };
+    apps_learning_lms_sale_api_lms_unlock_full_course: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                course_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LmsFullTokenUnlockIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LmsTokenUnlockOut"];
+                };
+            };
+        };
+    };
+    apps_learning_lms_sale_api_lms_unlock_token_offer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                offer_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LmsTokenUnlockIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LmsTokenUnlockOut"];
+                };
+            };
+        };
+    };
+    apps_learning_lms_delivery_api_attendance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                access_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LmsAttendancePageOut"];
+                };
+            };
+        };
+    };
+    apps_learning_lms_delivery_api_delivery: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                access_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LmsDeliveryOut"];
+                };
+            };
+        };
+    };
+    apps_learning_lms_delivery_api_join: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                access_id: string;
+                occurrence_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LmsMeetingLinkOut"];
+                };
+            };
+            /** @description Found */
+            302: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    apps_learning_lms_delivery_api_recording: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                access_id: string;
+                occurrence_id: string;
+                artifact_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LmsRecordingMediaOut"];
+                };
+            };
+        };
+    };
+    apps_learning_lms_delivery_api_watch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                access_id: string;
+                occurrence_id: string;
+                artifact_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LmsRecordingWatchIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LmsRecordingWatchOut"];
+                };
+            };
+        };
+    };
+    apps_learning_lms_work_api_lms_reflection_page: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                access_id: string;
+                component_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LmsReflectionPageOut"];
+                };
+            };
+        };
+    };
+    apps_learning_lms_work_api_lms_reflection_save: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                access_id: string;
+                component_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LmsReflectionSaveIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LmsWorkDocumentOut"];
+                };
+            };
+        };
+    };
+    apps_learning_lms_work_api_lms_reflection_submit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                access_id: string;
+                component_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LmsWorkVersionIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LmsWorkDocumentOut"];
+                };
+            };
+        };
+    };
+    apps_learning_lms_work_api_lms_work_page: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                access_id: string;
+                component_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LmsWorkPageOut"];
+                };
+            };
+        };
+    };
+    apps_learning_lms_work_api_lms_work_save: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                access_id: string;
+                component_id: string;
+                topic_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LmsWorkSaveIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LmsWorkDocumentOut"];
+                };
+            };
+        };
+    };
+    apps_learning_lms_work_api_lms_work_submit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                access_id: string;
+                component_id: string;
+                topic_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LmsWorkVersionIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LmsWorkDocumentOut"];
+                };
+            };
+        };
+    };
+    apps_learning_lms_work_api_lms_work_presentation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                access_id: string;
+                component_id: string;
+                topic_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LmsWorkVersionIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LmsWorkPresentationOut"];
+                };
+            };
+        };
+    };
+    apps_learning_lms_work_api_lms_work_upload: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                access_id: string;
+                component_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LmsWorkUploadIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LmsWorkUploadOut"];
+                };
+            };
+        };
+    };
+    apps_learning_lms_work_api_lms_work_confirm_file: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                access_id: string;
+                file_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LmsWorkFileOut"];
+                };
+            };
+        };
+    };
+    apps_learning_lms_work_api_lms_work_upload_content: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                access_id: string;
+                file_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /**
+                     * File
+                     * Format: binary
+                     */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LmsWorkFileOut"];
+                };
+            };
+        };
+    };
+    apps_learning_lms_work_api_lms_work_download_file: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                access_id: string;
+                file_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LmsWorkDownloadOut"];
+                };
+            };
+        };
+    };
+    apps_learning_lms_work_api_lms_coaching_slots: {
+        parameters: {
+            query: {
+                month: string;
+                cursor?: string | null;
+            };
+            header?: never;
+            path: {
+                access_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LmsCoachingSlotsOut"];
+                };
+            };
+        };
+    };
+    apps_learning_lms_work_api_lms_coaching_bookings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                access_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LmsCoachingBookingsOut"];
+                };
+            };
+        };
+    };
+    apps_learning_lms_work_api_lms_coaching_book: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                access_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LmsCoachingBookIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LmsCoachingBookingOut"];
+                };
+            };
+        };
+    };
+    apps_learning_lms_work_api_lms_coaching_cancel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                access_id: string;
+                booking_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LmsCoachingBookingOut"];
+                };
+            };
+        };
+    };
+    apps_learning_lms_api_lms_achievement: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                access_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LmsAchievementOut"];
+                };
+            };
+        };
+    };
+    apps_learning_lms_api_lms_claim_certificate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                access_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LmsCertificateClaimOut"];
+                };
+            };
+        };
+    };
+    apps_learning_lms_api_lms_library: {
+        parameters: {
+            query?: {
+                cursor?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LmsLibraryOut"];
+                };
+            };
+        };
+    };
+    apps_learning_lms_api_lms_player: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                access_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LmsPlayerOut"];
+                };
+            };
+        };
+    };
+    apps_learning_lms_api_lms_component: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                access_id: string;
+                component_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LmsComponentOut"];
+                };
+            };
+        };
+    };
+    apps_learning_lms_api_lms_progress: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                access_id: string;
+                component_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LmsProgressIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LmsProgressOut"];
+                };
+            };
+        };
+    };
+    apps_learning_lms_api_lms_attempt_history: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                access_id: string;
+                component_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LmsAttemptHistoryOut"];
+                };
+            };
+        };
+    };
+    apps_learning_lms_api_lms_start_attempt: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                access_id: string;
+                component_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LmsQuizOut"];
+                };
+            };
+        };
+    };
+    apps_learning_lms_api_lms_submit_attempt: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                access_id: string;
+                attempt_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LmsAnswersIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LmsResultOut"];
+                };
+            };
+        };
+    };
+    apps_learning_lms_api_lms_media: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                access_id: string;
+                component_id: string;
+                asset_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LmsMediaOut"];
+                };
+            };
+        };
+    };
+    apps_learning_lms_api_lms_document_preview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                access_id: string;
+                component_id: string;
+                asset_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LmsDocumentOut"];
+                };
+            };
+        };
+    };
+    apps_learning_lms_api_lms_document_pdf: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                access_id: string;
+                component_id: string;
+                asset_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string;
+                };
+            };
+            /** @description Partial Content */
+            206: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string;
+                };
+            };
+            /** @description Requested Range Not Satisfiable */
+            416: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string;
+                };
+            };
+        };
+    };
+    apps_learning_lms_api_lms_image: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                access_id: string;
+                component_id: string;
+                asset_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string;
+                };
+            };
+            /** @description Found */
+            302: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -38153,6 +42934,7 @@ export interface operations {
                 status?: string;
                 category?: string | null;
                 q?: string;
+                origin?: string;
                 cursor?: string | null;
                 limit?: number;
             };
@@ -38873,6 +43655,1329 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ConsoleOkOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_lms_attendance_lms_staff_attendance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: string;
+                access_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LmsAttendancePageOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_lms_attendance_lms_staff_verify_attendance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: string;
+                access_id: string;
+                occurrence_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LmsAttendanceIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LmsAttendanceSavedOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_lms_sources_lms_list: {
+        parameters: {
+            query?: {
+                cursor?: string | null;
+                q?: string;
+                state?: string;
+                delivery?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleLmsPageOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_lms_sources_lms_sync: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsoleLmsSyncIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleLmsSyncOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_lms_sources_lms_detail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleLmsDetailOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_lms_sources_lms_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsoleLmsPatchIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleLmsRowOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_lms_sources_lms_preview: {
+        parameters: {
+            query?: {
+                revision_id?: string | null;
+                cursor?: string | null;
+            };
+            header?: never;
+            path: {
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleLmsPreviewOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_lms_sources_lms_activity_preview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: string;
+                component_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleLmsActivityPreviewOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_lms_sources_lms_preview_image: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: string;
+                component_id: string;
+                asset_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string;
+                };
+            };
+            /** @description Found */
+            302: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    apps_platform_console_lms_sources_lms_publication: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsoleLmsPublishIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleLmsRowOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_lms_sources_lms_archive: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsoleLmsArchiveIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleLmsRowOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_lms_sources_lms_grants: {
+        parameters: {
+            query?: {
+                cursor?: string | null;
+            };
+            header?: never;
+            path: {
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleLmsAccessPageOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_lms_sources_lms_grant: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsoleLmsGrantIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleLmsGrantOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_lms_sources_lms_revoke: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: string;
+                access_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleLmsGrantOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_lms_sources_lms_refresh_delivery: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: string;
+                access_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsoleLmsDeliveryRefreshIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleLmsGrantOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_lms_sources_lms_delivery_preview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: string;
+                access_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleLmsDeliveryPreviewOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_lms_catalogue_lms_catalogue_facets: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleLmsFacetsOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_lms_catalogue_lms_catalogue: {
+        parameters: {
+            query?: {
+                cursor?: string;
+                q?: string;
+                programme?: string;
+                cohort?: string;
+                group?: string;
+                course?: string;
+                tutor?: string;
+                activity?: string;
+                visibility?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleLmsCatalogueOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_lms_offers_lms_source_selection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleLmsSelectionOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_lms_offers_lms_token_offers: {
+        parameters: {
+            query?: {
+                cursor?: string | null;
+            };
+            header?: never;
+            path: {
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleLmsTokenOffersOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_lms_offers_lms_create_token_offer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsoleLmsTokenOfferIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleLmsTokenOfferOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_lms_offers_lms_update_token_offer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: string;
+                offer_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsoleLmsTokenOfferIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleLmsTokenOfferOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_lms_review_lms_review_workspace: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleReviewOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_lms_review_lms_review_save: {
+        parameters: {
+            query?: {
+                compact?: boolean;
+            };
+            header?: never;
+            path: {
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsoleReviewSaveIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleReviewOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_lms_review_lms_review_summary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleReviewOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_lms_review_lms_review_week: {
+        parameters: {
+            query?: {
+                cursor?: string;
+            };
+            header?: never;
+            path: {
+                source_id: string;
+                week_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleReviewWeekOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_lms_review_lms_review_cover: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string;
+                };
+            };
+            /** @description Found */
+            302: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    apps_platform_console_lms_review_lms_review_discard: {
+        parameters: {
+            query?: {
+                compact?: boolean;
+            };
+            header?: never;
+            path: {
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsoleReviewVersionIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleReviewOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_lms_review_lms_review_publish: {
+        parameters: {
+            query?: {
+                compact?: boolean;
+            };
+            header?: never;
+            path: {
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsoleReviewPublishIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleReviewOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_lms_review_lms_review_activity: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: string;
+                component_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleReviewActivityOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_lms_review_lms_review_asset: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: string;
+                component_id: string;
+                asset_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LmsMediaOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_lms_review_lms_review_document: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: string;
+                component_id: string;
+                asset_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleReviewDocumentOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_lms_review_lms_review_document_pdf: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: string;
+                component_id: string;
+                asset_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string;
+                };
+            };
+            /** @description Partial Content */
+            206: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string;
+                };
+            };
+            /** @description Requested Range Not Satisfiable */
+            416: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string;
+                };
+            };
+        };
+    };
+    apps_platform_console_lms_review_lms_review_quiz: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: string;
+                component_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsoleReviewQuizIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleReviewQuizOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_lms_review_lms_review_response: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: string;
+                component_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsoleReviewResponseIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    apps_platform_console_lms_review_lms_review_delivery: {
+        parameters: {
+            query?: {
+                mode?: string;
+                component?: string;
+            };
+            header?: never;
+            path: {
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleReviewDeliveryOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_lms_review_lms_review_recording: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: string;
+                occurrence_id: string;
+                artifact_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LmsMediaOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_lms_review_lms_review_edit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: string;
+                component_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleReviewEditOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_lms_review_lms_review_content: {
+        parameters: {
+            query?: {
+                compact?: boolean;
+            };
+            header?: never;
+            path: {
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsoleReviewContentIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleReviewOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_lms_review_lms_review_structure: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsoleReviewStructureIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleReviewOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_lms_review_lms_review_upload: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: string;
+                component_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** Expected Version */
+                    expected_version: number;
+                    /**
+                     * Replace Asset
+                     * @default
+                     */
+                    replace_asset?: string;
+                    /**
+                     * File
+                     * Format: binary
+                     */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleReviewOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_lms_review_lms_review_files: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: string;
+                component_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsoleReviewFileIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleReviewOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_lms_review_lms_review_readiness: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleReviewReadinessOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_lms_review_lms_tutor_options: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleLmsTutorOut"][];
+                };
+            };
+        };
+    };
+    apps_platform_console_lms_work_lms_coach_choices: {
+        parameters: {
+            query?: {
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LmsCoachChoicesOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_lms_work_lms_work_queue: {
+        parameters: {
+            query?: {
+                cursor?: string | null;
+                status?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LmsWorkReviewListOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_lms_work_lms_work_detail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                submission_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LmsWorkReviewDetailOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_lms_work_lms_work_review: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                submission_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LmsWorkReviewIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LmsWorkDocumentOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_lms_work_lms_staff_work_file: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                file_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LmsWorkDownloadOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_lms_work_lms_staff_coaching_slots: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LmsCoachingSlotsOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_lms_work_lms_staff_create_coaching_slot: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LmsCoachingSlotIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LmsCoachingSlotOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_lms_work_lms_staff_cancel_coaching_slot: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: string;
+                slot_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LmsCoachingSlotOut"];
                 };
             };
         };

@@ -1,0 +1,630 @@
+{
+  "status": "repairs_verified_locally_release_pending",
+  "deployed": false,
+  "base": "bf938956ba8446ab7414f9db635ec02c2c500e36",
+  "source_writes": false,
+  "source_database_audit": "Selected component references only; explicit READ ONLY transaction; no Source Django initialisation",
+  "source_curriculum_copies": false,
+  "source_courses_read": 24,
+  "resource_references": 6065,
+  "distinct_resources": 4476,
+  "s3_objects_range_checked": 3125,
+  "s3_object_errors": 0,
+  "s3_check_scope": "Existence/nonzero size/first64bytes; not full rendering or every Source grant",
+  "large_powerpoints_converted_on_hostinger": 13,
+  "largest_input_bytes": 107846065,
+  "max_selected_document_input_bytes": 134217728,
+  "pdf_output_limit_bytes": 52428800,
+  "expanded_archive_limit_bytes": 157286400,
+  "large_ppt_conversion_scope": "13 real originals, private Linux preflight process; production source untouched",
+  "focused_backend_tests": 88,
+  "learner_document_browser": {
+    "result": "PASS",
+    "checks": [
+      "powerpoint actual Source material via protected learner PDF",
+      "reading actual Source material via protected learner PDF"
+    ],
+    "source_writes": false,
+    "learner_progress_or_attempt_writes": false
+  },
+  "frontend_build": true,
+  "generated_types": true,
+  "targeted_lint": true,
+  "release_backend_ruff": true,
+  "migration_drift": false,
+  "external_browser_scope": "12 Drive previews plus every distinct external link; Drive pages open but no successful playback claim; provider login remains required on SharePoint",
+  "learner_demo_start_submit_timer": {
+    "result": "PASS",
+    "checks": [
+      "actual Source quiz Start, running limit, Submit and result",
+      "Source time limit automatically submits once",
+      "retake reset and distinct admin view",
+      "reading time, pause, finish without saved learner work",
+      "local response submission demo without upload"
+    ],
+    "source_writes": false,
+    "learner_attempt_progress_upload_or_token_writes": false
+  },
+  "files": [
+    {
+      "path": "backend/apps/catalog/api.py",
+      "sha256": "279ef4239be5289af169be99a6b26d5159dffc0988af064741b02ee5ae04b11c"
+    },
+    {
+      "path": "backend/apps/catalog/lms_bunny.py",
+      "sha256": "e275ce5558d04e4cba7061199ebf25e5f7a6eadb8fd28e22209e331cc05ddb22"
+    },
+    {
+      "path": "backend/apps/catalog/lms_catalog.py",
+      "sha256": "e0f94d686d5f08e4b8fa231fa66a58b4eeedd738f8cc99b7e11c0e8c98a3ad7f"
+    },
+    {
+      "path": "backend/apps/catalog/lms_component_edits.py",
+      "sha256": "298da23e791ce06a98c8ae79ac202a760900d76208fdfcf01a0dc9158045b9b1"
+    },
+    {
+      "path": "backend/apps/catalog/lms_documents.py",
+      "sha256": "c4d6052c9faf829572fe35b8b1e0d2014ca3dcd105e844874887b1b85e4e9387"
+    },
+    {
+      "path": "backend/apps/catalog/lms_live.py",
+      "sha256": "737ae834b1cd82dfeb2a3da25180df755ee7f604bb8316cc19792da0183e767c"
+    },
+    {
+      "path": "backend/apps/catalog/lms_management.py",
+      "sha256": "4deaed53a76011a98b4e18df4365811510b8fe5c19ba2ff6b3c54ca168176885"
+    },
+    {
+      "path": "backend/apps/catalog/lms_metadata.py",
+      "sha256": "570ac745928c7372791f4159720009e32577050dfee99f0662fd4177ed42e12b"
+    },
+    {
+      "path": "backend/apps/catalog/lms_overrides.py",
+      "sha256": "2d71cb2f386b7afd21d013dd77aa86d2bfdea704730bd2cca6c18c088d8981d2"
+    },
+    {
+      "path": "backend/apps/catalog/lms_readiness.py",
+      "sha256": "7d5314dc0c0afe3ba7e0cff95b7647416afce2d3e8904b1165ffc72a95c24e8a"
+    },
+    {
+      "path": "backend/apps/catalog/lms_registry.py",
+      "sha256": "b89ee5d9395a82aa3176642a936e495f96053ec9130c9b7d0efab8d409afae1c"
+    },
+    {
+      "path": "backend/apps/catalog/lms_review.py",
+      "sha256": "1a93bc1e21d2165b77a4c9c3ee8cc51ba1bdfbde954ec9a04b949e4751571bd2"
+    },
+    {
+      "path": "backend/apps/catalog/lms_review_preview.py",
+      "sha256": "6d1e812de6a218e4636b7464f368cb44316d873648567dd22c0408bafe9f0840"
+    },
+    {
+      "path": "backend/apps/catalog/lms_selection.py",
+      "sha256": "4e9e10044fbbb44ebdb64770dadec3c020ea3e9203b44d94048a2383ff707fc0"
+    },
+    {
+      "path": "backend/apps/catalog/lms_tutors.py",
+      "sha256": "c43f9a34644313c5bffffec30b4ce5feafc335b6fccef4a37ed5c8986eb28fad"
+    },
+    {
+      "path": "backend/apps/catalog/tasks.py",
+      "sha256": "416b8130a1da1c410db97f0fe9dfcf8d418cf65f789323b7678c85b5249865fd"
+    },
+    {
+      "path": "backend/apps/catalog/tests/test_lms_bunny_admin.py",
+      "sha256": "0d3736e5bdfa98db8d47396b66343876b01e5616c7c519a088cbbb7a3052eb2a"
+    },
+    {
+      "path": "backend/apps/catalog/tests/test_lms_live.py",
+      "sha256": "b46d65bd06e4d0b895148387637730110bc122ac8c3855441b31dad530b74d0c"
+    },
+    {
+      "path": "backend/apps/catalog/tests/test_lms_review.py",
+      "sha256": "b78fb8a616386c0329220c843afb07ade850b6222f3fe8b2f6b2bc52b61bc4bb"
+    },
+    {
+      "path": "backend/apps/learning/lms_achievement.py",
+      "sha256": "b08f0861aea3f1af7dafe848c58674b471ee9268fd1dbbe1fad29971b75bd9e1"
+    },
+    {
+      "path": "backend/apps/learning/lms_api.py",
+      "sha256": "f456534b5ac2e9703a8f9e1c2b65d7d6397fff37aa3badb2b35a668e4e5bbba1"
+    },
+    {
+      "path": "backend/apps/learning/lms_services.py",
+      "sha256": "8e0bcf186d535e9bad38388afac4ebe554815ec4646511d1d4292fcc76700d74"
+    },
+    {
+      "path": "backend/apps/learning/tests/test_lms_scoped_sales.py",
+      "sha256": "12a2d7877b34753fcb4843d26eb12832c5dc60fd09dbc6e2497b606500c33e47"
+    },
+    {
+      "path": "backend/apps/platform/console/lms_catalogue.py",
+      "sha256": "21d452d0e0536d0c350df9c6659d9a0175d0a84bcddd0182c0dfc9a5d6504a6a"
+    },
+    {
+      "path": "backend/apps/platform/console/lms_review.py",
+      "sha256": "a431c02c31a8e95e1c59c58f111d76dbcdeb50bd69e9dd988b0e51dc342ef26c"
+    },
+    {
+      "path": "backend/core/lms_content.py",
+      "sha256": "66fe970ff78f9bb6abf035b015c7371c66b2bcc3ca6fb4da4d0b8dd7177a4850"
+    },
+    {
+      "path": "frontend/src/api/schema.d.ts",
+      "sha256": "bc3049b27cb6693f12c2ccf977d1d0c6603f6bc44c5af45acad9fbe084cf292e"
+    },
+    {
+      "path": "frontend/src/features/console/lms-demo-playback.ts",
+      "sha256": "5df9ca1720e56e3be4ec1e45a2ece7c4067e230ddbb5f11ad8319b20ab675513"
+    },
+    {
+      "path": "frontend/src/features/console/lms-labels.ts",
+      "sha256": "d2366f63a16e91f9cad11a02bb78e34f6ac07e4176c6602da6214551449aa175"
+    },
+    {
+      "path": "frontend/src/features/console/lms-review.ts",
+      "sha256": "4d054a632ead2afdd94fa3585c73c894b6005595e2dcf49b580e40e6dbff249b"
+    },
+    {
+      "path": "frontend/src/features/learning/lms.ts",
+      "sha256": "7cb850f129e4bb85ef3d12efa56582d74be3e217bbf918d80147346d35a5497e"
+    },
+    {
+      "path": "frontend/src/pages/console/LmsCatalogue.tsx",
+      "sha256": "e5ad83386ba9e56d8bba0f8c5ab11b08b672f67590d2bc41c22e863374101b41"
+    },
+    {
+      "path": "frontend/src/pages/console/LmsComponentPreview.tsx",
+      "sha256": "72595ec5aa489e57d43368f5eaf47d91acf2f021243e72ce52d4be57ed37f015"
+    },
+    {
+      "path": "frontend/src/pages/console/LmsContentEditor.tsx",
+      "sha256": "3b05dd3a09103ffd7327897b5feb7e925144b0ce491ff4c29125087126372b84"
+    },
+    {
+      "path": "frontend/src/pages/console/LmsCourseReviewPage.tsx",
+      "sha256": "d889c6ad3217c7c07b2d0dd043686a6aa967e0c1d327099f6a2a15a00517ccbf"
+    },
+    {
+      "path": "frontend/src/pages/console/LmsDeliveryPreview.tsx",
+      "sha256": "54fab7fd0ce7bb032e61b76dce01dfc96fa1987a1cd479e1f76f2448f3e2160e"
+    },
+    {
+      "path": "frontend/src/pages/console/LmsLearnerDemo.tsx",
+      "sha256": "83f955de3474636b3b024d31b0456694ecb801d43b164315a7cfd2148d11165d"
+    },
+    {
+      "path": "frontend/src/pages/console/LmsQuizEditor.tsx",
+      "sha256": "13c3be94f3633aa59525dda7aa755fe664aeac70251363f4635f64f9cc0beb3e"
+    },
+    {
+      "path": "frontend/src/pages/console/LmsReviewSettings.tsx",
+      "sha256": "1dd95b65622cfbf8901202319a70e20b4d5312971d48ae6af90d33188f475e4f"
+    },
+    {
+      "path": "frontend/src/pages/learn/LmsLearningPage.tsx",
+      "sha256": "80441c97ab6a89bcb33c5d16ae50bb5da15ae3755f425e609eda5ee673422379"
+    }
+  ],
+  "document_structure_audit": {
+    "source_writes": false,
+    "file_bytes_retained": false,
+    "files_checked": 1760,
+    "formats": {
+      "pdf": 1273,
+      "zip": 487
+    },
+    "errors": [
+      {
+        "module_id": "MOD-2026091512020150578265761A284979",
+        "component_id": "COMP-20261019092224821D2CY10",
+        "asset_id": "53bfb9fd5c66135f5110e760",
+        "format": "pdf",
+        "status": "FAIL",
+        "reason": "pdf_end_marker_missing"
+      },
+      {
+        "module_id": "MOD-20260921085217095815146F2085A499",
+        "component_id": "COMP-20260921134236909CO9ZL3",
+        "asset_id": "ad42a8f77682c1f0151bfb50",
+        "format": "pdf",
+        "status": "FAIL",
+        "reason": "pdf_end_marker_missing"
+      }
+    ],
+    "max_office_expanded_bytes": 111920255,
+    "scope": "PDF end markers and Office central directories/format/encryption/macro/expansion guards; not full visual rendering"
+  },
+  "damaged_pdf_inspection": {
+    "source_writes": false,
+    "original_bytes_retained": false,
+    "results": [
+      {
+        "component_id": "COMP-20261019092224821D2CY10",
+        "module_id": "MOD-2026091512020150578265761A284979",
+        "asset_id": "53bfb9fd5c66135f5110e760",
+        "bytes": 342890,
+        "declared_pages": null,
+        "pypdf_error": "PdfStreamError",
+        "mupdf_pages": 10,
+        "requires_recovery": true,
+        "rendered_pages": [
+          {
+            "page": 1,
+            "image": "E:\\learn_hub\\tmp\\pdfs\\lms-audit-20261202\\file-1-page-1.png",
+            "text_characters": 4729
+          },
+          {
+            "page": 10,
+            "image": "E:\\learn_hub\\tmp\\pdfs\\lms-audit-20261202\\file-1-page-10.png",
+            "text_characters": 0
+          }
+        ],
+        "recovery_warnings": [
+          "format error: cannot find startxref",
+          "trying to repair broken xref",
+          "repairing PDF document",
+          "syntax error: array not closed before end of file",
+          "ignoring broken object (154 0 R)",
+          "format error: non-page object in page tree",
+          "Page tree load failed. Falling back to slow lookup",
+          "non-page object in page tree ()",
+          "... repeated 2 times..."
+        ]
+      },
+      {
+        "component_id": "COMP-20260921134236909CO9ZL3",
+        "module_id": "MOD-20260921085217095815146F2085A499",
+        "asset_id": "ad42a8f77682c1f0151bfb50",
+        "bytes": 3551232,
+        "declared_pages": null,
+        "pypdf_error": "PdfStreamError",
+        "mupdf_pages": 26,
+        "requires_recovery": true,
+        "rendered_pages": [
+          {
+            "page": 1,
+            "image": "E:\\learn_hub\\tmp\\pdfs\\lms-audit-20261202\\file-2-page-1.png",
+            "text_characters": 0
+          },
+          {
+            "page": 26,
+            "image": "E:\\learn_hub\\tmp\\pdfs\\lms-audit-20261202\\file-2-page-26.png",
+            "text_characters": 0
+          }
+        ],
+        "recovery_warnings": [
+          "format error: cannot find startxref",
+          "trying to repair broken xref",
+          "repairing PDF document",
+          "object missing 'endobj' token",
+          "format error: non-page object in page tree",
+          "Page tree load failed. Falling back to slow lookup",
+          "content stream is not a stream (126 0 R)",
+          "... repeated 2 times...",
+          "non-page object in page tree ()",
+          "... repeated 25 times..."
+        ]
+      }
+    ]
+  },
+  "existing_complete_pdf_candidate": {
+    "source_writes": false,
+    "original_bytes": 342890,
+    "candidate_bytes": 371483,
+    "current_sha256": "7a0a0f779820a80e39183d783d475fda4250dd1496045cfd24a515611dfe0558",
+    "candidate_sha256": "971c8c01d829f15f8e45ae2e51ca8ee9735ed74bb1708f07f79d6f596e3b498b",
+    "complete_original_prefix_matches": true,
+    "candidate_has_eof": true,
+    "candidate_reference": {
+      "module_id": "MOD-20260915120636149383B681A6F2D5CF",
+      "component_id": "COMP-20261017103152436F1WORA",
+      "asset_id": "880865d47b2ec907b5206b0f"
+    }
+  },
+  "source_pdf_repair_applied": false,
+  "historical_incomplete_references": {
+    "wordpress_players_without_attachment_reference": 27,
+    "office_player_without_src": 1,
+    "source_original_identifiers_read": 28,
+    "existing_migrated_attachments_found": 22,
+    "attachment_paths_without_objects": [
+      "COMP-OLDLMS-125608-MATERIAL-168979",
+      "COMP-OLDLMS-125608-MATERIAL-168973",
+      "COMP-OLDLMS-125608-MATERIAL-168981",
+      "COMP-OLDLMS-125608-MATERIAL-168975",
+      "COMP-OLDLMS-125608-MATERIAL-168983",
+      "COMP-OLDLMS-125608-MATERIAL-168977"
+    ],
+    "legacy_schema_credentials_status": 401,
+    "resolution": "Publication and preview now explicitly report incomplete Source references. Do not mark these materials repaired or silently hide them. Source export/read-only file signing must resolve its existing originals; six attachments still need a verified original location."
+  },
+  "source_reader_shared_tests": 68,
+  "source_reader_repair": {
+    "number": 934,
+    "url": "https://github.com/aiteamKBC/LMS_v2/pull/934"
+  },
+  "source_code_changed": true,
+  "source_database_or_storage_writes": false,
+  "unresolved_source_references": 0,
+  "source_reference_resolution": "All 28 scoped references resolve through the changed Source reader: 22 existing migrated files and six exact original public attachments. Not yet a deployed Source API claim.",
+  "learner_demo_actual_media": {
+    "result": "PASS",
+    "checks": [
+      "actual Source audio playback starts/pauses preview time",
+      "actual Bunny playback bridge starts/pauses preview time"
+    ],
+    "source_writes": false,
+    "learner_progress_or_token_writes": false
+  },
+  "actual_admin_browser": {
+    "result": "PASS",
+    "checks": [
+      "metadata-only catalogue and four categories",
+      "week headers without eager activity bodies",
+      "one selected week only",
+      "learner demo Start/Submit, answer selection and grade",
+      "actual Source PDF resource",
+      "powerpoint original rendered as authenticated PDF",
+      "reading original rendered as authenticated PDF",
+      "actual Source audio",
+      "local rename, hide/show, remove/restore",
+      "caption and instructor saved to private draft",
+      "lazy price workspace",
+      "discard restored original hidden course",
+      "mobile and dark layout without overflow"
+    ],
+    "real_source": true,
+    "source_writes": false,
+    "meeting_joins": false,
+    "real_attempts": false,
+    "published": false
+  },
+  "recovered_originals": [
+    {
+      "source_database_or_storage_writes": false,
+      "source_file_replaced": false,
+      "read_time_verified_existing_copy": true,
+      "pdf_bytes": 371483,
+      "pypdf_pages": 10,
+      "mupdf_pages": 10,
+      "pages_nonblank": 10,
+      "frame_headers": {
+        "x-frame-options": null,
+        "content-security-policy": null,
+        "content-type": "application/pdf"
+      }
+    },
+    {
+      "source_database_or_storage_writes": false,
+      "source_file_replaced": false,
+      "read_time_verified_existing_copy": true,
+      "pdf_bytes": 9175758,
+      "pypdf_pages": 26,
+      "mupdf_pages": 26,
+      "pages_nonblank": 26,
+      "frame_headers": {
+        "x-frame-options": null,
+        "content-security-policy": null,
+        "content-type": "application/pdf"
+      }
+    }
+  ],
+  "limits": "All known integrity/reference failures have verified original reader repairs. Full rendering of every video/document or a green whole-project suite is not claimed.",
+  "delayed_bunny_sdk_browser": {
+    "result": "PASS",
+    "checks": [
+      "actual Source audio playback starts/pauses preview time",
+      "actual Bunny playback bridge starts/pauses preview time"
+    ],
+    "sdk_response_delayed": true,
+    "source_writes": false,
+    "learner_progress_or_token_writes": false
+  },
+  "source_actual_live_acceptance": {
+    "result": "PASS",
+    "source_release": "942a984c362b728f83fbe7aa236a2b8ff70506e0",
+    "ci_run": 46950900358,
+    "ci_monitor_completed": true,
+    "source_database_or_storage_writes": false,
+    "legacy_actual_grants": [
+      {
+        "component_id": "COMP-OLDLMS-125608-MATERIAL-144829",
+        "kind": "podcast",
+        "file_status": 206,
+        "identity_preserved": true
+      },
+      {
+        "component_id": "COMP-OLDLMS-125608-MATERIAL-144832",
+        "kind": "podcast",
+        "file_status": 206,
+        "identity_preserved": true
+      },
+      {
+        "component_id": "COMP-OLDLMS-125608-MATERIAL-144690",
+        "kind": "podcast",
+        "file_status": 206,
+        "identity_preserved": true
+      },
+      {
+        "component_id": "COMP-OLDLMS-125608-MATERIAL-144692",
+        "kind": "podcast",
+        "file_status": 206,
+        "identity_preserved": true
+      },
+      {
+        "component_id": "COMP-OLDLMS-125608-MATERIAL-146587",
+        "kind": "podcast",
+        "file_status": 206,
+        "identity_preserved": true
+      },
+      {
+        "component_id": "COMP-OLDLMS-125608-MATERIAL-146589",
+        "kind": "podcast",
+        "file_status": 206,
+        "identity_preserved": true
+      },
+      {
+        "component_id": "COMP-OLDLMS-125608-MATERIAL-147002",
+        "kind": "reading",
+        "file_status": 206,
+        "identity_preserved": true
+      },
+      {
+        "component_id": "COMP-OLDLMS-125608-MATERIAL-156400",
+        "kind": "video",
+        "file_status": 206,
+        "identity_preserved": true
+      },
+      {
+        "component_id": "COMP-OLDLMS-125608-MATERIAL-156461",
+        "kind": "podcast",
+        "file_status": 206,
+        "identity_preserved": true
+      },
+      {
+        "component_id": "COMP-OLDLMS-125608-MATERIAL-156407",
+        "kind": "video",
+        "file_status": 206,
+        "identity_preserved": true
+      },
+      {
+        "component_id": "COMP-OLDLMS-125608-MATERIAL-156462",
+        "kind": "podcast",
+        "file_status": 206,
+        "identity_preserved": true
+      },
+      {
+        "component_id": "COMP-OLDLMS-125608-MATERIAL-156410",
+        "kind": "video",
+        "file_status": 206,
+        "identity_preserved": true
+      },
+      {
+        "component_id": "COMP-OLDLMS-125608-MATERIAL-156468",
+        "kind": "podcast",
+        "file_status": 206,
+        "identity_preserved": true
+      },
+      {
+        "component_id": "COMP-OLDLMS-125608-MATERIAL-159371",
+        "kind": "video",
+        "file_status": 206,
+        "identity_preserved": true
+      },
+      {
+        "component_id": "COMP-OLDLMS-125608-MATERIAL-159358",
+        "kind": "podcast",
+        "file_status": 206,
+        "identity_preserved": true
+      },
+      {
+        "component_id": "COMP-OLDLMS-125608-MATERIAL-159376",
+        "kind": "video",
+        "file_status": 206,
+        "identity_preserved": true
+      },
+      {
+        "component_id": "COMP-OLDLMS-125608-MATERIAL-159360",
+        "kind": "podcast",
+        "file_status": 206,
+        "identity_preserved": true
+      },
+      {
+        "component_id": "COMP-OLDLMS-125608-MATERIAL-159374",
+        "kind": "video",
+        "file_status": 206,
+        "identity_preserved": true
+      },
+      {
+        "component_id": "COMP-OLDLMS-125608-MATERIAL-159363",
+        "kind": "podcast",
+        "file_status": 206,
+        "identity_preserved": true
+      },
+      {
+        "component_id": "COMP-OLDLMS-125608-MATERIAL-168152",
+        "kind": "video",
+        "file_status": 206,
+        "identity_preserved": true
+      },
+      {
+        "component_id": "COMP-OLDLMS-125608-MATERIAL-168155",
+        "kind": "video",
+        "file_status": 206,
+        "identity_preserved": true
+      },
+      {
+        "component_id": "COMP-OLDLMS-125608-MATERIAL-168157",
+        "kind": "video",
+        "file_status": 206,
+        "identity_preserved": true
+      },
+      {
+        "component_id": "COMP-OLDLMS-125608-MATERIAL-168979",
+        "kind": "video",
+        "file_status": 206,
+        "identity_preserved": true
+      },
+      {
+        "component_id": "COMP-OLDLMS-125608-MATERIAL-168973",
+        "kind": "podcast",
+        "file_status": 206,
+        "identity_preserved": true
+      },
+      {
+        "component_id": "COMP-OLDLMS-125608-MATERIAL-168981",
+        "kind": "video",
+        "file_status": 206,
+        "identity_preserved": true
+      },
+      {
+        "component_id": "COMP-OLDLMS-125608-MATERIAL-168975",
+        "kind": "podcast",
+        "file_status": 206,
+        "identity_preserved": true
+      },
+      {
+        "component_id": "COMP-OLDLMS-125608-MATERIAL-168983",
+        "kind": "video",
+        "file_status": 206,
+        "identity_preserved": true
+      },
+      {
+        "component_id": "COMP-OLDLMS-125608-MATERIAL-168977",
+        "kind": "podcast",
+        "file_status": 206,
+        "identity_preserved": true
+      }
+    ],
+    "recovered_pdf_actual_grants": [
+      {
+        "component_id": "COMP-20261019092224821D2CY10",
+        "bytes": 371483,
+        "complete_sha256_verified": true
+      },
+      {
+        "component_id": "COMP-20260921134236909CO9ZL3",
+        "bytes": 9175758,
+        "complete_sha256_verified": true
+      }
+    ]
+  },
+  "source_asset_refresh_browser": {
+    "result": "PASS",
+    "check": "A removed selected Source asset falls back to the remaining current asset",
+    "network_boundary": "Simulated Source update via browser responses; actual initial Source payload/grant",
+    "requested": [
+      "alpha",
+      "beta"
+    ],
+    "source_writes": false
+  },
+  "actual_drive_sample_playback": {
+    "component_id": "COMP-20261020115411665MIU5B3",
+    "played_seconds": 4.179897,
+    "media_error": null,
+    "scope": "One actual public Drive video played with the provider keyboard control; not every Drive video"
+  }
+}

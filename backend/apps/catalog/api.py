@@ -14,6 +14,7 @@ from django.db.models import (
     OuterRef,
     Prefetch,
     Q,
+    Subquery,
     Sum,
     Value,
     When,
@@ -27,7 +28,7 @@ from core import cursor
 from core.errors import ServiceError
 from core.money import request_currency
 
-from . import media, programmes, recordings, selectors
+from . import lms_catalog, media, programmes, recordings, selectors
 from .cache import cached
 from .models import Course, CourseInstructor, Lecture, RecordingSource
 from .programme_api import router as programme_router
@@ -43,6 +44,30 @@ def _require(obj, message="Not found."):
 
 
 router = Router(tags=["catalog"])
+
+
+@router.get("/lms-covers/{source_id}", response={200: bytes, 302: None})
+def lms_course_cover(request, source_id: str):
+    from uuid import UUID
+
+    from .lms_covers import redirect
+    from .lms_models import LmsCourse
+
+    try:
+        identity = UUID(source_id)
+    except ValueError:
+        raise ServiceError("not_found", "This course image is unavailable.", status=404) from None
+    row = LmsCourse.objects.filter(pk=identity, source_present=True).first()
+    allowed = bool(row and row.is_public and not row.archived_at)
+    if row and not allowed and request.user.is_authenticated:
+        from apps.learning.lms_models import LmsAccess
+
+        allowed = LmsAccess.objects.filter(user=request.user, source_course=row, status="active").exists()
+    if not allowed:
+        raise ServiceError("not_found", "This course image is unavailable.", status=404)
+    return redirect(row)
+
+
 router.add_router("", programme_router)
 
 SORTS = {  # name -> (field, cursor cast)
@@ -63,6 +88,7 @@ class CourseFilters(Schema):
     price: str | None = None  # "free" | "paid"
     rating: float | None = Field(None, ge=0, le=5)  # minimum average rating
     sort: str = "popular"
+    featured: bool = False
     # recorded | live: only courses the platform admin offers that way (a course can be both)
     delivery: Literal["recorded", "live", "both"] | None = None
     currency: str | None = None
@@ -76,6 +102,20 @@ def _public():
         .filter(deleted_at__isnull=True, owner_org_id__isnull=True)
         .filter(Q(status="published", live_version__isnull=False) | programmes.information_courses())
         .filter(Q(recording_source__isnull=True) | Q(recording_source__reviewed_at__isnull=False))
+    )
+    from django.db.models import Exists, OuterRef
+
+    from .lms_models import LmsCourse
+
+    bound = LmsCourse.objects.filter(course_id=OuterRef("pk"))
+    qualified = bound.filter(
+        is_public=True,
+        source_present=True,
+        archived_at__isnull=True,
+        mapping_info__bunny_verification__eligible=True,
+    )
+    rows = rows.annotate(has_lms_reference=Exists(bound), has_qualified_lms=Exists(qualified)).filter(
+        Q(has_lms_reference=False) | Q(has_qualified_lms=True)
     )
     return rows.filter(catalogue_entry__isnull=False) if programmes.kbc_only() else rows
 
@@ -116,6 +156,7 @@ def _cards(courses: list[Course], currency: dict, quotes: dict | None = None) ->
     delivery: dict = {}
     sources = recordings.sources_for(courses)
     entries = programmes.entries_for(courses)
+    lms_materials = lms_catalog.public_deliveries(courses)
     if courses:
         ids = [c.id for c in courses]
         for cid in _recorded_ids().filter(course_id__in=ids).values_list("course_id", flat=True):
@@ -149,7 +190,7 @@ def _cards(courses: list[Course], currency: dict, quotes: dict | None = None) ->
                                    [i.user.avatar_url for i in getattr(c, "visible_instructors", [])]),
             **info,
         })  # fmt: skip
-    return out
+    return [lms_catalog.overlay(card, lms_materials.get(card["id"])) for card in out]
 
 
 @router.get("/categories", response=list[CategoryOut], auth=None)
@@ -209,6 +250,19 @@ def list_courses(request, f: Query[CourseFilters]):
     limit = max(1, min(f.limit, 60))
     currency = request_currency(request, f.currency)
     qs = _public().select_related("category").prefetch_related(_instructor_names())
+    if f.featured:
+        from .lms_models import LmsCourse
+
+        placements = LmsCourse.objects.filter(
+            course_id=OuterRef("pk"),
+            is_public=True,
+            featured=True,
+            source_present=True,
+            archived_at__isnull=True,
+        ).order_by("sort_order", "id")
+        qs = qs.annotate(home_order=Subquery(placements.values("sort_order")[:1])).filter(
+            home_order__isnull=False
+        )
     if f.category:
         qs = qs.filter(category__slug=f.category)
     if f.programme:
@@ -292,6 +346,16 @@ def list_courses(request, f: Query[CourseFilters]):
         nxt = cursor.encode(offset + limit) if len(rows) > limit else None
         return {"items": _cards(rows[:limit], currency), "next_cursor": nxt, "total": total}
 
+    if f.featured:
+        after = cursor.decode(f.cursor, 2)
+        total = qs.count() if not after else None
+        if after:
+            value, last_id = after
+            qs = qs.filter(Q(home_order__gt=value) | Q(home_order=value, id__gt=last_id))
+        rows = list(qs.order_by("home_order", "id")[: limit + 1])
+        page = rows[:limit]
+        nxt = cursor.encode(page[-1].home_order, page[-1].pk) if len(rows) > limit else None
+        return {"items": _cards(page, currency), "next_cursor": nxt, "total": total}
     field = SORTS.get(f.sort, "student_count")
     after = cursor.decode(f.cursor, 2)
     qs = qs.filter(**{f"{field}__isnull": False}).order_by(F(field).desc(), "-id")
@@ -386,6 +450,7 @@ def course_detail(request, slug: str, currency: str | None = None):
         profiles.append({"id": link.user_id, "name": link.user.full_name, "avatar_url": link.user.avatar_url,
                          "headline": p.headline if p else "", "slug": p.public_slug if p else None})  # fmt: skip
     source = recordings.sources_for([course]).get(course.id)
+    material = lms_catalog.public_deliveries([course]).get(course.id)
     if source and source.presenter_name:
         profiles = [
             {
@@ -398,6 +463,17 @@ def course_detail(request, slug: str, currency: str | None = None):
         ]
     from apps.commerce import conversion
 
+    if material and material.lecturer_name and not profiles:
+        profiles = [
+            {
+                "id": material.pk,
+                "name": material.lecturer_name,
+                "avatar_url": material.lecturer_image_url,
+                "headline": "",
+                "slug": None,
+            }
+        ]
+
     try:
         derived_token_price = conversion.course_token_price(course)
     except conversion.NoTokenRate:
@@ -405,6 +481,20 @@ def course_detail(request, slug: str, currency: str | None = None):
     from .models import LearningPathItem
 
     entry = programmes.entries_for([course]).get(course.id)
+    outline = entry.outline if entry else []
+    if material and material.published_revision_id:
+        from apps.learning.lms_services import content_outline
+
+        source_outline = content_outline(material, material.published_revision)
+        outline = [
+            {
+                "title": week["title"],
+                "description": ", ".join(
+                    c["title"] for c in source_outline["components"] if c["week_id"] == week["id"]
+                ),
+            }
+            for week in source_outline["weeks"]
+        ]
     memberships = LearningPathItem.objects.filter(
         course=course,
         path__status="published",
@@ -412,14 +502,14 @@ def course_detail(request, slug: str, currency: str | None = None):
         path__programme__isnull=False,
     ).select_related("path")
     return {
-        **card, "description": course.description, "cpd_hours": float(course.cpd_hours) if course.cpd_hours else None,
+        **card, "description": (material.overview if material and material.overview else course.description), "cpd_hours": float(course.cpd_hours) if course.cpd_hours else None,
         "published_at": course.published_at, "updated_at": course.updated_at,
         "topics": [t.name for t in course.topics.all()], "instructor_profiles": profiles,
         "rating_breakdown": breakdown, "sections": sections, "viewer": viewer,
         "full_course_token_price": derived_token_price,
         "token_pricing_mode": course.token_pricing_mode, "in_subscription": course.in_subscription,
         "access_days": course.access_days,
-        "outline": entry.outline if entry else [],
+        "outline": outline,
         "programmes": [{"slug":item.path.slug,"title":item.path.title} for item in memberships],
         "outcomes": course.outcomes,
         "target_audience": course.target_audience,

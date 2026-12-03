@@ -1,0 +1,67 @@
+{
+  "result": "PASS",
+  "release": "b081b23a2057f9fb00c250704848402e2e39b96f",
+  "pr": "https://github.com/aiteamKBC/learn_hub/pull/45",
+  "configuration": {
+    "result": "PASS",
+    "reviewed_release": "b081b23a2057f9fb00c250704848402e2e39b96f",
+    "direct_test_entry_configured": true,
+    "private_backup_created": true,
+    "all_other_environment_values_preserved": true,
+    "source_changes": false,
+    "database_migrations": false,
+    "runtime_role": "lms_app"
+  },
+  "api_acceptance": {
+    "result": "PASS",
+    "release": "b081b23a2057f9fb00c250704848402e2e39b96f",
+    "origins": {
+      "https://learnhub.abcsolutions.ai": {
+        "direct_entry": true,
+        "roles_available": 9,
+        "admin_catalogue": 200,
+        "personal_student_staff_api": 403,
+        "instructor_verified": true,
+        "company_membership_verified": true,
+        "missing_csrf": 403,
+        "activation_key_required": false
+      },
+      "http://localhost:5173": {
+        "direct_entry": true,
+        "roles_available": 9,
+        "admin_catalogue": 200,
+        "personal_student_staff_api": 403,
+        "instructor_verified": true,
+        "company_membership_verified": true,
+        "missing_csrf": 403,
+        "activation_key_required": false
+      }
+    },
+    "source_changes": false,
+    "course_publication_purchase_changes": false,
+    "new_production_accounts": false
+  },
+  "browser_acceptance": {
+    "result": "PASS",
+    "origin": "https://learnhub.abcsolutions.ai",
+    "activation_key_required": false,
+    "fresh_profile_direct_admin_link": true,
+    "nine_role_picker": true,
+    "admin_to_student_switch": true,
+    "student_staff_api_status": 403,
+    "direct_admin_link_after_student": true,
+    "desktop_mobile_dark": true,
+    "no_page_overflow": true,
+    "browser_errors": [],
+    "server_errors": [],
+    "source_changes": false,
+    "course_purchase_changes": false
+  },
+  "focused_backend_tests": 16,
+  "frontend_logic_tests": 7,
+  "deployer_tests": 14,
+  "deployer_platform_skips": 2,
+  "all_three_services_active": true,
+  "migrations": false,
+  "paused_editor_excluded": true
+}

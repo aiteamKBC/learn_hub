@@ -720,3 +720,7 @@ class InstructorPermission(BaseModel):
 
     class Meta:
         db_table = table(SCHEMA, "instructor_permissions")
+
+
+from .lms_models import LmsConnection, LmsContentRevision, LmsCourse, LmsSyncRun  # noqa: E402,F401
+from .lms_offer_models import LmsTokenOffer  # noqa: E402,F401

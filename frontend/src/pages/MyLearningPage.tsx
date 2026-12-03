@@ -1,5 +1,5 @@
 import { BookOpen, Building2, CalendarClock, LayoutGrid, List, PlayCircle } from 'lucide-react'
-import { type ComponentType, useState } from 'react'
+import { useState } from 'react'
 
 import { LearnerHeader } from '@/components/layout/learner-header'
 import { Badge } from '@/components/ui/badge'
@@ -11,18 +11,13 @@ import { NativeSelect } from '@/components/ui/input'
 import { Progress } from '@/components/ui/progress'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useMyCourses } from '@/features/learning/api'
+import { useLmsLibrary } from '@/features/learning/lms'
 import { cn } from '@/lib/cn'
 import { shortDate } from '@/lib/format'
 import { Link } from '@/lib/router'
+import { LmsLibraryCards } from '@/pages/learn/LmsLearningPage'
 
 type CourseFilter = 'all' | 'in-progress' | 'not-started' | 'completed'
-
-// LOCAL LAYOUT PREVIEW (temporary): placeholder boxes from an uncommitted, dev-only file,
-// shown instead of the empty state so the filled layout can be seen. Absent file or
-// production build: undefined, and the normal empty state shows.
-const MyLearningLayout = import.meta.env.DEV
-  ? Object.values(import.meta.glob<ComponentType>('../features/learning/layoutPreview.local.tsx', { eager: true, import: 'MyLearningLayout' }))[0]
-  : undefined
 
 /** The replay window. The server already enforces `access_expires_at` and refuses the
  * player once it passes, so the learner needs to see it coming rather than find the
@@ -48,6 +43,8 @@ function AccessNote({ expiresAt }: { expiresAt: string | null | undefined }) {
 
 export function MyLearningPage() {
   const { data, isLoading, error, refetch } = useMyCourses()
+  const assigned = useLmsLibrary()
+  const hasAssigned = assigned.data?.pages.some(page => page.items.length > 0)
   const [view, setView] = useState<'grid' | 'list'>('grid')
   const [filter, setFilter] = useState<CourseFilter>('all')
   const items = data?.items ?? []
@@ -81,6 +78,7 @@ export function MyLearningPage() {
         </div>
       </LearnerHeader>
 
+      <LmsLibraryCards />
       {error ? (
         <ErrorState message={(error as Error).message} onRetry={() => void refetch()} />
       ) : isLoading ? (
@@ -92,8 +90,8 @@ export function MyLearningPage() {
             ))}
           </div>
         </div>
-      ) : !items.length ? (
-        MyLearningLayout ? <MyLearningLayout /> : <Card>
+      ) : !items.length ? assigned.isLoading || assigned.error || hasAssigned ? null : (
+        <Card>
           <EmptyState icon={<BookOpen />} title="No courses yet" body="Courses you buy, and training your company assigns, appear here." action={<Button asChild><Link to="/courses">Browse courses</Link></Button>} />
         </Card>
       ) : (
@@ -118,7 +116,7 @@ export function MyLearningPage() {
             </Card>
           ) : null}
           <div className="mt-8">
-            <div role="tablist" aria-label="Filter my courses" className="hidden w-fit max-w-full gap-1 overflow-x-auto rounded-full border border-border bg-surface p-1 shadow-sm scrollbar-none sm:inline-flex">
+            <div role="tablist" aria-label="Filter my courses" className="hidden grid-cols-4 rounded-2xl border border-border bg-surface p-1.5 shadow-sm sm:grid">
               {filters.map((option) => (
                 <button
                   key={option.value}
@@ -127,14 +125,14 @@ export function MyLearningPage() {
                   aria-selected={filter === option.value}
                   onClick={() => setFilter(option.value)}
                   className={cn(
-                    'flex h-9 items-center justify-center gap-2 rounded-full px-4 text-[13px] font-semibold whitespace-nowrap transition-all',
+                    'flex h-11 items-center justify-center gap-3 rounded-xl px-3 text-sm font-semibold transition-all',
                     filter === option.value
-                      ? 'bg-gradient-to-r from-[#ff9418] to-[#f26a00] text-white shadow-[0_4px_12px_rgba(242,106,0,0.18)]'
+                      ? 'bg-gradient-to-r from-[#ff9418] to-[#f26a00] text-white shadow-[0_6px_16px_rgba(242,106,0,0.2)]'
                       : 'text-muted hover:bg-surface-2 hover:text-text',
                   )}
                 >
                   {option.label}
-                  <span className={cn('flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[11px] font-bold tabular', filter === option.value ? 'bg-white/90 text-primary' : 'bg-surface-2 text-muted')}>
+                  <span className={cn('flex h-6 min-w-6 items-center justify-center rounded-full px-1.5 text-xs font-bold tabular', filter === option.value ? 'bg-white/90 text-primary' : 'bg-surface-2 text-muted')}>
                     {counts[option.value]}
                   </span>
                 </button>
@@ -153,13 +151,13 @@ export function MyLearningPage() {
           </div>
           <div className="mt-7 mb-4 flex items-center justify-between gap-4">
             <h2 className="text-lg font-semibold tracking-tight">My courses</h2>
-            <div className="flex items-center gap-1 rounded-full border border-border bg-surface p-1 shadow-sm">
+            <div className="flex items-center gap-1 rounded-xl border border-border bg-surface p-1 shadow-sm">
               <button
                 type="button"
                 onClick={() => setView('grid')}
                 aria-pressed={view === 'grid'}
                 aria-label="Grid view"
-                className={cn('flex size-8 items-center justify-center rounded-full transition-colors', view === 'grid' ? 'bg-primary text-on-primary' : 'text-muted hover:bg-surface-2 hover:text-text')}
+                className={cn('flex size-8 items-center justify-center rounded-lg transition-colors', view === 'grid' ? 'bg-primary text-on-primary' : 'text-muted hover:bg-surface-2 hover:text-text')}
               >
                 <LayoutGrid className="size-[18px]" />
               </button>
@@ -168,7 +166,7 @@ export function MyLearningPage() {
                 onClick={() => setView('list')}
                 aria-pressed={view === 'list'}
                 aria-label="List view"
-                className={cn('flex size-8 items-center justify-center rounded-full transition-colors', view === 'list' ? 'bg-primary text-on-primary' : 'text-muted hover:bg-surface-2 hover:text-text')}
+                className={cn('flex size-8 items-center justify-center rounded-lg transition-colors', view === 'list' ? 'bg-primary text-on-primary' : 'text-muted hover:bg-surface-2 hover:text-text')}
               >
                 <List className="size-[18px]" />
               </button>

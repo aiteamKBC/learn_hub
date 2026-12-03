@@ -19,6 +19,7 @@ SECRET_KEY = os.getenv("DJANGO_SECRET_KEY", "insecure-dev-key")
 DEBUG = os.getenv("DJANGO_DEBUG", "0") == "1"
 WORKSPACE_PREVIEW_ENABLED = os.getenv("LEARNHUB_WORKSPACE_PREVIEW", "0") == "1"
 WORKSPACE_PREVIEW_SECRET = os.getenv("LEARNHUB_WORKSPACE_PREVIEW_SECRET", "")
+WORKSPACE_PREVIEW_PUBLIC = os.getenv("LEARNHUB_WORKSPACE_PREVIEW_PUBLIC", "0") == "1"
 ALLOWED_HOSTS = env_list("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1")
 
 # One Django app per Postgres schema (see docs/STRUCTURE.md).
@@ -127,6 +128,7 @@ MFA_TOTP_ISSUER = "LearnHub"
 MFA_ADAPTER = "apps.identity.adapters.MFAAdapter"  # issuer = platform name (console)
 
 MIDDLEWARE = [
+    "core.lms_privacy.LmsPrivacyMiddleware",
     "core.middleware.RequestIDMiddleware",
     "django.middleware.security.SecurityMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
@@ -392,6 +394,7 @@ CELERY_BEAT_SCHEDULE["prune-notifications"] = {
     "schedule": crontab(hour=3, minute=41),
 }
 CELERY_BEAT_SCHEDULE["outbox-dispatch"] = {"task": "platform.dispatch_outbox", "schedule": 30}
+CELERY_BEAT_SCHEDULE["lms-content-sync"] = {"task": "catalog.sync_lms_content", "schedule": 300}
 CELERY_BEAT_SCHEDULE["outbox-prune"] = {
     "task": "platform.prune_outbox",
     "schedule": crontab(hour=4, minute=13),
