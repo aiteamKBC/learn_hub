@@ -1,7 +1,10 @@
 """Stable cover routes; expiring Source storage grants are never persisted."""
 
 import hashlib
-from urllib.parse import urlsplit
+import json
+from functools import cache as memoize
+from pathlib import Path
+from urllib.parse import urlsplit, urlunsplit
 
 from django.core.cache import cache
 from django.http import HttpResponseRedirect
@@ -13,23 +16,35 @@ from .lms_live import LiveSource, is_live
 from .lms_source import SourceConfig, SourceError
 
 
+@memoize
+def recovered_covers():
+    """Exact originals recovered from the Source's checked cover manifest."""
+    return json.loads(Path(__file__).with_name("lms_cover_assets.json").read_text(encoding="utf-8"))
+
+
+def canonical_image(uri):
+    parts = urlsplit(str(uri or ""))
+    return urlunsplit((parts.scheme, parts.netloc, parts.path, "", ""))
+
+
 def image_url(row, *, console=False):
     source = (
         row.__dict__.get("source_cover_url")
         if "source_cover_url" in row.__dict__
         else (row.source_metadata or {}).get("cover_image_url")
     )
-    parsed = urlsplit(str(source or ""))
-    private = (parsed.hostname or "").endswith(".blob.core.windows.net") or parsed.path.startswith(
-        "/curriculum_api/curriculum/uploads/"
-    )
-    if private and row.image_url == source and is_live(row.latest_revision):
+    chosen = row.image_url or source or ""
+    original = bool(source and canonical_image(chosen) == canonical_image(source))
+    recovered = recovered_covers().get(row.external_id)
+    if original and recovered and canonical_image(source) == recovered["source_uri"]:
+        return recovered["image_url"]
+    if original and is_live(row.latest_revision):
         return (
             f"/api/v1/console/lms-sources/{row.pk}/cover"
             if console
             else f"/api/v1/catalog/lms-covers/{row.pk}"
         )
-    return row.image_url
+    return chosen
 
 
 def redirect(row):

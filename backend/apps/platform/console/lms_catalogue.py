@@ -12,6 +12,7 @@ from ninja import Schema
 
 from apps.catalog.lms_metadata import overview
 from apps.catalog.lms_models import LmsConnection, LmsCourse
+from apps.catalog.lms_timing import teaching_status
 from apps.learning.lms_models import LmsAccess
 from core import html
 
@@ -86,14 +87,37 @@ def valid_facet(value):
     }
 
 
+def catalogue_candidates():
+    today = datetime.now(ZoneInfo("Europe/London")).date().isoformat()
+    return LmsCourse.objects.filter(
+        Q(mapping_info__bunny_verification__eligible=True)
+        | Q(source_metadata__teaching_start_date__gt=today)
+        | Q(source_metadata__start_date__gt=today)
+    )
+
+
+def included(row):
+    from apps.catalog.lms_bunny import eligible
+
+    return eligible(row) or (
+        row.source_present
+        and teaching_status(row.source_metadata or {}, has_videos=False)["activity_status"] == "future"
+    )
+
+
 @router.get("/lms-catalogue/facets", response=ConsoleLmsFacetsOut)
 def lms_catalogue_facets(request):
     staff(request)
     options = {key: {} for key in ("programmes", "cohorts", "groups", "courses")}
     tutors = set()
-    for row in LmsCourse.objects.filter(mapping_info__bunny_verification__eligible=True).only(
-        "source_metadata", "course_id", "source_title", "lecturer_name"
-    )[:10000]:
+    for row in (
+        catalogue_candidates()
+        .annotate(bunny_proof=F("mapping_info__bunny_verification"))
+        .only("source_metadata", "source_present", "course_id", "source_title", "lecturer_name")[:10000]
+    ):
+        row.mapping_info = {"bunny_verification": row.bunny_proof or {}}
+        if not included(row):
+            continue
         data = row.source_metadata or {}
         parents = {key: str(data.get(key) or "") for key in ("programme_id", "cohort_id", "group_id")}
         for plural, field in (("programmes", "programme"), ("cohorts", "cohort"), ("groups", "group")):
@@ -129,20 +153,7 @@ def catalogue_row(row, count=0, tutors=None):
     data = row.source_metadata or {}
     proof = row.mapping_info.get("bunny_verification") or {}
     videos = sum(int(c.get("video_count") or 0) for c in proof.get("collections", []))
-    today = datetime.now(ZoneInfo("Europe/London")).date().isoformat()
-    start, end, last = (
-        str(data.get(field) or "")[:10] for field in ("start_date", "end_date", "last_live_date")
-    )
-    start = str(data.get("teaching_start_date") or start)[:10]
-    teaching = bool(start and last and start <= today <= last)
-    pending = data.get("unready_recording_count")
-    status = "review"
-    if start and start > today and last and last >= start:
-        status = "future"
-    elif teaching:
-        status = "mix" if videos else "live"
-    elif end and end < today and videos and pending == 0 and data.get("component_count"):
-        status = "recorded"
+    timing = teaching_status(data, has_videos=videos > 0)
     return {
         **_row(row),
         "image_url": image_url(row, console=True),
@@ -155,11 +166,7 @@ def catalogue_row(row, count=0, tutors=None):
         "source_group": str(data.get("group_name") or ""),
         "source_course_key": html.plain(row.source_title).strip().casefold(),
         "tutor": str(data.get("tutor_name") or row.lecturer_name or ""),
-        "start_date": start,
-        "end_date": end,
-        "last_live_date": last,
-        "teaching_active": teaching,
-        "activity_status": status,
+        **timing,
         "source_learners": data.get("learner_count"),
         "platform_learners": count,
         "assigned_tutor_name": (tutors or {}).get(str(tutor_id), ""),
@@ -185,7 +192,7 @@ def lms_catalogue(
     # Metadata only, bounded by the Source contract's 10,000 module limit. Read
     # facets before paging in the UI; no lesson, quiz, asset or learner rows.
     query = (
-        LmsCourse.objects.filter(mapping_info__bunny_verification__eligible=True)
+        catalogue_candidates()
         .select_related("latest_revision")
         .annotate(
             display_mapping=JSONObject(
@@ -223,7 +230,8 @@ def lms_catalogue(
             "bunny_verification": row.display_mapping.get("bunny_verification") or {},
             "tutor_id": row.display_mapping.get("tutor_id"),
         }
-        rows.append(catalogue_row(row, counts.get(row.pk, 0), tutors))
+        if included(row):
+            rows.append(catalogue_row(row, counts.get(row.pk, 0), tutors))
     for field, value in (
         ("source_programme_id", programme),
         ("source_cohort_id", cohort),

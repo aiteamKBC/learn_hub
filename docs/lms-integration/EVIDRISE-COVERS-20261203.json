@@ -1,0 +1,188 @@
+{
+  "status": "applied_and_verified",
+  "at_utc": "2026-12-03T12:40:51.084590+00:00",
+  "scope": "Only four unavailable cover images among the 51 returned courses",
+  "courses_inspected": 51,
+  "working_source_covers_preserved": 47,
+  "generation": "built-in ImageGen",
+  "prompt_template": "docs/design/evidrise-course-covers.md",
+  "prompt_set": "output/evidrise-missing-covers-20261203/prompts.json",
+  "images": [
+    {
+      "module_id": "MOD-20260822F0AC1422DF9E",
+      "title": "Project Management Professional",
+      "source_title": "Ray-Project Management Professional-June 2026",
+      "previous_uri": "https://kbcdocs.blob.core.windows.net/course-cover-images/2026-11-13/MOD-20260822F0AC1422DF9E/20-ray-project-management-professional-june-2026-54d8fbc1.webp",
+      "blob": "MOD-20260822F0AC1422DF9E/cover/evidrise-bdcfc11802751327.webp",
+      "source_uri": "/curriculum_api/curriculum/uploads/MOD-20260822F0AC1422DF9E/cover/evidrise-bdcfc11802751327.webp",
+      "original": "output/evidrise-missing-covers-20261203/pmp-evidrise.png",
+      "file": "output/evidrise-missing-covers-20261203/pmp-evidrise.webp",
+      "sha256": "bdcfc11802751327a4ad5336805a0fd6702802c59de36acd93798418947db1a9",
+      "bytes": 508486,
+      "width": 1586,
+      "height": 992,
+      "container": "curriculum-uploads"
+    },
+    {
+      "module_id": "MOD-202610290940226451730757D1447F42",
+      "title": "Project Management Office",
+      "source_title": "Ray-Project Management Office(PMO)",
+      "previous_uri": "https://kbcdocs.blob.core.windows.net/course-cover-images/2026-11-13/MOD-202610290940226451730757D1447F42/19-ray-project-management-office-pmo-fe08d17d.webp",
+      "blob": "MOD-202610290940226451730757D1447F42/cover/evidrise-54e2836ac16d27c1.webp",
+      "source_uri": "/curriculum_api/curriculum/uploads/MOD-202610290940226451730757D1447F42/cover/evidrise-54e2836ac16d27c1.webp",
+      "original": "output/evidrise-missing-covers-20261203/pmo-evidrise.png",
+      "file": "output/evidrise-missing-covers-20261203/pmo-evidrise.webp",
+      "sha256": "54e2836ac16d27c17c729359530c2da035e827a879f7354c2818a815817a02fb",
+      "bytes": 373028,
+      "width": 1586,
+      "height": 992,
+      "container": "curriculum-uploads"
+    },
+    {
+      "module_id": "MOD-20261029093006054077DEFAEF52A90B",
+      "title": "Project Planning and Control",
+      "source_title": "Steve-Project Planning and Control(PPC)",
+      "previous_uri": "https://kbcdocs.blob.core.windows.net/course-cover-images/2026-11-13/MOD-20261029093006054077DEFAEF52A90B/26-steve-project-planning-and-control-ppc-48c76732.webp",
+      "blob": "MOD-20261029093006054077DEFAEF52A90B/cover/evidrise-2f157ee6e7f47cf0.webp",
+      "source_uri": "/curriculum_api/curriculum/uploads/MOD-20261029093006054077DEFAEF52A90B/cover/evidrise-2f157ee6e7f47cf0.webp",
+      "original": "output/evidrise-missing-covers-20261203/ppc-evidrise.png",
+      "file": "output/evidrise-missing-covers-20261203/ppc-evidrise.webp",
+      "sha256": "2f157ee6e7f47cf0b6cbd85d3dcf129a72fe674b6dc958cccf8f22eb2ab66150",
+      "bytes": 424724,
+      "width": 1586,
+      "height": 992,
+      "container": "curriculum-uploads"
+    },
+    {
+      "module_id": "MOD-20260930110509069516DE05CBE11E6E",
+      "title": "Managing Successful Programmes",
+      "source_title": "Managing Successful Programmes: Project Controls for Transformational Change",
+      "previous_uri": "https://kbcdocs.blob.core.windows.net/course-cover-images/2026-11-13/MOD-20260930110509069516DE05CBE11E6E/09-managing-successful-programmes-project-controls-for-transformational-c-3d551bc1.webp",
+      "blob": "MOD-20260930110509069516DE05CBE11E6E/cover/evidrise-dce3f98ff2d8f63a.webp",
+      "source_uri": "/curriculum_api/curriculum/uploads/MOD-20260930110509069516DE05CBE11E6E/cover/evidrise-dce3f98ff2d8f63a.webp",
+      "original": "output/evidrise-missing-covers-20261203/msp-evidrise.png",
+      "file": "output/evidrise-missing-covers-20261203/msp-evidrise.webp",
+      "sha256": "dce3f98ff2d8f63a30df42e6f460f500cde5f88be5f47fe02824be887faae45e",
+      "bytes": 450494,
+      "width": 1586,
+      "height": 992,
+      "container": "curriculum-uploads"
+    }
+  ],
+  "source_change": "Four curriculum.modules cover_image_url values and updated_at; existing curriculum cache epoch invalidated",
+  "root_change": "Four Source cover references in production and isolated local catalogue; custom images and all commercial fields preserved",
+  "source_storage": "Existing module cover uploader path; private source objects, fresh authorised grants",
+  "verification": {
+    "status": "pass",
+    "checks": [
+      {
+        "site": "LMS authoritative cover grant",
+        "module_id": "MOD-20260822F0AC1422DF9E",
+        "title": "Project Management Professional",
+        "source_cover_grant": 200,
+        "served_image": 200,
+        "sha256_matches": true
+      },
+      {
+        "site": "LMS authoritative cover grant",
+        "module_id": "MOD-202610290940226451730757D1447F42",
+        "title": "Project Management Office",
+        "source_cover_grant": 200,
+        "served_image": 200,
+        "sha256_matches": true
+      },
+      {
+        "site": "LMS authoritative cover grant",
+        "module_id": "MOD-20261029093006054077DEFAEF52A90B",
+        "title": "Project Planning and Control",
+        "source_cover_grant": 200,
+        "served_image": 200,
+        "sha256_matches": true
+      },
+      {
+        "site": "LMS authoritative cover grant",
+        "module_id": "MOD-20260930110509069516DE05CBE11E6E",
+        "title": "Managing Successful Programmes",
+        "source_cover_grant": 200,
+        "served_image": 200,
+        "sha256_matches": true
+      },
+      {
+        "site": "production",
+        "title": "Project Management Professional",
+        "status": 200,
+        "sha256_matches": true
+      },
+      {
+        "site": "production",
+        "title": "Project Management Office",
+        "status": 200,
+        "sha256_matches": true
+      },
+      {
+        "site": "production",
+        "title": "Project Planning and Control",
+        "status": 200,
+        "sha256_matches": true
+      },
+      {
+        "site": "production",
+        "title": "Managing Successful Programmes",
+        "status": 200,
+        "sha256_matches": true
+      },
+      {
+        "site": "production",
+        "check": "New original image decoded in actual course catalogue",
+        "passed": true
+      },
+      {
+        "site": "local",
+        "title": "Project Management Professional",
+        "status": 200,
+        "sha256_matches": true
+      },
+      {
+        "site": "local",
+        "title": "Project Management Office",
+        "status": 200,
+        "sha256_matches": true
+      },
+      {
+        "site": "local",
+        "title": "Project Planning and Control",
+        "status": 200,
+        "sha256_matches": true
+      },
+      {
+        "site": "local",
+        "title": "Managing Successful Programmes",
+        "status": 200,
+        "sha256_matches": true
+      },
+      {
+        "site": "local",
+        "check": "New original image decoded in actual course catalogue",
+        "passed": true
+      }
+    ],
+    "source_code_changes": false,
+    "learner_writes": false
+  },
+  "commands": [
+    "python tmp/lms-catalogue-20261203/cover_inventory.py",
+    "Source Python: probe_source_covers.py and publish_cover_media.py --apply",
+    "python tmp/lms-catalogue-20261203/apply_source_covers.py --apply",
+    "python tmp/lms-catalogue-20261203/refresh_cover_metadata.py --target production --apply",
+    "python tmp/lms-catalogue-20261203/refresh_cover_metadata.py --target local --apply",
+    "python tmp/lms-catalogue-20261203/verify_source_cover_grants.py",
+    "node tmp/lms-catalogue-20261203/verify_cover_images.cjs"
+  ],
+  "teams_checks": "NOT REQUIRED: no Teams source, calendars, meetings or invitations changed",
+  "live_teams": "NOT RUN",
+  "application_code_changes_this_task": false,
+  "application_deployment_this_task": false,
+  "git_head_unchanged": "7f19fccadcde475cba45a4209f0c86e302af5bfb",
+  "previous_catalogue_ui_and_lazy_loading": "Still a local candidate; this task published artwork and scoped cover data only",
+  "validation_limit": "Source cover grants and file bytes verified; production/local admin images decoded in browser. No Source authenticated Module Builder screen inspection, purchase or learner-progress test."
+}

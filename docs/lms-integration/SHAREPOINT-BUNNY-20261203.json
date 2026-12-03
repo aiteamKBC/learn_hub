@@ -1,0 +1,115 @@
+{
+  "status": "applied_and_verified",
+  "validated_at_utc": "2026-12-03T10:39:18.778579+00:00",
+  "site": "https://learnhub.abcsolutions.ai",
+  "deployed_app_commit_unchanged": "2e27d3c739253c43fd7be279a7295593170314ff",
+  "scope": "Three SharePoint MP4 material assets in two existing Bunny-qualified courses; no general migration of reading-text hyperlinks.",
+  "transfer": "Exact Microsoft Graph file identities and unchanged cTag/size; capability fetch to existing Bunny Stream collections; no Microsoft bearer passed to Bunny; no duplicate fetches.",
+  "destination_courses": 2,
+  "destination_video_assets": 3,
+  "videos": [
+    {
+      "component_id": "COMP-20261019151737567G35WO8",
+      "video_id": "b9cb3643-98cd-4dfd-a29b-d4416c5152ec",
+      "library_id": "798153",
+      "collection_id": "58fb9cfd-3f7a-4d48-b242-db3df88683f0",
+      "source_bytes": 246022119,
+      "provider_duration_seconds": 3279,
+      "provider_status": 4
+    },
+    {
+      "component_id": "COMP-20261024150304364U9H3RI",
+      "video_id": "48358f81-eb65-428b-825d-016ab0feb991",
+      "library_id": "798153",
+      "collection_id": "aab2c2c8-0775-4c9e-bf17-93f44cbc4629",
+      "source_bytes": 344754055,
+      "provider_duration_seconds": 6821,
+      "provider_status": 4
+    },
+    {
+      "component_id": "COMP-202610241503108208UWP8O",
+      "video_id": "ee54f01d-43b5-48ba-adf0-a0de539f7c51",
+      "library_id": "798153",
+      "collection_id": "aab2c2c8-0775-4c9e-bf17-93f44cbc4629",
+      "source_bytes": 405718902,
+      "provider_duration_seconds": 8751,
+      "provider_status": 4
+    }
+  ],
+  "binding": "Scoped protected LearnHub asset replacements retain original asset IDs; published/draft reads use existing signed Bunny grants.",
+  "source_original_files_and_curriculum_unchanged": true,
+  "source_database_writes": false,
+  "source_authored_duration_and_business_rules_unchanged": true,
+  "course_publication_or_visibility_changed": false,
+  "protected_datasets_unchanged": 13,
+  "concurrent_metadata_changes": [
+    {
+      "source_course_id": "01a233c2-fc68-7548-a8ae-97b1f6d5e4f4",
+      "path": "bunny_verification.checked_at",
+      "reason": "concurrent periodic inventory refresh"
+    },
+    {
+      "source_course_id": "01a232fe-b0f2-7ae3-801d-29fd0fedfb76",
+      "path": "bunny_verification.checked_at",
+      "reason": "concurrent periodic inventory refresh"
+    }
+  ],
+  "browser": {
+    "status": "pass",
+    "site": "https://learnhub.abcsolutions.ai",
+    "checks": [
+      {
+        "component_id": "COMP-20261019151737567G35WO8",
+        "source_course_id": "01a233c2-fc68-7548-a8ae-97b1f6d5e4f4",
+        "video_id": "b9cb3643-98cd-4dfd-a29b-d4416c5152ec",
+        "grant": "signed_bunny",
+        "playback_seconds": 3280,
+        "beginning_plays": true,
+        "end_frame_decoded": {
+          "seconds": 3259.521333,
+          "width": 1600,
+          "height": 1080
+        },
+        "demo_timer_play_pause": true
+      },
+      {
+        "component_id": "COMP-20261024150304364U9H3RI",
+        "source_course_id": "01a232fe-b0f2-7ae3-801d-29fd0fedfb76",
+        "video_id": "48358f81-eb65-428b-825d-016ab0feb991",
+        "grant": "signed_bunny",
+        "playback_seconds": 6821,
+        "beginning_plays": true,
+        "end_frame_decoded": {
+          "seconds": 6801.021333,
+          "width": 1280,
+          "height": 720
+        },
+        "demo_timer_play_pause": true
+      },
+      {
+        "component_id": "COMP-202610241503108208UWP8O",
+        "source_course_id": "01a232fe-b0f2-7ae3-801d-29fd0fedfb76",
+        "video_id": "ee54f01d-43b5-48ba-adf0-a0de539f7c51",
+        "grant": "signed_bunny",
+        "playback_seconds": 8751,
+        "beginning_plays": true,
+        "end_frame_decoded": {
+          "seconds": 8731.388,
+          "width": 854,
+          "height": 480
+        },
+        "demo_timer_play_pause": true
+      }
+    ],
+    "browser_errors": [],
+    "server_errors": [],
+    "application_writes": [],
+    "microsoft_playback_requests": [],
+    "real_learner_progress_or_attempts_changed": false
+  },
+  "browser_network": "Isolated headless Edge; temporary SSH SOCKS route for Bunny after local transport failures; LearnHub bypassed that proxy. Actual application UI, grants and provider frames, without response mocks.",
+  "application_code_or_schema_changes": false,
+  "new_application_deployment": false,
+  "teams_checks": "NOT REQUIRED: no Teams files or meeting data changed",
+  "validation_limits": "Stateless admin learner demo, not a real purchase or saved learner progress. Other SharePoint hyperlinks in reading text were inventoried only; no claim that all external material was migrated."
+}
