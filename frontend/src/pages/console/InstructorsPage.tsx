@@ -486,6 +486,13 @@ function Applications() {
             </div>
             {a.headline ? <p className="mt-3 text-sm font-medium">{a.headline}</p> : null}
             {a.bio ? <p className="mt-1 line-clamp-3 text-sm text-muted">{a.bio}</p> : null}
+            {a.expertise.length ? (
+              <ul className="mt-2 flex flex-wrap gap-1.5" aria-label="Topics they teach">
+                {a.expertise.map((t) => (
+                  <li key={t} className="rounded-full bg-primary-soft px-2.5 py-0.5 text-xs font-medium text-primary-soft-text">{t}</li>
+                ))}
+              </ul>
+            ) : null}
             {a.website_url ? (
               <a href={a.website_url} target="_blank" rel="noreferrer noopener" className="mt-1 inline-block text-sm text-primary hover:underline">
                 {a.website_url}

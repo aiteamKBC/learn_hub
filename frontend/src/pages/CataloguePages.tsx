@@ -13,7 +13,7 @@ import { useCategories, useCourse, useCourses } from '@/features/catalog/api'
 import { CourseCard } from '@/features/catalog/CourseCard'
 import { useCategoryPage, useProgramme, useProgrammes } from '@/features/catalogue/api'
 import { ProgrammeCard } from '@/features/catalogue/cards'
-import { Link } from '@/lib/router'
+import { Link, useNavigate } from '@/lib/router'
 
 export function CatalogueFrame({ children }: { children: ReactNode }) {
   return <div className="relative isolate min-h-[70vh] overflow-hidden"><DashboardBackdrop /><div className="relative mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-12 lg:py-16">{children}</div></div>
@@ -35,7 +35,12 @@ export function ProgrammesPage() {
   const category = params.get('category') ?? ''
   const rows = useProgrammes(category)
   const categories = useCategories()
+  const navigate = useNavigate()
   return <CatalogueFrame>
+    {/* Back to the programmes section on the home page, which is where "All programmes" lives. */}
+    <Button variant="secondary" className="mb-7 h-11 gap-2 rounded-full px-4 shadow-sm sm:px-5" onClick={() => navigate('/#programmes')}>
+      <ArrowLeft /> <span className="hidden sm:inline">Back to home</span><span className="sm:hidden">Home</span>
+    </Button>
     <Intro eyebrow="Your learning routes" title="Programmes built around your ambitions." caption="Explore a connected programme, or choose an individual course that supports your next step." />
     <label className="mb-6 block max-w-xs text-sm font-medium">Learning area<NativeSelect className="mt-2" value={category} onChange={(e) => setParams(e.target.value ? { category: e.target.value } : {})}><option value="">All areas</option>{categories.data?.map((c) => <option key={c.id} value={c.slug}>{c.name}</option>)}</NativeSelect></label>
     {rows.isLoading ? <Skeleton className="h-72" /> : rows.isError ? <ErrorState message={rows.error.message} onRetry={() => void rows.refetch()} /> : !rows.data?.items.length ? <EmptyState icon={<GraduationCap />} title="No programmes in this area yet" /> : <div className="stagger grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{rows.data.items.map((p) => <ProgrammeCard key={p.id} programme={p} />)}</div>}

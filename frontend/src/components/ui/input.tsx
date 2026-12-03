@@ -117,7 +117,8 @@ export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputE
   },
 )
 
-export function Textarea({ className, ...props }: TextareaHTMLAttributes<HTMLTextAreaElement>) {
+// React 19 passes `ref` as an ordinary prop, so the spread below forwards it.
+export function Textarea({ className, ...props }: TextareaHTMLAttributes<HTMLTextAreaElement> & { ref?: Ref<HTMLTextAreaElement> }) {
   // Multi-line: a softer rounded corner, not the single-line pill (a tall pill looks wrong).
   return <textarea className={cn(field, 'min-h-24 rounded-2xl py-2.5', className)} {...props} />
 }

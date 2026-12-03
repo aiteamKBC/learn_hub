@@ -1,5 +1,5 @@
 import { BookOpen, Building2, CalendarClock, LayoutGrid, List, PlayCircle } from 'lucide-react'
-import { useState } from 'react'
+import { type ComponentType, useState } from 'react'
 
 import { LearnerHeader } from '@/components/layout/learner-header'
 import { Badge } from '@/components/ui/badge'
@@ -16,6 +16,13 @@ import { shortDate } from '@/lib/format'
 import { Link } from '@/lib/router'
 
 type CourseFilter = 'all' | 'in-progress' | 'not-started' | 'completed'
+
+// LOCAL LAYOUT PREVIEW (temporary): placeholder boxes from an uncommitted, dev-only file,
+// shown instead of the empty state so the filled layout can be seen. Absent file or
+// production build: undefined, and the normal empty state shows.
+const MyLearningLayout = import.meta.env.DEV
+  ? Object.values(import.meta.glob<ComponentType>('../features/learning/layoutPreview.local.tsx', { eager: true, import: 'MyLearningLayout' }))[0]
+  : undefined
 
 /** The replay window. The server already enforces `access_expires_at` and refuses the
  * player once it passes, so the learner needs to see it coming rather than find the
@@ -86,7 +93,7 @@ export function MyLearningPage() {
           </div>
         </div>
       ) : !items.length ? (
-        <Card>
+        MyLearningLayout ? <MyLearningLayout /> : <Card>
           <EmptyState icon={<BookOpen />} title="No courses yet" body="Courses you buy, and training your company assigns, appear here." action={<Button asChild><Link to="/courses">Browse courses</Link></Button>} />
         </Card>
       ) : (
@@ -146,13 +153,13 @@ export function MyLearningPage() {
           </div>
           <div className="mt-7 mb-4 flex items-center justify-between gap-4">
             <h2 className="text-lg font-semibold tracking-tight">My courses</h2>
-            <div className="flex items-center gap-1 rounded-xl border border-border bg-surface p-1 shadow-sm">
+            <div className="flex items-center gap-1 rounded-full border border-border bg-surface p-1 shadow-sm">
               <button
                 type="button"
                 onClick={() => setView('grid')}
                 aria-pressed={view === 'grid'}
                 aria-label="Grid view"
-                className={cn('flex size-8 items-center justify-center rounded-lg transition-colors', view === 'grid' ? 'bg-primary text-on-primary' : 'text-muted hover:bg-surface-2 hover:text-text')}
+                className={cn('flex size-8 items-center justify-center rounded-full transition-colors', view === 'grid' ? 'bg-primary text-on-primary' : 'text-muted hover:bg-surface-2 hover:text-text')}
               >
                 <LayoutGrid className="size-[18px]" />
               </button>
@@ -161,7 +168,7 @@ export function MyLearningPage() {
                 onClick={() => setView('list')}
                 aria-pressed={view === 'list'}
                 aria-label="List view"
-                className={cn('flex size-8 items-center justify-center rounded-lg transition-colors', view === 'list' ? 'bg-primary text-on-primary' : 'text-muted hover:bg-surface-2 hover:text-text')}
+                className={cn('flex size-8 items-center justify-center rounded-full transition-colors', view === 'list' ? 'bg-primary text-on-primary' : 'text-muted hover:bg-surface-2 hover:text-text')}
               >
                 <List className="size-[18px]" />
               </button>

@@ -85,9 +85,9 @@ export function useEmployeeEntry(max: number) {
 
   const ui: ReactNode = (
     <div className="grid gap-3">
-      <div role="radiogroup" aria-label="How to add employees" className="grid grid-cols-2 gap-1 rounded-lg bg-surface-2 p-1 text-sm">
+      <div role="radiogroup" aria-label="How to add employees" className="grid grid-cols-2 gap-1 rounded-full bg-surface-2 p-1 text-sm">
         {(['manual', 'csv'] as const).map((m) => (
-          <button key={m} type="button" role="radio" aria-checked={mode === m} onClick={() => setMode(m)} className={cn('flex items-center justify-center gap-1.5 rounded-md px-3 py-1.5 font-medium transition-colors duration-200', mode === m ? 'bg-surface text-text shadow-sm' : 'text-muted hover:text-text')}>
+          <button key={m} type="button" role="radio" aria-checked={mode === m} onClick={() => setMode(m)} className={cn('flex items-center justify-center gap-1.5 rounded-full px-3 py-1.5 font-medium transition-colors duration-200', mode === m ? 'bg-surface text-text shadow-sm' : 'text-muted hover:text-text')}>
             {m === 'manual' ? <Mail className="size-4" /> : <FileUp className="size-4" />}
             {m === 'manual' ? 'Type them in' : 'Upload a file'}
           </button>

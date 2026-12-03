@@ -1,5 +1,5 @@
 import { CalendarClock, Clock, ExternalLink, PlayCircle, Radio, Video } from 'lucide-react'
-import { useMemo } from 'react'
+import { type ComponentType, useMemo } from 'react'
 
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -90,6 +90,11 @@ function SessionRow({ s, featured = false }: { s: MyLiveSession; featured?: bool
   )
 }
 
+// Local layout preview (DEV only, file excluded from git); see layoutPreview.local.tsx.
+const PreviewLayout = import.meta.env.DEV
+  ? Object.values(import.meta.glob<ComponentType>('/src/features/learning/layoutPreview.local.tsx', { eager: true, import: 'LiveSessionsLayout' }))[0]
+  : undefined
+
 export function LiveSessionsPage() {
   const { data, isLoading, error, refetch } = useMyLiveSessions()
   const { upcoming, past } = useMemo(() => {
@@ -111,7 +116,7 @@ export function LiveSessionsPage() {
       ) : error ? (
         <ErrorState message={error.message} onRetry={() => void refetch()} />
       ) : !data || data.length === 0 ? (
-        <Card className="rounded-2xl">
+        PreviewLayout ? <PreviewLayout /> : <Card className="rounded-2xl">
           <EmptyState
             icon={<Video />}
             title="No live sessions scheduled"

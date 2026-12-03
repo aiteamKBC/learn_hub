@@ -1219,3 +1219,38 @@ The generated API schema includes the archive metadata and typed mutation routes
 All 23 focused category, console-course and API-contract tests passed against
 isolated local PostgreSQL. Frontend lint and production type-check/build passed
 with existing repository warnings.
+
+## Teach on LearnHub application redesign (2026-12-01)
+
+`/teach` now follows the supplied reference: a back link, a mortarboard illustration,
+a two-step form (Your profile → Teaching expertise), a "Why teach on LearnHub?" panel
+and a "How it works" timeline that highlights where the applicant really is (applying
+or under review). Step 1 needs a headline (3+ chars) and a bio (30+ chars). Step 2
+collects the topics the applicant teaches (chips, up to 10) and an optional website.
+
+Backend, additive and with no migration: `POST /studio/instructor-profile` accepts
+`expertise` (stored in the existing `InstructorProfile.expertise` JSON column, cleaned
+as plain text, de-duplicated, max 10 × 60 chars). `GET /console/instructors` returns
+it, and the console's applications list shows it as chips. Types regenerated.
+
+Not done: the reference's "Location" field has no column. Adding one needs a
+migration on Neon, so it waits for the user's go-ahead.
+
+Verified: `tsc -b` clean, ruff clean, API contract tests pass, screenshots in light,
+dark and at 390 px with no horizontal scroll and no console errors (`/me` mocked, no
+writes). The new test `test_application_saves_cleaned_expertise_and_staff_see_it`
+could not run: the shared kept `test_*` database has a NOT NULL `role` column on
+`instructor_profiles` that no migration on this branch creates, so every studio and
+console test errors in `setUp`. The test database needs rebuilding (user's call).
+
+## Home "New and noteworthy" banner (2026-12-02)
+
+The `new` home section opens with `components/home/WhatsNewBanner.tsx`: a warm intro
+(pill, headline, "Explore what's new" → `/courses?sort=newest`) beside a drawn desk scene
+(our own SVG/HTML art, no stock photo). The laptop screen shows the newest real course
+(title, cover, lesson count, length) and links to it; the books are the real categories
+of the latest courses. The banner stands alone: on the home page its button opens a
+scrollable window with the 9 newest course cards (fetched only when opened), with
+"See all new courses" → `/courses?sort=newest`. Only the `new` block of `HomePage.tsx`
+changed (now a `NewSection` component). Checked in light/dark at 1440, 820 and 390 px: no
+horizontal scroll, no console errors.

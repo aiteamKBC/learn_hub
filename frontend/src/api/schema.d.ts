@@ -17445,6 +17445,8 @@ export interface components {
              * @default
              */
             website_url: string;
+            /** Expertise */
+            expertise?: string[];
         };
         /** StudioCourseRow */
         StudioCourseRow: {
@@ -23262,6 +23264,8 @@ export interface components {
             bio: string;
             /** Website Url */
             website_url: string;
+            /** Expertise */
+            expertise: string[];
             /** Status */
             status: string;
             /**

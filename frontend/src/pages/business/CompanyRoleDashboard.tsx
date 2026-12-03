@@ -52,11 +52,11 @@ export function CompanyRoleDashboard() {
         actions={role === 'executive' ? (
           <div className="flex flex-wrap items-center justify-end gap-2">
             {executiveView === 'people' ? <PeoplePerformanceFilters department={department} quarter={quarter} onDepartmentChange={setDepartment} onQuarterChange={setQuarter} /> : null}
-            <div className="inline-flex rounded-xl border border-border bg-surface p-1 shadow-sm" role="tablist" aria-label="Executive dashboard view">
-              <button type="button" role="tab" aria-selected={executiveView === 'people'} onClick={() => setExecutiveView('people')} className={cn('inline-flex h-9 items-center gap-2 rounded-lg px-3 text-xs font-medium whitespace-nowrap transition-colors [&_svg]:size-4', executiveView === 'people' ? 'bg-primary text-on-primary shadow-sm' : 'text-muted hover:bg-surface-2 hover:text-text')}>
+            <div className="inline-flex rounded-full border border-border bg-surface p-1 shadow-sm" role="tablist" aria-label="Executive dashboard view">
+              <button type="button" role="tab" aria-selected={executiveView === 'people'} onClick={() => setExecutiveView('people')} className={cn('inline-flex h-9 items-center gap-2 rounded-full px-3 text-xs font-medium whitespace-nowrap transition-colors [&_svg]:size-4', executiveView === 'people' ? 'bg-primary text-on-primary shadow-sm' : 'text-muted hover:bg-surface-2 hover:text-text')}>
                 <UsersRound /> People &amp; performance
               </button>
-              <button type="button" role="tab" aria-selected={executiveView === 'commercial'} onClick={() => setExecutiveView('commercial')} className={cn('inline-flex h-9 items-center gap-2 rounded-lg px-3 text-xs font-medium whitespace-nowrap transition-colors [&_svg]:size-4', executiveView === 'commercial' ? 'bg-primary text-on-primary shadow-sm' : 'text-muted hover:bg-surface-2 hover:text-text')}>
+              <button type="button" role="tab" aria-selected={executiveView === 'commercial'} onClick={() => setExecutiveView('commercial')} className={cn('inline-flex h-9 items-center gap-2 rounded-full px-3 text-xs font-medium whitespace-nowrap transition-colors [&_svg]:size-4', executiveView === 'commercial' ? 'bg-primary text-on-primary shadow-sm' : 'text-muted hover:bg-surface-2 hover:text-text')}>
                 <BarChart3 /> Business &amp; commercial
               </button>
             </div>

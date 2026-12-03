@@ -379,6 +379,24 @@ class StudioApiTest(SchemaTransactionTestCase):
         self.assertEqual(self.call("get", "/live-sessions").json(), [])
         self.assertEqual(self.call("get", "/certificates").json()["total"], 0)
 
+    def test_application_saves_cleaned_expertise_and_staff_see_it(self):
+        self.client.force_login(self.omar)
+        topics = ["  Fire <b>safety</b> ", "fire safety", "", "First aid", *[f"Topic {i}" for i in range(12)]]
+        r = self.call("post", "/instructor-profile", {"headline": "Security trainer", "expertise": topics})
+        self.assertEqual(r.status_code, 422)  # more than 10 topics is refused
+        r = self.call(
+            "post", "/instructor-profile", {"headline": "Security trainer", "expertise": topics[:4]}
+        )
+        self.assertEqual(r.status_code, 200, r.content)
+        saved = InstructorProfile.objects.get(user=self.omar).expertise
+        self.assertEqual(saved, ["Fire safety", "First aid"])  # tags stripped, blanks and repeats dropped
+        # updating the application replaces the topics
+        self.call("post", "/instructor-profile", {"headline": "Security trainer", "expertise": ["CCTV"]})
+        self.assertEqual(InstructorProfile.objects.get(user=self.omar).expertise, ["CCTV"])
+        self.client.force_login(self.staff)
+        rows = self.client.get("/api/v1/console/instructors").json()
+        self.assertEqual(next(a for a in rows if a["email"] == self.omar.email)["expertise"], ["CCTV"])
+
     def test_instructor_status_details_dashboard_and_marking_with_files(self):
         # /me tells "pending" apart from "approved"; only approved instructors use the studio
         self.client.force_login(self.omar)

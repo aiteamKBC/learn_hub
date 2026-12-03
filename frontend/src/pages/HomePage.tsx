@@ -2,6 +2,7 @@ import { type Bundle, useBundles } from '@/features/corporate/api'
 import { BuyBundle } from '@/features/corporate/BasketDialog'
 import { useIsOrgAdmin } from '@/features/org/api'
 import { useMe } from '@/features/identity/auth'
+import { CourseBento } from '@/features/catalog/CourseBento'
 import { DeliveryTabs } from '@/features/catalog/DeliveryTabs'
 import { ArrowRight, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, Clock, Package, PlayCircle, Star } from 'lucide-react'
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
@@ -9,11 +10,16 @@ import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode 
 import { Navigate, useLocation } from 'react-router-dom'
 
 import heroEagle from '@/assets/brand/hero-eagle-leadership.png'
+import membershipStage from '@/assets/brand/membership-stage.webp'
 import { BlurText } from '@/components/art/blur-text'
+import { DuneBackdrop, RingsBackdrop } from '@/components/art/section-backdrops'
 import { HeroIntro } from '@/components/home/HeroIntro'
+import { SectionEyebrow } from '@/components/home/SectionEyebrow'
+import { WhatsNewBanner } from '@/components/home/WhatsNewBanner'
 import { CategoryCard } from '@/components/catalog/CategoryCard'
 import { FeaturedProgrammes } from '@/features/catalogue/FeaturedProgrammes'
-import { InformationCourseCard } from '@/features/catalogue/cards'
+import { HomeInformationCourseCard } from '@/features/catalogue/cards'
+import { DirectionAwareCover } from '@/components/ui/direction-aware-cover'
 import { PackageCard } from '@/components/PackageCard'
 import { Button } from '@/components/ui/button'
 import { Avatar } from '@/components/ui/avatar'
@@ -33,25 +39,9 @@ import { reducedMotion } from '@/lib/motion'
 import { scrollToAnchor } from '@/lib/smooth-scroll'
 import { Link } from '@/lib/router'
 
-/**
- * Shared section eyebrow: the bordered "pill" badge with a star, used for every
- * section label so they read as one family. `text-text` adapts to light/dark;
- * pass `className="text-white"` on always-dark sections.
- */
-function SectionEyebrow({ children, className }: { children: ReactNode; className?: string }) {
-  return (
-    <span className={cn('inline-flex items-center gap-2 rounded-full border border-primary/40 bg-primary/10 px-4 py-1.5 font-mono text-[11px] font-medium tracking-[0.22em] text-text uppercase', className)}>
-      <span className="size-1.5 rounded-full bg-primary" aria-hidden /> {children}
-    </span>
-  )
-}
-
 /** Evidrise-style full-bleed hero. Custom LearnHub artwork supplied by the user. */
 const HERO_SRC = heroEagle
 const TRANSPARENT_PIXEL = 'data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs='
-const NOTEWORTHY_BG =
-  'https://readdy.ai/api/search-image?query=Abstract%20layered%20paper%20ridges%20in%20warm%20sand%20cream%20and%20soft%20clay%20tones%20flowing%20like%20rolling%20dunes%2C%20gentle%20side%20light%20creating%20calm%20shadows%2C%20minimal%20editorial%20art%20direction%20with%20airy%20negative%20space%20and%20smooth%20gradient%20transitions&width=1600&height=900&seq=newnoteworthy-bg-2026-c3&orientation=landscape'
-const FEATURED_BG = NOTEWORTHY_BG
 
 function Hero() {
   const [ready, setReady] = useState(false)
@@ -94,7 +84,7 @@ function Hero() {
 
       <div className="absolute inset-0 z-10 hidden flex-col justify-center px-10 py-12 lg:flex lg:px-42 lg:py-16">
         <div className="stagger w-full max-w-[620px]">
-          <SectionEyebrow className="text-white">LearnHub</SectionEyebrow>
+          <SectionEyebrow className="font-medium text-white">LearnHub</SectionEyebrow>
           <h1 className="mt-4 text-[clamp(44px,5.4vw,60px)] leading-[1.1] font-bold tracking-tight text-white">
             <BlurText text="Learn without limits," className="block" />
             <BlurText text="built for real work." delay={0.35} className="block font-semibold text-primary" />
@@ -124,7 +114,7 @@ function Hero() {
       <div className="relative flex flex-col bg-[#1f262e] lg:hidden">
         <div className="flex flex-col items-center px-5 pt-20 text-center sm:px-6 sm:pt-24">
           <div className="stagger flex w-full max-w-md flex-col items-center">
-            <SectionEyebrow className="text-white">LearnHub</SectionEyebrow>
+            <SectionEyebrow className="font-medium text-white">LearnHub</SectionEyebrow>
             <h1 className="mt-4 text-[clamp(30px,7.5vw,44px)] leading-[1.12] font-bold tracking-tight text-white">
               <BlurText text="Learn without limits," className="block" />
               <BlurText text="built for real work." delay={0.35} className="block font-semibold text-primary" />
@@ -300,43 +290,185 @@ function CategoryCarousel({ items }: { items: Category[] }) {
 }
 
 /**
- * Category marquee: one straight row of cards drifting left in a seamless loop, like a logo
- * strip. Hovering or keyboard-focusing the row pauses it; the card under the pointer (or
- * with focus) lifts slightly while the others dim. The list is repeated until one copy is
- * wider than the widest screen, then doubled so -50% lands back on the start. Only the first
- * pass of real categories is in the tab order and read by screen readers, so every category
- * is one link and one tab stop. Reduced motion keeps the calm swipe carousel instead.
+ * Drifting row (Categories, Courses): one straight row of cards drifting in a seamless loop,
+ * like a logo strip, with side arrows and one dot per item to step through it. Hovering or
+ * keyboard-focusing the row pauses the drift; the card under the pointer (or with focus)
+ * lifts slightly while the others dim. The list is repeated until one copy is wider than the
+ * widest screen, then doubled so the loop wraps seamlessly. The drift runs on
+ * requestAnimationFrame (not a CSS animation) so an arrow or dot can glide the row to an
+ * exact card; it stops while the row is off screen. Only the first pass of real items is in
+ * the tab order and read by screen readers, so every item is one link and one tab stop.
+ * `reverse` drifts left to right; `secondsPerCard` sets the pace. Callers keep a still
+ * layout for reduced motion.
  */
-function CategoryMarquee({ items }: { items: Category[] }) {
+function DriftRow<T>({
+  items,
+  keyOf,
+  nameOf,
+  render,
+  label,
+  slotClassName,
+  arrowInset = ['left-0', 'right-0'],
+  secondsPerCard = 6,
+  reverse = false,
+}: {
+  items: T[]
+  keyOf: (item: T) => string | number
+  nameOf: (item: T) => string
+  render: (item: T) => ReactNode
+  label: string // e.g. "categories": used for the group and arrow labels
+  slotClassName: string // width of one card slot, including its right gap
+  arrowInset?: [string, string]
+  secondsPerCard?: number
+  reverse?: boolean
+}) {
   const repeats = Math.max(1, Math.ceil(10 / Math.max(1, items.length)))
   const pass = Array.from({ length: repeats }, () => items).flat()
-  const seconds = Math.max(30, pass.length * 6)
+  const seconds = Math.max(30, pass.length * secondsPerCard) // one full pass per this many seconds
+  const direction = reverse ? -1 : 1
+  const n = items.length
+  const row = useRef<HTMLDivElement>(null)
+  const offset = useRef(0) // px drifted, always within [0, one pass)
+  const glide = useRef(0) // px still to travel from an arrow or dot press
+  const paused = useRef({ hover: false, focus: false, offscreen: false })
+  const [active, setActive] = useState(0)
+
+  /** Width of one card slot (card + gap), read from the first slot. */
+  const slotWidth = () => (row.current?.firstElementChild as HTMLElement | null)?.offsetWidth ?? 0
+
+  useEffect(() => {
+    const el = row.current
+    if (!el) return
+    let frame = 0
+    let last = performance.now()
+    let shown = -1
+    const tick = (now: number) => {
+      const dt = Math.min(0.05, (now - last) / 1000)
+      last = now
+      const slot = slotWidth()
+      const passWidth = slot * pass.length
+      if (passWidth > 0) {
+        const p = paused.current
+        let advance = p.hover || p.focus || p.offscreen ? 0 : (direction * passWidth * dt) / seconds
+        if (glide.current !== 0) {
+          // ease out: cover a share of the remaining distance each frame, snap when close
+          const move = Math.abs(glide.current) < 0.5 ? glide.current : glide.current * Math.min(1, dt * 9)
+          glide.current -= move
+          advance += move
+        }
+        offset.current = (((offset.current + advance) % passWidth) + passWidth) % passWidth
+        el.style.transform = `translate3d(${-offset.current}px,0,0)`
+        const index = Math.round(offset.current / slot) % n
+        if (index !== shown) {
+          shown = index
+          setActive(index)
+        }
+      }
+      frame = requestAnimationFrame(tick)
+    }
+    frame = requestAnimationFrame(tick)
+    const io = new IntersectionObserver(([entry]) => {
+      paused.current.offscreen = !entry?.isIntersecting
+    })
+    io.observe(el)
+    return () => {
+      cancelAnimationFrame(frame)
+      io.disconnect()
+    }
+  }, [n, pass.length, seconds, direction])
+
+  /** Glide so the card at slot `target` (counted from the current drift) sits at the left edge. */
+  const glideToSlot = (target: number) => {
+    const slot = slotWidth()
+    if (slot) glide.current = target * slot - (offset.current + glide.current)
+  }
+  const step = (dir: 1 | -1) => {
+    const slot = slotWidth()
+    if (!slot) return
+    const at = (offset.current + glide.current) / slot
+    glideToSlot(dir > 0 ? Math.floor(at + 0.05) + 1 : Math.ceil(at - 0.05) - 1)
+  }
+  const goTo = (k: number) => {
+    const slot = slotWidth()
+    if (!slot) return
+    const at = Math.round((offset.current + glide.current) / slot)
+    let diff = (((k - at) % n) + n) % n
+    if (diff > n / 2) diff -= n // take the shorter way round
+    glideToSlot(at + diff)
+  }
+
+  const arrow = 'absolute top-1/2 z-10 flex size-9 -translate-y-1/2 items-center justify-center rounded-full border border-border bg-surface text-text shadow-md transition-all duration-200 hover:border-primary/40 hover:text-primary active:scale-95 sm:size-10'
   return (
-    <div
-      role="group"
-      aria-label="Course categories"
-      className="group/marquee relative mt-10 overflow-hidden py-3 [mask-image:linear-gradient(to_right,transparent,black_6%,black_94%,transparent)]"
-    >
+    <div>
       <div
-        className="flex w-max animate-[marquee-x_linear_infinite] group-hover/marquee:[animation-play-state:paused] group-has-[:focus-visible]/marquee:[animation-play-state:paused]"
-        style={{ animationDuration: `${seconds}s` }}
+        className="relative"
+        onPointerEnter={() => (paused.current.hover = true)}
+        onPointerLeave={() => (paused.current.hover = false)}
+        // keyboard focus pauses the drift; a mouse click on an arrow does not
+        onFocus={(e) => (paused.current.focus = (e.target as HTMLElement).matches(':focus-visible'))}
+        onBlur={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget as Node | null)) paused.current.focus = false
+        }}
       >
-        {[0, 1].map((copy) =>
-          pass.map((c, i) => {
-            const real = copy === 0 && i < items.length
-            return (
-              <div
-                key={`${copy}-${i}`}
-                aria-hidden={real ? undefined : true}
-                inert={!real}
-                className="w-64 shrink-0 pr-4 transition-[opacity,transform] duration-300 ease-out group-hover/marquee:opacity-60 group-has-[:focus-visible]/marquee:opacity-60 hover:!opacity-100 hover:-translate-y-1.5 has-[:focus-visible]:!opacity-100 has-[:focus-visible]:-translate-y-1.5 sm:w-80"
-              >
-                <CategoryCard c={c} />
-              </div>
-            )
-          }),
-        )}
+        <button type="button" onClick={() => step(-1)} aria-label={`Previous ${label}`} className={cn(arrow, arrowInset[0])}>
+          <ChevronLeft className="size-5" />
+        </button>
+        <button type="button" onClick={() => step(1)} aria-label={`Next ${label}`} className={cn(arrow, arrowInset[1])}>
+          <ChevronRight className="size-5" />
+        </button>
+        <div
+          role="group"
+          aria-label={label.charAt(0).toUpperCase() + label.slice(1)}
+          className="group/marquee overflow-hidden py-3 [mask-image:linear-gradient(to_right,transparent,black_6%,black_94%,transparent)]"
+        >
+          <div ref={row} className="flex w-max items-stretch will-change-transform">
+            {[0, 1].map((copy) =>
+              pass.map((item, i) => {
+                const real = copy === 0 && i < items.length
+                return (
+                  <div
+                    key={`${copy}-${i}`}
+                    aria-hidden={real ? undefined : true}
+                    inert={!real}
+                    className={cn(
+                      'flex shrink-0 pr-4 transition-[opacity,transform] duration-300 ease-out group-hover/marquee:opacity-60 group-has-[:focus-visible]/marquee:opacity-60 hover:!opacity-100 hover:-translate-y-1.5 has-[:focus-visible]:!opacity-100 has-[:focus-visible]:-translate-y-1.5 [&>*]:w-full',
+                      slotClassName,
+                    )}
+                  >
+                    {render(item)}
+                  </div>
+                )
+              }),
+            )}
+          </div>
+        </div>
       </div>
+
+      {n > 1 ? (
+        <div className="mt-5 flex flex-wrap justify-center gap-1">
+          {items.map((item, i) => (
+            <button
+              key={keyOf(item)}
+              type="button"
+              onClick={() => goTo(i)}
+              aria-label={`Show ${nameOf(item)}`}
+              aria-current={i === active}
+              className="group grid place-items-center p-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            >
+              <span className={cn('h-2 rounded-full transition-all duration-300 ease-out', i === active ? 'w-6 bg-primary' : 'w-2 bg-primary/25 group-hover:bg-primary/50')} />
+            </button>
+          ))}
+        </div>
+      ) : null}
+    </div>
+  )
+}
+
+/** Categories drift right to left, as before. */
+function CategoryMarquee({ items }: { items: Category[] }) {
+  return (
+    <div className="mt-10">
+      <DriftRow items={items} keyOf={(c) => c.id} nameOf={(c) => c.name} render={(c) => <CategoryCard c={c} />} label="course categories" slotClassName="w-64 sm:w-80" />
     </div>
   )
 }
@@ -346,25 +478,20 @@ function CategorySection() {
   const { data, error, isLoading, refetch } = useCategories()
   const [still] = useState(reducedMotion) // reduced motion: the swipe carousel, no drifting rows
   return (
-    <section id="categories" className="relative scroll-mt-20 overflow-hidden bg-surface-2">
-      {/* decorative concentric rings, top-right */}
-      <svg aria-hidden className="pointer-events-none absolute -top-24 right-[-10%] h-[520px] w-[520px] text-primary/15" viewBox="0 0 520 520" fill="none">
-        {[80, 140, 200, 258].map((r) => (
-          <circle key={r} cx="320" cy="200" r={r} stroke="currentColor" strokeWidth="1" />
-        ))}
-      </svg>
-      <div className="relative mx-auto max-w-7xl px-4 sm:px-6 py-12 sm:py-16 lg:py-20">
+    <section id="categories" className="relative scroll-mt-20 overflow-hidden bg-[#f3eae5] dark:bg-surface-2">
+      <RingsBackdrop />
+      <div className="relative mx-auto max-w-7xl px-4 sm:px-6 py-12 sm:py-16 lg:py-16">
         <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
           <div className="max-w-none">
             <SectionEyebrow>Browse by category</SectionEyebrow>
-            <h2 className="mt-4 text-[clamp(30px,5vw,44px)] leading-[1.05] font-bold tracking-tight text-text">
-              Every discipline, one way of <span className="text-primary">learning.</span>
+            <h2 className="mt-4 text-[clamp(26px,3.2vw,34px)] leading-[1.2] font-semibold tracking-[-0.02em] text-text">
+              Every discipline, one way of learning.
             </h2>
             <p className="mt-4 text-muted">Find the right track for where you want to go: real skills, assessed and certified.</p>
           </div>
           <Button variant="secondary" size="lg" asChild className="shrink-0 rounded-full border-primary/40">
             <Link to="/courses" state={{ returnTo: '/#categories' }}>
-              All courses <ArrowRight className="size-4" />
+              All courses <ArrowRight className="size-4 text-primary" />
             </Link>
           </Button>
         </div>
@@ -413,7 +540,7 @@ function CompanyBundleCard({ b, index, company }: { b: Bundle; index: number; co
         {save ? <span className="absolute top-3 left-3 rounded-full bg-primary/90 px-2.5 py-1 font-mono text-[10px] tracking-[0.1em] text-on-primary uppercase shadow-sm">Save {save}%</span> : null}
       </div>
       <div className="flex flex-1 flex-col p-5">
-        <h3 className="text-base font-semibold tracking-tight text-text">{b.title}</h3>
+        <h3 className="text-base leading-[1.35] font-semibold tracking-[-0.01em] text-text">{b.title}</h3>
         {b.description ? <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-muted">{b.description}</p> : null}
         <p className="mt-4 text-xs font-medium tracking-wide text-muted uppercase">{b.courses.length} courses in this bundle</p>
         <ul className="mt-2 grid gap-2 text-sm">
@@ -457,6 +584,7 @@ function CompanyOffers({ bundles, company }: { bundles: Bundle[]; company: boole
       itemNoun="bundle"
       interactive
       fill
+      sides={1}
       maxWidth="max-w-5xl"
       cardWidth="w-[calc(100vw-32px)] max-w-[336px] sm:w-[396px] sm:max-w-none"
       stageHeight="h-[510px] sm:h-[520px]"
@@ -470,15 +598,16 @@ function CompanyBundlesSection() {
   const company = useIsCompanyMember()
   if (!data?.length) return null // nothing on sale: no empty promise on the home page
   return (
-      <section id="sales" className="scroll-mt-20 bg-surface-2">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 py-12 sm:py-16 lg:py-20">
+      <section id="sales" className="relative scroll-mt-20 overflow-hidden bg-[#1e252d]">
+        <DuneBackdrop />
+        <div className="relative mx-auto max-w-7xl px-4 sm:px-6 py-12 sm:py-16 lg:py-20">
           <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
             <div className="max-w-none">
-              <SectionEyebrow>Offers</SectionEyebrow>
-              <h2 className="mt-4 text-[clamp(30px,5vw,44px)] leading-[1.05] font-bold tracking-tight text-text">
-                Course bundles, priced like a <span className="text-primary">decision.</span>
+              <SectionEyebrow className="text-white">Offers</SectionEyebrow>
+              <h2 className="mt-4 text-[clamp(26px,3.2vw,34px)] leading-[1.2] font-semibold tracking-[-0.02em] text-white">
+                Course bundles, priced like a decision.
               </h2>
-              <p className="mt-4 text-muted">Courses that belong together, one lower seat price. Split the seats between them however your team needs.</p>
+              <p className="mt-4 text-white/70">Courses that belong together, one lower seat price. Split the seats between them however your team needs.</p>
             </div>
           </div>
           <div className="mt-10">
@@ -521,31 +650,47 @@ function Membership() {
 
   if (company) return null
   return (
-    <section id="membership" className="relative scroll-mt-20 overflow-hidden text-white">
-      <img src={FEATURED_PHOTOS[5]} alt="" aria-hidden className="absolute inset-0 h-full w-full object-cover opacity-40" />
-      <div aria-hidden className="absolute inset-0" />
-      <div className="relative mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-16 lg:py-20">
-        <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
-          <div className="max-w-none">
-            <SectionEyebrow>Membership</SectionEyebrow>
-            <h2 className="mt-4 text-[clamp(30px,5vw,44px)] text-text leading-[1.05] font-bold tracking-tight">
+    // Rounded panel like Why LearnHub, inset on the page colour of Tutors (above).
+    <div className="bg-[#f3eae5] px-3 py-3 dark:bg-surface sm:px-6 sm:py-4">
+    <section id="membership" className="relative isolate scroll-mt-20 overflow-hidden rounded-[28px] bg-[#f3e6d8] shadow-[0_24px_60px_-36px_rgba(120,70,30,0.45)]">
+      {/* Cream podium stage (custom artwork). Below xl it simply covers the section. From xl the
+          photo is drawn at full width (3:1) inside a 1600px stage, and the three cards are sized
+          and placed in container units (cqw) so each one stands on its own podium: the small
+          ones sit at 24.7% and 75.3% of the photo, the large one at 50%. */}
+      <div aria-hidden className="pointer-events-none absolute inset-0">
+        <div className="relative mx-auto size-full max-w-[1600px] @container">
+          <img src={membershipStage} alt="" width={2172} height={724} loading="lazy" decoding="async" className="absolute inset-0 size-full object-cover object-[center_88%] xl:top-auto xl:h-auto" />
+          {/* xl: the photo's top edge (33.3cqw above the bottom) melts into the section colour;
+              past 1600px its sides do too */}
+          <div className="absolute inset-x-0 hidden bg-gradient-to-b from-[#f3e6d8] to-transparent xl:block" style={{ bottom: 'calc(100cqw / 3 - 8cqw)', height: '8cqw' }} />
+          <div className="absolute inset-y-0 left-0 hidden w-32 bg-gradient-to-r from-[#f3e6d8] to-transparent min-[1600px]:block" />
+          <div className="absolute inset-y-0 right-0 hidden w-32 bg-gradient-to-l from-[#f3e6d8] to-transparent min-[1600px]:block" />
+        </div>
+      </div>
+      <div aria-hidden className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#1e252d]/90 via-[#1e252d]/55 via-35% to-transparent to-60%" />
+      <div aria-hidden className="pointer-events-none absolute inset-0 hidden bg-background/55 dark:block" />
+      <div className="relative mx-auto max-w-[1600px] @container">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-end justify-between gap-x-8 gap-y-6 px-4 pt-12 sm:px-6 sm:pt-16 lg:pt-20 xl:max-w-none xl:px-[15.2%]">
+          <div className="max-w-xl">
+            <SectionEyebrow className="text-white">Plans &amp; membership</SectionEyebrow>
+            <h2 className="mt-4 text-[clamp(26px,3.2vw,34px)] leading-[1.2] font-semibold tracking-[-0.02em] text-white">
               One membership, every <span className="text-primary">course.</span>
             </h2>
-            <p className="mt-4 text-primary-soft-text">Start free. Move up when you want the graded work, the critique sessions and the certificate.</p>
+            <p className="mt-4 text-white/75">Start free. Move up when you want the graded work, the critique sessions and the certificate.</p>
+            {/* Mobile: a compact dropdown with a chevron. Desktop keeps the sliding toggle. */}
+            <Menu>
+              <MenuTrigger asChild>
+                <Button variant="secondary" className="mt-6 shrink-0 rounded-full capitalize md:hidden">
+                  {yearly ? 'Yearly' : 'Monthly'} <ChevronDown className="size-4" />
+                </Button>
+              </MenuTrigger>
+              <MenuContent className="min-w-[8rem]">
+                <MenuItem onSelect={() => setYearly(false)}>Monthly</MenuItem>
+                <MenuItem onSelect={() => setYearly(true)}>Yearly</MenuItem>
+              </MenuContent>
+            </Menu>
           </div>
-          {/* Mobile: a compact dropdown with a chevron. Desktop keeps the sliding toggle. */}
-          <Menu>
-            <MenuTrigger asChild>
-              <Button variant="secondary" className="shrink-0 rounded-full capitalize md:hidden">
-                {yearly ? 'Yearly' : 'Monthly'} <ChevronDown className="size-4" />
-              </Button>
-            </MenuTrigger>
-            <MenuContent className="min-w-[8rem]">
-              <MenuItem onSelect={() => setYearly(false)}>Monthly</MenuItem>
-              <MenuItem onSelect={() => setYearly(true)}>Yearly</MenuItem>
-            </MenuContent>
-          </Menu>
-          <div role="group" aria-label="Billing period" className="relative hidden shrink-0 rounded-full border border-border bg-surface/85 p-1 text-sm shadow-sm backdrop-blur-sm md:inline-flex">
+          <div role="group" aria-label="Billing period" className="relative hidden shrink-0 rounded-full border border-border bg-surface/90 p-1 text-sm shadow-sm backdrop-blur-sm md:inline-flex">
             {/* Sliding highlight: moves between the two slots, honouring reduced motion via the global setting. */}
             <span aria-hidden className={cn('pointer-events-none absolute top-1 bottom-1 left-1 w-24 rounded-full bg-primary shadow-[0_6px_16px_-6px_rgba(0,0,0,0.5)] transition-transform duration-300 ease-out motion-reduce:transition-none', yearly && 'translate-x-full')} />
             {[
@@ -557,7 +702,7 @@ function Membership() {
                 type="button"
                 onClick={() => setYearly(o.k)}
                 aria-pressed={yearly === o.k}
-                className={cn('relative z-10 w-24 rounded-full px-4 py-1.5 text-center font-medium transition-colors duration-200', yearly === o.k ? 'text-on-primary' : 'text-muted hover:text-text')}
+                className={cn('relative z-10 w-24 rounded-full px-4 py-1.5 text-center font-medium capitalize transition-colors duration-200', yearly === o.k ? 'text-on-primary' : 'text-muted hover:text-text')}
               >
                 {o.label}
               </button>
@@ -565,26 +710,42 @@ function Membership() {
           </div>
         </div>
 
-        <div className="mt-10 grid gap-5 lg:grid-cols-3">
+        {/* xl columns: 14.5% | 28% | 14.5% with 4.05% gaps keeps the card centres on the podiums
+            at 24.7%, 50% and 75.3%. The side cards are as wide as their small podiums (about 14%
+            of the photo), so they read as standing on them and stay quiet; the featured card is
+            much wider and taller, so it is clearly the one on show. Cards stretch to one height,
+            so the side cards match and share a bottom line on their podium tops (bottom padding,
+            17% of the photo's height). The featured card stands 1.2cqw higher on the tall podium
+            and rises above the others. */}
+        <div className="mx-auto mt-10 grid max-w-7xl items-stretch md:mt-14 gap-5 px-4 pb-16 sm:px-6 sm:pb-20 md:grid-cols-3 md:gap-4 lg:pb-24 xl:mt-16 xl:max-w-none xl:grid-cols-[14.5%_28%_14.5%] xl:justify-center xl:gap-x-[4.05%] xl:px-0 xl:pb-[5.7cqw]">
           {tiers.map((t) => (
-            <article key={t.name} className={cn('relative flex flex-col rounded-2xl p-6 shadow-lg transition-all duration-300 ease-out hover:-translate-y-0.5 hover:shadow-xl motion-reduce:transition-none motion-reduce:hover:translate-y-0', t.featured ? 'bg-[#2a333c] ring-1 ring-primary/50 hover:ring-primary/70' : 'border border-border bg-surface text-text')}>
-              {t.badge ? <span className="absolute top-5 right-5 rounded-full bg-primary px-2.5 py-1 font-mono text-[10px] tracking-[0.1em] text-on-primary uppercase">{t.badge}</span> : null}
-              <h3 className={cn('text-base font-semibold', t.featured ? 'text-white' : 'text-text')}>{t.name}</h3>
-              <p className={cn('mt-1 text-sm', t.featured ? 'text-white/60' : 'text-muted')}>{t.tagline}</p>
+            <article
+              key={t.name}
+              className={cn(
+                'relative flex flex-col rounded-2xl bg-surface p-5 text-text transition-all duration-300 ease-out hover:-translate-y-0.5 motion-reduce:transition-none motion-reduce:hover:translate-y-0',
+                t.featured
+                  ? 'border-2 border-primary shadow-[0_26px_50px_-20px_rgba(234,120,40,0.45)] md:-mt-7 md:mb-4 xl:-mt-[3.2cqw] xl:mb-[1.2cqw] xl:p-6'
+                  : 'border border-border shadow-[0_18px_40px_-18px_rgba(60,35,15,0.45)] xl:p-4',
+              )}
+            >
+              {/* the badge sits on the top border, so it never crowds the plan name */}
+              {t.badge ? <span className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-primary px-3 py-1 font-mono text-[10px] tracking-[0.1em] whitespace-nowrap text-on-primary uppercase shadow-sm">{t.badge}</span> : null}
+              <h3 className="text-base leading-[1.35] font-semibold tracking-[-0.01em]">{t.name}</h3>
+              <p className="mt-1 text-sm text-muted">{t.tagline}</p>
               {/* a div, not a p: while loading it holds a block skeleton */}
-              <div className={cn('mt-5 text-4xl font-bold tracking-tight tabular', t.featured ? 'text-white' : 'text-text')}>
+              <div className={cn('mt-4 text-3xl font-bold tracking-tight tabular md:text-2xl', t.featured ? 'xl:text-4xl' : 'xl:text-2xl')}>
                 {t.price ?? (isLoading ? <Skeleton className="h-9 w-24" /> : '—')}
-                {t.unit ? <span className={cn('ml-1.5 text-sm font-normal', t.featured ? 'text-white/55' : 'text-muted')}>{t.unit}</span> : null}
+                {t.unit ? <span className="ml-1.5 text-sm font-normal text-muted">{t.unit}</span> : null}
               </div>
-              {t.note ? <p className={cn('mt-1 text-[12.5px]', t.featured ? 'text-white/55' : 'text-subtle')}>{t.note}</p> : null}
-              <ul className="mt-5 grid flex-1 gap-2.5 text-sm">
+              {t.note ? <p className="mt-1 text-[12.5px] text-subtle">{t.note}</p> : null}
+              <ul className={cn('mt-4 grid flex-1 content-start gap-2 text-sm', !t.featured && 'xl:text-[13px]')}>
                 {t.features.map((f) => (
-                  <li key={f} className={cn('flex items-center gap-2', t.featured ? 'text-white/85' : 'text-text')}>
-                    <CheckCircle2 className="size-4 shrink-0 text-primary" /> {f}
+                  <li key={f} className="flex items-start gap-2">
+                    <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-primary" /> {f}
                   </li>
                 ))}
               </ul>
-              <Button className={cn('mt-6 w-full rounded-full', !t.featured && 'border border-border bg-transparent text-text hover:bg-surface-2')} variant={t.featured ? 'primary' : 'secondary'} asChild>
+              <Button className={cn('mt-5 w-full rounded-full', !t.featured && 'border border-border bg-transparent text-text hover:bg-surface-2')} variant={t.featured ? 'primary' : 'secondary'} asChild>
                 <Link to={t.to}>
                   {t.cta} <ArrowRight className="size-4" />
                 </Link>
@@ -594,6 +755,7 @@ function Membership() {
         </div>
       </div>
     </section>
+    </div>
   )
 }
 
@@ -613,10 +775,10 @@ type Faculty = { name: string; specialty: string; courses: number; learners: num
 function InstructorCard({ p }: { p: Faculty }) {
   return (
     <article data-card className="group">
-      <div className="aspect-[4/5] w-full overflow-hidden rounded-2xl bg-surface-2 shadow-sm">
+      <div className="aspect-[4/5] w-full overflow-hidden rounded-2xl bg-surface-2 shadow-sm dark:ring-1 dark:ring-border">
         {p.photo ? <img src={p.photo} alt={p.name} loading="lazy" decoding="async" className="h-full w-full object-cover object-top transition-transform duration-500 ease-out group-hover:scale-[1.03]" /> : <div className="flex h-full items-center justify-center bg-primary-soft text-5xl font-semibold text-primary-soft-text" aria-label={p.name}>{initials(p.name)}</div>}
       </div>
-      <h3 className="mt-4 text-center text-[15px] font-semibold tracking-tight text-text">{p.name}</h3>
+      <h3 className="mt-4 text-center text-[16px] leading-[1.35] font-semibold tracking-[-0.01em] text-text">{p.name}</h3>
       <p className="mt-1 text-center text-[12.5px] text-muted">{p.specialty}</p>
       <p className="mt-2 text-center font-mono text-[10px] tracking-[0.14em] text-subtle uppercase">
         {p.courses} {p.courses === 1 ? 'course' : 'courses'} · {p.learners.toLocaleString()} learners
@@ -671,6 +833,7 @@ function Coverflow({
   maxWidth = 'max-w-5xl',
   interactive = false,
   fill = false,
+  sides = 2,
 }: {
   slides: Slide[]
   label: string
@@ -680,9 +843,25 @@ function Coverflow({
   maxWidth?: string
   interactive?: boolean
   fill?: boolean
+  /** Cards shown each side of the centre: 2 shows five in all, 1 shows three. */
+  sides?: number
 }) {
-  const count = slides.length
+  // `sides` slides each side of the centre need at least 2 x sides + 1. With fewer, the
+  // list repeats on a virtual ring so both sides stay full; dots and labels still count
+  // the real slides only.
+  const real = slides.length
+  const need = 2 * sides + 1
+  const copies = real >= 2 && real < need ? Math.ceil(need / real) : 1
+  const ring = Array.from({ length: copies }, (_, c) => slides.map((s) => ({ ...s, key: c ? `${s.key}~${c}` : s.key }))).flat()
+  const count = ring.length
   const [active, setActive] = useState(0)
+  const current = real ? active % real : 0
+  // a dot jumps to the nearest copy of that slide, so the ring turns the short way round
+  const showReal = (i: number) =>
+    setActive((a) => {
+      const dist = (v: number) => Math.min(Math.abs(v - a), count - Math.abs(v - a))
+      return Array.from({ length: copies }, (_, c) => i + c * real).reduce((best, v) => (dist(v) < dist(best) ? v : best))
+    })
   const stageRef = useRef<HTMLDivElement>(null)
   const [width, setWidth] = useState(0)
   const drag = useRef<{ x: number; moved: boolean } | null>(null)
@@ -702,7 +881,7 @@ function Coverflow({
   const gap = Math.max(Math.min(width * 0.25, 240), 100)
   // On phones the wide cards overlap and their captions collide, so show the centred card
   // only (neighbours fade out). Arrows and dots still move through every item.
-  const maxVisible = width && width < 560 ? 0 : 2
+  const maxVisible = width && width < 560 ? 0 : sides
 
   const onPointerDown = (e: React.PointerEvent) => {
     drag.current = { x: e.clientX, moved: false }
@@ -723,7 +902,7 @@ function Coverflow({
     }
   }
   const onKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1) } else if (e.key === 'ArrowRight') { e.preventDefault(); go(1) } else if (e.key === 'Home') { e.preventDefault(); setActive(0) } else if (e.key === 'End') { e.preventDefault(); setActive(count - 1) }
+    if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1) } else if (e.key === 'ArrowRight') { e.preventDefault(); go(1) } else if (e.key === 'Home') { e.preventDefault(); showReal(0) } else if (e.key === 'End') { e.preventDefault(); showReal(real - 1) }
   }
   const bringForward = (i: number) => {
     if (suppressClick.current) { suppressClick.current = false; return }
@@ -746,7 +925,7 @@ function Coverflow({
       >
         <div ref={stageRef} className={cn('relative [perspective:1400px]', stageHeight)}>
           <div className="absolute inset-0 [transform-style:preserve-3d]">
-            {slides.map((s, i) => {
+            {ring.map((s, i) => {
               let offset = i - active
               if (offset > count / 2) offset -= count
               if (offset < -count / 2) offset += count
@@ -798,10 +977,10 @@ function Coverflow({
             <button
               key={s.key}
               type="button"
-              onClick={() => setActive(i)}
+              onClick={() => showReal(i)}
               aria-label={`Show ${s.label}`}
-              aria-current={i === active}
-              className={cn('h-2 rounded-full transition-all duration-300 motion-reduce:transition-none', i === active ? 'w-6 bg-primary' : 'w-2 bg-border hover:bg-primary/40')}
+              aria-current={i === current}
+              className={cn('h-2 rounded-full transition-all duration-300 motion-reduce:transition-none', i === current ? 'w-6 bg-primary' : 'w-2 bg-border hover:bg-primary/40')}
             />
           ))}
         </div>
@@ -810,16 +989,22 @@ function Coverflow({
         </button>
       </div>
       <p aria-live="polite" className="sr-only">
-        {slides[active]?.label}, {itemNoun} {active + 1} of {count}
+        {slides[current]?.label}, {itemNoun} {current + 1} of {real}
       </p>
     </div>
   )
 }
 
+// LOCAL PREVIEW (temporary): sample tutors from an uncommitted, dev-only file, shown only
+// while the catalogue has none. Absent file or production build: empty, nothing changes.
+const previewTutors: Faculty[] = import.meta.env.DEV
+  ? Object.values(import.meta.glob<Faculty[]>('../features/catalog/previewTutors.local.ts', { eager: true, import: 'PREVIEW_TUTORS' }))[0] ?? []
+  : []
+
 /** Lecturer names and matched portraits come from the published catalogue. */
 function Instructors() {
   const { data, isLoading } = useCourses({ limit: 50 })
-  const people: Faculty[] = (() => {
+  const realPeople: Faculty[] = (() => {
     const map = new Map<string, { name: string; courses: number; learners: number; cats: Record<string, number>; photo: string }>()
     for (const c of data?.items ?? []) {
       for (const [index, name] of c.instructors.entries()) {
@@ -842,6 +1027,7 @@ function Instructors() {
         photo: p.photo,
       }))
   })()
+  const people = realPeople.length ? realPeople : previewTutors
 
   if (isLoading) {
     return (
@@ -876,9 +1062,17 @@ function BundleCard({ pkg }: { pkg: CashPkg }) {
   return <PackageCard pkg={pkg} />
 }
 
+// LOCAL PREVIEW (temporary): sample bundles from an uncommitted, dev-only file so the
+// carousel can be seen while the database has none. If the file is absent (any other
+// machine, or once it is deleted) the glob is empty and nothing changes; production
+// builds drop it entirely. Real bundles from the API always take priority.
+const previewBundles: CashPkg[] = import.meta.env.DEV
+  ? Object.values(import.meta.glob<CashPkg[]>('../features/b2c/previewBundles.local.ts', { eager: true, import: 'PREVIEW_BUNDLES' }))[0] ?? []
+  : []
+
 function Offers() {
   const { data, isLoading, isError } = useCashPackages()
-  const packages = data ?? []
+  const packages = data?.length ? data : previewBundles
 
   if (isLoading) {
     return (
@@ -922,6 +1116,7 @@ function Offers() {
       itemNoun="bundle"
       interactive
       fill
+      sides={1}
       maxWidth="max-w-5xl"
       cardWidth="w-[calc(100vw-32px)] max-w-[336px] sm:w-[396px] sm:max-w-none"
       stageHeight="h-[540px]"
@@ -941,14 +1136,20 @@ function WhyLearnHub() {
     { n: stats?.rating_avg ?? 0, format: (v: number) => stats?.rating_count ? `${v.toFixed(1)}/5` : 'Not rated yet', label: 'Average rating', note: stats?.rating_count ? `Across ${stats.rating_count.toLocaleString('en-GB')} reviews` : 'From learner reviews' },
   ]
   return (
-    <section className="scroll-mt-20 border-t border-border bg-[#f6f4f0] dark:bg-surface-2">
-      <div className="mx-auto grid max-w-7xl items-center gap-10 px-4 sm:px-6 py-12 sm:py-16 lg:grid-cols-2 lg:gap-14 lg:py-20">
+    // A rounded charcoal-to-peach panel inset on the page colour of its neighbours (New, Tutors).
+    <div className="scroll-mt-20 bg-[#f3eae5] px-3 py-3 dark:bg-surface sm:px-6 sm:py-4">
+    <section className="relative isolate overflow-hidden rounded-[28px] bg-[#1e252d] shadow-[0_24px_60px_-36px_rgba(30,37,45,0.6)]">
+      {/* Charcoal on the left carries the white heading; it warms to peach behind the figures
+          card, with a soft sweep and two arch outlines in the right corner. On phones the
+          heading sits on top, still on the charcoal side. */}
+      <DuneBackdrop />
+      <div className="relative mx-auto grid max-w-7xl items-center gap-10 px-4 py-12 sm:px-6 sm:py-16 lg:grid-cols-2 lg:gap-14 lg:py-16">
         <div>
-          <SectionEyebrow>Why LearnHub</SectionEyebrow>
-          <h2 className="mt-4 text-[clamp(30px,5vw,44px)] leading-[1.05] font-bold tracking-tight text-text">
-            Taught by people who <span className="text-primary">do the work.</span>
+          <SectionEyebrow className="text-white">Why LearnHub</SectionEyebrow>
+          <h2 className="mt-4 text-[clamp(26px,3.2vw,34px)] leading-[1.2] font-semibold tracking-[-0.02em] text-white">
+            Taught by people who do the work.
           </h2>
-          <p className="mt-4 max-w-md text-muted">Every instructor still works in the field they teach. Courses are short, practical and assessed, built to change how your team works, not just what they know.</p>
+          <p className="mt-4 max-w-md text-white/75">Every instructor still works in the field they teach. Courses are short, practical and assessed, built to change how your team works, not just what they know.</p>
           <div className="mt-6 flex flex-wrap items-center gap-2.5">
             <Button asChild size="lg" className="rounded-full">
               <Link to="/courses">
@@ -961,7 +1162,7 @@ function WhyLearnHub() {
           </div>
         </div>
 
-        <div className="rounded-2xl border border-primary/25 bg-gradient-to-br from-surface to-primary-soft/40 p-6 shadow-sm sm:p-8">
+        <div className="rounded-2xl border border-primary/25 bg-surface p-6 shadow-[0_18px_40px_-18px_rgba(40,25,15,0.55)] sm:p-8">
           <div className="flex items-center justify-between font-mono text-[10px] tracking-[0.14em] text-subtle uppercase">
             <span className="flex items-center gap-2 text-primary">
               <span className="size-1.5 rounded-full bg-primary" /> Live catalogue data
@@ -988,6 +1189,7 @@ function WhyLearnHub() {
         </div>
       </div>
     </section>
+    </div>
   )
 }
 
@@ -1008,22 +1210,39 @@ function FeaturedCourseCard({ course }: { course: CourseCardData }) {
   // Prefer the course's own thumbnail; fall back to the local generated cover (never an
   // external stock photo) and if the thumbnail fails to load, swap to the same cover.
   const [broken, setBroken] = useState(false)
-  if (course.catalogue_only) return <InformationCourseCard course={course} />
+  if (course.catalogue_only) return <HomeInformationCourseCard course={course} />
   return (
     <Link to={`/courses/${course.slug}`} className="group flex flex-col overflow-hidden rounded-2xl border border-border bg-surface shadow-sm transition-all duration-300 ease-out hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-lg motion-reduce:transition-none motion-reduce:hover:translate-y-0">
-      <div className="aspect-[16/10] overflow-hidden bg-surface-2">
+      <DirectionAwareCover
+        className="aspect-[16/10] bg-surface-2"
+        overlay={
+          <>
+            <span className="inline-flex items-center gap-1.5 text-[17px] font-semibold tracking-tight">
+              View course <ArrowRight className="size-4" />
+            </span>
+            <span className="mt-1 flex items-center gap-3 text-[13px] text-white/85">
+              <span className="flex items-center gap-1">
+                <PlayCircle className="size-3.5" /> {course.lecture_count} lessons
+              </span>
+              <span className="flex items-center gap-1">
+                <Clock className="size-3.5" /> {duration(course.total_duration_sec)}
+              </span>
+            </span>
+          </>
+        }
+      >
         {course.thumbnail_url && !broken ? (
           <img src={course.thumbnail_url} alt="" loading="lazy" decoding="async" onError={() => setBroken(true)} className="h-full w-full object-cover object-center transition-transform duration-500 ease-out group-hover:scale-[1.03]" />
         ) : (
           <CourseThumb src={null} title={course.title} category={course.category} className="!aspect-[16/10] h-full rounded-none transition-transform duration-500 ease-out group-hover:scale-[1.03]" />
         )}
-      </div>
+      </DirectionAwareCover>
       <div className="flex flex-1 flex-col gap-3 p-5">
         <div className="flex flex-wrap items-center gap-2 font-mono text-[10px] tracking-[0.14em] uppercase">
           {course.category ? <span className="rounded-full bg-primary-soft px-2.5 py-1 text-primary-soft-text">{course.category}</span> : null}
           {course.level && course.level !== 'all' ? <span className="text-subtle">{course.level}</span> : null}
         </div>
-        <h3 className="line-clamp-2 min-h-[2.6em] text-[16px] leading-snug font-semibold tracking-tight text-text group-hover:text-primary">{course.title}</h3>
+        <h3 className="line-clamp-2 min-h-[2.6em] text-[16px] leading-snug font-semibold tracking-[-0.01em] text-text group-hover:text-primary">{course.title}</h3>
         {instructor ? (
           <div className="flex items-center gap-2.5">
             <Avatar name={instructor} src={course.instructor_avatars?.[0]} size="sm" />
@@ -1061,6 +1280,18 @@ function FeaturedCourseCard({ course }: { course: CourseCardData }) {
   )
 }
 
+/**
+ * How the featured courses are laid out:
+ * - 'drift': a full-width row drifting slowly left to right (the opposite way to Categories);
+ *   it needs at least four courses, so a filter that returns fewer shows still cards instead.
+ * - 'bento': the expanding bento grid on desktop (CourseBento).
+ * - 'grid': plain cards.
+ * Reduced motion always gets the plain cards.
+ */
+// Plain cards for now (the user paused the effects until they pick another one).
+const COURSES_LAYOUT = 'grid' as 'drift' | 'bento' | 'grid'
+const DRIFT_MIN_COURSES = 4
+
 /** Featured courses with category tab filter — Evidrise-style, real data. */
 function FeaturedCourses() {
   const { data: cats } = useCategories()
@@ -1075,24 +1306,18 @@ function FeaturedCourses() {
   }
   for (const course of pool) if (featured.length < 6 && !featured.some((selected) => selected.id === course.id)) featured.push(course)
   const tabs = [{ slug: '', name: 'All' }, ...(cats ?? []).map((c) => ({ slug: c.slug, name: c.name }))]
+  const [still] = useState(reducedMotion)
+  const ready = !error && !isLoading && !isPlaceholderData
+  const drift = COURSES_LAYOUT === 'drift' && !still && ready && featured.length >= DRIFT_MIN_COURSES
+  const bento = COURSES_LAYOUT === 'bento' && !still && ready && featured.length > 0
   return (
-    <section id="courses" className="relative scroll-mt-20 overflow-hidden border-y border-border">
-      <img
-        src={FEATURED_BG}
-        alt=""
-        aria-hidden
-        width={1600}
-        height={900}
-        loading="lazy"
-        decoding="async"
-        className="pointer-events-none absolute inset-0 size-full object-cover object-center"
-      />
-      <div aria-hidden className="pointer-events-none absolute inset-0 bg-gradient-to-b from-background/88 via-background/72 to-background/92 dark:from-background/92 dark:via-background/82 dark:to-background/95" />
-      <div className="relative mx-auto max-w-7xl px-4 sm:px-6 py-12 sm:py-16 lg:py-20">
+    <section id="courses" className="relative scroll-mt-20 overflow-hidden bg-[#f3eae5] dark:bg-surface-2">
+      <RingsBackdrop />
+      <div className={cn('relative mx-auto max-w-7xl px-4 sm:px-6 py-12 sm:py-16 lg:py-20', drift && 'pb-0 sm:pb-0 lg:pb-0')}>
         <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
           <div className="max-w-none">
             <SectionEyebrow>Featured courses</SectionEyebrow>
-            <h2 className="mt-4 text-[clamp(30px,5vw,44px)] leading-[1.05] font-bold tracking-tight text-text">
+            <h2 className="mt-4 text-[clamp(26px,3.2vw,34px)] leading-[1.2] font-semibold tracking-[-0.02em] text-text">
               Courses built around skills, not <span className="text-primary">hype.</span>
             </h2>
             <p className="mt-4 text-muted">Each course is short enough to finish alongside your work, and demanding enough to change how you do it.</p>
@@ -1125,10 +1350,12 @@ function FeaturedCourses() {
           </div>
         </div>
 
-        <DeliveryTabs className="mt-8 flex w-fit" value={delivery} onChange={setDelivery} />
+        {/* Course type and category filters share one row; the category bar wraps below on narrow screens. */}
+        <div className="mt-8 flex flex-wrap items-center gap-3">
+        <DeliveryTabs className="flex w-fit" value={delivery} onChange={setDelivery} />
         {/* Desktop keeps the full pill tablist; phones use the dropdown in the action row. */}
         <div
-          className="mt-8 hidden max-w-full flex-nowrap items-center gap-1 overflow-x-auto rounded-full border border-border bg-white/85 p-1 shadow-sm backdrop-blur-sm [-ms-overflow-style:none] [scrollbar-width:none] md:inline-flex dark:bg-white/10 [&::-webkit-scrollbar]:hidden"
+          className="hidden max-w-full flex-nowrap items-center gap-1 overflow-x-auto rounded-full border border-border bg-white/85 p-1 shadow-sm backdrop-blur-sm [-ms-overflow-style:none] [scrollbar-width:none] md:inline-flex dark:bg-white/10 [&::-webkit-scrollbar]:hidden"
           role="tablist"
           aria-label="Filter courses by category"
         >
@@ -1148,21 +1375,96 @@ function FeaturedCourses() {
             </button>
           ))}
         </div>
-
-        <div className={cn('mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3', data && 'stagger')}>
-          {error && !data ? (
-            <div className="col-span-full rounded-2xl border border-border bg-surface/80">
-              <ErrorState message={error.message} onRetry={() => void refetch()} />
-            </div>
-          ) : isLoading || isPlaceholderData || !data ? (
-            Array.from({ length: 6 }, (_, i) => <Skeleton key={i} className="h-[380px] rounded-2xl" />)
-          ) : data.items.length ? (
-            featured.slice(0, 6).map((c) => <FeaturedCourseCard key={c.id} course={c} />)
-          ) : (
-            <p className="col-span-full py-12 text-center text-muted">No courses in this track yet.</p>
-          )}
         </div>
+
+        {/* Desktop: the expanding bento (COURSES_LAYOUT = 'bento').
+            Keyed by the filters so each new result set starts from its resting course. */}
+        {bento ? (
+          <div className="mt-8 hidden animate-reveal lg:block">
+            <CourseBento key={`${active}|${delivery}`} courses={featured} />
+          </div>
+        ) : null}
+        {drift ? null : (
+          <div className={cn('mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3', data && 'stagger', bento && 'lg:hidden')}>
+            {error && !data ? (
+              <div className="col-span-full rounded-2xl border border-border bg-surface/80">
+                <ErrorState message={error.message} onRetry={() => void refetch()} />
+              </div>
+            ) : isLoading || isPlaceholderData || !data ? (
+              Array.from({ length: 6 }, (_, i) => <Skeleton key={i} className="h-[380px] rounded-2xl" />)
+            ) : data.items.length ? (
+              featured.slice(0, 6).map((c) => <FeaturedCourseCard key={c.id} course={c} />)
+            ) : (
+              <p className="col-span-full py-12 text-center text-muted">No courses in this track yet.</p>
+            )}
+          </div>
+        )}
       </div>
+
+      {/* Full screen width (outside the 7xl column), slower than Categories and drifting the
+          other way. Keyed by the filters so a new result set starts from its first course. */}
+      {drift ? (
+        <div className="relative mt-8 animate-reveal pb-12 sm:pb-16 lg:pb-20">
+          <DriftRow
+            key={`${active}|${delivery}`}
+            items={featured.slice(0, 6)}
+            keyOf={(c) => c.id}
+            nameOf={(c) => c.title}
+            render={(c) => <FeaturedCourseCard course={c} />}
+            label="featured courses"
+            slotClassName="w-72 sm:w-[340px]"
+            // phones: no side arrows (they would sit on the card text); the dots still step through
+            arrowInset={['hidden sm:flex sm:left-6', 'hidden sm:flex sm:right-6']}
+            secondsPerCard={9}
+            reverse
+          />
+        </div>
+      ) : null}
+    </section>
+  )
+}
+
+/** "New and noteworthy": the banner alone; its button opens the newest courses in a
+ * scrollable window, loaded only when opened. */
+function NewSection({ courses }: { courses?: CourseCardData[] }) {
+  const [open, setOpen] = useState(false)
+  const latest = useCourses({ sort: 'newest', limit: 9 }, open)
+  return (
+    <section id="new" className="relative scroll-mt-20 overflow-hidden bg-[#f3eae5] dark:bg-surface">
+      <div className="relative mx-auto max-w-7xl px-4 sm:px-6 py-12 sm:py-14 lg:py-14">
+        <WhatsNewBanner
+          courses={courses}
+          cta={
+            <Button size="lg" className="w-fit rounded-full" onClick={() => setOpen(true)} aria-haspopup="dialog">
+              Explore what's new <ArrowRight className="size-4" />
+            </Button>
+          }
+        />
+      </div>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent title="New and noteworthy" description="The latest courses, newest first." className="max-w-5xl">
+          {latest.error ? (
+            <ErrorState message={(latest.error as Error).message} onRetry={() => void latest.refetch()} />
+          ) : !latest.data ? (
+            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              {Array.from({ length: 3 }, (_, i) => <Skeleton key={i} className="h-[380px] rounded-2xl" />)}
+            </div>
+          ) : latest.data.items.length === 0 ? (
+            <EmptyState icon={<Star />} title="Nothing new yet" body="New courses will appear here as soon as they're published." />
+          ) : (
+            <div className="animate-reveal grid gap-5 stagger sm:grid-cols-2 lg:grid-cols-3">
+              {latest.data.items.map((c) => <FeaturedCourseCard key={c.id} course={c} />)}
+            </div>
+          )}
+          <div className="mt-6 flex justify-center border-t border-border pt-5">
+            <Button variant="secondary" className="rounded-full" asChild>
+              <Link to="/courses?sort=newest">
+                See all new courses <ArrowRight className="size-4" />
+              </Link>
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </section>
   )
 }
@@ -1196,102 +1498,46 @@ export function HomePage() {
       <FeaturedCourses />
     ),
     sales: company ? <CompanyBundlesSection /> : (
-      <section id="sales" className="scroll-mt-20 bg-surface-2">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 py-12 sm:py-16 lg:py-20">
+      // Rounded panel like Why LearnHub; the margin blends from Courses (above) into New (below).
+      <div className="bg-[#f3eae5] px-3 py-3 dark:bg-gradient-to-b dark:from-surface-2 dark:to-surface sm:px-6 sm:py-4">
+      <section id="sales" className="relative isolate scroll-mt-20 overflow-hidden rounded-[28px] bg-[#1e252d] shadow-[0_24px_60px_-36px_rgba(30,37,45,0.6)]">
+        <DuneBackdrop />
+        <div className="relative mx-auto max-w-7xl px-4 sm:px-6 py-12 sm:py-16 lg:py-20">
           <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
             <div className="max-w-none">
-              <SectionEyebrow>Offers</SectionEyebrow>
-              <h2 className="mt-4 text-[clamp(30px,5vw,44px)] leading-[1.05] font-bold tracking-tight text-text">
-                Course bundles, priced like a <span className="text-primary">decision.</span>
+              <SectionEyebrow className="text-white">Offers</SectionEyebrow>
+              <h2 className="mt-4 text-[clamp(26px,3.2vw,34px)] leading-[1.2] font-semibold tracking-[-0.02em] text-white">
+                Course bundles, priced like a decision.
               </h2>
-              <p className="mt-4 text-muted">Two courses that belong together, one lower price. The offer stays open while the current intake is enrolling.</p>
+              <p className="mt-4 text-white/70">Two courses that belong together, one lower price. The offer stays open while the current intake is enrolling.</p>
             </div>
             <Button variant="secondary" size="lg" asChild className="w-[calc(100vw-32px)] max-w-[336px] shrink-0 self-center rounded-full sm:w-[396px] sm:max-w-none lg:w-auto lg:self-auto">
               <Link to="/plans">
-                Team &amp; volume pricing <ArrowRight className="size-4" />
+                Team &amp; volume pricing <ArrowRight className="size-4 text-primary" />
               </Link>
             </Button>
           </div>
-          <div className="mt-10">
+          {/* Bundle titles (shared PackageCard) take the home card-heading rhythm here only. */}
+          <div className="mt-10 [&_h3]:leading-[1.35] [&_h3]:tracking-[-0.01em]">
             <Offers />
           </div>
         </div>
       </section>
+      </div>
     ),
     new: (
-      <section id="new" className="relative scroll-mt-20 overflow-hidden bg-[#1e252d]">
-        {/* Decorative artwork: full-bleed layered dune-waves forming one broad valley (high on the
-            left, dipping centre, rising to the right). Each crest catches a faint top sheen; a thin
-            glowing orange rim runs along the rising right crest. Soft light grazes the top-left and a
-            warm glow sits in the top-right. */}
-        <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
-          {/* Atmospheric lighting — soft cool sheen top-left, warm glow top-right. */}
-          <div className="absolute -top-40 -left-32 size-[560px] rounded-full bg-white/[0.035] blur-[130px]" />
-          <div className="absolute -top-32 -right-24 size-[520px] rounded-full bg-primary/20 blur-[150px]" />
-          <div className="absolute top-1/3 -right-12 hidden size-[260px] rounded-full bg-primary/10 blur-[120px] sm:block" />
-          <svg viewBox="0 0 1440 760" preserveAspectRatio="xMidYMax slice" fill="none" className="absolute inset-0 h-full w-full">
-            <defs>
-              <linearGradient id="nw-rim" x1="0" y1="0" x2="1440" y2="0" gradientUnits="userSpaceOnUse">
-                <stop offset="0" stopColor="var(--color-primary)" stopOpacity="0" />
-                <stop offset="0.06" stopColor="var(--color-primary)" stopOpacity="0.26" />
-                <stop offset="0.35" stopColor="var(--color-primary)" stopOpacity="0.32" />
-                <stop offset="0.60" stopColor="var(--color-primary)" stopOpacity="0.44" />
-                <stop offset="0.84" stopColor="var(--color-primary)" stopOpacity="0.95" />
-                <stop offset="0.94" stopColor="var(--color-primary)" stopOpacity="0.4" />
-                <stop offset="1" stopColor="var(--color-primary)" stopOpacity="0" />
-              </linearGradient>
-              <radialGradient id="nw-atmo" cx="0.5" cy="0" r="0.8">
-                <stop offset="0" stopColor="#2c3641" stopOpacity="0.35" />
-                <stop offset="1" stopColor="#1e252d" stopOpacity="0" />
-              </radialGradient>
-            </defs>
-            <rect x="0" y="0" width="1440" height="760" fill="url(#nw-atmo)" />
-            {/* layered dune-waves — back bands sit lighter (lit), front bands darker, for depth */}
-            <path d="M-60 330 C 240 322 470 420 720 498 C 930 562 1095 566 1270 506 C 1352 478 1414 450 1500 430 L1500 760 L-60 760 Z" fill="#2e3843" opacity="0.7" />
-            <path d="M-60 388 C 240 380 470 478 720 556 C 930 620 1095 624 1270 564 C 1352 536 1414 508 1500 488 L1500 760 L-60 760 Z" fill="#242d37" />
-            <path d="M-60 450 C 240 442 470 540 720 618 C 930 682 1095 686 1270 626 C 1352 598 1414 570 1500 550 L1500 760 L-60 760 Z" fill="#181f27" />
-            <path d="M-60 512 C 240 504 470 602 720 680 C 930 744 1095 748 1270 688 C 1352 660 1414 632 1500 612 L1500 760 L-60 760 Z" fill="#0d1218" />
-            {/* faint top sheen along two crests, catching the light */}
-            <path d="M-60 330 C 240 322 470 420 720 498 C 930 562 1095 566 1270 506 C 1352 478 1414 450 1500 430" className="stroke-white/[0.06]" strokeWidth="1.5" strokeLinecap="round" />
-            <path d="M-60 450 C 240 442 470 540 720 618 C 930 682 1095 686 1270 626 C 1352 598 1414 570 1500 550" className="stroke-white/[0.028]" strokeWidth="1.5" strokeLinecap="round" />
-            {/* orange rim-light on the 2nd crest: wide blurred glow, then a crisp bright line, brightest as it rises to the right */}
-            <path d="M-60 388 C 240 380 470 478 720 556 C 930 620 1095 624 1270 564 C 1352 536 1414 508 1500 488" stroke="url(#nw-rim)" strokeWidth="6" strokeLinecap="round" style={{ filter: 'blur(6px)' }} />
-            <path d="M-60 388 C 240 380 470 478 720 556 C 930 620 1095 624 1270 564 C 1352 536 1414 508 1500 488" stroke="url(#nw-rim)" strokeWidth="1.4" strokeLinecap="round" />
-            {/* a single warm node where the rim is brightest */}
-            <circle cx="1210" cy="584" r="9" fill="var(--color-primary)" opacity="0.7" style={{ filter: 'blur(7px)' }} />
-            <circle cx="1210" cy="584" r="2.5" fill="#ffd9b0" opacity="0.9" style={{ filter: 'blur(1.5px)' }} />
-          </svg>
-        </div>
-        <div className="relative mx-auto max-w-7xl px-4 sm:px-6 py-12 sm:py-16 lg:py-24">
-          <div className="mb-10 text-center">
-            <div className="mb-5 flex items-center justify-center gap-4">
-              <span aria-hidden className="h-px w-14 bg-gradient-to-r from-transparent to-white/30 sm:w-24" />
-              <span className="inline-flex items-center gap-2 rounded-full border border-primary/40 bg-primary/10 px-4 py-1.5 font-mono text-[11px] font-medium tracking-[0.22em] text-white uppercase">
-                <Star className="size-3.5 fill-primary text-primary" aria-hidden /> Just added
-              </span>
-              <span aria-hidden className="h-px w-14 bg-gradient-to-l from-transparent to-white/30 sm:w-24" />
-            </div>
-            <h2 className="text-[clamp(30px,5vw,44px)] font-semibold tracking-tight text-white">New and <span className="text-primary">noteworthy</span></h2>
-            <p className="mt-2 text-sm text-white/70">The latest courses, just published.</p>
-          </div>
-          <div className={cn('grid gap-5 sm:grid-cols-2 lg:grid-cols-3', fresh.data && 'stagger')}>
-            {fresh.isLoading || !fresh.data
-              ? Array.from({ length: 3 }, (_, i) => <Skeleton key={i} className="h-[380px] rounded-2xl" />)
-              : fresh.data.items.map((c) => <FeaturedCourseCard key={c.id} course={c} />)}
-          </div>
-        </div>
-      </section>
+      <NewSection courses={fresh.data?.items} />
     ),
     why: (
       <WhyLearnHub />
     ),
     instructors: (
-      <section id="instructors" className="scroll-mt-20 bg-[#faeee0] dark:bg-surface-2/40">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 py-12 sm:py-16 lg:py-20">
+      <section id="instructors" className="scroll-mt-20 bg-[#f3eae5] dark:bg-surface">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 py-12 sm:py-16 lg:py-16">
           <div className="mx-auto max-w-2xl text-center">
             <SectionEyebrow>Tutors</SectionEyebrow>
-            <h2 className="mt-4 text-[clamp(30px,5vw,44px)] leading-[1.05] font-bold tracking-tight text-text">
-              Taught by people who <span className="text-primary">ship it.</span>
+            <h2 className="mt-4 text-[clamp(26px,3.2vw,34px)] leading-[1.2] font-semibold tracking-[-0.02em] text-text">
+              Taught by people who ship it.
             </h2>
             <p className="mx-auto mt-4 max-w-md text-muted">No career trainers. Every course is led by a practitioner still working in the field, reviewed by a second pair of eyes.</p>
           </div>
@@ -1310,7 +1556,11 @@ export function HomePage() {
   return (
     <>
       <HeroIntro />
-      {safeOrder.filter((id) => id === 'hero' || !hidden.has(id)).map((id) => <Fragment key={id}>{sectionBlocks[id]}</Fragment>)}
+      {/* Sections below the hero take the dark-mode contrast tune (index.css); `contents`
+          keeps the wrapper out of the layout. The hero keeps its own locked look. */}
+      {safeOrder.filter((id) => id === 'hero' || !hidden.has(id)).map((id) =>
+        id === 'hero' ? <Fragment key={id}>{sectionBlocks[id]}</Fragment> : <div key={id} className="home-dark-tune contents">{sectionBlocks[id]}</div>,
+      )}
     </>
   )
 }

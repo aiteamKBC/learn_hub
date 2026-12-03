@@ -1,5 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { AlertTriangle, Coins, FileText, Gift, GraduationCap, PlayCircle, Plus, ReceiptText, RefreshCw } from 'lucide-react'
+import type { ComponentType } from 'react'
 
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -11,6 +12,15 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useWalletBalance, useWalletGrants, useWalletLedger } from '@/features/b2c/api'
 import { count, relativeDate, shortDate } from '@/lib/format'
 import { Link } from '@/lib/router'
+
+// Local layout previews (DEV only, file excluded from git); see layoutPreview.local.tsx.
+// (import.meta.glob options must be literals, so one call per layout.)
+const GrantsPreview = import.meta.env.DEV
+  ? Object.values(import.meta.glob<ComponentType>('/src/features/learning/layoutPreview.local.tsx', { eager: true, import: 'WalletGrantsLayout' }))[0]
+  : undefined
+const LedgerPreview = import.meta.env.DEV
+  ? Object.values(import.meta.glob<ComponentType>('/src/features/learning/layoutPreview.local.tsx', { eager: true, import: 'WalletLedgerLayout' }))[0]
+  : undefined
 
 /** Personal token wallet: balance, what's expiring, and a full history of grants and
  * movements. Tokens are the person's own (sent with X-Org-Id: '') and never a company's. */
@@ -135,7 +145,7 @@ function GrantsTab() {
   if (isLoading) return <Skeleton className="h-48 rounded-lg" />
   if (error) return <ErrorState message="We couldn't load your grants." onRetry={() => void refetch()} />
   if (!data?.length)
-    return (
+    return GrantsPreview ? <GrantsPreview /> : (
       <EmptyState
         icon={<Gift />}
         title="No token grants yet"
@@ -200,7 +210,7 @@ function LedgerTab() {
   if (isLoading) return <Skeleton className="h-48 rounded-lg" />
   if (error) return <ErrorState message="We couldn't load your history." onRetry={() => void refetch()} />
   if (!data?.length)
-    return <EmptyState icon={<ReceiptText />} title="No activity yet" body="Every token you earn or spend will be listed here." />
+    return LedgerPreview ? <LedgerPreview /> : <EmptyState icon={<ReceiptText />} title="No activity yet" body="Every token you earn or spend will be listed here." />
   return (
     <Card>
       <ul className="stagger divide-y divide-border">

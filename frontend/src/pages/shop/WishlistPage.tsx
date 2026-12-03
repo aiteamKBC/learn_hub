@@ -1,4 +1,5 @@
 import { Heart, ShoppingCart } from 'lucide-react'
+import type { ComponentType } from 'react'
 import { toast } from '@/lib/toast'
 
 import { Button } from '@/components/ui/button'
@@ -9,6 +10,11 @@ import { CourseRow } from '@/features/catalog/CourseRow'
 import { useAddToCart, useRemoveWishlist, useWishlist } from '@/features/commerce/api'
 import { Link, useNavigate } from '@/lib/router'
 import { authAlert } from '@/lib/auth-alert'
+
+// Local layout preview (DEV only, file excluded from git); see layoutPreview.local.tsx.
+const PreviewLayout = import.meta.env.DEV
+  ? Object.values(import.meta.glob<ComponentType>('/src/features/learning/layoutPreview.local.tsx', { eager: true, import: 'WishlistLayout' }))[0]
+  : undefined
 
 export function WishlistPage() {
   const { data, isLoading, error, refetch } = useWishlist()
@@ -27,7 +33,7 @@ export function WishlistPage() {
           <Skeleton className="h-36 rounded-lg" />
         </div>
       ) : !data.items.length ? (
-        <Card className="animate-reveal">
+        PreviewLayout ? <PreviewLayout /> : <Card className="animate-reveal">
           <EmptyState icon={<Heart />} title="Nothing saved yet" body="Tap the heart on any course to keep it here." action={<Button asChild><Link to="/courses">Browse courses</Link></Button>} />
         </Card>
       ) : (

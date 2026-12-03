@@ -1,4 +1,5 @@
 import { Award, CheckCircle2, Copy, Download, ExternalLink, LockKeyhole, PlayCircle, ShieldCheck, Sparkles, Trophy } from 'lucide-react'
+import type { ComponentType } from 'react'
 import { toast } from '@/lib/toast'
 
 import { Button } from '@/components/ui/button'
@@ -13,7 +14,12 @@ import { type Certificate, type MyCourse, certificatePdfUrl, useMyCertificates, 
 import { shortDate } from '@/lib/format'
 import { Link } from '@/lib/router'
 
-const verifyUrl = (code: string) => `${location.origin}/verify/${code}`
+// Local layout preview (DEV only, file excluded from git); see layoutPreview.local.tsx.
+const PreviewLayout = import.meta.env.DEV
+  ? Object.values(import.meta.glob<ComponentType>('/src/features/learning/layoutPreview.local.tsx', { eager: true, import: 'CertificatesLayout' }))[0]
+  : undefined
+
+const verifyUrl =(code: string) => `${location.origin}/verify/${code}`
 
 function CertificateCard({ c }: { c: Certificate }) {
   const copy = async () => {
@@ -192,7 +198,7 @@ export function CertificatesPage() {
           <Skeleton className="h-[480px] rounded-2xl" />
         </div>
       ) : !courseItems.length && !earned.length ? (
-        <Card className="rounded-2xl">
+        PreviewLayout ? <PreviewLayout /> : <Card className="rounded-2xl">
           <EmptyState icon={<Award />} title="Your certificate journey starts here" body="Enrol in a course and you will see its live progress and certificate preview on this page." action={<Button asChild><Link to="/courses">Explore courses</Link></Button>} />
         </Card>
       ) : (

@@ -102,6 +102,16 @@
   color-scheme: dark;
 }
 
+/* Home page sections below the hero, dark mode only: supporting text and card edges a
+   notch clearer (subtle text now passes AA on the card surface). The global dark tokens
+   above are unchanged, so no other page moves. Was: muted #a4aab2, subtle #7b828b,
+   border #2c333c. */
+.dark .home-dark-tune {
+  --text-muted: #aeb6bf;
+  --text-subtle: #8a919a;
+  --border: #343c46;
+}
+
 @theme inline {
   --font-sans: 'Poppins', 'Inter Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
 
@@ -210,12 +220,6 @@
   @keyframes rise {
     from { opacity: 0; transform: translateY(6px); }
   }
-}
-
-/* Category marquee (HomePage): each row holds two identical copies, so -50% lands back on
-   the start for a seamless loop. Outside @theme so it is always emitted. */
-@keyframes marquee-x {
-  to { transform: translateX(-50%); }
 }
 
 @layer base {

@@ -344,6 +344,20 @@ class InstructorProfileIn(Schema):
     headline: str = Field(..., min_length=3, max_length=160)
     bio: str = Field("", max_length=5000)
     website_url: str = Field("", max_length=500)
+    # topics the applicant teaches, shown to the staff who review the application
+    expertise: list[str] = Field(default_factory=list, max_length=10)
+
+
+def _clean_expertise(items: list[str]) -> list[str]:
+    """Plain text, trimmed, no blanks or case-insensitive repeats, at most 10 of 60 chars."""
+    out: list[str] = []
+    seen: set[str] = set()
+    for raw in items:
+        topic = html.plain(raw, 60).strip()
+        if topic and topic.lower() not in seen:
+            seen.add(topic.lower())
+            out.append(topic)
+    return out[:10]
 
 
 class PayoutAccountIn(Schema):
@@ -359,15 +373,12 @@ def apply_as_instructor(request, body: InstructorProfileIn):
     """Marketplace instructors are reviewed by staff before they can publish."""
     if body.website_url and not body.website_url.startswith("https://"):
         raise ServiceError("bad_url", "Use an https:// link.")
-    profile, created = InstructorProfile.objects.get_or_create(
-        user=request.user,
-        defaults={"headline": html.plain(body.headline, 160), "bio": html.plain(body.bio, 5000),
-                  "website_url": body.website_url},
-    )  # fmt: skip
+    fields = {"headline": html.plain(body.headline, 160), "bio": html.plain(body.bio, 5000),
+              "website_url": body.website_url, "expertise": _clean_expertise(body.expertise)}  # fmt: skip
+    profile, created = InstructorProfile.objects.get_or_create(user=request.user, defaults=fields)
     reapplied = False
     if not created:
-        changes = {"headline": html.plain(body.headline, 160), "bio": html.plain(body.bio, 5000),
-                   "website_url": body.website_url}  # fmt: skip
+        changes = dict(fields)
         if profile.status == InstructorProfile.Status.REJECTED:  # applying again: back in the queue
             changes["status"] = profile.status = InstructorProfile.Status.PENDING
         reapplied = changes.get("status") == InstructorProfile.Status.PENDING

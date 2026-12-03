@@ -59,6 +59,7 @@ class ConsoleInstructorOut(Schema):
     headline: str
     bio: str
     website_url: str
+    expertise: list[str]
     status: str
     applied_at: datetime
     platform_fee_pct: float | None
@@ -76,7 +77,8 @@ def instructors(request, status: str = "pending"):
     rows = InstructorProfile.objects.filter(status=status).select_related("user").order_by("created_at")[:200]
     default = payouts.default_fee_bps()
     return [{"user_id": p.user_id, "name": p.user.full_name, "email": p.user.email, "headline": p.headline,
-             "bio": p.bio, "website_url": p.website_url, "status": p.status, "applied_at": p.created_at,
+             "bio": p.bio, "website_url": p.website_url, "expertise": p.expertise or [],
+             "status": p.status, "applied_at": p.created_at,
              "platform_fee_pct": pct(p.platform_fee_bps if p.platform_fee_bps is not None else default),
              "fee_is_custom": p.platform_fee_bps is not None} for p in rows]  # fmt: skip
 

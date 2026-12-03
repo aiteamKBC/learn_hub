@@ -70,7 +70,7 @@ function Overview() {
           <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-primary-soft-text"><Building2 className="size-4" /></span>
           <div><p className="text-sm font-semibold">Commercial purchases only</p><p className="text-xs text-muted">Personal and company purchases are counted. Workplace-assigned learning and internal staff training are excluded from revenue.</p></div>
         </div>
-        <div className="flex rounded-lg border border-border bg-surface-2 p-1 text-xs"><span className="rounded-md bg-surface px-3 py-1.5 font-medium shadow-sm">Personal purchases</span><span className="px-3 py-1.5 text-muted">Company purchases</span></div>
+        <div className="flex rounded-full border border-border bg-surface-2 p-1 text-xs"><span className="rounded-full bg-surface px-3 py-1.5 font-medium shadow-sm">Personal purchases</span><span className="px-3 py-1.5 text-muted">Company purchases</span></div>
       </div>
       <section aria-label="Sales figures" className={cn('grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6', d && 'stagger')}>
         {!d ? (

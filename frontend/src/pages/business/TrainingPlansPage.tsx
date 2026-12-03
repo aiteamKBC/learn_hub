@@ -156,8 +156,8 @@ export function TrainingPlansPage() {
         <Button variant="secondary" asChild><Link to="/business/matrix"><Users /> View training matrix</Link></Button>
       </div>
 
-      <nav aria-label="Training plan sections" className="mb-5 flex gap-1 overflow-x-auto rounded-xl border border-border bg-surface p-1">
-        {tabs.map((item) => <button key={item} type="button" onClick={() => setTab(item)} className={`shrink-0 rounded-lg px-4 py-2 text-sm font-medium ${tab === item ? 'bg-primary text-on-primary' : 'text-muted hover:bg-surface-2 hover:text-text'}`}>{item}</button>)}
+      <nav aria-label="Training plan sections" className="mb-5 flex gap-1 overflow-x-auto rounded-full border border-border bg-surface p-1">
+        {tabs.map((item) => <button key={item} type="button" onClick={() => setTab(item)} className={`shrink-0 rounded-full px-4 py-2 text-sm font-medium ${tab === item ? 'bg-primary text-on-primary' : 'text-muted hover:bg-surface-2 hover:text-text'}`}>{item}</button>)}
       </nav>
 
       {tab === 'Allocate courses' ? (

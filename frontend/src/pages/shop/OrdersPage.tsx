@@ -1,4 +1,5 @@
 import { ReceiptText, RotateCcw } from 'lucide-react'
+import type { ComponentType } from 'react'
 
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -15,6 +16,11 @@ const STATUS: Record<string, { label: string; tone: 'success' | 'warning' | 'neu
   refunded: { label: 'Refunded', tone: 'neutral' },
 }
 
+// Local layout preview (DEV only, file excluded from git); see layoutPreview.local.tsx.
+const PreviewLayout = import.meta.env.DEV
+  ? Object.values(import.meta.glob<ComponentType>('/src/features/learning/layoutPreview.local.tsx', { eager: true, import: 'OrdersLayout' }))[0]
+  : undefined
+
 export function OrdersPage() {
   const { data, isLoading, error, refetch, hasNextPage, fetchNextPage, isFetchingNextPage } = useOrders()
   const orders = data?.pages.flatMap((p) => p.items) ?? []
@@ -30,7 +36,7 @@ export function OrdersPage() {
           <Skeleton className="h-40 rounded-lg" />
         </div>
       ) : !orders.length ? (
-        <Card className="animate-reveal">
+        PreviewLayout ? <PreviewLayout /> : <Card className="animate-reveal">
           <EmptyState icon={<ReceiptText />} title="No purchases yet" body="Courses you buy will show up here with their receipts." action={<Button asChild><Link to="/courses">Browse courses</Link></Button>} />
         </Card>
       ) : (

@@ -42,11 +42,11 @@ export function ConsoleDashboardPage() {
       />
 
       <div className="mb-5 flex justify-end">
-        <div className="inline-flex max-w-full overflow-x-auto rounded-xl border border-border bg-surface p-1 shadow-sm" role="tablist" aria-label="Admin dashboard view">
-          <button type="button" role="tab" aria-selected={view === 'people'} onClick={() => setView('people')} className={cn('inline-flex h-9 items-center gap-2 rounded-lg px-3 text-xs font-medium whitespace-nowrap transition-colors [&_svg]:size-4', view === 'people' ? 'bg-primary text-on-primary shadow-sm' : 'text-muted hover:bg-surface-2 hover:text-text')}>
+        <div className="inline-flex max-w-full overflow-x-auto rounded-full border border-border bg-surface p-1 shadow-sm" role="tablist" aria-label="Admin dashboard view">
+          <button type="button" role="tab" aria-selected={view === 'people'} onClick={() => setView('people')} className={cn('inline-flex h-9 items-center gap-2 rounded-full px-3 text-xs font-medium whitespace-nowrap transition-colors [&_svg]:size-4', view === 'people' ? 'bg-primary text-on-primary shadow-sm' : 'text-muted hover:bg-surface-2 hover:text-text')}>
             <UsersRound /> People &amp; performance
           </button>
-          <button type="button" role="tab" aria-selected={view === 'commercial'} onClick={() => setView('commercial')} className={cn('inline-flex h-9 items-center gap-2 rounded-lg px-3 text-xs font-medium whitespace-nowrap transition-colors [&_svg]:size-4', view === 'commercial' ? 'bg-primary text-on-primary shadow-sm' : 'text-muted hover:bg-surface-2 hover:text-text')}>
+          <button type="button" role="tab" aria-selected={view === 'commercial'} onClick={() => setView('commercial')} className={cn('inline-flex h-9 items-center gap-2 rounded-full px-3 text-xs font-medium whitespace-nowrap transition-colors [&_svg]:size-4', view === 'commercial' ? 'bg-primary text-on-primary shadow-sm' : 'text-muted hover:bg-surface-2 hover:text-text')}>
             <BarChart3 /> Business &amp; commercial
           </button>
         </div>

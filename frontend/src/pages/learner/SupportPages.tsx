@@ -1,5 +1,5 @@
 import { ArrowLeft, ChevronRight, LifeBuoy, Lock, MessageSquarePlus, Paperclip, Send } from 'lucide-react'
-import { type FormEvent, useState } from 'react'
+import { type ComponentType, type FormEvent, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { toast } from '@/lib/toast'
 
@@ -86,6 +86,11 @@ function NewTicket({ open, onOpenChange }: { open: boolean; onOpenChange: (v: bo
   )
 }
 
+// Local layout preview (DEV only, file excluded from git); see layoutPreview.local.tsx.
+const PreviewLayout = import.meta.env.DEV
+  ? Object.values(import.meta.glob<ComponentType>('/src/features/learning/layoutPreview.local.tsx', { eager: true, import: 'SupportLayout' }))[0]
+  : undefined
+
 export function SupportPage() {
   const q = useTickets()
   const [open, setOpen] = useState(false)
@@ -109,7 +114,7 @@ export function SupportPage() {
           ))}
         </div>
       ) : !q.data?.length ? (
-        <Card>
+        PreviewLayout ? <PreviewLayout /> : <Card>
           <EmptyState icon={<LifeBuoy />} title="No requests yet" body="Questions about a course's content? Ask in its Q&A. For anything else (payments, your account, a problem) contact us here." action={<Button onClick={() => setOpen(true)}>Contact support</Button>} />
         </Card>
       ) : (

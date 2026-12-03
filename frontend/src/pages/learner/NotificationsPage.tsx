@@ -1,5 +1,5 @@
 import { BellOff, CheckCheck } from 'lucide-react'
-import { useState } from 'react'
+import { type ComponentType, useState } from 'react'
 
 import { LearnerHeader } from '@/components/layout/learner-header'
 import { NotificationRow, useOpenNotification } from '@/components/layout/NotificationBell'
@@ -9,6 +9,11 @@ import { EmptyState, ErrorState } from '@/components/ui/misc'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useMarkRead, useNotifications } from '@/features/engagement/api'
 import { cn } from '@/lib/cn'
+
+// Local layout preview (DEV only, file excluded from git); see layoutPreview.local.tsx.
+const PreviewLayout = import.meta.env.DEV
+  ? Object.values(import.meta.glob<ComponentType>('/src/features/learning/layoutPreview.local.tsx', { eager: true, import: 'NotificationsLayout' }))[0]
+  : undefined
 
 export function NotificationsPage() {
   const [unreadOnly, setUnreadOnly] = useState(false)
@@ -64,7 +69,8 @@ export function NotificationsPage() {
           ))}
         </div>
       ) : !items.length ? (
-        <Card>
+        // the preview stands for the full list, so the "Unread" filter keeps its real message
+        PreviewLayout && !unreadOnly ? <PreviewLayout /> : <Card>
           <EmptyState icon={<BellOff />} title={unreadOnly ? 'Nothing unread' : 'No notifications yet'} body="You're all caught up." />
         </Card>
       ) : (

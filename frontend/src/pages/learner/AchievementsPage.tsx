@@ -1,4 +1,5 @@
 import { Award, BookOpen, Flame, GraduationCap, Heart, Lock, type LucideIcon, Medal, MessageCircle, Rocket, Star, Target, Trophy, Zap } from 'lucide-react'
+import type { ComponentType } from 'react'
 
 import { Card } from '@/components/ui/card'
 import { EmptyState, ErrorState, PageHeader } from '@/components/ui/misc'
@@ -17,6 +18,11 @@ function BadgeIcon({ name, className }: { name: string; className?: string }) {
   const Icon = BADGE_ICONS[name] ?? Award
   return <Icon className={className} />
 }
+
+// Local layout preview (DEV only, file excluded from git); see layoutPreview.local.tsx.
+const PreviewLayout = import.meta.env.DEV
+  ? Object.values(import.meta.glob<ComponentType>('/src/features/learning/layoutPreview.local.tsx', { eager: true, import: 'AchievementsLayout' }))[0]
+  : undefined
 
 export function AchievementsPage() {
   const q = useBadges()
@@ -37,7 +43,7 @@ export function AchievementsPage() {
           ))}
         </div>
       ) : !total ? (
-        <Card>
+        PreviewLayout ? <PreviewLayout /> : <Card>
           <EmptyState icon={<Trophy />} title="No badges yet" body="Badges will appear here as they are introduced." />
         </Card>
       ) : (
