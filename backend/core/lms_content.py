@@ -1,7 +1,28 @@
 """Source policy parsing shared by readiness and actual playback enforcement."""
 
 import math
-from urllib.parse import urlsplit
+import re
+from urllib.parse import parse_qs, urlsplit
+from uuid import UUID
+
+
+def bunny_reference(uri):
+    """Known Source libraries only; this is an identity, never a public grant."""
+    try:
+        parts = urlsplit(uri)
+        match = re.fullmatch(r"/embed/(798153|796471)/([a-fA-F0-9-]{36})", parts.path)
+        if (
+            parts.scheme != "https"
+            or parts.hostname not in {"iframe.mediadelivery.net", "player.mediadelivery.net"}
+            or parts.username
+            or parts.password
+            or parts.port not in {None, 443}
+            or not match
+        ):
+            return None
+        return match[1], str(UUID(match[2]))
+    except (TypeError, ValueError):
+        return None
 
 
 def media_supported(uri, kind=None):
@@ -12,9 +33,19 @@ def media_supported(uri, kind=None):
     if parts.scheme not in {"", "https"} or parts.username or parts.password:
         return False
     host = parts.hostname or ""
+    if (
+        not host
+        and not parts.scheme
+        and not parts.query
+        and not parts.fragment
+        and re.fullmatch(r"/learnhub-materials/[a-f0-9-]{36}/[a-f0-9]{32}/[a-zA-Z0-9._-]+", parts.path)
+    ):
+        return True
     if kind == "image" and public_quiz_image(uri):
         return True
     if kind == "external_link" and parts.scheme == "https":
+        return not incomplete_media_reference(uri)
+    if kind in {None, "video", "bunny_embed"} and bunny_reference(uri):
         return True
     embeds = {
         "drive_embed": "drive.google.com",
@@ -35,6 +66,40 @@ def media_supported(uri, kind=None):
             and parts.path.startswith("/wp-content/uploads/")
         )
     )
+
+
+def incomplete_media_reference(uri):
+    """Known provider players need stable file identities, not just a viewer path."""
+    try:
+        parts = urlsplit(uri)
+        query = parse_qs(parts.query)
+    except (TypeError, ValueError):
+        return False
+    if parts.hostname == "view.officeapps.live.com":
+        return not query.get("src", [""])[0]
+    if parts.hostname in {"kentbusinesscollege.org", "www.kentbusinesscollege.org"} and re.fullmatch(
+        r"/wp-json/kbc-lms/v1/material/\d+/(embed|view)", parts.path
+    ):
+        return not query.get("attachment_id", [""])[0].isdigit()
+    return False
+
+
+def legacy_file_reference(uri):
+    try:
+        parts = urlsplit(uri)
+        identities = parse_qs(parts.query).get("attachment_id", [])
+        return (
+            parts.scheme == "https"
+            and parts.hostname in {"kentbusinesscollege.org", "www.kentbusinesscollege.org"}
+            and not parts.username
+            and not parts.password
+            and parts.port in {None, 443}
+            and bool(re.fullmatch(r"/wp-json/kbc-lms/v1/material/[0-9]{1,20}/(?:view|embed)", parts.path))
+            and len(identities) == 1
+            and bool(re.fullmatch(r"[0-9]{1,20}", identities[0]))
+        )
+    except (TypeError, ValueError):
+        return False
 
 
 def public_quiz_image(uri):

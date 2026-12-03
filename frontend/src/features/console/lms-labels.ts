@@ -15,4 +15,5 @@ export const ISSUE_LABELS: Record<string, string> = {
   assignment_topics_missing: 'The source assignment needs its authored topics.',
   playback_policy_review: 'Confirm the source playback duration and completion percentage.',
   unsupported_media: 'A file provider needs a supported playback method.',
+  source_reference_incomplete: 'The LMS supplied a viewer without its file reference. Restore the original source link before publishing.',
 }

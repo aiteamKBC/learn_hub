@@ -10,6 +10,7 @@ from django.db.models.functions import JSONObject
 from django.utils import timezone
 from ninja import Schema
 
+from apps.catalog.lms_metadata import overview
 from apps.catalog.lms_models import LmsConnection, LmsCourse
 from apps.learning.lms_models import LmsAccess
 from core import html
@@ -35,6 +36,9 @@ class ConsoleLmsCatalogueRow(ConsoleLmsRowOut):
     activity_status: str
     source_learners: int | None
     platform_learners: int
+    assigned_tutor_name: str = ""
+    bunny_video_count: int
+    bunny_collection_count: int
 
 
 class ConsoleLmsCatalogueOut(Schema):
@@ -46,6 +50,7 @@ class ConsoleLmsCatalogueOut(Schema):
     last_success_at: str | None
     synchronising: bool
     refresh_failed: bool
+    qualification_error: str = ""
 
 
 class ConsoleLmsFacet(Schema):
@@ -64,22 +69,40 @@ class ConsoleLmsFacetsOut(Schema):
     tutors: list[str]
 
 
+def valid_facet(value):
+    return value.strip().casefold() not in {
+        "",
+        "-",
+        "?",
+        "none",
+        "null",
+        "n/a",
+        "undefined",
+        "unassigned",
+        "unassigned programme",
+        "unassigned program",
+        "text",
+        "placeholder",
+    }
+
+
 @router.get("/lms-catalogue/facets", response=ConsoleLmsFacetsOut)
 def lms_catalogue_facets(request):
     staff(request)
     options = {key: {} for key in ("programmes", "cohorts", "groups", "courses")}
     tutors = set()
-    for row in LmsCourse.objects.all().only("source_metadata", "course_id", "source_title", "lecturer_name")[
-        :10000
-    ]:
+    for row in LmsCourse.objects.filter(mapping_info__bunny_verification__eligible=True).only(
+        "source_metadata", "course_id", "source_title", "lecturer_name"
+    )[:10000]:
         data = row.source_metadata or {}
         parents = {key: str(data.get(key) or "") for key in ("programme_id", "cohort_id", "group_id")}
         for plural, field in (("programmes", "programme"), ("cohorts", "cohort"), ("groups", "group")):
             identity = parents[field + "_id"]
-            if identity:
+            label = html.plain(data.get(field + "_name") or "", 160).strip()
+            if identity and valid_facet(identity) and valid_facet(label):
                 options[plural][identity] = {
                     "id": identity,
-                    "label": str(data.get(field + "_name") or identity),
+                    "label": label,
                     **parents,
                 }
         key = html.plain(row.source_title).strip().casefold()
@@ -95,30 +118,35 @@ def lms_catalogue_facets(request):
     }
 
 
-def catalogue_row(row, count=0):
+def catalogue_row(row, count=0, tutors=None):
     from apps.catalog.lms_covers import image_url
 
+    tutor_id = row.mapping_info.get("tutor_id")
+    if tutor_id and tutors is None:
+        from apps.identity.models import User
+
+        tutors = {str(u.pk): u.full_name for u in User.objects.filter(pk=tutor_id, is_active=True)}
     data = row.source_metadata or {}
+    proof = row.mapping_info.get("bunny_verification") or {}
+    videos = sum(int(c.get("video_count") or 0) for c in proof.get("collections", []))
     today = datetime.now(ZoneInfo("Europe/London")).date().isoformat()
     start, end, last = (
         str(data.get(field) or "")[:10] for field in ("start_date", "end_date", "last_live_date")
     )
     start = str(data.get("teaching_start_date") or start)[:10]
     teaching = bool(start and last and start <= today <= last)
-    ready = data.get("ready_recording_count")
     pending = data.get("unready_recording_count")
     status = "review"
     if start and start > today and last and last >= start:
         status = "future"
     elif teaching:
-        status = "mix" if ready else "live"
-    elif end and end < today and ready and pending == 0 and data.get("component_count"):
+        status = "mix" if videos else "live"
+    elif end and end < today and videos and pending == 0 and data.get("component_count"):
         status = "recorded"
     return {
         **_row(row),
         "image_url": image_url(row, console=True),
-        "description": row.caption
-        or html.plain(data.get("description") or data.get("module_overview") or "", 500),
+        "description": row.caption or html.plain(overview(data), 500),
         "source_programme": str(data.get("programme_name") or ""),
         "source_programme_id": str(data.get("programme_id") or ""),
         "source_cohort_id": str(data.get("cohort_id") or ""),
@@ -134,6 +162,9 @@ def catalogue_row(row, count=0):
         "activity_status": status,
         "source_learners": data.get("learner_count"),
         "platform_learners": count,
+        "assigned_tutor_name": (tutors or {}).get(str(tutor_id), ""),
+        "bunny_video_count": videos,
+        "bunny_collection_count": len(proof.get("collections", [])),
     }
 
 
@@ -154,10 +185,14 @@ def lms_catalogue(
     # Metadata only, bounded by the Source contract's 10,000 module limit. Read
     # facets before paging in the UI; no lesson, quiz, asset or learner rows.
     query = (
-        LmsCourse.objects.select_related("latest_revision")
+        LmsCourse.objects.filter(mapping_info__bunny_verification__eligible=True)
+        .select_related("latest_revision")
         .annotate(
             display_mapping=JSONObject(
-                method=F("mapping_info__method"), source_programme=F("mapping_info__source_programme")
+                method=F("mapping_info__method"),
+                source_programme=F("mapping_info__source_programme"),
+                bunny_verification=F("mapping_info__bunny_verification"),
+                tutor_id=F("mapping_info__tutor_id"),
             )
         )
         .defer("latest_revision__payload", "mapping_info")
@@ -175,13 +210,20 @@ def lms_catalogue(
         .annotate(n=Count("user_id", distinct=True))
         .values_list("source_course_id", "n")
     )
+    selected = list(query[:10001])
+    from apps.identity.models import User
+
+    tutor_ids = {r.display_mapping.get("tutor_id") for r in selected if r.display_mapping.get("tutor_id")}
+    tutors = {str(u.pk): u.full_name for u in User.objects.filter(pk__in=tutor_ids, is_active=True)}
     rows = []
-    for row in query[:10001]:
+    for row in selected:
         row.mapping_info = {
             "method": row.display_mapping.get("method") or "manual",
             "source_programme": row.display_mapping.get("source_programme") or "",
+            "bunny_verification": row.display_mapping.get("bunny_verification") or {},
+            "tutor_id": row.display_mapping.get("tutor_id"),
         }
-        rows.append(catalogue_row(row, counts.get(row.pk, 0)))
+        rows.append(catalogue_row(row, counts.get(row.pk, 0), tutors))
     for field, value in (
         ("source_programme_id", programme),
         ("source_cohort_id", cohort),
@@ -239,4 +281,5 @@ def lms_catalogue(
         else None,
         "synchronising": syncing,
         "refresh_failed": bool(connection and connection.last_error_code),
+        "qualification_error": cache.get("lms-bunny-error:" + os.getenv("LMS_SOURCE_ID", "")) or "",
     }

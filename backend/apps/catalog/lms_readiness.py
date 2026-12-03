@@ -8,6 +8,16 @@ def review(course, revision, *, refresh=False):
     from apps.learning.lms_services import content_outline
 
     content = content_outline(course, revision, refresh=refresh)
+    # Validate the activities being offered here. Hidden/removed references stay
+    # available for staff review and historical rights, but cannot block new sales.
+    content = {
+        **content,
+        "components": [
+            item
+            for item in content["components"]
+            if not item.get("local_hidden") and not item.get("local_removed")
+        ],
+    }
     if not is_live(revision):
         from .lms_sync import inspect_content
 
@@ -15,6 +25,29 @@ def review(course, revision, *, refresh=False):
     errors = inspect_outline(
         content, sessions_supported=True, assignments_supported=True, reflections_supported=True
     )
+    from types import SimpleNamespace
+
+    from apps.learning.lms_services import _quiz, component_for
+    from core.errors import ServiceError
+
+    from .lms_overrides import rules
+
+    # Explicit local assessment edits need their current full definition checked.
+    # Catalogue and week browsing still read metadata only.
+    policy = rules(course)
+    for summary in content["components"]:
+        entry = policy.get("component:" + summary["id"], {})
+        if summary["type"] != "quiz" or not (
+            entry.get("questions") or entry.get("quiz_structure") or entry.get("assets")
+        ):
+            continue
+        access = SimpleNamespace(source_course=course, revision=revision)
+        try:
+            _quiz(access, component_for(access, summary["id"], refresh=refresh))
+        except ServiceError:
+            errors.append("invalid_quiz:" + summary["id"])
+        else:
+            errors = [error for error in errors if error != "missing_quiz:" + summary["id"]]
     from apps.learning.lms_reflection import required as reflection_required
     from apps.learning.lms_work_rules.reflection_policy import engine as reflection_engine
 

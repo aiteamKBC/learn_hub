@@ -103,6 +103,20 @@ def _public():
         .filter(Q(status="published", live_version__isnull=False) | programmes.information_courses())
         .filter(Q(recording_source__isnull=True) | Q(recording_source__reviewed_at__isnull=False))
     )
+    from django.db.models import Exists, OuterRef
+
+    from .lms_models import LmsCourse
+
+    bound = LmsCourse.objects.filter(course_id=OuterRef("pk"))
+    qualified = bound.filter(
+        is_public=True,
+        source_present=True,
+        archived_at__isnull=True,
+        mapping_info__bunny_verification__eligible=True,
+    )
+    rows = rows.annotate(has_lms_reference=Exists(bound), has_qualified_lms=Exists(qualified)).filter(
+        Q(has_lms_reference=False) | Q(has_qualified_lms=True)
+    )
     return rows.filter(catalogue_entry__isnull=False) if programmes.kbc_only() else rows
 
 
@@ -449,7 +463,7 @@ def course_detail(request, slug: str, currency: str | None = None):
         ]
     from apps.commerce import conversion
 
-    if material and material.lecturer_name:
+    if material and material.lecturer_name and not profiles:
         profiles = [
             {
                 "id": material.pk,

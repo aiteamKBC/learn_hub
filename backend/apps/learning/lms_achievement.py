@@ -35,7 +35,11 @@ def hours(value):
 
 
 def required_ids(payload):
-    return {row["id"] for row in payload["components"] if hours(row.get("expected_otjh"))}
+    return {
+        row["id"]
+        for row in payload["components"]
+        if hours(row.get("expected_otjh")) and not row.get("local_hidden") and not row.get("local_removed")
+    }
 
 
 def percentage(required, completed):

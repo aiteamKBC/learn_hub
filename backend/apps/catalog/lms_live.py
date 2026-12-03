@@ -33,7 +33,7 @@ def inspect_outline(
     payload, *, sessions_supported=False, assignments_supported=False, reflections_supported=False
 ):
     """Readiness uses source references; it never saves lesson/quiz definitions."""
-    from core.lms_content import media_supported, playback_policy
+    from core.lms_content import incomplete_media_reference, media_supported, playback_policy
 
     from .lms_sync import KNOWN_TYPES
 
@@ -47,7 +47,9 @@ def inspect_outline(
             errors.append("unsupported_type:" + key)
         if kind in {"video", "podcast", "powerpoint"} and not row.get("assets"):
             errors.append("missing_media:" + key)
-        if any(not media_supported(a.get("uri"), a.get("kind")) for a in row.get("assets", [])):
+        if any(incomplete_media_reference(a.get("uri")) for a in row.get("assets", [])):
+            errors.append("source_reference_incomplete:" + key)
+        elif any(not media_supported(a.get("uri"), a.get("kind")) for a in row.get("assets", [])):
             errors.append("unsupported_media:" + key)
         if kind in {"video", "podcast"} and playback_policy(values) is None:
             errors.append("playback_policy_review:" + key)

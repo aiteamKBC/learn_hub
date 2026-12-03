@@ -170,9 +170,22 @@ class AuthoritativeLmsTests(SchemaTransactionTestCase):
 
     def sync(self, rows=None):
         with tenant_context(staff=True):
-            return sync_registry(
+            result = sync_registry(
                 source_factory=lambda: RegistrySource(rows or [metadata()]), actor=self.staff
             )
+            for row in LmsCourse.objects.all():
+                row.mapping_info["bunny_verification"] = {
+                    "eligible": True,
+                    "collections": [
+                        {
+                            "library_id": "798153",
+                            "collection_id": "11111111-1111-1111-1111-111111111111",
+                            "video_count": 1,
+                        }
+                    ],
+                }
+                row.save(update_fields=["mapping_info"])
+            return result
 
     def ready(self):
         self.sync()
@@ -343,6 +356,10 @@ class AuthoritativeLmsTests(SchemaTransactionTestCase):
         outline = bundle()["payload"]
         outline["components"][0]["has_body"] = True
         outline["components"][1]["quiz_summary"] = {"question_count": 1, "limit_attempts": False}
+        # The purchase flow completes two required activities. Optional activities
+        # (no expected OTJH) correctly do not count toward Source achievement.
+        for component in outline["components"]:
+            component["expected_otjh"] = 1
         with patch("apps.learning.lms_services.read_live", return_value={"payload": outline}):
             missing_price = self.client.post(
                 url + "/publication", data=json.dumps({"visible": True}), content_type="application/json"

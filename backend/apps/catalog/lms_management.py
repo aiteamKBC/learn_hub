@@ -63,6 +63,9 @@ def update(row, changes):
 
 def publish(row, *, visible, revision_id=None, actor):
     if visible:
+        from .lms_bunny import require_eligible
+
+        require_eligible(row)
         revision = get_object_or_404(
             LmsContentRevision, pk=revision_id or row.latest_revision_id, source_course=row
         )

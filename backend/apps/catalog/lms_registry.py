@@ -14,6 +14,7 @@ from core import html
 from core.errors import ServiceError
 
 from .lms_live import LIVE_MARKER, LiveSource
+from .lms_metadata import overview
 from .lms_models import LmsConnection, LmsContentRevision, LmsCourse, LmsSyncRun
 from .lms_source import SourceConfig, SourceError
 from .models import CatalogueEntry, Category, Course, LearningPath, LearningPathItem, Programme
@@ -82,7 +83,7 @@ def initial_mapping(row, *, actor, products, programmes, categories, origins):
     if info.get("initialised"):
         for field, value in {
             "title": html.plain(row.source_title, limit=160),
-            "overview": html.clean(data.get("module_overview") or data.get("description") or ""),
+            "overview": overview(data),
             "image_url": data.get("cover_image_url") or "",
             "lecturer_name": data.get("tutor_name") or "",
             "group_label": data.get("group_name") or data.get("cohort_name") or "",
@@ -161,7 +162,7 @@ def initial_mapping(row, *, actor, products, programmes, categories, origins):
         product = Course.objects.create(
             title=title or "Untitled source module",
             slug=(slugify(title)[:100] or "source") + "-" + suffix,
-            description=html.clean(data.get("module_overview") or data.get("description") or ""),
+            description=overview(data),
             category=category,
             created_by=actor,
             ownership="platform",
@@ -187,7 +188,7 @@ def initial_mapping(row, *, actor, products, programmes, categories, origins):
         row.category = category
     for field, value in {
         "title": title,
-        "overview": html.clean(data.get("module_overview") or data.get("description") or ""),
+        "overview": overview(data),
         "image_url": data.get("cover_image_url") or "",
         "lecturer_name": data.get("tutor_name") or "",
         "group_label": data.get("group_name") or data.get("cohort_name") or "",

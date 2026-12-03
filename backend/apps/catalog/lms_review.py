@@ -85,6 +85,7 @@ def presentation(row):
     for field in ("course_id", "programme_id", "category_id"):
         result[field] = str(result[field]) if result[field] else None
     result["title"] = result["title"] or html.plain(row.source_title, 160)
+    result["tutor_id"] = row.mapping_info.get("tutor_id")
     return result
 
 
@@ -134,12 +135,12 @@ def merge_saved(data, baseline, current, automatic=()):
         return deepcopy(draft)
 
     result = deepcopy(data)
-    for field in FIELDS:
+    for field in (*FIELDS, "tutor_id"):
         result["presentation"][field] = choose(
             field,
-            data["presentation"][field],
-            baseline["presentation"][field],
-            current["presentation"][field],
+            data["presentation"].get(field),
+            baseline["presentation"].get(field),
+            current["presentation"].get(field),
         )
     for field in ("full_course_tokens", "bundles"):
         result[field] = choose(field, data[field], baseline[field], current[field])
@@ -207,7 +208,10 @@ def current_data(row, payload, rows):
             {
                 "component_id": c["id"],
                 "token_price": single[c["id"]].token_price
-                if c["id"] in single and single[c["id"]].is_active
+                if c["id"] in single
+                and single[c["id"]].is_active
+                and not c.get("local_hidden")
+                and not c.get("local_removed")
                 else None,
                 "estimated_minutes": estimates.get(c["id"]),
             }
@@ -242,6 +246,10 @@ def workspace(row):
         prices.get(c["id"], {"component_id": c["id"], "token_price": None, "estimated_minutes": None})
         for c in payload["components"]
     ]
+    invisible = {c["id"] for c in payload["components"] if c.get("local_hidden") or c.get("local_removed")}
+    for component in draft["components"]:
+        if component["component_id"] in invisible:
+            component["token_price"] = None
     return {
         "version": saved.get("version", 0),
         "base_signature": saved.get("base_signature", current_signature) if stale else current_signature,
@@ -256,7 +264,16 @@ def workspace(row):
         ),
         "data": draft,
         "current": initial,
-        "weeks": [{"id": w["id"], "title": html.plain(w["title"])} for w in payload["weeks"]],
+        "weeks": [
+            {
+                "id": w["id"],
+                "title": html.plain(w["title"]),
+                "component_count": sum(c["week_id"] == w["id"] for c in payload["components"]),
+                "origin": w.get("origin", "lms"),
+            }
+            for w in payload["weeks"]
+        ],
+        "activity_count": len(payload["components"]),
         "activities": [
             {
                 "id": c["id"],
@@ -266,6 +283,9 @@ def workspace(row):
                 "duration_seconds": duration(c),
                 "question_count": int((c.get("quiz_summary") or {}).get("question_count") or 0),
                 "asset_count": len(c.get("assets", [])),
+                "hidden": bool(c.get("local_hidden")),
+                "removed": bool(c.get("local_removed")),
+                "origin": c.get("origin", "lms"),
             }
             for c in payload["components"]
         ],
@@ -277,7 +297,9 @@ def workspace(row):
 
 def validate_data(data, payload):
     from .lms_selection import validate_ids
+    from .lms_tutors import validate as validate_tutor
 
+    validate_tutor(data["presentation"].get("tutor_id"))
     known = {c["id"] for c in payload["components"]}
     if not html.plain(data["presentation"]["title"], 160).strip():
         raise ServiceError("title_required", "Enter a course title.")
@@ -306,7 +328,14 @@ def validate_data(data, payload):
             raise ServiceError("stage_title_required", "Give every stage a title.")
         if len(bundle["component_ids"]) < 2:
             raise ServiceError("stage_selection_required", "Choose at least two activities for a stage.")
-        validate_ids(bundle["component_ids"], payload)
+        validate_ids(bundle["component_ids"], payload, allow_hidden=not bundle["enabled"])
+        if bundle["enabled"] and any(
+            c["id"] in bundle["component_ids"] and (c.get("local_hidden") or c.get("local_removed"))
+            for c in payload["components"]
+        ):
+            raise ServiceError(
+                "hidden_stage_activity", "Remove hidden activities from a stage before offering it."
+            )
         if bundle.get("offer_id"):
             bundle_ids.append(bundle["offer_id"])
     if len(set(bundle_ids)) != len(bundle_ids):
@@ -323,12 +352,25 @@ def check_version(row, expected):
 
 
 @transaction.atomic
-def save_draft(*, source_id, expected_version, base_signature, source_fingerprint, data):
+def save_draft(
+    *, source_id, expected_version, base_signature, source_fingerprint, data, partial_prices=False
+):
     from .lms_overrides import raw_outline
 
     row = listing(source_id, lock=True)
     previous = check_version(row, expected_version)
     payload = outline(row)
+    if partial_prices:
+        state = workspace(row)
+        wanted = {item["component_id"]: item for item in data["components"]}
+        known = {item["component_id"] for item in state["data"]["components"]}
+        if len(wanted) != len(data["components"]) or set(wanted) - known:
+            raise ServiceError("invalid_activity", "Choose current course activities.")
+        data = {
+            **data,
+            "components": [wanted.get(item["component_id"], item) for item in state["data"]["components"]],
+            "bundles": state["data"]["bundles"],
+        }
     validate_data(data, payload)
     if signature(row) != base_signature or curriculum_fingerprint(raw_outline(row)) != source_fingerprint:
         raise ServiceError(
@@ -466,7 +508,11 @@ def publish(*, source_id, expected_version, actor, reason, request=None):
     before = presentation(row)
     changes = {key: value for key, value in data["presentation"].items() if value != before[key]}
     changes["delivery_kind"] = data["presentation"]["delivery_kind"]
+    tutor_id = changes.pop("tutor_id", data["presentation"].get("tutor_id"))
     lms_management.update(row, changes)
+    from .lms_tutors import assign
+
+    assign(row, tutor_id)
     if not row.course_id:
         raise ServiceError(
             "course_mapping_required", "Choose a catalogue course before publishing.", status=409
@@ -523,3 +569,34 @@ def publish(*, source_id, expected_version, actor, reason, request=None):
     }
     row.save(update_fields=["mapping_info", "updated_at"])
     return workspace(row)
+
+
+def compact(state):
+    """Header response contains weeks and pricing choices, no activity arrays."""
+    return {
+        **state,
+        "activities": [],
+        "data": {**state["data"], "components": [], "bundles": []},
+        "current": {**state["current"], "components": [], "bundles": []},
+    }
+
+
+def week(source_id, week_id, cursor=""):
+    state = workspace(listing(source_id))
+    selected = next((w for w in state["weeks"] if w["id"] == week_id), None)
+    if not selected:
+        raise ServiceError("week_missing", "This week is unavailable.", status=404)
+    items = [c for c in state["activities"] if c["week_id"] == week_id]
+    if cursor:
+        position = next((i for i, c in enumerate(items) if c["id"] == cursor), None)
+        if position is None:
+            raise ServiceError("week_changed", "The week changed. Open it again.", status=409)
+        items = items[position + 1 :]
+    chosen = {c["id"] for c in items[:100]}
+    return {
+        "week": selected,
+        "activities": items[:100],
+        "version": state["version"],
+        "prices": [p for p in state["data"]["components"] if p["component_id"] in chosen],
+        "next_cursor": items[99]["id"] if len(items) > 100 else None,
+    }

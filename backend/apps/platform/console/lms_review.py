@@ -1,10 +1,11 @@
 """Typed staff review workspace. Draft saves cannot change the public listing."""
 
 from datetime import datetime
-from typing import Literal
+from typing import Any, Literal
 from uuid import UUID
 
-from ninja import Field, Schema
+from ninja import Field, File, Form, Schema
+from ninja.files import UploadedFile
 from pydantic import ConfigDict, StrictInt
 
 from apps.catalog import lms_review as service
@@ -31,6 +32,7 @@ class ConsoleReviewPresentation(Schema):
     category_id: UUID | None
     featured: bool
     sort_order: StrictInt = Field(..., ge=0, le=100000)
+    tutor_id: UUID | None = None
 
 
 class ConsoleReviewComponentPrice(Schema):
@@ -63,6 +65,8 @@ class ConsoleReviewData(Schema):
 class ConsoleReviewWeek(Schema):
     id: str
     title: str
+    component_count: int = 0
+    origin: str = "lms"
 
 
 class ConsoleReviewActivity(Schema):
@@ -73,6 +77,9 @@ class ConsoleReviewActivity(Schema):
     duration_seconds: int | None
     question_count: int
     asset_count: int
+    hidden: bool = False
+    removed: bool = False
+    origin: str = "lms"
 
 
 class ConsoleReviewContentRule(Schema):
@@ -97,8 +104,62 @@ class ConsoleReviewOut(Schema):
     weeks: list[ConsoleReviewWeek]
     activities: list[ConsoleReviewActivity]
     counts: dict[str, int]
+    activity_count: int = 0
     retired_draft_components: int
     content_rules: list[ConsoleReviewContentRule]
+
+
+class ConsoleReviewEditorAnswer(Schema):
+    id: str
+    text: str = Field(..., max_length=20000)
+    is_correct: bool
+
+
+class ConsoleReviewEditorQuestion(Schema):
+    id: str
+    text: str = Field(..., max_length=100000)
+    type: str = ""
+    points: float = Field(1, gt=0, le=1000)
+    image_url: str = Field("", max_length=2000)
+    answers: list[ConsoleReviewEditorAnswer] = Field(default_factory=list, max_length=1000)
+
+
+class ConsoleReviewTopic(Schema):
+    id: str = Field(..., max_length=200)
+    name: str = Field("", max_length=500)
+    question: str = Field("", max_length=100000)
+    instructions: str = Field("", max_length=100000)
+
+
+class ConsoleReviewField(Schema):
+    key: str
+    label: str
+
+
+class ConsoleReviewChange(ConsoleReviewField):
+    source: Any
+    local: Any
+    baseline: Any
+    source_changed: bool
+
+
+class ConsoleReviewMaterial(Schema):
+    id: str
+    kind: str
+    uri: str
+    filename: str
+    origin: str
+
+
+class ConsoleReviewResponse(Schema):
+    kind: str
+    topics: list[ConsoleReviewTopic]
+    ksbs: list[dict[str, str]]
+    benefits: list[str]
+    evidence_required: bool
+    expected_hours: float
+    rubric: str
+    fingerprint: str
 
 
 class ConsoleReviewEditOut(Schema):
@@ -108,6 +169,15 @@ class ConsoleReviewEditOut(Schema):
     title: str
     body: str
     source_kind: str
+    settings: dict = Field(default_factory=dict)
+    hidden: bool = False
+    removed: bool = False
+    questions: list[ConsoleReviewEditorQuestion] = Field(default_factory=list)
+    fields: list[ConsoleReviewField]
+    changes: list[ConsoleReviewChange]
+    assets: list[ConsoleReviewMaterial]
+    origin: str = "lms"
+    topics: list[ConsoleReviewTopic]
 
 
 class ConsoleReviewContentIn(Schema):
@@ -119,9 +189,36 @@ class ConsoleReviewContentIn(Schema):
     source_fingerprint: str = Field("", max_length=64)
     title: str | None = Field(None, max_length=160)
     body: str | None = Field(None, max_length=100000)
+    settings: dict | None = None
+    question_edits: list[ConsoleReviewEditorQuestion] | None = Field(None, max_length=2000)
+    hidden: bool | None = None
+    removed: bool | None = None
+    reset_fields: list[str] | None = Field(None, max_length=100)
+    topic_edits: list[ConsoleReviewTopic] | None = Field(None, max_length=100)
+
+
+class ConsoleReviewStructureIn(Schema):
+    model_config = ConfigDict(extra="forbid")
+    expected_version: StrictInt = Field(..., ge=0)
+    operation: Literal[
+        "add_week", "add_component", "rename_week", "move_component", "order_weeks", "order_components"
+    ]
+    target_id: str = Field("", max_length=200)
+    week_id: str = Field("", max_length=200)
+    title: str = Field("", max_length=160)
+    kind: str = Field("", max_length=50)
+    order: list[str] | None = Field(None, max_length=10000)
+
+
+class ConsoleReviewFileIn(Schema):
+    model_config = ConfigDict(extra="forbid")
+    expected_version: StrictInt = Field(..., ge=0)
+    asset_id: str = Field("", max_length=200)
+    operation: Literal["remove", "restore_source"]
 
 
 class ConsoleReviewSaveIn(Schema):
+    partial_prices: bool = False
     model_config = ConfigDict(extra="forbid")
     expected_version: StrictInt = Field(..., ge=0)
     base_signature: str = Field(..., min_length=64, max_length=64)
@@ -148,12 +245,26 @@ class ConsoleReviewActivityOut(Schema):
     quiz: LmsQuizOut | None
     quiz_fingerprint: str | None
     requirements: list[str]
+    has_delivery: bool = False
+    hidden: bool = False
+    removed: bool = False
+    settings: dict = Field(default_factory=dict)
+    response: ConsoleReviewResponse | None = None
 
 
 class ConsoleReviewQuizIn(Schema):
     model_config = ConfigDict(extra="forbid")
     fingerprint: str = Field(..., min_length=64, max_length=64)
     answers: dict
+
+
+class ConsoleReviewResponseIn(ConsoleReviewQuizIn):
+    pass
+
+
+class ConsoleReviewDocumentOut(Schema):
+    url: str
+    expires_at: datetime
 
 
 class ConsoleReviewQuizOut(Schema):
@@ -178,6 +289,7 @@ class ConsoleReviewSession(Schema):
     end_at: datetime
     timezone: str
     can_join: bool
+    join_url: str | None = None
     component_ids: list[str]
     recordings: list[ConsoleReviewRecording]
 
@@ -198,6 +310,26 @@ def lms_review_workspace(request, source_id: UUID):
     return review_out(source_id)
 
 
+@router.get("/lms-sources/{source_id}/review/summary", response=ConsoleReviewOut)
+def lms_review_summary(request, source_id: UUID):
+    staff(request)
+    return review_out(source_id, service.compact(service.workspace(service.listing(source_id))))
+
+
+class ConsoleReviewWeekOut(Schema):
+    week: ConsoleReviewWeek
+    version: int
+    activities: list[ConsoleReviewActivity]
+    prices: list[ConsoleReviewComponentPrice]
+    next_cursor: str | None
+
+
+@router.get("/lms-sources/{source_id}/review/weeks/{week_id}", response=ConsoleReviewWeekOut)
+def lms_review_week(request, source_id: UUID, week_id: str, cursor: str = ""):
+    staff(request)
+    return service.week(source_id, week_id, cursor)
+
+
 @router.get("/lms-sources/{source_id}/cover", response={200: bytes, 302: None})
 def lms_review_cover(request, source_id: UUID):
     from apps.catalog.lms_covers import redirect
@@ -215,27 +347,27 @@ def review_out(source_id, result=None):
 
 
 @router.put("/lms-sources/{source_id}/review", response=ConsoleReviewOut)
-def lms_review_save(request, source_id: UUID, data: ConsoleReviewSaveIn):
+def lms_review_save(request, source_id: UUID, data: ConsoleReviewSaveIn, compact: bool = False):
     staff(request)
     result = service.save_draft(source_id=source_id, **data.model_dump(mode="json"))
     audit_request(request, "lms_review.saved", "lms_course", source_id, {"version": result["version"]})
-    return review_out(source_id, result)
+    return review_out(source_id, service.compact(result) if compact else result)
 
 
 @router.post("/lms-sources/{source_id}/review/discard", response=ConsoleReviewOut)
-def lms_review_discard(request, source_id: UUID, data: ConsoleReviewVersionIn):
+def lms_review_discard(request, source_id: UUID, data: ConsoleReviewVersionIn, compact: bool = False):
     staff(request)
     result = service.discard_draft(source_id=source_id, **data.model_dump())
     audit_request(request, "lms_review.discarded", "lms_course", source_id, {"version": result["version"]})
-    return review_out(source_id, result)
+    return review_out(source_id, service.compact(result) if compact else result)
 
 
 @router.post("/lms-sources/{source_id}/review/publish", response=ConsoleReviewOut)
-def lms_review_publish(request, source_id: UUID, data: ConsoleReviewPublishIn):
+def lms_review_publish(request, source_id: UUID, data: ConsoleReviewPublishIn, compact: bool = False):
     staff(request)
     result = service.publish(source_id=source_id, actor=request.user, request=request, **data.model_dump())
     audit_request(request, "lms_review.published", "lms_course", source_id, {"version": result["version"]})
-    return review_out(source_id, result)
+    return review_out(source_id, service.compact(result) if compact else result)
 
 
 @router.get("/lms-sources/{source_id}/review/activities/{component_id}", response=ConsoleReviewActivityOut)
@@ -252,6 +384,28 @@ def lms_review_asset(request, source_id: UUID, component_id: str, asset_id: str)
     return preview.media(source_id, component_id, asset_id)
 
 
+@router.get(
+    "/lms-sources/{source_id}/review/activities/{component_id}/assets/{asset_id}/document-preview",
+    response=ConsoleReviewDocumentOut,
+)
+def lms_review_document(request, source_id: UUID, component_id: str, asset_id: str):
+    from apps.catalog.lms_documents import prepare
+
+    staff(request)
+    return prepare(source_id, component_id, asset_id)
+
+
+@router.get(
+    "/lms-sources/{source_id}/review/activities/{component_id}/assets/{asset_id}/preview.pdf",
+    response={200: bytes, 206: bytes, 416: bytes},
+)
+def lms_review_document_pdf(request, source_id: UUID, component_id: str, asset_id: str):
+    from apps.catalog.lms_documents import pdf, pdf_response
+
+    staff(request)
+    return pdf_response(request, pdf(source_id, component_id, asset_id))
+
+
 @router.post(
     "/lms-sources/{source_id}/review/activities/{component_id}/try-quiz", response=ConsoleReviewQuizOut
 )
@@ -260,10 +414,16 @@ def lms_review_quiz(request, source_id: UUID, component_id: str, data: ConsoleRe
     return preview.try_quiz(source_id, component_id, **data.model_dump())
 
 
-@router.get("/lms-sources/{source_id}/review/delivery", response=ConsoleReviewDeliveryOut)
-def lms_review_delivery(request, source_id: UUID, mode: str = "mix"):
+@router.post("/lms-sources/{source_id}/review/activities/{component_id}/try-response", response=dict)
+def lms_review_response(request, source_id: UUID, component_id: str, data: ConsoleReviewResponseIn):
     staff(request)
-    return preview.delivery(source_id, mode)
+    return preview.try_response(source_id, component_id, **data.model_dump())
+
+
+@router.get("/lms-sources/{source_id}/review/delivery", response=ConsoleReviewDeliveryOut)
+def lms_review_delivery(request, source_id: UUID, mode: str = "mix", component: str = ""):
+    staff(request)
+    return preview.delivery(source_id, mode, component)
 
 
 @router.get(
@@ -283,7 +443,7 @@ def lms_review_edit(request, source_id: UUID, component_id: str):
 
 
 @router.post("/lms-sources/{source_id}/review/content", response=ConsoleReviewOut)
-def lms_review_content(request, source_id: UUID, data: ConsoleReviewContentIn):
+def lms_review_content(request, source_id: UUID, data: ConsoleReviewContentIn, compact: bool = False):
     from apps.catalog.lms_overrides import save
     from core.errors import ServiceError
 
@@ -298,7 +458,60 @@ def lms_review_content(request, source_id: UUID, data: ConsoleReviewContentIn):
         source_id,
         {"scope": data.scope, "target_id": data.target_id, "mode": data.mode},
     )
-    return review_out(source_id, result)
+    return review_out(source_id, service.compact(result) if compact else result)
+
+
+@router.post("/lms-sources/{source_id}/review/structure", response=ConsoleReviewOut)
+def lms_review_structure(request, source_id: UUID, data: ConsoleReviewStructureIn):
+    from apps.catalog.lms_authoring import save
+
+    staff(request)
+    result = save(source_id=source_id, **data.model_dump())
+    audit_request(
+        request, "lms_review.structure_saved", "lms_course", source_id, {"operation": data.operation}
+    )
+    return review_out(source_id, service.compact(result))
+
+
+@router.post("/lms-sources/{source_id}/review/activities/{component_id}/upload", response=ConsoleReviewOut)
+def lms_review_upload(
+    request,
+    source_id: UUID,
+    component_id: str,
+    expected_version: Form[int],
+    file: File[UploadedFile],
+    replace_asset: Form[str] = "",
+):
+    from apps.catalog.lms_materials import upload
+
+    staff(request)
+    result = upload(
+        source_id=source_id,
+        component_id=component_id,
+        expected_version=expected_version,
+        file=file,
+        replace_asset=replace_asset,
+    )
+    audit_request(
+        request, "lms_review.material_uploaded", "lms_course", source_id, {"component_id": component_id}
+    )
+    return review_out(source_id, service.compact(result))
+
+
+@router.post("/lms-sources/{source_id}/review/activities/{component_id}/files", response=ConsoleReviewOut)
+def lms_review_files(request, source_id: UUID, component_id: str, data: ConsoleReviewFileIn):
+    from apps.catalog.lms_materials import change
+
+    staff(request)
+    result = change(source_id=source_id, component_id=component_id, **data.model_dump())
+    audit_request(
+        request,
+        "lms_review.material_changed",
+        "lms_course",
+        source_id,
+        {"component_id": component_id, "operation": data.operation},
+    )
+    return review_out(source_id, service.compact(result))
 
 
 @router.get("/lms-sources/{source_id}/review/readiness", response=ConsoleReviewReadinessOut)
@@ -317,3 +530,33 @@ def lms_review_readiness(request, source_id: UUID):
     row.mapping_info = {**row.mapping_info, "content_overrides": rules(row, draft=True)}
     issues, _ = review(row, row.latest_revision, refresh=True)
     return {"ready": not issues, "issues": issues}
+
+
+class ConsoleLmsTutorOut(Schema):
+    id: UUID
+    name: str
+    headline: str
+    avatar_url: str
+    slug: str | None
+
+
+@router.get("/lms-tutors", response=list[ConsoleLmsTutorOut])
+def lms_tutor_options(request):
+    from apps.identity.models import InstructorProfile
+
+    staff(request)
+    rows = (
+        InstructorProfile.objects.filter(status="approved", user__is_active=True)
+        .select_related("user")
+        .order_by("user__full_name")[:500]
+    )
+    return [
+        {
+            "id": p.user_id,
+            "name": p.user.full_name,
+            "headline": p.headline,
+            "avatar_url": p.user.avatar_url or "",
+            "slug": p.public_slug,
+        }
+        for p in rows
+    ]
