@@ -1,0 +1,134 @@
+{
+  "status": "validated_visual_correction",
+  "verified_at_utc": "2026-12-03T15:58:31.299903+00:00",
+  "problem": "Padded contained artwork looked small; only its surrounding background had a diagonal edge.",
+  "change": "Fill the complete image column without padding or a height cap, with the diagonal clipping the artwork itself; anchor the crop at top left and preserve the existing upload/edit control and lazy image loading.",
+  "scope": "Only admin catalogue CourseCover presentation; no data, query, source, learner, pricing or publication changes.",
+  "validation": {
+    "typescript_vite": "PASS",
+    "focused_lint": "PASS",
+    "browser": {
+      "base": "http://127.0.0.1:5187",
+      "status": "PASS",
+      "checks": [
+        {
+          "course": "Customer Journey Optimisation",
+          "geometry": {
+            "image": {
+              "width": 429.078125,
+              "height": 271.5,
+              "x": 1137.921875,
+              "y": 738.65625
+            },
+            "frame": {
+              "width": 429.078125,
+              "height": 271.5,
+              "x": 1137.921875,
+              "y": 738.65625
+            },
+            "fit": "cover",
+            "position": "0% 0%",
+            "clip": "polygon(16px 0px, 100% 0px, 100% 100%, 0px 100%)",
+            "padding": "0px",
+            "natural": [
+              1585,
+              992
+            ]
+          }
+        },
+        {
+          "course": "Marketing Strategy",
+          "geometry": {
+            "image": {
+              "width": 429.078125,
+              "height": 256,
+              "x": 1137.921875,
+              "y": 738.65625
+            },
+            "frame": {
+              "width": 429.078125,
+              "height": 256,
+              "x": 1137.921875,
+              "y": 738.65625
+            },
+            "fit": "cover",
+            "position": "0% 0%",
+            "clip": "polygon(16px 0px, 100% 0px, 100% 100%, 0px 100%)",
+            "padding": "0px",
+            "natural": [
+              1585,
+              992
+            ]
+          }
+        },
+        {
+          "course": "Risk Management",
+          "geometry": {
+            "image": {
+              "width": 429.078125,
+              "height": 256,
+              "x": 1137.921875,
+              "y": 738.65625
+            },
+            "frame": {
+              "width": 429.078125,
+              "height": 256,
+              "x": 1137.921875,
+              "y": 738.65625
+            },
+            "fit": "cover",
+            "position": "0% 0%",
+            "clip": "polygon(16px 0px, 100% 0px, 100% 100%, 0px 100%)",
+            "padding": "0px",
+            "natural": [
+              1585,
+              992
+            ]
+          }
+        },
+        {
+          "course": "Ray-Project Management",
+          "geometry": {
+            "image": {
+              "width": 429.078125,
+              "height": 257.5,
+              "x": 1137.921875,
+              "y": 738.65625
+            },
+            "frame": {
+              "width": 429.078125,
+              "height": 257.5,
+              "x": 1137.921875,
+              "y": 738.65625
+            },
+            "fit": "cover",
+            "position": "0% 0%",
+            "clip": "polygon(16px 0px, 100% 0px, 100% 100%, 0px 100%)",
+            "padding": "0px",
+            "natural": [
+              1586,
+              992
+            ]
+          }
+        },
+        {
+          "viewport": 1024,
+          "no_overflow": true
+        },
+        {
+          "viewport": 900,
+          "no_overflow": true
+        },
+        {
+          "viewport": 390,
+          "no_overflow": true
+        }
+      ],
+      "errors": [],
+      "content_requests": 0,
+      "application_writes": 0
+    },
+    "teams_checks": "NOT REQUIRED"
+  },
+  "release_boundary": "One frontend file and this evidence; existing local Bunny WIP is excluded."
+}
