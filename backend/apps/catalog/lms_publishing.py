@@ -58,7 +58,12 @@ def publish_listing(row, *, actor):
         )
     course.status = "published"
     course.published_at = course.published_at or timezone.now()
-    course.lecture_count = row.latest_revision.component_count
+    from apps.learning.lms_services import content_outline
+
+    course.lecture_count = sum(
+        not item.get("local_hidden") and not item.get("local_removed")
+        for item in content_outline(row, row.latest_revision)["components"]
+    )
     for source, target in (
         ("title", "title"),
         ("caption", "subtitle"),
