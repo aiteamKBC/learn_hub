@@ -10,6 +10,7 @@ from django.db.models.functions import JSONObject
 from django.utils import timezone
 from ninja import Schema
 
+from apps.catalog.lms_catalogue_rules import is_test_reference, verified_video_count
 from apps.catalog.lms_metadata import overview
 from apps.catalog.lms_models import LmsConnection, LmsCourse
 from apps.catalog.lms_timing import teaching_status
@@ -42,10 +43,18 @@ class ConsoleLmsCatalogueRow(ConsoleLmsRowOut):
     bunny_collection_count: int
 
 
+class ConsoleLmsDeliveryCounts(Schema):
+    all: int
+    future: int
+    mix: int
+    recorded: int
+
+
 class ConsoleLmsCatalogueOut(Schema):
     items: list[ConsoleLmsCatalogueRow]
     next_cursor: str | None
     total: int
+    counts: ConsoleLmsDeliveryCounts
     time_zone: str
     as_of: str
     last_success_at: str | None
@@ -97,9 +106,9 @@ def catalogue_candidates():
 
 
 def included(row):
-    from apps.catalog.lms_bunny import eligible
-
-    return eligible(row) or (
+    if is_test_reference(row):
+        return False
+    return verified_video_count(row) > 0 or (
         row.source_present
         and teaching_status(row.source_metadata or {}, has_videos=False)["activity_status"] == "future"
     )
@@ -152,7 +161,7 @@ def catalogue_row(row, count=0, tutors=None):
         tutors = {str(u.pk): u.full_name for u in User.objects.filter(pk=tutor_id, is_active=True)}
     data = row.source_metadata or {}
     proof = row.mapping_info.get("bunny_verification") or {}
-    videos = sum(int(c.get("video_count") or 0) for c in proof.get("collections", []))
+    videos = verified_video_count(row)
     timing = teaching_status(data, has_videos=videos > 0)
     return {
         **_row(row),
@@ -171,7 +180,7 @@ def catalogue_row(row, count=0, tutors=None):
         "platform_learners": count,
         "assigned_tutor_name": (tutors or {}).get(str(tutor_id), ""),
         "bunny_video_count": videos,
-        "bunny_collection_count": len(proof.get("collections", [])),
+        "bunny_collection_count": len(proof.get("collections", [])) if videos else 0,
     }
 
 
@@ -241,10 +250,6 @@ def lms_catalogue(
     ):
         if value:
             rows = [row for row in rows if row[field] == value]
-    if activity == "active":
-        rows = [row for row in rows if row["teaching_active"]]
-    elif activity:
-        rows = [row for row in rows if row["activity_status"] == activity]
     if q:
         needle = q[:160].casefold()
         rows = [
@@ -263,6 +268,16 @@ def lms_catalogue(
                 )
             ).casefold()
         ]
+    # Counts share this exact metadata/filter snapshot, before delivery selection
+    # or pagination. They do not require a separate request or lesson reads.
+    delivery_counts = {
+        "all": len(rows),
+        **{key: sum(row["activity_status"] == key for row in rows) for key in ("future", "mix", "recorded")},
+    }
+    if activity == "active":
+        rows = [row for row in rows if row["teaching_active"]]
+    elif activity:
+        rows = [row for row in rows if row["activity_status"] == activity]
     total = len(rows)
     if cursor:
         rows = [row for row in rows if str(row["id"]) > cursor]
@@ -282,6 +297,7 @@ def lms_catalogue(
         "items": rows[:100],
         "next_cursor": str(rows[99]["id"]) if len(rows) > 100 else None,
         "total": total,
+        "counts": delivery_counts,
         "time_zone": "Europe/London",
         "as_of": datetime.now(ZoneInfo("Europe/London")).isoformat(),
         "last_success_at": connection.last_success_at.isoformat()

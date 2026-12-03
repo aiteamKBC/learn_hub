@@ -9,6 +9,7 @@ from django.test import SimpleTestCase
 from django.utils import timezone
 
 from apps.catalog.lms_bunny import require_eligible
+from apps.catalog.lms_catalogue_rules import is_test_reference
 from apps.catalog.lms_covers import image_url, recovered_covers
 from apps.catalog.lms_timing import teaching_status
 from apps.learning.lms_models import LmsAccess, LmsProgress
@@ -43,13 +44,14 @@ class TeachingDatesTests(SimpleTestCase):
         with patch("django.utils.timezone.now", return_value=datetime(2026, 12, 3, 0, 0, tzinfo=UTC)):
             self.assertEqual(teaching_status(data, has_videos=False)["activity_status"], "live")
 
-    def test_recorded_requires_past_end_and_videos(self):
+    def test_recorded_requires_arrived_end_and_videos(self):
         day = datetime(2026, 12, 3).date()
         data = {"start_date": "2026-11-01", "end_date": "2026-12-02", "unready_recording_count": 2}
         self.assertEqual(teaching_status(data, has_videos=True, today=day)["activity_status"], "recorded")
         self.assertEqual(teaching_status(data, has_videos=False, today=day)["activity_status"], "review")
         data["end_date"] = "2026-12-03"
-        self.assertEqual(teaching_status(data, has_videos=True, today=day)["activity_status"], "mix")
+        self.assertEqual(teaching_status(data, has_videos=True, today=day)["activity_status"], "recorded")
+        self.assertFalse(teaching_status(data, has_videos=True, today=day)["teaching_active"])
         data.update(end_date="2026-12-10", last_live_date="2026-12-01")
         self.assertEqual(teaching_status(data, has_videos=True, today=day)["activity_status"], "mix")
 
@@ -57,6 +59,56 @@ class TeachingDatesTests(SimpleTestCase):
 class CatalogueFlowTests(SchemaTransactionTestCase):
     setUp = fixture.LmsReviewTests.setUp
     source = fixture.LmsReviewTests.source
+
+    def test_test_names_are_excluded_from_courses_facets_and_counts(self):
+        self.client.force_login(self.staff)
+        initial = self.client.get("/api/v1/console/lms-catalogue").json()
+        self.assertEqual(initial["counts"]["all"], 1)
+        original = dict(self.row.source_metadata)
+        for field in ("programme_name", "cohort_name", "group_name"):
+            with self.subTest(field=field):
+                self.row.source_metadata = {**original, field: "Group test2"}
+                self.row.save(update_fields=["source_metadata"])
+                result = self.client.get("/api/v1/console/lms-catalogue").json()
+                self.assertEqual(result["items"], [])
+                self.assertEqual(result["counts"], {"all": 0, "future": 0, "mix": 0, "recorded": 0})
+                self.assertEqual(
+                    self.client.get("/api/v1/console/lms-catalogue/facets").json()["courses"], []
+                )
+        self.row.source_metadata = original
+        self.row.source_title = "Khaled cover"
+        self.assertTrue(is_test_reference(self.row))
+        self.row.source_title = "Strategic Marketing"
+        self.row.source_metadata["tutor_name"] = "Khaled"
+        self.assertFalse(is_test_reference(self.row))
+        self.row.source_title = "Latest Project Controls"
+        self.assertFalse(is_test_reference(self.row))
+
+    def test_counts_share_other_filters_but_not_selected_delivery_category(self):
+        self.client.force_login(self.staff)
+        future = (timezone.localdate(timezone=ZoneInfo("Europe/London")) + timedelta(days=1)).isoformat()
+        self.unqualified(future)
+        self.row.source_metadata.update(programme_id="prog-clean", programme_name="Marketing")
+        self.row.save(update_fields=["source_metadata"])
+        for selected in ("", "future", "mix", "recorded"):
+            result = self.client.get("/api/v1/console/lms-catalogue", {"activity": selected}).json()
+            self.assertEqual(result["counts"], {"all": 1, "future": 1, "mix": 0, "recorded": 0})
+            self.assertEqual(result["total"], 1 if selected in ("", "future") else 0)
+        result = self.client.get("/api/v1/console/lms-catalogue", {"programme": "other"}).json()
+        self.assertEqual(result["counts"]["all"], 0)
+        result = self.client.get("/api/v1/console/lms-catalogue", {"q": "no title matches"}).json()
+        self.assertEqual(result["counts"]["future"], 0)
+
+    def test_empty_bunny_proof_does_not_admit_finished_material(self):
+        self.row.source_metadata.update(
+            start_date="2000-01-01", teaching_start_date="", end_date="2000-02-01"
+        )
+        self.row.mapping_info["bunny_verification"] = {"eligible": True, "collections": [{"video_count": 0}]}
+        self.row.save(update_fields=["source_metadata", "mapping_info"])
+        self.client.force_login(self.staff)
+        result = self.client.get("/api/v1/console/lms-catalogue").json()
+        self.assertEqual(result["total"], 0)
+        self.assertEqual(result["counts"]["recorded"], 0)
 
     def unqualified(self, start):
         self.row.mapping_info["bunny_verification"] = {"eligible": False, "collections": []}
