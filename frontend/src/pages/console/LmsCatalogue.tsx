@@ -33,8 +33,8 @@ const DELIVERY_FILTERS = [
 function CourseCover({ url, title, edit }: { url: string; title: string; edit: string }) {
   const [failedUrl, setFailedUrl] = useState('')
   const failed = url === failedUrl
-  return <div className="relative order-first grid min-h-52 place-items-center bg-surface-2 p-5 md:order-none md:min-h-56 md:[clip-path:polygon(24px_0,100%_0,100%_100%,0_100%)]">
-    {url && !failed ? <img src={url} alt={`${title} cover`} width={1586} height={992} className="aspect-[8/5] max-h-72 w-full object-contain" loading="lazy" decoding="async" onError={() => setFailedUrl(url)} /> : <div className="flex min-h-52 flex-col items-center justify-center gap-3 p-6 text-center text-muted"><ImageOff className="size-8" /><span>{url && failed ? 'Course image unavailable' : 'No course image'}</span></div>}
+  return <div className="relative order-first overflow-hidden bg-surface-2 md:order-none md:min-h-64 md:[clip-path:polygon(16px_0,100%_0,100%_100%,0_100%)]">
+    {url && !failed ? <img src={url} alt={`${title} cover`} width={1586} height={992} className="aspect-[8/5] w-full object-cover object-left-top md:absolute md:inset-0 md:aspect-auto md:h-full" loading="lazy" decoding="async" onError={() => setFailedUrl(url)} /> : <div className="flex min-h-52 flex-col items-center justify-center gap-3 p-6 text-center text-muted"><ImageOff className="size-8" /><span>{url && failed ? 'Course image unavailable' : 'No course image'}</span></div>}
     <Button asChild size="icon" variant="secondary" className="absolute right-3 top-3 rounded-full bg-surface shadow-sm"><Link to={edit} aria-label={`Edit course image for ${title}`}><ImagePlus /></Link></Button>
   </div>
 }
