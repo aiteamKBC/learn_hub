@@ -10,7 +10,7 @@
  *   - businessNav:  ...corporateBusinessNav  (after 'Learning')
  * In pages/console/ConsoleShell.tsx consoleNav: ...corporateConsoleNav
  */
-import { BarChart3, Building2, CalendarDays, LayoutDashboard, MailCheck, Package, Receipt, Undo2, Video } from 'lucide-react'
+import { BarChart3, Building2, MessagesSquare, CalendarDays, LayoutDashboard, MailCheck, Package, Receipt, Undo2, Video } from 'lucide-react'
 import { Suspense, type ComponentType, type ReactNode } from 'react'
 import { lazy } from '@/lib/prefetch'
 import { Navigate, type RouteObject } from 'react-router-dom'
@@ -27,6 +27,7 @@ const PurchasesPage = named(() => import('@/pages/business/corporate/PurchasesPa
 const SeatsPage = named(() => import('@/pages/business/corporate/SeatsPage'), 'SeatsPage')
 const LiveTrainingPage = named(() => import('@/pages/business/corporate/LiveTrainingPage'), 'LiveTrainingPage')
 const PurchasesSeatsPage = named(() => import('@/pages/business/corporate/PurchasesSeatsPage'), 'PurchasesSeatsPage')
+const CompanyCoachingPage = named(() => import('@/pages/business/corporate/CompanyCoachingPage'), 'CompanyCoachingPage')
 const CancellationsPage = named(() => import('@/pages/business/corporate/CancellationsPage'), 'CancellationsPage')
 const MyLiveTrainingPage = named(() => import('@/features/corporate/MyLiveTrainingPage'), 'MyLiveTrainingPage')
 const ConsolePackages = named(() => import('@/pages/console/corporate/CorporatePackagesPage'), 'ConsoleCorporatePackagesPage')
@@ -45,6 +46,7 @@ export const corporateBusinessRoutes: RouteObject[] = [
   { path: 'seats', element: page(<SeatsPage />), handle: { art: 'seats' } },
   { path: 'live-bookings', element: page(<LiveTrainingPage />), handle: { art: 'timetable' } },
   { path: 'cancellations', element: page(<CancellationsPage />), handle: { art: 'ribbons' } },
+  { path: 'coaching', element: page(<CompanyCoachingPage />), handle: { art: 'bubbles' } },
 ]
 
 /** Inside LearnerLayout (any signed-in user; shows only their own live training). */
@@ -69,6 +71,7 @@ export const corporateBusinessNav: NavSection[] = [
       { to: '/business/packages', label: 'Course packages', Icon: Package },
       { to: '/business/purchases-and-seats', label: 'Purchases & seats', Icon: Receipt },
       { to: '/business/live-bookings', label: 'Live training', Icon: Video },
+      { to: '/business/coaching', label: 'Coaching', Icon: MessagesSquare },
     ],
   },
 ]

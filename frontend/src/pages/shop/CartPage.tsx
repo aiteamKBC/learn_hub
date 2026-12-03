@@ -11,6 +11,8 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { useCourses } from '@/features/catalog/api'
 import { CourseGrid } from '@/features/catalog/CourseCard'
 import { CourseRow } from '@/features/catalog/CourseRow'
+import { useToggleCartCoaching } from '@/features/coaching/api'
+import { Checkbox } from '@/components/ui/switch'
 import { useCart, useCheckout, useCurrencies, useRemoveFromCart, useSaveWishlist } from '@/features/commerce/api'
 import { cn } from '@/lib/cn'
 import { useCurrency } from '@/lib/currency'
@@ -45,6 +47,7 @@ export function CartPage() {
       },
     )
   }
+  const coach = useToggleCartCoaching()
   const fmt = (n: number) => (cart ? money(n, cart.currency, cart.exponent) : '')
 
   return (
@@ -109,6 +112,24 @@ export function CartPage() {
                         </>
                       }
                     />
+                    {l.coaching ? (
+                      <label className="mt-2 flex cursor-pointer items-start gap-3 rounded-lg border border-border bg-surface px-4 py-3 text-sm transition-colors hover:border-primary">
+                        <Checkbox
+                          className="mt-0.5"
+                          checked={l.coaching.selected}
+                          disabled={coach.isPending}
+                          aria-label={`Add a coach to ${l.course.title}`}
+                          onCheckedChange={(v) => coach.mutate({ courseId: l.course.id, selected: v === true }, { onError: (e) => toast.error(e.message) })}
+                        />
+                        <span>
+                          <span className="font-medium">Add a coach</span>{' '}
+                          <span className="tabular text-muted">
+                            (+{fmt(l.coaching.price_minor)}, {l.coaching.sessions} 1:1 {l.coaching.sessions === 1 ? 'session' : 'sessions'})
+                          </span>
+                          <span className="block text-[13px] text-muted">A coach books calls with you and follows your progress.</span>
+                        </span>
+                      </label>
+                    ) : null}
                   </li>
                 ))}
               </ul>
@@ -118,6 +139,11 @@ export function CartPage() {
               <Card className="p-5 shadow">
                 <p className="text-sm font-medium text-muted">Total</p>
                 <p className="mt-1 text-4xl font-bold tracking-tight tabular">{fmt(cart.total_minor)}</p>
+                {cart.coaching_minor > 0 ? (
+                  <p className="mt-1 flex justify-between text-sm text-muted">
+                    <span>Coaching</span> <span className="tabular">{fmt(cart.coaching_minor)}</span>
+                  </p>
+                ) : null}
                 {cart.discount_minor ? (
                   <p className="mt-1 text-sm text-muted">
                     <span className="line-through tabular">{fmt(cart.subtotal_minor)}</span> <span className="font-medium text-success">You save {fmt(cart.discount_minor)}</span>

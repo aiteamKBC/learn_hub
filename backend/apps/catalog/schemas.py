@@ -155,3 +155,26 @@ class VideoMomentOut(Schema):
 
     label: str
     timestamp: int
+
+
+class FacultyMemberOut(Schema):
+    """A public KBC instructor card (photo, role line, bio, LinkedIn)."""
+
+    id: UUID
+    slug: str
+    name: str
+    headline: str
+    bio: str
+    photo_url: str
+    linkedin_url: str
+    expertise: list[str]
+
+
+class CoachCardOut(Schema):
+    """A public KBC skills coach card (photo, name, role)."""
+
+    id: UUID
+    slug: str
+    name: str
+    role: str
+    photo_url: str

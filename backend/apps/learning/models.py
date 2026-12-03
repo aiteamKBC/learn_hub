@@ -258,6 +258,14 @@ class Certificate(MixedTenantModel):
         ]
 
 
+from .coaching_models import (  # noqa: E402,F401
+    CoachBooking,
+    CoachingOffer,
+    CoachingOrder,
+    CoachingPlan,
+    CoachMessage,
+    CoachSlot,
+)
 from .lms_achievement_models import LmsAchievement  # noqa: E402,F401
 from .lms_attendance_models import LmsAttendance, LmsAttendanceRevision  # noqa: E402,F401
 from .lms_models import LmsAccess, LmsAttempt, LmsProgress  # noqa: E402,F401

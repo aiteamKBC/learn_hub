@@ -29,7 +29,8 @@ import { EmptyState, ErrorState } from '@/components/ui/misc'
 import { Skeleton } from '@/components/ui/skeleton'
 import { StarBorder } from '@/components/ui/star-border'
 import { useCashPackages, useSubscriptionPlans } from '@/features/b2c/api'
-import { type CourseCardData, useCatalogStats, useCategories, useCourses, usePlans } from '@/features/catalog/api'
+import { type CourseCardData, useCatalogStats, useCategories, useCourses, useFaculty, usePlans } from '@/features/catalog/api'
+import { FacultyCard, FacultyCardSkeleton } from '@/features/catalog/FacultyCard'
 import { usePublicSettings } from '@/features/platform/api'
 import { cn } from '@/lib/cn'
 import { duration, money } from '@/lib/format'
@@ -597,60 +598,6 @@ function Membership() {
   )
 }
 
-/** Initials for an avatar, e.g. "Dr. Amira Haddad" -> "AH". */
-function initials(name: string) {
-  return name
-    .replace(/^(Dr|Prof|Mr|Mrs|Ms)\.?\s+/i, '')
-    .split(/\s+/)
-    .map((p) => p[0])
-    .slice(0, 2)
-    .join('')
-    .toUpperCase()
-}
-
-type Faculty = { name: string; specialty: string; courses: number; learners: number; photo: string }
-
-function InstructorCard({ p }: { p: Faculty }) {
-  return (
-    <article data-card className="group">
-      <div className="aspect-[4/5] w-full overflow-hidden rounded-2xl bg-surface-2 shadow-sm">
-        {p.photo ? <img src={p.photo} alt={p.name} loading="lazy" decoding="async" className="h-full w-full object-cover object-top transition-transform duration-500 ease-out group-hover:scale-[1.03]" /> : <div className="flex h-full items-center justify-center bg-primary-soft text-5xl font-semibold text-primary-soft-text" aria-label={p.name}>{initials(p.name)}</div>}
-      </div>
-      <h3 className="mt-4 text-center text-[15px] font-semibold tracking-tight text-text">{p.name}</h3>
-      <p className="mt-1 text-center text-[12.5px] text-muted">{p.specialty}</p>
-      <p className="mt-2 text-center font-mono text-[10px] tracking-[0.14em] text-subtle uppercase">
-        {p.courses} {p.courses === 1 ? 'course' : 'courses'} · {p.learners.toLocaleString()} learners
-      </p>
-    </article>
-  )
-}
-
-/** Reduced-motion / fallback view: the original staggered 3-column arrangement. */
-function InstructorGrid({ people }: { people: Faculty[] }) {
-  const col1 = [people[0], people[3]].filter(Boolean)
-  const centre = [people[2]].filter(Boolean)
-  const col3 = [people[1], people[4]].filter(Boolean)
-  return (
-    <div className="grid gap-5 lg:grid-cols-3 lg:gap-7">
-      <div className="flex flex-col gap-6">
-        {col1.map((p) => (
-          <InstructorCard key={p.name} p={p} />
-        ))}
-      </div>
-      <div className="flex flex-col justify-center gap-6">
-        {centre.map((p) => (
-          <InstructorCard key={p.name} p={p} />
-        ))}
-      </div>
-      <div className="flex flex-col gap-6">
-        {col3.map((p) => (
-          <InstructorCard key={p.name} p={p} />
-        ))}
-      </div>
-    </div>
-  )
-}
-
 type Slide = { key: string; label: string; content: ReactNode }
 
 /**
@@ -816,55 +763,38 @@ function Coverflow({
   )
 }
 
-/** Lecturer names and matched portraits come from the published catalogue. */
+/** The KBC faculty (the same records as /instructors): every instructor, then a link to the page. */
 function Instructors() {
-  const { data, isLoading } = useCourses({ limit: 50 })
-  const people: Faculty[] = (() => {
-    const map = new Map<string, { name: string; courses: number; learners: number; cats: Record<string, number>; photo: string }>()
-    for (const c of data?.items ?? []) {
-      for (const [index, name] of c.instructors.entries()) {
-        const e = map.get(name) ?? { name, courses: 0, learners: 0, cats: {}, photo: '' }
-        e.photo ||= c.instructor_avatars?.[index] ?? ''
-        e.courses += 1
-        e.learners += c.student_count ?? 0
-        if (c.category) e.cats[c.category] = (e.cats[c.category] ?? 0) + 1
-        map.set(name, e)
-      }
-    }
-    return [...map.values()]
-      .sort((a, b) => b.learners - a.learners || b.courses - a.courses)
-      .slice(0, 5)
-      .map(p => ({
-        name: p.name,
-        specialty: Object.entries(p.cats).sort((a, b) => b[1] - a[1])[0]?.[0] ?? 'Course instructor',
-        courses: p.courses,
-        learners: p.learners,
-        photo: p.photo,
-      }))
-  })()
-
-  if (isLoading) {
+  const faculty = useFaculty()
+  if (faculty.isLoading) {
     return (
-      <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-        {Array.from({ length: 5 }, (_, i) => (
-          <Skeleton key={i} className="aspect-[4/5] rounded-2xl" />
+      <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3" aria-busy="true" aria-label="Loading instructors">
+        {Array.from({ length: 3 }, (_, i) => (
+          <FacultyCardSkeleton key={i} className={i === 2 ? 'hidden lg:block' : undefined} />
         ))}
       </div>
     )
   }
-
+  if (faculty.isError) return <ErrorState message="We couldn't load the instructors." onRetry={() => faculty.refetch()} />
+  const people = faculty.data ?? []
   if (people.length === 0) return null
-  // The 3D cover-flow is the default; reduced motion keeps the calmer grid.
-  if (reducedMotion()) return <InstructorGrid people={people} />
   return (
-    <Coverflow
-      label="Instructors"
-      itemNoun="instructor"
-      maxWidth="max-w-5xl"
-      cardWidth="w-[264px] sm:w-[300px]"
-      stageHeight="h-[452px] sm:h-[484px]"
-      slides={people.map((p) => ({ key: p.name, label: p.name, content: <InstructorCard p={p} /> }))}
-    />
+    <>
+      <ul className="stagger grid animate-reveal gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        {people.map((person) => (
+          <li key={person.id}>
+            <FacultyCard person={person} />
+          </li>
+        ))}
+      </ul>
+      <div className="mt-10 text-center">
+        <Button asChild size="lg" className="rounded-full">
+          <Link to="/instructors">
+            View all instructors <ArrowRight className="size-4" />
+          </Link>
+        </Button>
+      </div>
+    </>
   )
 }
 
@@ -956,7 +886,7 @@ function WhyLearnHub() {
               </Link>
             </Button>
             <Button variant="secondary" asChild size="lg" className="rounded-full">
-              <a href="/#instructors">Meet the instructors</a>
+              <Link to="/instructors">Meet the instructors</Link>
             </Button>
           </div>
         </div>
@@ -1183,8 +1113,10 @@ export function HomePage() {
   const { settings, isLoading: settingsLoading } = usePublicSettings()
   const order = settings['home.section_order'].split(',')
   const hidden = new Set(settings['home.hidden_sections'].split(',').filter(Boolean))
-  const defaultOrder = ['hero', 'categories', 'courses', 'sales', 'new', 'why', 'instructors', 'membership']
+  const defaultOrder = ['hero', 'categories', 'courses', 'sales', 'new', 'why', 'membership', 'instructors']
   const safeOrder = order.length === defaultOrder.length && new Set(order).size === defaultOrder.length && order.every((id) => defaultOrder.includes(id)) ? order : defaultOrder
+  // Instructors always close the page, straight above the footer.
+  const pageOrder = [...safeOrder.filter((id) => id !== 'instructors'), 'instructors']
   const sectionBlocks: Record<string, ReactNode> = {
     hero: (
       <Hero />
@@ -1291,9 +1223,9 @@ export function HomePage() {
           <div className="mx-auto max-w-2xl text-center">
             <SectionEyebrow>Instructors</SectionEyebrow>
             <h2 className="mt-4 text-[clamp(30px,5vw,44px)] leading-[1.05] font-bold tracking-tight text-text">
-              Taught by people who <span className="text-primary">ship it.</span>
+              Taught by <span className="text-primary">experienced practitioners.</span>
             </h2>
-            <p className="mx-auto mt-4 max-w-md text-muted">No career trainers. Every course is led by a practitioner still working in the field, reviewed by a second pair of eyes.</p>
+            <p className="mx-auto mt-4 max-w-md text-muted">Our tutors bring years of work in the field into every session.</p>
           </div>
           <div className="mt-12">
             <Instructors />
@@ -1312,7 +1244,7 @@ export function HomePage() {
   return (
     <>
       <HeroIntro />
-      {safeOrder.filter((id) => id === 'hero' || !hidden.has(id)).map((id) => <Fragment key={id}>{sectionBlocks[id]}</Fragment>)}
+      {pageOrder.filter((id) => id === 'hero' || !hidden.has(id)).map((id) => <Fragment key={id}>{sectionBlocks[id]}</Fragment>)}
     </>
   )
 }

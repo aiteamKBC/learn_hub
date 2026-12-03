@@ -17,6 +17,7 @@ import { Table, Td, Th, Tr } from '@/components/ui/table'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useSetCourseTemplate, useCertTemplates } from '@/features/console/certificates'
 import { CourseInstalments } from '@/pages/console/CourseInstalments'
+import { CoachingOfferCard } from '@/pages/console/CoachingOfferCard'
 import { RecordingSources } from '@/pages/console/RecordingSources'
 import { LmsCatalogue } from '@/pages/console/LmsCatalogue'
 import { LmsWorkQueue } from '@/pages/console/LmsWork'
@@ -253,6 +254,7 @@ function PricingAccess({ d, languages }: { d: ConsoleCourseDetail; languages: { 
         )}
       </Field>
       {sold ? <CourseInstalments courseId={d.id} /> : null}
+      <CoachingOfferCard courseId={d.id} />
     </div>
   )
 }

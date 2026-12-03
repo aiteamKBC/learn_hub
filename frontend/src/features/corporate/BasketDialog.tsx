@@ -14,17 +14,18 @@ import { Input, NativeSelect } from '@/components/ui/input'
 import { cn } from '@/lib/cn'
 import { toast } from '@/lib/toast'
 
-import { type Bundle, type Package, recordedOptions, type SeatEmployee, useBasketCheckout } from './api'
+import { type Bundle, type Package, recordedOptions, type SeatEmployee, useBasketCheckout, usePackages } from './api'
 import { type EntryMode, useEmployeeEntry } from './EmployeeList'
 import { gbp } from './format'
 
 const MAX_SEATS = 500
 
-type Option = { course_id: string; title: string; price_minor: number }
+type Option = { course_id: string; title: string; price_minor: number; offering_id?: string; coaching_price_minor?: number | null; coaching_sessions?: number | null }
 type Line = {
   key: number
   course_id: string
   quantity: number
+  coached: number
   fixed: boolean
 }
 type Filled = { rows: SeatEmployee[]; mode: EntryMode; invalid: boolean }
@@ -95,6 +96,26 @@ function CourseLine({
           />
         </label>
       </div>
+      {line.quantity > 0 && opt?.coaching_price_minor ? (
+        <label className="flex flex-wrap items-center justify-between gap-3 rounded-md bg-surface-2/60 px-3 py-2 text-sm">
+          <span className="min-w-0">
+            <span className="block font-medium">Seats with a coach</span>
+            <span className="block text-xs text-muted">
+              {gbp(opt.coaching_price_minor)} a seat · {opt.coaching_sessions ?? 0} 1:1 sessions each. You choose who gets one later.
+            </span>
+          </span>
+          <Input
+            type="number"
+            inputMode="numeric"
+            min={0}
+            max={line.quantity}
+            className="h-9 w-24"
+            value={Math.min(line.coached, line.quantity)}
+            onChange={(e) => onChange({ ...line, coached: Math.max(0, Math.min(line.quantity, Math.floor(Number(e.target.value) || 0))) })}
+            aria-label={`Seats with a coach for ${opt.title}`}
+          />
+        </label>
+      ) : null}
       {line.quantity > 0 && line.course_id ? (
         <div className="grid gap-2 animate-reveal">
           {entry.ui}
@@ -107,13 +128,19 @@ function CourseLine({
   )
 }
 
-function Totals({ seats, total, note }: { seats: number; total: number; note?: string }) {
+function Totals({ seats, total, note, coaching }: { seats: number; total: number; note?: string; coaching?: { seats: number; minor: number } }) {
   return (
     <dl className="grid gap-1.5 rounded-lg bg-surface-2 p-4 text-sm">
       <div className="flex justify-between">
         <dt className="text-muted">Seats</dt>
         <dd className="tabular">{seats}</dd>
       </div>
+      {coaching && coaching.seats > 0 ? (
+        <div className="flex justify-between">
+          <dt className="text-muted">Coaching ({coaching.seats} {coaching.seats === 1 ? 'seat' : 'seats'})</dt>
+          <dd className="tabular">{gbp(coaching.minor)}</dd>
+        </div>
+      ) : null}
       <div className="flex justify-between font-semibold">
         <dt>Total</dt>
         <dd className="tabular">{gbp(total)}</dd>
@@ -146,9 +173,10 @@ export function BasketForm({ options, bundle, initial }: { options: Option[]; bu
           key: i,
           course_id: o.course_id,
           quantity: 0,
+          coached: 0,
           fixed: true,
         }))
-      : [{ key: 0, course_id: initial ?? '', quantity: 1, fixed: !!initial }],
+      : [{ key: 0, course_id: initial ?? '', quantity: 1, coached: 0, fixed: !!initial }],
   )
   const [filled, setFilled] = useState<Record<number, Filled>>({})
   const [editing, setEditing] = useState<number | null>(stepped ? 0 : null)
@@ -159,12 +187,18 @@ export function BasketForm({ options, bundle, initial }: { options: Option[]; bu
   const complete = (l: Line) => !!l.course_id && l.quantity > 0 && (filled[l.key]?.rows.length ?? 0) === l.quantity && !filled[l.key]?.invalid
   const active = lines.filter((l) => l.course_id && l.quantity > 0)
   const seats = active.reduce((n, l) => n + l.quantity, 0)
-  const total = active.reduce((n, l) => n + l.quantity * price(l.course_id), 0)
+  const seatsTotal = active.reduce((n, l) => n + l.quantity * price(l.course_id), 0)
   const taken = useMemo(() => new Set(lines.map((l) => l.course_id).filter(Boolean)), [lines])
+  const coachPrice = (cid: string) => options.find((o) => o.course_id === cid)?.coaching_price_minor ?? 0
+  const coachedOf = (l: Line) => (coachPrice(l.course_id) ? Math.min(l.coached, l.quantity) : 0)
+  const coachedSeats = active.reduce((n, l) => n + coachedOf(l), 0)
+  const coachingMinor = active.reduce((n, l) => n + coachedOf(l) * coachPrice(l.course_id), 0)
+  const total = seatsTotal + coachingMinor
   const ok = seats > 0 && seats <= MAX_SEATS && active.every(complete)
+  const busy = checkout.isPending
 
-  const pay = () =>
-    !checkout.isPending &&
+  const pay = () => {
+    if (busy) return
     checkout.mutate(
       {
         bundleId: bundle?.id,
@@ -173,6 +207,7 @@ export function BasketForm({ options, bundle, initial }: { options: Option[]; bu
           course_id: l.course_id,
           quantity: l.quantity,
           employees: filled[l.key]?.rows ?? [],
+          coached_seats: coachedOf(l),
         })),
       },
       {
@@ -180,11 +215,12 @@ export function BasketForm({ options, bundle, initial }: { options: Option[]; bu
         onError: (e) => toast.error((e as Error).message),
       },
     )
+  }
   const update = (n: Line) => setLines((all) => all.map((x) => (x.key === n.key ? n : x)))
   const remove = (key: number) => setLines((all) => all.filter((x) => x.key !== key))
   const addCourse = () => {
     const key = Math.max(...lines.map((x) => x.key)) + 1
-    setLines((all) => [...all, { key, course_id: '', quantity: 1, fixed: false }])
+    setLines((all) => [...all, { key, course_id: '', quantity: 1, coached: 0, fixed: false }])
     setEditing(key)
   }
 
@@ -206,10 +242,10 @@ export function BasketForm({ options, bundle, initial }: { options: Option[]; bu
     return (
       <div className="grid gap-4">
         <div className="grid max-h-[55vh] gap-3 overflow-y-auto pr-0.5">{courseLines}</div>
-        <Totals seats={seats} total={total} note={ok ? 'One payment for all courses. Employees are emailed after payment.' : 'Add an employee for every seat to continue.'} />
+        <Totals seats={seats} total={total} coaching={{ seats: coachedSeats, minor: coachingMinor }} note={ok ? 'One payment for all courses. Employees are emailed after payment.' : 'Add an employee for every seat to continue.'} />
         <div className="flex flex-wrap justify-end gap-2">
           {cancelButton}
-          <Button onClick={pay} loading={checkout.isPending} loadingText="Opening checkout…" disabled={!ok}>
+          <Button onClick={pay} loading={busy} loadingText="Opening checkout…" disabled={!ok}>
             <CreditCard /> Continue to payment
           </Button>
         </div>
@@ -264,10 +300,10 @@ export function BasketForm({ options, bundle, initial }: { options: Option[]; bu
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-medium">{title(l.course_id)}</p>
                   <p className="text-xs text-muted">
-                    {l.quantity} {l.quantity === 1 ? 'seat' : 'seats'} × {gbp(price(l.course_id))} · {l.quantity === 1 ? '1 employee' : `${l.quantity} employees`} added
+                    {l.quantity} {l.quantity === 1 ? 'seat' : 'seats'} × {gbp(price(l.course_id))} · {l.quantity === 1 ? '1 employee' : `${l.quantity} employees`} added{coachedOf(l) ? ` · ${coachedOf(l)} with a coach` : ''}
                   </p>
                 </div>
-                <span className="text-sm font-semibold tabular">{gbp(l.quantity * price(l.course_id))}</span>
+                <span className="text-sm font-semibold tabular">{gbp(l.quantity * price(l.course_id) + coachedOf(l) * coachPrice(l.course_id))}</span>
                 <Button variant="ghost" size="sm" aria-label={`Change ${title(l.course_id)}`} onClick={() => setEditing(l.key)}>
                   <Pencil />
                 </Button>
@@ -294,10 +330,10 @@ export function BasketForm({ options, bundle, initial }: { options: Option[]; bu
               </span>
             </button>
           ) : null}
-          <Totals seats={seats} total={total} note="One payment for all courses. Employees are emailed after payment." />
+            <Totals seats={seats} total={total} coaching={{ seats: coachedSeats, minor: coachingMinor }} note="One payment for all courses. Employees are emailed after payment." />
           <div className="flex flex-wrap justify-end gap-2">
             {cancelButton}
-            <Button onClick={pay} loading={checkout.isPending} loadingText="Opening checkout…" disabled={!ok}>
+            <Button onClick={pay} loading={busy} loadingText="Opening checkout…" disabled={!ok}>
               <CreditCard /> Continue to payment
             </Button>
           </div>
@@ -310,13 +346,19 @@ export function BasketForm({ options, bundle, initial }: { options: Option[]; bu
 /** Buy a bundle: split its seats between its courses. */
 export function BuyBundle({ bundle, label = 'Buy this bundle', className }: { bundle: Bundle; label?: string; className?: string }) {
   const [open, setOpen] = useState(false)
+  const packages = usePackages(open)
   const options = bundle.courses
     .filter((c) => c.seats_on_sale)
-    .map((c) => ({
-      course_id: c.course_id,
-      title: c.title,
-      price_minor: bundle.seat_price_minor,
-    }))
+    .map((c) => {
+      const pkg = packages.data?.find((p) => p.course_id === c.course_id)
+      return {
+        course_id: c.course_id,
+        title: c.title,
+        price_minor: bundle.seat_price_minor,
+        coaching_price_minor: pkg?.coaching_price_gbp_minor ?? null,
+        coaching_sessions: pkg?.coaching_sessions ?? null,
+      }
+    })
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <Button onClick={() => setOpen(true)} disabled={!options.length} className={className}>

@@ -57,7 +57,7 @@ export function PublicLayout() {
       setActiveSection(null)
       return
     }
-    const ids = ['courses', 'sales', 'instructors']
+    const ids = ['courses', 'sales']
     const els = ids.map((id) => document.getElementById(id)).filter((el): el is HTMLElement => !!el)
     if (!els.length) return
     const visible = new Set<string>()
@@ -119,7 +119,7 @@ export function PublicLayout() {
       </a>
       <header className={cn('vt-header sticky top-0 z-40 transition-[colors,margin] duration-300', hasLearnerSidebar && 'lg:ml-[272px]', overlay ? 'border-b border-transparent bg-transparent text-white' : 'border-b border-border/60 bg-surface/60 text-text backdrop-blur-xl')}>
         <div className={cn('flex h-16 w-full items-center gap-3 px-4 sm:px-6 lg:px-10', overlay && '[&_button]:text-white [&_button:hover]:text-white')}>
-          <div className="flex min-w-0 flex-1 items-center">
+          <div className="flex min-w-0 flex-1 items-center xl:flex-none">
           <Link
             to="/"
             aria-label="LearnHub home, back to top"
@@ -142,7 +142,8 @@ export function PublicLayout() {
               <NavLink to="/programmes" className={link}>Programmes</NavLink>
               {companyLearner ? null : <NavLink to="/plans" className={link}>Plans</NavLink>}
               <a href="/#sales" onClick={scrollToId('sales')} className={link({ isActive: activeSection === 'sales' })}>Offers</a>
-              <a href="/#instructors" onClick={scrollToId('instructors')} className={link({ isActive: activeSection === 'instructors' })}>Instructors</a>
+              <NavLink to="/instructors" className={link}>Instructors</NavLink>
+              <NavLink to="/co-instructors" className={link}>Co-instructors</NavLink>
               {isLearner ? <NavLink to="/learn" className={link}>My learning</NavLink> : null}
             </nav>
           )}
@@ -177,7 +178,8 @@ export function PublicLayout() {
                 <MenuItem onSelect={() => navigate('/programmes')}>Programmes</MenuItem>
                 {companyLearner ? null : <MenuItem onSelect={() => navigate('/plans')}>Plans</MenuItem>}
                 <MenuItem onSelect={() => goSection('sales')}>Offers</MenuItem>
-                <MenuItem onSelect={() => goSection('instructors')}>Instructors</MenuItem>
+                <MenuItem onSelect={() => navigate('/instructors')}>Instructors</MenuItem>
+                <MenuItem onSelect={() => navigate('/co-instructors')}>Co-instructors</MenuItem>
                 {isLearner ? <MenuItem onSelect={() => navigate('/learn')}>My learning</MenuItem> : null}
                 <MenuSeparator />
                 <MenuItem onSelect={() => setSearchOpen(true)}>
@@ -207,7 +209,7 @@ export function PublicLayout() {
             </div>
           </div>
           {[
-            { title: 'Learn', items: [['Courses', '/courses'], ['Plans', '/plans'], ['Membership', '/plans'], ['My learning', '/learn'], ['Instructors', '/#instructors']] },
+            { title: 'Learn', items: [['Courses', '/courses'], ['Plans', '/plans'], ['Membership', '/plans'], ['My learning', '/learn'], ['Instructors', '/instructors'], ['Co-instructors', '/co-instructors']] },
             { title: 'Company', items: [['About LearnHub', '/about'], ['For teams', '/plans'], ['Careers', '/careers'], ['Press', '/press']] },
             { title: 'Support', items: [['Help centre', '/help'], ['Contact', '/contact'], ['Accessibility', '/accessibility'], ['Terms of service', '/terms']] },
           ].map(({ title, items }) => (

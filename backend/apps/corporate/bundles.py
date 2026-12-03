@@ -136,7 +136,18 @@ def create_basket_checkout(request, lines: list[dict], *, bundle_id=None, source
                 status=400,
             )
         unit = bundle.seat_price_minor if bundle else price.tier.gbp_minor
-        prepared.append((offering, qty, unit, [{**r, "_source": source} for r in rows]))
+        coached = int(ln.get("coached_seats") or 0)  # C1: seats that include a coach
+        coach = (0, 0)
+        if coached:
+            from apps.learning.coaching import require_offer
+
+            if coached > qty:
+                raise ServiceError(
+                    "too_many_coached", f"{offering.course.title}: more coached seats than seats.", status=400
+                )
+            o = require_offer(offering.course_id)
+            coach = (o.price_minor, o.sessions_included)
+        prepared.append((offering, qty, unit, [{**r, "_source": source} for r in rows], coached, coach))
 
     group = uuid.uuid4()
     with transaction.atomic():
@@ -148,14 +159,17 @@ def create_basket_checkout(request, lines: list[dict], *, bundle_id=None, source
                 quantity=qty,
                 unit_price_minor=unit,
                 currency="GBP",
-                total_minor=unit * qty,
-                gbp_total_minor=unit * qty,
+                total_minor=unit * qty + coach[0] * coached,
+                gbp_total_minor=unit * qty + coach[0] * coached,
                 status=SeatPurchase.Status.PENDING,
                 planned_employees=planned,
                 checkout_group=group,
                 package=bundle,
+                coached_seats=coached,
+                coaching_unit_minor=coach[0],
+                coaching_sessions=coach[1],
             )
-            for offering, qty, unit, planned in prepared
+            for offering, qty, unit, planned, coached, coach in prepared
         ]
 
     org = Organization.objects.filter(pk=org_id).first()
@@ -171,7 +185,19 @@ def create_basket_checkout(request, lines: list[dict], *, bundle_id=None, source
                 },
                 "quantity": qty,
             }
-            for offering, qty, unit, _ in prepared
+            for offering, qty, unit, *_ in prepared
+        ]
+        + [
+            {
+                "price_data": {
+                    "currency": "gbp",
+                    "unit_amount": coach[0],
+                    "product_data": {"name": f"{offering.course.title}: coach for a seat"[:250]},
+                },
+                "quantity": coached,
+            }
+            for offering, _, _, _, coached, coach in prepared
+            if coached
         ],
         metadata={"kind": "corporate_basket", "id": str(group), "org_id": str(org_id)},
         customer_email=request.user.email,

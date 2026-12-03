@@ -1,10 +1,11 @@
-import { Bell, Building2, Check, Coins, GraduationCap, LayoutDashboard, LogOut, Menu as MenuIcon, Moon, PenTool, Search, Settings, Shield, ShoppingCart, Sun, User } from 'lucide-react'
+import { Bell, Building2, MessagesSquare, UserRoundCheck, Check, Coins, GraduationCap, LayoutDashboard, LogOut, Menu as MenuIcon, Moon, PenTool, Search, Settings, Shield, ShoppingCart, Sun, User } from 'lucide-react'
 
 import { Avatar } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import { Menu, MenuContent, MenuItem, MenuLabel, MenuSeparator, MenuSub, MenuSubContent, MenuSubTrigger, MenuTrigger } from '@/components/ui/menu'
 import { useCartCount, useCurrencies } from '@/features/commerce/api'
 import { useUnreadCount } from '@/features/engagement/api'
+import { useCoachLearners } from '@/features/coaching/api'
 import { useLogout, useMe } from '@/features/identity/auth'
 import { useWorkspace } from '@/features/identity/workspace'
 import { cn } from '@/lib/cn'
@@ -25,6 +26,8 @@ export function AuthenticatedHeaderMenu({ onDark, marketplaceLinks = false, onSe
   const { data: me } = useMe()
   const { data: cart } = useCartCount()
   const unread = useUnreadCount()
+  // only coaches see the coach workspace link (cheap, cached for a minute)
+  const coach = useCoachLearners()
   const { data: currencies } = useCurrencies()
   const { code, setCurrency } = useCurrency()
   const { dark, setChoice } = useTheme()
@@ -69,7 +72,8 @@ export function AuthenticatedHeaderMenu({ onDark, marketplaceLinks = false, onSe
               <MenuItem asChild><Link to="/courses">Courses</Link></MenuItem>
               {manages.length === 0 && memberships.length ? null : <MenuItem asChild><Link to="/plans">Plans</Link></MenuItem>}
               <MenuItem asChild><Link to="/#sales">Offers</Link></MenuItem>
-              <MenuItem asChild><Link to="/#instructors">Instructors</Link></MenuItem>
+              <MenuItem asChild><Link to="/instructors">Instructors</Link></MenuItem>
+              <MenuItem asChild><Link to="/co-instructors">Co-instructors</Link></MenuItem>
             </div>
             {onSearch ? (
               <MenuItem onSelect={onSearch}>
@@ -118,6 +122,14 @@ export function AuthenticatedHeaderMenu({ onDark, marketplaceLinks = false, onSe
         <MenuItem asChild>
           <Link to="/learn"><GraduationCap /> My learning</Link>
         </MenuItem>
+        <MenuItem asChild>
+          <Link to="/learn/coaching"><MessagesSquare /> My coaching</Link>
+        </MenuItem>
+        {coach.data?.is_coach ? (
+          <MenuItem asChild>
+            <Link to="/coach"><UserRoundCheck /> Coach workspace</Link>
+          </MenuItem>
+        ) : null}
         <MenuItem asChild>
           <Link to="/account"><Settings /> Profile & settings</Link>
         </MenuItem>

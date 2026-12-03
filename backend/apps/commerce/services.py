@@ -209,6 +209,8 @@ def price_cart(*, user, course_ids: list, currency: str, coupon_code: str | None
         raise ServiceError("bad_coupon", "A better offer already applies to these courses.")
     lines = [(cid, lst, prices[cid]) for cid, _, lst in priced]
     regional = any(quotes[cid].get("regional") for cid in ids)
+    coaching = coaching_lines(user=user, course_ids=ids, cur=cur, rate=rate)
+    coaching_total = sum(m for m, _ in coaching.values())
     return {
         "currency": cur,
         "courses": courses,
@@ -219,9 +221,70 @@ def price_cart(*, user, course_ids: list, currency: str, coupon_code: str | None
         "rate": rate,
         "lines": lines,
         "quotes": quotes,
-        "subtotal": subtotal,
-        "total": sum(p for _, _, p in lines),
+        # C1: a coach added to a line is charged on top, never discounted
+        "coaching": coaching,
+        "subtotal": subtotal + coaching_total,
+        "total": sum(p for _, _, p in lines) + coaching_total,
     }
+
+
+def coaching_lines(*, user, course_ids, cur, rate) -> dict:
+    """{course_id: (amount in the cart currency, sessions)} for cart lines where the learner
+    ticked "Add a coach" and the course still offers coaching. The price is set in GBP."""
+    from apps.learning.coaching_models import CoachingOffer
+
+    ticked = set(
+        CartItem.objects.filter(user=user, course_id__in=course_ids, with_coaching=True).values_list(
+            "course_id", flat=True
+        )
+    )
+    if not ticked:
+        return {}
+    return {
+        o.course_id: (_gbp_to(o.price_minor, cur, rate), o.sessions_included)
+        for o in CoachingOffer.objects.filter(course_id__in=ticked, is_active=True)
+    }
+
+
+def cart_coaching_offers(*, user, course_ids, priced) -> dict:
+    """{course_id: {selected, price_minor, sessions}} for every cart course offering a coach,
+    priced in the cart currency the same way checkout charges it."""
+    from apps.learning.coaching_models import CoachingOffer
+
+    cur, rate = priced["currency"], priced["rate"]
+    ticked = priced["coaching"]
+    out = {}
+    for offer in CoachingOffer.objects.filter(course_id__in=course_ids, is_active=True):
+        if offer.course_id in ticked:
+            minor, sessions = ticked[offer.course_id]
+            out[offer.course_id] = {"selected": True, "price_minor": minor, "sessions": sessions}
+        else:
+            minor = _gbp_to(offer.price_minor, cur, rate)
+            out[offer.course_id] = {
+                "selected": False,
+                "price_minor": minor,
+                "sessions": offer.sessions_included,
+            }
+    return out
+
+
+def _gbp_to(gbp_minor: int, cur, rate) -> int:
+    from decimal import ROUND_HALF_UP, Decimal
+
+    major = Decimal(gbp_minor) / 100 * (Decimal(1) if cur.code == pricing.BASE else rate)
+    return int((major * (10**cur.exponent)).quantize(Decimal(1), rounding=ROUND_HALF_UP))
+
+
+def set_cart_coaching(*, user, course_id, on: bool) -> bool:
+    """Tick or untick "Add a coach" on a cart line."""
+    from apps.learning.coaching import require_offer
+
+    if on:
+        require_offer(course_id)
+    updated = CartItem.objects.filter(user=user, course_id=course_id).update(with_coaching=on)
+    if not updated:
+        raise ServiceError("not_in_cart", "This course is not in your cart.", status=404)
+    return on
 
 
 def _build_pending_order(*, user, priced: dict) -> Order:
@@ -254,6 +317,8 @@ def _build_pending_order(*, user, priced: dict) -> Order:
                 discount_minor=lst - price,
                 gross_minor=price,
                 gbp_gross_minor=pricing.gbp_equivalent(price, cur.exponent, rate),
+                coaching_minor=priced["coaching"].get(cid, (0, 0))[0],
+                coaching_sessions=priced["coaching"].get(cid, (0, 0))[1],
                 **lms_bindings.get(cid, {}),
             )
             for cid, lst, price in lines
@@ -319,6 +384,18 @@ def create_order(*, user, course_ids: list, currency: str, coupon_code: str | No
             }
             for cid, _, price in lines
             if price > 0
+        ]
+        + [
+            {
+                "quantity": 1,
+                "price_data": {
+                    "currency": currency.lower(),
+                    "unit_amount": gateway.to_stripe_amount(amount, currency, cur.exponent),
+                    "product_data": {"name": f"Coaching: {courses[cid].title}"[:250]},
+                },
+            }
+            for cid, (amount, _) in priced["coaching"].items()
+            if amount > 0
         ],
         metadata={"kind": "order", "id": str(order.id)},
         customer_email=user.email,
@@ -429,6 +506,10 @@ def fulfil_order(
         if e.status == Enrollment.Status.REVOKED:  # bought again after a refund
             Enrollment.objects.filter(pk=e.pk).update(status=Enrollment.Status.ACTIVE, source_ref=item.id)
         OrderItem.objects.filter(pk=item.pk).update(enrollment=e)
+        if item.coaching_sessions:
+            from apps.learning.coaching import plan_from_order_item
+
+            plan_from_order_item(item)
     CartItem.objects.filter(user_id=order.user_id, course_id__in=order.items.values("course_id")).delete()
     notify_order_paid(order.id)
     _receipt(order)
@@ -556,14 +637,15 @@ def request_refund(*, item: OrderItem, by, reason: str = "") -> Refund:
     days = refund_window_days()
     if not by.is_staff and order.paid_at < timezone.now() - timedelta(days=days):
         raise ServiceError("refund_window", f"Refunds are available for {days} days.")
+    amount = item.gross_minor + item.coaching_minor  # a coach bought with the course goes back with it
     refund = Refund.objects.create(
-        item=item, user_id=item.user_id, amount_minor=item.gross_minor, reason=reason[:300], requested_by=by
+        item=item, user_id=item.user_id, amount_minor=amount, reason=reason[:300], requested_by=by
     )
-    if item.gross_minor > 0:
+    if amount > 0:
         cur = order.currency
         refund.provider_ref = gateway.refund(
             payment_intent=order.stripe_payment_intent_id,
-            amount=gateway.to_stripe_amount(item.gross_minor, cur.code, cur.exponent),
+            amount=gateway.to_stripe_amount(amount, cur.code, cur.exponent),
             idempotency_key=f"refund-{refund.id}",
         )
     refund.status = Refund.Status.SUCCEEDED
@@ -577,6 +659,9 @@ def request_refund(*, item: OrderItem, by, reason: str = "") -> Refund:
             Enrollment.objects.filter(pk=item.enrollment_id).update(
                 status=Enrollment.Status.REVOKED, updated_at=now
             )
+    from apps.learning.coaching import end_for_order_item
+
+    end_for_order_item(item)
     remaining = order.items.filter(refunded_at__isnull=True).exists()
     order.status = Order.Status.PARTIALLY_REFUNDED if remaining else Order.Status.REFUNDED
     order.save(update_fields=["status", "updated_at"])

@@ -115,6 +115,9 @@ def release_seat(request, allocation_id, reason="") -> SeatAllocation:
     alloc.released_by = request.auth
     alloc.release_reason = reason
     alloc.save(update_fields=["status", "released_at", "released_by", "release_reason", "updated_at"])
+    from apps.learning.coaching import end_without_access
+
+    end_without_access(user_id=alloc.user_id, org_id=alloc.org_id, reason="seat_released")
 
     AllocationEvent.objects.create(
         org_id=alloc.org_id,

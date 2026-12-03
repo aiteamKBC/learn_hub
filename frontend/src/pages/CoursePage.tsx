@@ -26,6 +26,7 @@ import { Price } from '@/features/catalog/CourseCard'
 import { TeamBuy } from '@/features/corporate/TeamBuy'
 import { LiveIntakes } from '@/features/live/LiveIntakes'
 import { useMe } from '@/features/identity/auth'
+import { CoachingOfferNote } from '@/features/coaching/CoachingOfferNote'
 import { cn } from '@/lib/cn'
 import { useCurrency } from '@/lib/currency'
 import { count, duration, money, shortDate } from '@/lib/format'
@@ -358,6 +359,7 @@ function BuyBox({ course }: { course: Detail }) {
             <p className="mt-2 text-xs text-muted">Payments are not collected here yet. Paid stages become available after payment is confirmed.</p>
           </div>
         ) : null}
+        {me && !v.is_instructor ? <CoachingOfferNote courseId={course.id} owned={!!v.enrollment_id || !!v.plan_access || alreadyHasAccess} /> : null}
         <h3 className="mt-6 border-t border-border pt-5 text-lg font-bold">Course highlights</h3>
         <ul className="mt-2 divide-y divide-border text-[15px]">
           {highlights.map(([Icon, label, value]) => {

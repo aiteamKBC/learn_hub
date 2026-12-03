@@ -1,4 +1,4 @@
-import { Award, Bell, BookOpen, ClipboardCheck, Coins, Compass, Crown, Heart, HeartPulse, LifeBuoy, Package, PenTool, ReceiptText, ScrollText, Settings, Sparkles, Trophy, type LucideIcon, UserRound, Video } from 'lucide-react'
+import { Award, Bell, MessagesSquare, BookOpen, ClipboardCheck, Coins, Compass, Crown, Heart, HeartPulse, LifeBuoy, Package, PenTool, ReceiptText, ScrollText, Settings, Sparkles, Trophy, type LucideIcon, UserRound, Video } from 'lucide-react'
 import { useState } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
 
@@ -33,6 +33,7 @@ const sections: LearnerNavSection[] = [
       { to: '/learn/browse', label: 'Browse courses', Icon: Compass },
       { to: '/learn/required', label: 'Training plans', Icon: ClipboardCheck, company: true },
       { to: '/learn/live', label: 'Live sessions', Icon: Video },
+      { to: '/learn/coaching', label: 'My coaching', Icon: MessagesSquare },
       { to: '/learn/certificates', label: 'Certificates', Icon: Award },
       { to: '/learn/achievements', label: 'Achievements', Icon: Trophy },
     ],

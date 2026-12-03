@@ -103,8 +103,8 @@ export function useCancellations(enabled = true) {
 export function useRecordedCheckout() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: ({ offeringId, quantity, employees = [], source = 'manual' }: { offeringId: string; quantity: number; employees?: SeatEmployee[]; source?: 'manual' | 'csv' }) =>
-      unwrap(api.POST('/api/v1/corporate/packages/{offering_id}/checkout', { params: { path: { offering_id: offeringId } }, body: { quantity, employees, employees_source: source } })),
+    mutationFn: ({ offeringId, quantity, employees = [], source = 'manual', coachedSeats = 0 }: { offeringId: string; quantity: number; employees?: SeatEmployee[]; source?: 'manual' | 'csv'; coachedSeats?: number }) =>
+      unwrap(api.POST('/api/v1/corporate/packages/{offering_id}/checkout', { params: { path: { offering_id: offeringId } }, body: { quantity, employees, employees_source: source, coached_seats: coachedSeats } })),
     onSuccess: () => qc.invalidateQueries({ queryKey: key('purchases') }),
   })
 }
@@ -310,7 +310,7 @@ export const CANCEL_STATUS: Record<string, { label: string; tone: 'success' | 'w
 
 // ---- bundles and multi-course purchases
 export type Bundle = S['BundleOut']
-export type BasketLine = { course_id: string; quantity: number; employees: SeatEmployee[] }
+export type BasketLine = { course_id: string; quantity: number; employees: SeatEmployee[]; coached_seats: number }
 
 /** Public list of bundles on sale (home page and the company catalogue). */
 export function useBundles() {
@@ -328,8 +328,10 @@ export function useBasketCheckout() {
 }
 
 /** Recorded courses the company can buy, as basket options. */
-export function recordedOptions(packages: Package[]): { course_id: string; title: string; price_minor: number }[] {
-  return packages.filter((p) => p.delivery_type === 'recorded').map((p) => ({ course_id: p.course_id, title: p.course_title, price_minor: p.price_gbp_minor }))
+export function recordedOptions(packages: Package[]): { course_id: string; title: string; price_minor: number; offering_id?: string; coaching_price_minor?: number | null; coaching_sessions?: number | null }[] {
+  return packages
+    .filter((p) => p.delivery_type === 'recorded')
+    .map((p) => ({ course_id: p.course_id, title: p.course_title, price_minor: p.price_gbp_minor, offering_id: p.id, coaching_price_minor: p.coaching_price_gbp_minor, coaching_sessions: p.coaching_sessions }))
 }
 
 // ---- live courses: book seats in the next intake, pay the deposit

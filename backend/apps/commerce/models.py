@@ -397,6 +397,7 @@ class StripeEvent(BaseModel):
 class CartItem(BaseModel):
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="+", db_index=False)
     course = models.ForeignKey("catalog.Course", on_delete=models.CASCADE, related_name="+")
+    with_coaching = models.BooleanField(default=False, db_default=False)  # C1: add a coach to this course
 
     class Meta:
         db_table = table(SCHEMA, "cart_items")
@@ -470,6 +471,10 @@ class OrderItem(MixedTenantModel):
     tax_minor = models.PositiveIntegerField(default=0)
     gross_minor = models.PositiveIntegerField()  # what was paid for this item
     gbp_gross_minor = models.PositiveIntegerField()
+    # C1: coach add-on bought with this course, in the order's currency (0 = none).
+    # Not part of gross_minor, so promotions, coupons and instructor earnings never touch it.
+    coaching_minor = models.PositiveIntegerField(default=0, db_default=0)
+    coaching_sessions = models.PositiveSmallIntegerField(default=0, db_default=0)
     enrollment = models.ForeignKey(
         "learning.Enrollment", on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
     )

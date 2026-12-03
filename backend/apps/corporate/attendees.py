@@ -113,6 +113,9 @@ def remove_attendee(request, *, org_id, cohort_company_id, attendee_id) -> LiveA
     attendee.status = LiveAttendee.Status.REMOVED
     attendee.removed_at = timezone.now()
     attendee.save(update_fields=["status", "removed_at", "updated_at"])
+    from apps.learning.coaching import end_without_access
+
+    end_without_access(user_id=attendee.user_id, org_id=attendee.org_id, reason="live_seat_removed")
     audit_request(
         request, "live_attendee_removed", "live_attendee", attendee.id,
         data={"cohort_id": str(attendee.cohort_id), "user_id": str(attendee.user_id)},

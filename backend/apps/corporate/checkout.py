@@ -19,8 +19,9 @@ from .offerings import ensure_recorded_offering
 
 
 def create_recorded_checkout(
-    request, offering_id, quantity: int, *, employees=None, source="manual", require_employees=False
-) -> dict:
+    request, offering_id, quantity: int, *, employees=None, source="manual", require_employees=False,
+    coached_seats: int = 0,
+) -> dict:  # fmt: skip
     org_id = getattr(request, "org_id", None)
     if org_id is None:
         raise ServiceError("no_org", "Organization context required.", status=400)
@@ -57,6 +58,15 @@ def create_recorded_checkout(
     unit_price = course_price.tier.gbp_minor
     currency = "GBP"
     total = unit_price * quantity
+    coaching_unit = coaching_sessions = 0
+    if coached_seats:  # C1: a coach on some of the seats, charged per coached seat
+        from apps.learning.coaching import require_offer
+
+        if coached_seats > quantity:
+            raise ServiceError("too_many_coached", "You chose more coached seats than seats.", status=400)
+        coach_offer = require_offer(offering.course_id)
+        coaching_unit, coaching_sessions = coach_offer.price_minor, coach_offer.sessions_included
+        total += coaching_unit * coached_seats
 
     # the company names every employee before paying (one email per seat)
     if require_employees and len(planned) != quantity:
@@ -76,6 +86,9 @@ def create_recorded_checkout(
         total_minor=total,
         gbp_total_minor=total,
         status=SeatPurchase.Status.PENDING,
+        coached_seats=coached_seats,
+        coaching_unit_minor=coaching_unit,
+        coaching_sessions=coaching_sessions,
     )
 
     from apps.org.models import Organization
@@ -95,7 +108,21 @@ def create_recorded_checkout(
                 },
                 "quantity": quantity,
             }
-        ],
+        ]
+        + (
+            [
+                {
+                    "price_data": {
+                        "currency": currency.lower(),
+                        "unit_amount": coaching_unit,
+                        "product_data": {"name": f"{offering.course.title} — Coach for a seat"[:250]},
+                    },
+                    "quantity": coached_seats,
+                }
+            ]
+            if coached_seats
+            else []
+        ),
         metadata={
             "kind": "corporate_recorded",
             "id": str(purchase.id),

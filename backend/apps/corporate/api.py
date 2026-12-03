@@ -36,6 +36,9 @@ class PackageOut(Schema):
     custom_quote_enabled: bool
     description: str
     currency: str = "GBP"
+    # C1: a coach can be added to some seats (GBP per seat); None = not offered
+    coaching_price_gbp_minor: int | None = None
+    coaching_sessions: int | None = None
 
 
 class CheckoutEmployeeIn(Schema):
@@ -50,6 +53,7 @@ class CorporateCheckoutIn(Schema):
     # payment succeeds, following the platform's approval setting.
     employees: list[CheckoutEmployeeIn] = Field(default_factory=list, max_length=500)
     employees_source: str = "manual"
+    coached_seats: int = Field(0, ge=0, le=500)  # C1: how many seats include a coach
 
 
 class CorporateCheckoutOut(Schema):
@@ -192,6 +196,18 @@ def list_packages(request):
         }
         for price in recorded_prices
     ]
+    from apps.learning.coaching_models import CoachingOffer
+
+    offers = {
+        str(o.course_id): o
+        for o in CoachingOffer.objects.filter(
+            is_active=True, course_id__in=[i["course_id"] for i in recorded + live]
+        )
+    }
+    for item in recorded + live:
+        if offer := offers.get(item["course_id"]):
+            item["coaching_price_gbp_minor"] = offer.price_minor
+            item["coaching_sessions"] = offer.sessions_included
     return sorted(recorded + live, key=lambda item: (item["course_title"].casefold(), item["delivery_type"]))
 
 
@@ -203,7 +219,7 @@ def checkout(request, offering_id: str, body: CorporateCheckoutIn):
     return create_recorded_checkout(
         request, offering_id, body.quantity,
         employees=[e.dict() for e in body.employees], source=body.employees_source,
-        require_employees=True,
+        require_employees=True, coached_seats=body.coached_seats,
     )  # fmt: skip
 
 
@@ -232,6 +248,7 @@ class BasketLineIn(Schema):
     course_id: UUID
     quantity: int = Field(..., ge=0, le=500)
     employees: list[CheckoutEmployeeIn] = Field(default_factory=list, max_length=500)
+    coached_seats: int = Field(0, ge=0, le=500)  # C1
 
 
 class BasketCheckoutIn(Schema):
@@ -257,7 +274,8 @@ def basket_checkout(request, body: BasketCheckoutIn):
 
     return create_basket_checkout(
         request,
-        [{"course_id": ln.course_id, "quantity": ln.quantity, "employees": [e.dict() for e in ln.employees]} for ln in body.lines],
+        [{"course_id": ln.course_id, "quantity": ln.quantity, "employees": [e.dict() for e in ln.employees],
+          "coached_seats": ln.coached_seats} for ln in body.lines],
         bundle_id=body.bundle_id, source=body.employees_source,
     )  # fmt: skip
 
@@ -1612,3 +1630,46 @@ def pay_personal_live_instalment(request, instalment_id: UUID):
     from .personal_live import pay_instalment
 
     return pay_instalment(request, instalment_id)
+
+
+# ---------------------------------------------------------------- C1 coach add-on
+from apps.learning.coaching_schemas import (  # noqa: E402
+    CoachingBuyPlacesIn,
+    CoachingCheckoutOut,
+    CoachingDoneOut,
+    CoachingGiveIn,
+    CoachingPoolListOut,
+)
+
+
+@router.get("/coaching", response=CoachingPoolListOut)
+def coaching_pools(request):
+    """Coached places the company bought, per course, and who has a coach."""
+    scope = org_scope(request, OrgRole.ADMIN)
+    from apps.learning.coaching_selectors import company_pools
+
+    return {"items": company_pools(scope.org_id)}
+
+
+@router.post("/coaching/{course_id}/give", response=CoachingDoneOut)
+def coaching_give(request, course_id: UUID, body: CoachingGiveIn):
+    scope = org_scope(request, OrgRole.ADMIN)
+    from apps.learning.coaching import give_from_pool
+    from apps.platform.services import audit_request
+
+    plan = give_from_pool(org_id=scope.org_id, course_id=course_id, user_id=body.user_id, by=request.user)
+    audit_request(
+        request, "coaching_place_given", "coaching_plan", plan.id, data={"user_id": str(body.user_id)}
+    )
+    return {"ok": True}
+
+
+@router.post("/coaching/{course_id}/checkout", response=CoachingCheckoutOut)
+def coaching_buy_places(request, course_id: UUID, body: CoachingBuyPlacesIn):
+    scope = org_scope(request, OrgRole.ADMIN)
+    from apps.learning.coaching import start_coaching_order
+
+    result = start_coaching_order(
+        user=request.user, course_id=course_id, org_id=scope.org_id, quantity=body.quantity
+    )
+    return {"checkout_url": result["checkout_url"]}

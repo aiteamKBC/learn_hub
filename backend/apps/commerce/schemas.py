@@ -16,10 +16,23 @@ class CurrencyOut(Schema):
     exponent: int
 
 
+class CartLineCoaching(Schema):
+    """C1: the coach add-on offered on a cart line (price in the cart currency)."""
+
+    selected: bool
+    price_minor: int
+    sessions: int
+
+
+class CartCoachingIn(Schema):
+    selected: bool
+
+
 class CartLine(Schema):
     course: CourseCard
     list_minor: int
     price_minor: int
+    coaching: CartLineCoaching | None = None
 
 
 class CartOut(Schema):
@@ -29,6 +42,7 @@ class CartOut(Schema):
     subtotal_minor: int
     discount_minor: int
     total_minor: int
+    coaching_minor: int = 0
     coupon: str | None = None
     coupon_error: str | None = None
     promotion: str | None = None  # the platform promotion applied, by name

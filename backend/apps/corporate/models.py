@@ -124,6 +124,10 @@ class SeatPurchase(TenantModel):
     planned_employees = models.JSONField(
         default=list, blank=True, db_default=models.Value([], output_field=models.JSONField())
     )
+    # C1: how many of these seats include a coach, at what GBP price each (pence)
+    coached_seats = models.PositiveIntegerField(default=0, db_default=0)
+    coaching_unit_minor = models.PositiveIntegerField(default=0, db_default=0)
+    coaching_sessions = models.PositiveSmallIntegerField(default=0, db_default=0)
     # One Stripe payment can cover seats in several courses (a basket or a bundle):
     # every purchase in it shares this id. Empty for single-course purchases.
     checkout_group = models.UUIDField(null=True, blank=True, db_index=True)

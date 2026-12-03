@@ -114,3 +114,17 @@ export function usePlans() {
 }
 
 export type CourseCardData = NonNullable<ReturnType<typeof useCourses>['data']>['items'][number]
+
+/** The KBC faculty: one list for the /instructors page and the home page section. */
+export function useFaculty() {
+  return useQuery({ queryKey: ['faculty'], queryFn: () => unwrap(api.GET('/api/v1/catalog/instructors')), staleTime: 10 * 60_000 })
+}
+
+export type FacultyMember = NonNullable<ReturnType<typeof useFaculty>['data']>[number]
+
+/** The KBC skills coaches for the /co-instructors page. */
+export function useCoaches() {
+  return useQuery({ queryKey: ['coaches'], queryFn: () => unwrap(api.GET('/api/v1/catalog/coaches')), staleTime: 10 * 60_000 })
+}
+
+export type Coach = NonNullable<ReturnType<typeof useCoaches>['data']>[number]

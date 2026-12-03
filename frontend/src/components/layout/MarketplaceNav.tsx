@@ -38,7 +38,8 @@ export function MarketplaceNav({ workspace = false }: { workspace?: boolean }) {
               <NavLink to="/courses" className={link}>Courses</NavLink>
               {companyLearner ? null : <NavLink to="/plans" className={link}>Plans</NavLink>}
               <Link to="/#sales" className={link({ isActive: false })}>Offers</Link>
-              <Link to="/#instructors" className={link({ isActive: false })}>Instructors</Link>
+              <NavLink to="/instructors" className={link}>Instructors</NavLink>
+              <NavLink to="/co-instructors" className={link}>Co-instructors</NavLink>
               {isLearner ? <NavLink to="/learn" className={link}>My learning</NavLink> : null}
             </nav>
           )}

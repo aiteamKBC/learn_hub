@@ -53,6 +53,9 @@ router = Router(tags=["learning"], auth=session_auth)
 from .lms_api import register as _register_lms  # noqa: E402
 
 _register_lms(router)
+from .coaching_api import register as _register_coaching  # noqa: E402
+
+_register_coaching(router)
 LIVE = ("active", "completed")
 
 

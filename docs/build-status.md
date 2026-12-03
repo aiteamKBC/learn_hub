@@ -1,5 +1,57 @@
 # Build status
 
+## KBC skills coaches: public /co-instructors page (2026-12-03)
+
+- 12 coaches from the Coach Workspace screen: Med Maher, Patryk Zajac, Femi Falodun, Adeyemi
+  Adeshina, Radwa Samir, Afaan Khan, Omar Badr, Aryan Harikumar, Asmaa Hamazeen, Rukshana
+  Hussain, Randa Elabd and Omar Elshafey. Asmaa's photo was supplied by the user.
+- Data: `apps/catalog/data/kbc_coaches.json`, plus photos in `apps/catalog/data/coaches/<slug>.webp`
+  (the user's portraits, cut out of the KBC frame so they show only the person (no ring, crest
+  or name), 600x800, 20 to 50KB each). Import with
+  `python manage.py import_kbc_coaches`, which uploads to Azure at `public/coaches/<slug>.webp`.
+  It has been run on dev Neon: 11 added, and Femi updated.
+- Coaches are approved in-house `InstructorProfile` rows, so they can be linked to courses later.
+  `social_links["sections"]` says which public page lists a person (`faculty` and/or `coaches`).
+  Femi is on both, and his faculty details are left untouched.
+- API: `GET /api/v1/catalog/coaches` (`CoachCardOut`) and `/coaches/{slug}/photo` (redirect).
+- UI: `/co-instructors` has 4 columns of cards. The portrait fills the top of each card (4:5,
+  like the instructor cards), with the name and "Skills coach" below. There is a "Co-instructors" link in every public nav. The coaching
+  app's Required/Completed/Overdue counts are not shown, because we have no source for them (by
+  the user's choice).
+- Fixed: on screens about 1280px wide, the public header's nav links overlapped the search box.
+- Verified: `test_faculty` now has 10 tests and passes, ruff is clean, `tsc -b` passes, all 12
+  photos load, and dark mode and a 390px phone width work.
+- Open: on 2026-12-03 the shared Neon test database (`--keepdb`) briefly had a `role NOT NULL`
+  column on `instructor_profiles` that our code does not have, which made instructor-creating
+  tests fail. A later run was clean. The catalog suite also had 2 failures and several
+  "course is not ready to publish" errors that do not involve these files. They are not
+  investigated yet.
+
+## KBC faculty: public /instructors page and home section (2026-12-03)
+
+- Nine KBC tutors (Badewi, Wake, Jenner, Millington, Mead, Falodun, Sevel, Rowland, Thieme) are
+  approved **in-house** `InstructorProfile` rows. Each has a user with no password and a
+  placeholder `*@faculty.kentbusinesscollege.invalid` email, so nobody is ever emailed. Because
+  they are ordinary instructors, a course can later be linked to its tutor through
+  `CourseInstructor` (`lms_tutors.assign` accepts them; a test covers this).
+- Data: `backend/apps/catalog/data/kbc_faculty.json` (bios copied word for word from the KBC site,
+  LinkedIn links, and `lecturer_names` matching `catalog.lms_courses.lecturer_name` for later
+  course linking). Import with `python manage.py import_kbc_faculty`. It is safe to re-run and
+  only adds or refreshes. It has already been run on dev Neon: 9 added.
+- Photos are copied into Azure at `public/instructors/<slug>.jpg`. `avatar_url` is the stable
+  route `/api/v1/catalog/instructors/<slug>/photo`, which redirects to a signed link.
+- API: `GET /api/v1/catalog/instructors` (`FacultyMemberOut`) returns approved, active, in-house
+  profiles only. The 5 demo marketplace instructors are not shown.
+- Frontend: new `/instructors` page, plus shared `FacultyCard` and `useFaculty`. The home
+  Instructors section shows all the tutors and a "View all instructors" button, and it is
+  now always the last section above the footer. Every nav link to Instructors (desktop, mobile
+  menu, marketplace nav, account menu, footer) now opens `/instructors`.
+- Verified: `test_faculty` (6 tests at that point) plus the API contract test pass, ruff is clean, there are
+  no new migrations, and `tsc -b` passes. Checked in the browser: all 9 photos load, light and
+  dark mode work, and a 390px phone has no horizontal scroll.
+- Follow-ups: the photos are 2048px (about 430KB each), so consider resizing them. The home
+  "Instructors" stat still counts tutors on published marketplace courses, so it reads 0.
+
 ## HR (HCM) completion against the roadmap and M17 (2026-12-02)
 
 Audit of HR against `docs/evidrise-parity-roadmap.md` and `docs/milestones/M17-hcm-foundation.md`,

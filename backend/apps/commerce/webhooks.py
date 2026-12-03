@@ -88,6 +88,10 @@ def dispatch(event: dict) -> None:
         from apps.corporate.bundles import close_basket
 
         close_basket(meta, "voided")
+    elif kind == "checkout.session.expired" and meta.get("kind") == "coaching_addon":
+        from apps.learning.coaching import expire_coaching_order
+
+        expire_coaching_order(meta["id"])
     elif kind == "checkout.session.expired" and meta.get("kind") == "order":
         services.expire_order(order_id=meta["id"])
     elif kind == "checkout.session.expired" and meta.get("kind") == "subscription":
@@ -151,6 +155,17 @@ def _session_completed(session: dict, meta: dict) -> None:
         if session.get("payment_status") != "paid":
             return  # e.g. bank transfer still pending: async_payment_succeeded follows
         services.fulfil_order(
+            order_id=meta["id"],
+            payment_intent=session.get("payment_intent") or "",
+            amount_minor=session.get("amount_total"),
+            currency=session.get("currency") or "",
+        )
+    elif meta.get("kind") == "coaching_addon":
+        if session.get("payment_status") != "paid":
+            return
+        from apps.learning.coaching import fulfil_coaching_order
+
+        fulfil_coaching_order(
             order_id=meta["id"],
             payment_intent=session.get("payment_intent") or "",
             amount_minor=session.get("amount_total"),

@@ -34,6 +34,7 @@ from .models import (
 from .schemas import (
     AddonOut,
     CancelOut,
+    CartCoachingIn,
     CartCountOut,
     CartOut,
     CheckoutIn,
@@ -121,12 +122,14 @@ def cart(request, currency: str | None = None, coupon: str | None = None):
         coupon_error = exc.message
         priced = services.price_cart(user=request.user, course_ids=ids, currency=cur["code"])
     cards = {c["id"]: c for c in _cards(_courses(ids), cur, quotes=priced["quotes"])}
+    offers = services.cart_coaching_offers(user=request.user, course_ids=ids, priced=priced)
     return {
         **empty,
         "lines": [
-            {"course": cards[cid], "list_minor": lst, "price_minor": price}
+            {"course": cards[cid], "list_minor": lst, "price_minor": price, "coaching": offers.get(cid)}
             for cid, lst, price in priced["lines"]
         ],
+        "coaching_minor": sum(m for m, _ in priced["coaching"].values()),
         "subtotal_minor": priced["subtotal"],
         "discount_minor": priced["subtotal"] - priced["total"],
         "total_minor": priced["total"],
@@ -134,6 +137,13 @@ def cart(request, currency: str | None = None, coupon: str | None = None):
         "promotion": priced["promotion"].name if priced["promotion"] else None,
         "coupon_error": coupon_error,
     }
+
+
+@router.put("/cart/{course_id}/coaching", response=OkOut, auth=session_auth)
+def set_cart_coaching(request, course_id: str, body: CartCoachingIn):
+    """C1: tick or untick "Add a coach" on a cart line."""
+    services.set_cart_coaching(user=request.user, course_id=course_id, on=body.selected)
+    return {"ok": True}
 
 
 @router.get("/cart/count", response=CartCountOut, auth=session_auth)

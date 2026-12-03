@@ -107,6 +107,10 @@ def review_cancellation(request, cancellation_id, *, approve: bool, admin_notes=
             LiveAttendee.objects.filter(cohort_company=cc, status=LiveAttendee.Status.ACTIVE).update(
                 status=LiveAttendee.Status.REMOVED, removed_at=timezone.now(), updated_at=timezone.now()
             )
+            from apps.learning.coaching import end_for
+
+            for uid in LiveAttendee.objects.filter(cohort_company=cc).values_list("user_id", flat=True):
+                end_for(user_id=uid, course_id=cc.cohort.course_id, org_id=cc.org_id, reason="live_cancelled")
             cc.cohort.current_seats = (
                 CohortCompany.objects.filter(cohort=cc.cohort)
                 .exclude(status__in=[CohortCompany.Status.CANCELLED, CohortCompany.Status.WITHDRAWN])

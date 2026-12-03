@@ -87,6 +87,9 @@ def apply_departure(request, org_id, user_id) -> dict:
         user_id=user_id,
         status=LiveAttendee.Status.ACTIVE,
     ).update(status=LiveAttendee.Status.REMOVED, removed_at=timezone.now(), updated_at=timezone.now())
+    from apps.learning.coaching import end_without_access
+
+    end_without_access(user_id=user_id, org_id=org_id, reason="left_company")
 
     audit_request(
         request, "departure_recorded", "org_member", member.id,
