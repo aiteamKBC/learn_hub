@@ -24,7 +24,7 @@ function useReviewed(id: string) {
   const client = useQueryClient()
   return (result: ReviewWorkspace) => {
     client.setQueryData(['console', 'lms-review', id], result)
-    for (const key of [['console', 'lms-review-week', id], ['console', 'lms-review-prices', id], ['console', 'lms-review-activity', id], ['console', 'lms-review-editor'], ['console', 'lms-review-delivery'], ['console', 'lms-catalogue'], ['console', 'lms-source'], ['console', 'lms-sources'], ['console', 'courses'], ['console', 'lms-facets'], ['console', 'programmes'], ['courses'], ['course'], ['catalogue'], ['categories'], ['catalog-stats'], ['lms-library']]) void client.invalidateQueries({ queryKey: key })
+    for (const key of [['console', 'lms-review-asset', id], ['console', 'lms-review-document', id], ['console', 'lms-review-week', id], ['console', 'lms-review-prices', id], ['console', 'lms-review-activity', id], ['console', 'lms-review-editor'], ['console', 'lms-review-delivery'], ['console', 'lms-catalogue'], ['console', 'lms-source'], ['console', 'lms-sources'], ['console', 'courses'], ['console', 'lms-facets'], ['console', 'programmes'], ['courses'], ['course'], ['catalogue'], ['categories'], ['catalog-stats'], ['lms-library']]) void client.invalidateQueries({ queryKey: key })
   }
 }
 export function useSaveLmsReview(id: string) {
@@ -44,6 +44,19 @@ export const useReviewQuiz = (id: string, component: string) => useMutation({ mu
 export const useReviewEditor = (id: string, component: string, enabled: boolean) => useQuery({ queryKey: ['console', 'lms-review-editor', id, component], enabled, queryFn: () => unwrap(api.GET('/api/v1/console/lms-sources/{source_id}/review/activities/{component_id}/edit', { params: { path: { source_id: id, component_id: component } } })) })
 export function useSaveReviewContent(id: string) {
   return useMutation({ mutationFn: (body: components['schemas']['ConsoleReviewContentIn']) => unwrap(api.POST('/api/v1/console/lms-sources/{source_id}/review/content', { params: { path: { source_id: id }, query: { compact: true } }, body })), onSuccess: useReviewed(id) })
+}
+export function useReviewStructure(id: string) {
+  return useMutation({ mutationFn: (body: components['schemas']['ConsoleReviewStructureIn']) => unwrap(api.POST('/api/v1/console/lms-sources/{source_id}/review/structure', { params: { path: { source_id: id } }, body })), onSuccess: useReviewed(id) })
+}
+export function useReviewFiles(id: string, component: string) {
+  return useMutation({ mutationFn: (body: components['schemas']['ConsoleReviewFileIn']) => unwrap(api.POST('/api/v1/console/lms-sources/{source_id}/review/activities/{component_id}/files', { params: { path: { source_id: id, component_id: component } }, body })), onSuccess: useReviewed(id) })
+}
+export function useReviewUpload(id: string, component: string) {
+  return useMutation({ mutationFn: ({ file, version, replace = '' }: { file: File; version: number; replace?: string }) => {
+    const body = new FormData()
+    body.set('file', file); body.set('expected_version', String(version)); body.set('replace_asset', replace)
+    return unwrap(api.POST('/api/v1/console/lms-sources/{source_id}/review/activities/{component_id}/upload', { params: { path: { source_id: id, component_id: component } }, body: body as unknown as { file: string; expected_version: number; replace_asset?: string }, bodySerializer: value => value as unknown as FormData }))
+  }, onSuccess: useReviewed(id) })
 }
 export const useReviewDelivery = (id: string, mode: string, enabled: boolean, component = '') => useQuery({ queryKey: ['console', 'lms-review-delivery', id, mode, component], enabled, queryFn: () => unwrap(api.GET('/api/v1/console/lms-sources/{source_id}/review/delivery', { params: { path: { source_id: id }, query: { mode, component } } })) })
 export const useReviewRecording = (id: string, occurrence: string, artifact: string, enabled: boolean) => useQuery({ queryKey: ['console', 'lms-review-recording', id, occurrence, artifact], enabled, staleTime: 60_000, queryFn: () => unwrap(api.GET('/api/v1/console/lms-sources/{source_id}/review/delivery/{occurrence_id}/recordings/{artifact_id}', { params: { path: { source_id: id, occurrence_id: occurrence, artifact_id: artifact } } })) })

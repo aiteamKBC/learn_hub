@@ -33,6 +33,14 @@ def media_supported(uri, kind=None):
     if parts.scheme not in {"", "https"} or parts.username or parts.password:
         return False
     host = parts.hostname or ""
+    if (
+        not host
+        and not parts.scheme
+        and not parts.query
+        and not parts.fragment
+        and re.fullmatch(r"/learnhub-materials/[a-f0-9-]{36}/[a-f0-9]{32}/[a-zA-Z0-9._-]+", parts.path)
+    ):
+        return True
     if kind == "image" and public_quiz_image(uri):
         return True
     if kind == "external_link" and parts.scheme == "https":
