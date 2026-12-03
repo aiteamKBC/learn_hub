@@ -33,8 +33,8 @@ const DELIVERY_FILTERS = [
 function CourseCover({ url, title, edit }: { url: string; title: string; edit: string }) {
   const [failedUrl, setFailedUrl] = useState('')
   const failed = url === failedUrl
-  return <div className="relative order-first overflow-hidden bg-surface-2 md:order-none md:min-h-64 md:[clip-path:polygon(16px_0,100%_0,100%_100%,0_100%)]">
-    {url && !failed ? <img src={url} alt={`${title} cover`} width={1586} height={992} className="aspect-[8/5] w-full object-cover object-left-top md:absolute md:inset-0 md:aspect-auto md:h-full" loading="lazy" decoding="async" onError={() => setFailedUrl(url)} /> : <div className="flex min-h-52 flex-col items-center justify-center gap-3 p-6 text-center text-muted"><ImageOff className="size-8" /><span>{url && failed ? 'Course image unavailable' : 'No course image'}</span></div>}
+  return <div className="relative isolate order-first overflow-hidden bg-surface-2 xl:order-none xl:min-h-64 xl:[clip-path:polygon(24px_0,100%_0,100%_100%,0_100%)]">
+    {url && !failed ? <><img src={url} alt="" aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 h-full w-full scale-110 object-cover opacity-30 blur-xl" loading="lazy" decoding="async" /><div className="flex h-full items-center xl:pl-6"><img src={url} alt={`${title} cover`} width={1586} height={992} className="block aspect-[8/5] w-full object-contain" loading="lazy" decoding="async" onError={() => setFailedUrl(url)} /></div></> : <div className="flex min-h-52 flex-col items-center justify-center gap-3 p-6 text-center text-muted"><ImageOff className="size-8" /><span>{url && failed ? 'Course image unavailable' : 'No course image'}</span></div>}
     <Button asChild size="icon" variant="secondary" className="absolute right-3 top-3 rounded-full bg-surface shadow-sm"><Link to={edit} aria-label={`Edit course image for ${title}`}><ImagePlus /></Link></Button>
   </div>
 }
@@ -47,7 +47,7 @@ function CatalogueCard({ row, back }: { row: CatalogueRow; back: string }) {
   const title = row.title || row.source_title
   const verified = row.bunny_collection_count > 0 && row.bunny_video_count > 0
   return <Card className="overflow-hidden transition-colors hover:border-primary/40 focus-within:border-primary/50">
-    <div className="grid min-w-0 md:grid-cols-[minmax(0,1fr)_minmax(300px,34%)]">
+    <div className="grid min-w-0 xl:grid-cols-[minmax(0,1fr)_minmax(300px,38%)]">
       <div className="min-w-0 p-5 sm:p-6">
         <div className="flex flex-wrap items-center gap-2.5"><h2 className="mr-1 text-xl font-semibold leading-snug"><Link className="hover:text-primary hover:underline" to={path}>{title}</Link></h2><Badge tone="info" className="border border-info/30 px-2.5 py-1 text-[13px]">LMS</Badge><Badge className={`border px-2.5 py-1 text-[13px] ${STATUS_COLOUR[row.activity_status] ?? 'border-border'}`}>{row.archived || !row.source_present ? 'Archived' : STATUS[row.activity_status]}</Badge></div>
         {row.description ? <p className="mt-3 line-clamp-2 leading-relaxed text-muted">{row.description}</p> : null}
