@@ -612,7 +612,10 @@ class AuthoritativeLmsTests(SchemaTransactionTestCase):
         row.published_revision = row.latest_revision
         row.is_public = True
         row.save()
-        with tenant_context(staff=True):
+        with (
+            tenant_context(staff=True),
+            patch("apps.learning.lms_services.read_live", return_value={"payload": bundle()["payload"]}),
+        ):
             publish_listing(row, actor=self.staff)
         with (
             tenant_context(user_id=self.learner.pk),

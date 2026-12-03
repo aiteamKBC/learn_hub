@@ -1,0 +1,249 @@
+Build a standalone frontend prototype for LearnHub's My Learning experience.
+
+IMPORTANT: YOU DO NOT HAVE ACCESS TO OUR EXISTING PROJECT.
+You cannot inspect our repository, backend, database, authentication, LMS,
+Microsoft accounts or Bunny account. Everything you need for this design task
+is explained below. Ask about a missing product decision instead of inventing it.
+
+Your deliverable is exportable React/TypeScript UI code with clearly separated
+mock services. We will integrate that code with our real platform ourselves.
+Do not create Supabase, a replacement backend, authentication, checkout, database
+tables, payment integration or a new LMS content-authoring system.
+
+1. PRODUCT AND AUDIENCE
+
+LearnHub sells professional courses. Most learners are working professionals
+aged 40+. They need a calm, classic interface with readable text, comfortable
+buttons and predictable navigation. Build a working application prototype,
+not a promotional landing page or a decorative dashboard.
+
+Our existing LMS supplies the learning content. LearnHub keeps its own commercial
+presentation, learner access, progress and submissions. Frontend presentation
+must never invent access, completion rules, grades or token charges.
+
+Content hierarchy:
+Programme -> Course/module -> Delivery/cohort/group -> Weeks -> Activities -> Resources.
+
+The same course title can occur in several deliveries. Use stable IDs. Never
+combine different groups' content, dates, instructors or learner progress just
+because their course titles match. Use friendly labels such as Course, Week and
+Activity in the learner UI; database terminology belongs in the adapter.
+
+2. SCOPE OF THIS PROTOTYPE
+
+Create:
+A. My Learning: the learner's owned/assigned course library.
+B. A course workspace with week navigation and an activity player.
+C. Admin Preview as learner, reusing exactly the same learning components.
+D. Loading, empty, error, expired-access, locked and completed states.
+
+Our admin course catalogue, pricing editor and module builder are being developed
+separately. Do not build a large admin dashboard or redesign our public shop here.
+
+3. VISUAL IDENTITY
+
+Use the supplied LearnHub screenshots as the visual reference.
+Prototype design tokens:
+- Warm off-white background: approximately #FAF8F5.
+- White surfaces.
+- Charcoal text: approximately #252B32.
+- Warm orange primary actions: approximately #F58220.
+- Soft orange selected states.
+- Light neutral borders and restrained shadows.
+- Inter or a similarly readable sans-serif.
+- Approximately 18px body text and a comfortable line height.
+- Controls with approximately 44px or larger touch targets.
+
+Keep these values in reusable tokens so we can align them with our real theme.
+Use readable status labels: blue Upcoming, green Live, orange Live & recorded,
+violet Recorded, green Completed and neutral Locked. Include text as well as
+colour. Small bright accents are acceptable; avoid neon glow, flashing effects,
+heavy gradients, tiny grey text and excessive cards.
+
+Preserve supplied original course covers. Do not generate unrelated images or
+replace them with random stock artwork. Use a dignified course-title placeholder
+when an original asset is not available. We can supply the final images later.
+
+4. MY LEARNING SCREEN
+
+Show courses the learner owns or can access. Each card needs:
+- Original cover or placeholder.
+- Course title and instructor.
+- Delivery status and relevant dates.
+- Actual progress supplied by the adapter.
+- One clear Open course or Continue learning action.
+- An explanation for upcoming or expired access.
+
+Provide a simple search and All my courses / In progress / Completed / Upcoming
+filters. Keep mobile cards readable. Do not add invented learner statistics,
+certificates, rewards or marketing sections.
+
+Example course names: Risk Management, AI in Marketing and Managing Successful
+Programmes. Mark demo data as synthetic in the mock service source.
+
+5. COURSE WORKSPACE
+
+Header: Back to My Learning, course title, instructor, delivery status, relevant
+dates and restrained progress information.
+
+Desktop sidebar: weeks with titles, activity counts and completion indicators.
+Only ONE week is expanded at a time. Opening a week reveals its activities.
+Each activity shows a type icon, readable title, supplied duration and a clear
+completed/locked state. Highlight the current activity.
+
+Main area: activity type, title, supplied duration, main resource, short learning
+instructions and suitable completion/submission controls. Include Previous and
+Next activity navigation.
+
+The main resource comes FIRST. A video must not appear below a long transcript,
+KSB list or several pages of administrative text. Put long supporting information
+in clearly labelled expandable sections below the player.
+
+On mobile use a Course contents drawer or panel. Avoid several nested scrollbars.
+Opening the course shows its lightweight overview. Do not automatically open
+every week or fetch all activities. An explicit Continue learning action can
+open the saved week and activity.
+
+6. ACTIVITY PRESENTATIONS
+
+VIDEO: player near the top, familiar playback/seek/volume/captions/fullscreen
+controls where supported, loading/processing/unavailable/expired-link states,
+and a useful retry action. Transcript and learning notes belong below the player
+in expandable sections. Support native and embedded players behind one interface.
+
+AUDIO/PODCAST: an accessible audio player, supplied duration, optional transcript
+and the same honest loading/error treatment.
+
+READING: a comfortable reading column with properly formatted headings, lists,
+images and tables. Do not wrap every paragraph in a separate card.
+
+PDF/DOCUMENT/PRESENTATION: a spacious viewer with appropriate page navigation,
+zoom and open/fullscreen actions. Include an Open file fallback. Do not show a
+fake successful preview when the file cannot be loaded.
+
+LIVE SESSION: title, instructor, date, time zone and availability. Upcoming shows
+the planned time. Join session appears only when supplied availability allows it.
+Finished sessions may expose supplied recordings. Never invent a meeting URL or
+create a real Teams meeting.
+
+ASSIGNMENT/REFLECTION: readable instructions, response fields, attachments,
+draft/submission states and feedback. Keep the learner's answer distinct from
+the assessment instructions.
+
+UNKNOWN TYPE: preserve its supplied title, instructions and available resources.
+Do not silently hide unfamiliar activity types.
+
+7. COMPLETE QUIZ DEMONSTRATION
+
+Before starting: title, question count, time limit if supplied, pass mark and
+attempts information if supplied, plus a clear Start quiz button.
+
+During the quiz: readable questions/options, clear selections, question progress,
+navigation, a timer when appropriate and an unmistakable Submit answers action.
+
+After submission: submitted state, supplied score/pass result, feedback/review
+when allowed and retry only when allowed.
+
+Demonstrate single-choice, multiple-choice, true/false, matching, ordering and
+written responses. Keep grading behind the mock adapter. A written response can
+be Awaiting review; do not fabricate an automatic grade.
+
+8. TIMERS, COMPLETION AND RIGHTS
+
+Keep estimated activity duration, actual time spent, quiz countdown, course
+progress and token pricing separate. They are not interchangeable.
+
+For supported video/audio, the activity timer starts and pauses with playback.
+Stop counting when the activity is left or the tab is hidden. For reading, use
+an explicit Start/Pause activity timer if needed.
+
+Do not invent a token-to-minute conversion or charge tokens from the frontend.
+Do not mark an activity complete merely because it rendered. Completion and
+submission must use adapter actions and their returned results.
+
+Some learners own only selected activities or a course stage. Show locked
+activities clearly, never fetch their private content and provide a supplied
+View access options action. Opening a course does not unlock its whole syllabus.
+
+9. ADMIN PREVIEW AS LEARNER
+
+Reuse the same learner components. Add only a compact Learner preview banner,
+Back to admin and a clear demo indication. Do not show the normal admin editor,
+pricing controls or module-builder toolbar inside the learning experience.
+
+Preview permits viewing media, a complete demo quiz Start/Answer/Submit/Result
+flow, demonstration assignment/reflection interactions and timers. No real
+learner progress, attempts, submissions or token charges may be saved.
+
+10. REQUEST AND CACHING DESIGN
+
+Demonstrate asynchronous mock services with realistic delays:
+1. My Learning loads course cards only.
+2. Opening a course loads course and week summaries only.
+3. Opening a week loads only that week's activity list.
+4. Selecting an activity loads only that activity's content.
+5. Opening a resource or starting an assessment requests its data at that point.
+
+Use React, TypeScript, Tailwind and reusable components. TanStack Query is
+appropriate. Query keys must distinguish delivery, week and activity IDs.
+Cancel obsolete requests when users switch activities. An old response must
+never replace the new selection. Cache useful metadata for a bounded period;
+avoid refetching unchanged content on every interaction.
+
+Do not preload unopened video, audio, PDF or presentation files. Lazy-load heavy
+viewers where appropriate. Long activity lists need pagination or Load more.
+Preserve the selected week/activity in the URL for refresh and Back navigation.
+Loading, empty and failed states must be explicit and recoverable.
+
+Real resources may use Bunny or private storage with authorised, expiring URLs.
+Hide provider details behind a media adapter. Never hardcode credentials, API
+keys, permanent private file URLs or a connection to our real services.
+
+11. MOCK ADAPTER BOUNDARY
+
+Provide frontend methods such as:
+getMyCourses()
+getCourseSummary(courseId, deliveryId)
+getWeekActivities(courseId, deliveryId, weekId, cursor, signal)
+getActivity(courseId, deliveryId, activityId, signal)
+getResourceUrl(courseId, deliveryId, activityId, resourceId, signal)
+startQuiz(activityId, previewMode)
+submitQuiz(attemptId, answers, previewMode)
+saveResponse(activityId, response, previewMode)
+completeActivity(activityId, previewMode)
+
+These are adapter methods, not invented production API URLs.
+
+Use types for CourseSummary, DeliverySummary, WeekSummary, ActivitySummary,
+ActivityContent, Resource, QuizAttempt, QuizResult and LearnerProgress.
+
+Separate ActivitySummary (ID/title/type/duration/locked/completed) from
+ActivityContent (instructions/resources/assessment definition). A week summary
+has counts, not every activity body. Preserve stable source identities even
+when a display title changes.
+
+Use sample async data covering a long week, empty upcoming course, recorded
+course, live delivery, locked content, missing file and an expired resource URL.
+Include a delayed-response case to prove selection-race handling.
+
+12. ACCEPTANCE AND HANDOFF
+
+The prototype must demonstrate:
+- Opening a course does not request all activity bodies.
+- Expanding Week 2 does not load Week 3.
+- Selecting B while A loads cannot show A's late response.
+- Changing a resource does not unnecessarily reload the activity.
+- Video is above its long transcript.
+- Quiz Start -> Answer -> Submit -> Result works as a demonstration.
+- Admin preview changes no real learner record.
+- Text and controls are comfortable for people aged 40+.
+- Failures have useful, honest states.
+- No replacement backend or authentication is created.
+
+Deliver the working exportable frontend, reusable tokens/components, mock data
+adapter and a short integration README explaining where our real adapters plug
+in. Keep dependencies restrained. We need editable application code, not only
+screenshots or a design description.
+
+Do not add unrelated analytics, gamification, social feeds, payment engines or
+decorative dashboard sections. Focus on a coherent, readable learning experience.

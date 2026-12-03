@@ -1277,6 +1277,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/learning/lms/{access_id}/weeks/{week_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lms Player Week */
+        get: operations["apps_learning_lms_api_lms_player_week"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/learning/lms/{access_id}/components/{component_id}": {
         parameters: {
             query?: never;
@@ -14203,6 +14220,8 @@ export interface components {
             weeks: components["schemas"]["LmsWeekOut"][];
             /** Resume Component Id */
             resume_component_id: string | null;
+            /** Resume Week Id */
+            resume_week_id?: string | null;
             /** Completed Count */
             completed_count: number;
             /** Component Count */
@@ -14224,6 +14243,22 @@ export interface components {
             position: number;
             /** Components */
             components: components["schemas"]["LmsActivityOut"][];
+            /**
+             * Component Count
+             * @default 0
+             */
+            component_count: number;
+            /**
+             * Completed Count
+             * @default 0
+             */
+            completed_count: number;
+        };
+        /** LmsPlayerWeekOut */
+        LmsPlayerWeekOut: {
+            week: components["schemas"]["LmsWeekOut"];
+            /** Next Cursor */
+            next_cursor: string | null;
         };
         /** LmsAssetRefOut */
         LmsAssetRefOut: {
@@ -31914,7 +31949,9 @@ export interface operations {
     };
     apps_learning_lms_api_lms_player: {
         parameters: {
-            query?: never;
+            query?: {
+                summary?: boolean;
+            };
             header?: never;
             path: {
                 access_id: string;
@@ -31930,6 +31967,31 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LmsPlayerOut"];
+                };
+            };
+        };
+    };
+    apps_learning_lms_api_lms_player_week: {
+        parameters: {
+            query?: {
+                cursor?: string;
+            };
+            header?: never;
+            path: {
+                access_id: string;
+                week_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LmsPlayerWeekOut"];
                 };
             };
         };
