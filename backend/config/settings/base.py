@@ -297,6 +297,17 @@ CELERY_BEAT_SCHEDULE: dict = {
     "flush-progress-heartbeats": {"task": "learning.flush_heartbeats", "schedule": 60},
     # Everything is UTC (decision 13): statuses roll over just after midnight UTC
     "compliance-nightly": {"task": "compliance.nightly", "schedule": crontab(hour=0, minute=5)},
+    # HCM (M17): quarter rollups, CPD totals, next-quarter rows, wellbeing nudge
+    "hcm-rollup-quarter": {"task": "hcm.rollup_quarter", "schedule": crontab(hour=2, minute=0)},
+    "hcm-refresh-cpd-cache": {"task": "hcm.refresh_cpd_cache", "schedule": crontab(hour=2, minute=15)},
+    "hcm-create-next-quarter": {
+        "task": "hcm.create_next_quarter",
+        "schedule": crontab(hour=0, minute=5, day_of_month=1, month_of_year="1,4,7,10"),
+    },
+    "hcm-wellbeing-reminder": {
+        "task": "hcm.wellbeing_reminder",
+        "schedule": crontab(hour=9, minute=0, day_of_week="mon"),
+    },
 }
 
 # --- Logging ------------------------------------------------------------------------

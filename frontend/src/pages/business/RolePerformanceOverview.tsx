@@ -7,6 +7,7 @@ import {
   CalendarCheck2,
   CircleGauge,
   FileCheck2,
+  HeartPulse,
   Layers3,
   PoundSterling,
   ShieldCheck,
@@ -26,6 +27,7 @@ import { useCorporateDashboard, useEmployeeProgress, usePurchases, useTrainingRe
 import { gbp } from '@/features/corporate/format'
 import { useCampaigns, useCompetencies, useRoles } from '@/features/frameworks/api'
 import { usePolicies, useStrategies, useStrategyVersions } from '@/features/governance/api'
+import { useWellbeingSummary, WB_BAND_LABEL } from '@/features/hcm/api'
 import { useWorkspace } from '@/features/identity/workspace'
 import { type Person, usePeopleSearch } from '@/features/org/api'
 import { PROPOSAL_STAGE, type Proposal, useCycles, useKpis, useProposals } from '@/features/pms/api'
@@ -136,6 +138,7 @@ export function PeoplePerformanceOverview({ role, compliance }: { role: CompanyV
           <ProposalQueueCard items={openProposals} title="KPI alignment approval queue" />
           <Card><CardHeader title="Framework governance" description="Role frameworks where the latest version differs from the approved version" action={<SectionLink to="/business/frameworks/roles">Frameworks</SectionLink>} /><CardBody className="pt-2">{frameworkChanges.length ? <ul className="divide-y divide-border">{frameworkChanges.slice(0, 7).map((item) => <li key={item.id} className="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"><span className="truncate text-sm font-medium">{item.title}</span><Badge tone="warning">Action needed</Badge></li>)}</ul> : <EmptyState icon={<ShieldCheck />} title="Frameworks are aligned" />}</CardBody></Card>
         </div>
+        <WellbeingSummaryCard />
         <WorkspaceCard name={org?.name} />
       </div>
     )
@@ -163,6 +166,7 @@ export function PeoplePerformanceOverview({ role, compliance }: { role: CompanyV
           <Card><CardHeader title="Title / role competence" description="Approved role framework coverage" action={<SectionLink to="/business/frameworks/roles">Competence views</SectionLink>} /><CardBody className="pt-2">{frameworkRows.length ? <ul className="grid gap-3">{frameworkRows.slice(0, 8).map((item) => { const covered = !!item.approved_version_id; return <li key={item.id}><div className="mb-1.5 flex justify-between gap-2 text-sm"><span className="truncate font-medium">{item.title}</span><span className="tabular text-muted">{covered ? '100%' : '0%'}</span></div><Progress value={covered ? 100 : 0} label={`${item.title}: ${covered ? 'approved' : 'not approved'}`} /></li> })}</ul> : <EmptyState icon={<BriefcaseBusiness />} title="No role frameworks yet" />}</CardBody></Card>
           <Card><CardHeader title="Evidence gaps & capability actions" description="Priority development work for the department" /><CardBody className="pt-2">{atRiskKpis.length || attention.length ? <ul className="divide-y divide-border">{atRiskKpis.slice(0, 4).map((item) => <li key={item.id} className="py-3 first:pt-0"><p className="text-sm font-medium">{item.name}</p><p className="mt-1 text-xs text-muted">KPI at {item.attainment ?? 0}% · target {item.target ?? 'not set'}</p></li>)}{attention.slice(0, 3).map((person) => <li key={person.member_id} className="py-3 last:pb-0"><p className="text-sm font-medium">{person.name}</p><p className="mt-1 text-xs text-muted">{person.overdue} overdue · {person.expiring} expiring requirements</p></li>)}</ul> : <EmptyState icon={<ShieldCheck />} title="No capability actions waiting" />}</CardBody></Card>
         </div>
+        <WellbeingSummaryCard />
         <WorkspaceCard name={org?.name} />
       </div>
     )
@@ -188,6 +192,7 @@ export function PeoplePerformanceOverview({ role, compliance }: { role: CompanyV
           <ProposalQueueCard items={openProposals.filter((item) => item.stage === 'draft' || item.stage === 'hod_review')} title="Draft KPIs" />
         </div>
         <Card><CardHeader title="Corrective & preventative learning actions" description="Generated from overdue requirements and KPI gaps" action={<SectionLink to="/business/training-plans">Learning plans</SectionLink>} />{attention.length || atRiskKpis.length ? <Table className="mt-2"><thead><Tr><Th>Person / area</Th><Th>Action</Th><Th>Source</Th><Th>Status</Th></Tr></thead><tbody>{attention.slice(0, 6).map((person) => <Tr key={person.member_id}><Td className="font-medium">{person.name}</Td><Td>Complete overdue or expiring assigned learning</Td><Td>Training compliance</Td><Td><Badge tone="danger">Action needed</Badge></Td></Tr>)}{atRiskKpis.slice(0, 4).map((item) => <Tr key={item.id}><Td className="font-medium">{item.owner_name || item.dept || 'Team'}</Td><Td>{item.name}</Td><Td>KPI gap</Td><Td><Badge tone="warning">Review</Badge></Td></Tr>)}</tbody></Table> : <EmptyState icon={<ShieldCheck />} title="No corrective actions waiting" />}</Card>
+        <WellbeingSummaryCard />
         <WorkspaceCard name={org?.name} />
       </div>
     )
@@ -310,6 +315,45 @@ function DimensionRadar({ title, description, values }: { title: string; descrip
           {['1', '2', '3', '4', '5'].map((label, index) => { const [x, y] = point(116, index).split(','); return <text key={label} x={x} y={y} textAnchor="middle" dominantBaseline="middle" fontSize="10" fill="var(--text-muted)">{label}</text> })}
         </svg>
         <div className="flex justify-center gap-4 text-xs text-muted"><span className="inline-flex items-center gap-1.5"><span className="size-2 rounded-full bg-chart-3" />Target</span><span className="inline-flex items-center gap-1.5"><span className="size-2 rounded-full bg-primary" />Current</span></div>
+      </CardBody>
+    </Card>
+  )
+}
+
+/** This quarter's wellbeing for the viewer's area. Aggregate only: below the minimum
+ * group size the API returns no average, so nobody's answers can be worked out. */
+function WellbeingSummaryCard() {
+  const { data, isLoading, error, refetch } = useWellbeingSummary()
+  const total = data?.bands.reduce((sum, b) => sum + b.count, 0) ?? 0
+  const area = data?.scope === 'company' ? 'across the company' : 'across your teams'
+  return (
+    <Card>
+      <CardHeader title="Wellbeing this quarter" description={data ? `Q${data.quarter} ${data.year} · ${area} · averages only` : 'Averages only, never individual answers'} action={<HeartPulse className="size-5 text-muted" aria-hidden />} />
+      <CardBody className="pt-2">
+        {error ? (
+          <ErrorState message={(error as Error).message} onRetry={() => void refetch()} />
+        ) : isLoading || !data ? (
+          <Skeleton className="h-24 rounded-lg" />
+        ) : !data.enough_responses ? (
+          <EmptyState icon={<HeartPulse />} title="Not enough check-ins yet" body={`A summary appears once at least ${data.min_respondents} people have checked in this quarter (${data.respondents} so far). This protects people’s privacy.`} />
+        ) : (
+          <div className="grid gap-4 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-center">
+            <p><span className="text-3xl font-semibold tabular">{Number(data.mean)}</span> <span className="text-sm text-muted">/ 100 average · {data.respondents} people</span></p>
+            <ul className="grid gap-2 stagger">
+              {data.bands.map((b) => {
+                const pct = total ? Math.round((b.count / total) * 100) : 0
+                const label = WB_BAND_LABEL[b.band] ?? b.band
+                return (
+                  <li key={b.band} className="grid grid-cols-[7.5rem_minmax(0,1fr)_2.5rem] items-center gap-3 text-sm">
+                    <span className="truncate">{label}</span>
+                    <Progress value={pct} label={`${label}: ${b.count} people`} />
+                    <span className="text-right text-xs tabular text-muted">{b.count}</span>
+                  </li>
+                )
+              })}
+            </ul>
+          </div>
+        )}
       </CardBody>
     </Card>
   )

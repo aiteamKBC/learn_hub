@@ -1,5 +1,53 @@
 # Build status
 
+## HR (HCM) completion against the roadmap and M17 (2026-12-02)
+
+Audit of HR against `docs/evidrise-parity-roadmap.md` and `docs/milestones/M17-hcm-foundation.md`,
+then the confirmed gaps were built. Decisions taken by the user on 2026-12-02 are recorded in
+`client-questions.md` #25 and #26.
+
+### Built
+- **CPD verification:** `GET /hcm/people/{id}/cpd` and `POST /hcm/people/{id}/cpd/{entry}/verify`
+  (HR + company owner/admin only; a second verify keeps the first verifier; audited). HR profile page
+  shows the CPD log with a Verify button; the employee's CPD page already shows "verified".
+- **Remove a qualification:** `DELETE /hcm/people/{id}/qualifications/{mq}` (HR/admin, audited) with a
+  confirm dialog on the HR profile page.
+- **Profiles for every member:** a profile is created when a member is added (`hcm` post_save on
+  `OrgMember`), plus `python manage.py backfill_hcm_profiles [--org <id>]` (insert only, idempotent).
+- **Wellbeing summaries:** `GET /hcm/wellbeing/summary` (HR/admin/executive: company;
+  managers: all their units together, no narrower filter) and `GET /hcm/people/{id}/wellbeing/aggregate` (the person's department).
+  Averages and band counts only, read from `MemberQuarter` (never raw answers), hidden below
+  **5 respondents**. Shown on the HR, HoD and line-manager dashboards and on the HR profile page.
+- **Quarters, activity and jobs (M17):** `GET /hcm/me/quarters` and `GET /hcm/me/activity` (keyset,
+  date range). Celery beat: `hcm.rollup_quarter` 02:00, `hcm.refresh_cpd_cache` 02:15,
+  `hcm.create_next_quarter` 00:05 on 1 Jan/Apr/Jul/Oct, `hcm.wellbeing_reminder` Mondays 09:00 UTC
+  (deduplicated per week, links to `/learn/wellbeing`). Summaries change only overnight, so a
+  before/after read can't reveal one check-in (reviewer finding).
+- **Fix:** the HR profile page treated only owner/admin as HR, so an HR-responsibility user could not
+  edit, award or verify although the API allowed it. It now also accepts company-wide `hr_admin`.
+
+### Checks
+- `python manage.py test apps.hcm`: 29 tests OK (11 new in `apps/hcm/tests/test_hr_completion.py`).
+- ruff check/format clean; `makemigrations --check` clean; `tsc -b` clean; types regenerated.
+- `core` contract + RLS tests pass. 8 engagement/query-budget errors are a pre-existing catalog
+  fixture failure ("The course is not ready to publish", from the main merge), not HR.
+- Not done: browser screenshots of the new cards, full backend suite, E2E scripts.
+
+### Migration to run (user)
+- `engagement/0017_wellbeing_reminder` (inserts one notification template). Run with
+  `python manage.py migrate --database owner`.
+
+### Still open
+- Residual privacy risk: a manager could compare the per-person department aggregate with their
+  team summary when the two groups differ by one person. Needs a product rule (e.g. rounding).
+- HR staff whose company role is below admin see no raw wellbeing rows (RLS admits only
+  owner/admin and `UnitManager`). The user chose not to change the policy now.
+- Nothing writes `MemberActivity` yet, so `/me/activity` and quarter hours stay empty until the
+  player records sessions.
+- Deferred by the product owner: recruitment, candidate assessment, onboarding, quarterly
+  assessment campaigns.
+
+
 ## Public KBC programmes and information-only modules (2026-12-01)
 
 Added three editable learning areas, seven programmes and 37 real KBC course/module

@@ -4260,6 +4260,146 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/hcm/me/quarters": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My Quarters
+         * @description Own quarter rollups, newest first (keyset on year + quarter).
+         */
+        get: operations["apps_hcm_api_my_quarters"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hcm/me/activity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My Activity
+         * @description Own learning activity sessions, newest first, optionally within a date range.
+         */
+        get: operations["apps_hcm_api_my_activity"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hcm/people/{member_id}/cpd": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Member Cpd
+         * @description A person's CPD log for HR review (verified and unverified).
+         */
+        get: operations["apps_hcm_api_member_cpd"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hcm/people/{member_id}/cpd/{entry_id}/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Verify Member Cpd
+         * @description HR and company admins confirm a CPD entry. A second call changes nothing.
+         */
+        post: operations["apps_hcm_api_verify_member_cpd"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hcm/people/{member_id}/qualifications/{mq_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove Member Qualification */
+        delete: operations["apps_hcm_api_remove_member_qualification"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hcm/wellbeing/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Wellbeing Summary
+         * @description This quarter's wellbeing for the caller's whole area: the company for HR, admins
+         *     and executives, or all the units a manager covers. Aggregate only. There is no
+         *     narrower filter, so two overlapping summaries can't be compared to single someone out.
+         */
+        get: operations["apps_hcm_api_wellbeing_summary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hcm/people/{member_id}/wellbeing/aggregate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Member Wellbeing Aggregate
+         * @description Wellbeing of this person's department (their primary unit and below), for HR or a
+         *     manager who covers them. Aggregate only.
+         */
+        get: operations["apps_hcm_api_member_wellbeing_aggregate"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/hcm/health": {
         parameters: {
             query?: never;
@@ -18397,6 +18537,119 @@ export interface components {
              * @default true
              */
             ok: boolean;
+        };
+        /** MemberQuarterOut */
+        MemberQuarterOut: {
+            /** Year */
+            year: number;
+            /** Quarter */
+            quarter: number;
+            /** Hours Worked */
+            hours_worked: string | null;
+            /** Wellbeing Score */
+            wellbeing_score: string | null;
+            /** Kpi Score */
+            kpi_score: string | null;
+            /** Competence Score */
+            competence_score: string | null;
+        };
+        /** MemberQuarterPage */
+        MemberQuarterPage: {
+            /** Items */
+            items: components["schemas"]["MemberQuarterOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /** MemberActivityOut */
+        MemberActivityOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Category */
+            category: string;
+            /** Course Title */
+            course_title: string | null;
+            /** Lecture Title */
+            lecture_title: string | null;
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /**
+             * Ended At
+             * Format: date-time
+             */
+            ended_at: string;
+            /** Seconds */
+            seconds: number;
+            /** Mode */
+            mode: string;
+        };
+        /** MemberActivityPage */
+        MemberActivityPage: {
+            /** Items */
+            items: components["schemas"]["MemberActivityOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /** CpdReviewOut */
+        CpdReviewOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Kind */
+            kind: string;
+            /** Title */
+            title: string;
+            /** Provider */
+            provider: string;
+            /**
+             * Completed On
+             * Format: date
+             */
+            completed_on: string;
+            /** Hours */
+            hours: string;
+            /** Verified */
+            verified: boolean;
+            /** Verified At */
+            verified_at: string | null;
+            /** Verified By Name */
+            verified_by_name: string | null;
+        };
+        /** WellbeingBandCount */
+        WellbeingBandCount: {
+            /** Band */
+            band: string;
+            /** Count */
+            count: number;
+        };
+        /**
+         * WellbeingSummaryOut
+         * @description Aggregate only. `mean` and `bands` stay empty below `min_respondents`.
+         */
+        WellbeingSummaryOut: {
+            /** Scope */
+            scope: string;
+            /** Year */
+            year: number;
+            /** Quarter */
+            quarter: number;
+            /** Respondents */
+            respondents: number;
+            /** Min Respondents */
+            min_respondents: number;
+            /** Enough Responses */
+            enough_responses: boolean;
+            /** Mean */
+            mean: string | null;
+            /** Bands */
+            bands: components["schemas"]["WellbeingBandCount"][];
         };
         /** FwCompetencyOut */
         FwCompetencyOut: {
@@ -35563,6 +35816,164 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HcmOk"];
+                };
+            };
+        };
+    };
+    apps_hcm_api_my_quarters: {
+        parameters: {
+            query?: {
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MemberQuarterPage"];
+                };
+            };
+        };
+    };
+    apps_hcm_api_my_activity: {
+        parameters: {
+            query?: {
+                start?: string | null;
+                end?: string | null;
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MemberActivityPage"];
+                };
+            };
+        };
+    };
+    apps_hcm_api_member_cpd: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                member_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CpdReviewOut"][];
+                };
+            };
+        };
+    };
+    apps_hcm_api_verify_member_cpd: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                member_id: string;
+                entry_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CpdReviewOut"];
+                };
+            };
+        };
+    };
+    apps_hcm_api_remove_member_qualification: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                member_id: string;
+                mq_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HcmOk"];
+                };
+            };
+        };
+    };
+    apps_hcm_api_wellbeing_summary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WellbeingSummaryOut"];
+                };
+            };
+        };
+    };
+    apps_hcm_api_member_wellbeing_aggregate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                member_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WellbeingSummaryOut"];
                 };
             };
         };

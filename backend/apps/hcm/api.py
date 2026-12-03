@@ -7,6 +7,7 @@ Self-service endpoints live under /me/; HR admin endpoints under /people/ and
 
 from __future__ import annotations
 
+from datetime import date
 from uuid import UUID
 
 from django.db import transaction
@@ -28,10 +29,13 @@ from .schemas import (
     CertificateUrlOut,
     CpdIn,
     CpdOut,
+    CpdReviewOut,
     HcmOk,
     HrProfilePatch,
+    MemberActivityPage,
     MemberQualificationIn,
     MemberQualificationOut,
+    MemberQuarterPage,
     MyProfilePatch,
     ProfileOut,
     QualificationIn,
@@ -43,6 +47,7 @@ from .schemas import (
     TrainingPlanPatch,
     WellbeingIn,
     WellbeingOut,
+    WellbeingSummaryOut,
 )
 
 router = Router(tags=["hcm"], auth=session_auth)
@@ -510,6 +515,183 @@ def delete_training_plan_item(request, member_id: UUID, item_id: UUID):
 
     audit_request(request, "training_plan.item_remove", "training_plan", member_id, {"item_id": str(item_id)})
     return {"ok": True}
+
+
+# ---------------------------------------------------------------- self: quarters + activity
+def _limit(limit: int) -> int:
+    return max(1, min(limit, 100))
+
+
+@router.get("/me/quarters", response=MemberQuarterPage)
+def my_quarters(request, cursor: str | None = None, limit: int = 8):
+    """Own quarter rollups, newest first (keyset on year + quarter)."""
+    from core import cursor as cur
+
+    org_id = require_org(request)
+    member_id = perms.active_member_id(request)
+    limit = _limit(limit)
+    before = cur.decode(cursor, 2)
+    try:
+        before = (int(before[0]), int(before[1])) if before else None
+    except (TypeError, ValueError) as exc:
+        raise ServiceError("bad_cursor", "Invalid page cursor.") from exc
+    rows = selectors.member_quarters(org_id=org_id, member_id=member_id, before=before, limit=limit)
+    more, rows = len(rows) > limit, rows[:limit]
+    return {
+        "items": [
+            {
+                "year": r.year,
+                "quarter": r.quarter,
+                "hours_worked": r.hours_worked,
+                "wellbeing_score": r.wellbeing_score,
+                "kpi_score": r.kpi_score,
+                "competence_score": r.competence_score,
+            }
+            for r in rows
+        ],
+        "next_cursor": cur.encode(rows[-1].year, rows[-1].quarter) if more and rows else None,
+    }
+
+
+@router.get("/me/activity", response=MemberActivityPage)
+def my_activity(
+    request, start: date | None = None, end: date | None = None, cursor: str | None = None, limit: int = 20
+):
+    """Own learning activity sessions, newest first, optionally within a date range."""
+    from datetime import datetime as dt
+
+    from core import cursor as cur
+
+    org_id = require_org(request)
+    member_id = perms.active_member_id(request)
+    limit = _limit(limit)
+    if start and end and end < start:
+        raise ServiceError("bad_range", "The end date must be on or after the start date.")
+    after = cur.decode(cursor, 2)
+    try:
+        after = (dt.fromisoformat(after[0]), UUID(after[1])) if after else None
+    except (TypeError, ValueError) as exc:
+        raise ServiceError("bad_cursor", "Invalid page cursor.") from exc
+    rows = selectors.member_activity(
+        org_id=org_id, member_id=member_id, start=start, end=end, cursor=after, limit=limit
+    )
+    more, rows = len(rows) > limit, rows[:limit]
+    return {
+        "items": [
+            {
+                "id": r.id,
+                "category": r.category,
+                "course_title": r.course.title if r.course else None,
+                "lecture_title": r.lecture.title if r.lecture else None,
+                "started_at": r.started_at,
+                "ended_at": r.ended_at,
+                "seconds": r.seconds,
+                "mode": r.mode,
+            }
+            for r in rows
+        ],
+        "next_cursor": cur.encode(rows[-1].started_at.isoformat(), rows[-1].id) if more and rows else None,
+    }
+
+
+# ---------------------------------------------------------------- HR: CPD review + qualification removal
+def _member_or_404(org_id, member_id):
+    member = selectors.member_in_org(org_id=org_id, member_id=member_id)
+    if member is None:
+        raise ServiceError("member_not_found", "Member not found in this company.", status=404)
+    return member
+
+
+def _cpd_review_payload(row) -> dict:
+    by = row.verified_by if row.verified_by_id else None
+    return {**_cpd_payload(row), "verified_by_name": by.full_name if by else None}
+
+
+@router.get("/people/{member_id}/cpd", response=list[CpdReviewOut])
+def member_cpd(request, member_id: UUID):
+    """A person's CPD log for HR review (verified and unverified)."""
+    perms.require_hr_admin(request)
+    org_id = require_org(request)
+    _member_or_404(org_id, member_id)
+    rows = selectors.cpd_for_review(org_id=org_id, member_id=member_id)
+    return [_cpd_review_payload(r) for r in rows]
+
+
+@router.post("/people/{member_id}/cpd/{entry_id}/verify", response=CpdReviewOut)
+def verify_member_cpd(request, member_id: UUID, entry_id: UUID):
+    """HR and company admins confirm a CPD entry. A second call changes nothing."""
+    perms.require_hr_admin(request)
+    org_id = require_org(request)
+    entry, changed = services.verify_cpd(
+        org_id=org_id, member_id=member_id, entry_id=entry_id, user=request.user
+    )
+    if changed:
+        from apps.platform.services import audit_request
+
+        audit_request(request, "hcm.cpd_verify", "cpd_entry", entry.id, {"member_id": str(member_id)})
+    return _cpd_review_payload(entry)
+
+
+@router.delete("/people/{member_id}/qualifications/{mq_id}", response=HcmOk)
+def remove_member_qualification(request, member_id: UUID, mq_id: UUID):
+    perms.require_hr_admin(request)
+    org_id = require_org(request)
+    row = services.remove_qualification(org_id=org_id, member_id=member_id, mq_id=mq_id)
+    from apps.platform.services import audit_request
+
+    audit_request(
+        request,
+        "hcm.qualification_remove",
+        "member_qualification",
+        mq_id,
+        {"member_id": str(member_id), "qualification_id": str(row.qualification_id)},
+    )
+    return {"ok": True}
+
+
+# ---------------------------------------------------------------- HR / managers: wellbeing summaries
+def _covers(paths, path: str) -> bool:
+    return paths is None or any(path == p or path.startswith(p + ".") for p in paths)
+
+
+def _summary(org_id, member_ids, scope: str) -> dict:
+    year, quarter = selectors.current_period()
+    data = selectors.wellbeing_summary(org_id=org_id, member_ids=member_ids, year=year, quarter=quarter)
+    return {"scope": scope, **data}
+
+
+@router.get("/wellbeing/summary", response=WellbeingSummaryOut)
+def wellbeing_summary(request):
+    """This quarter's wellbeing for the caller's whole area: the company for HR, admins
+    and executives, or all the units a manager covers. Aggregate only. There is no
+    narrower filter, so two overlapping summaries can't be compared to single someone out."""
+    scope = org_scope(request)
+    label = "company" if scope.unit_paths is None else "team"
+    members = selectors.members_in_scope(org_id=scope.org_id, unit_paths=scope.unit_paths).values("id")
+    return _summary(scope.org_id, members, label)
+
+
+@router.get("/people/{member_id}/wellbeing/aggregate", response=WellbeingSummaryOut)
+def member_wellbeing_aggregate(request, member_id: UUID):
+    """Wellbeing of this person's department (their primary unit and below), for HR or a
+    manager who covers them. Aggregate only."""
+    from apps.org.models import MemberUnit
+
+    scope = org_scope(request)
+    org_id = scope.org_id
+    _member_or_404(org_id, member_id)
+    link = (
+        MemberUnit.objects.filter(org_id=org_id, member_id=member_id)
+        .select_related("unit")
+        .order_by("-is_primary")
+        .first()
+    )
+    if link is None:
+        raise ServiceError("no_unit", "This person is not in a department yet.", status=404)
+    if not _covers(scope.unit_paths, link.unit.path):
+        raise ServiceError("forbidden", "You can only see people you manage.", status=403)
+    members = selectors.members_in_scope(org_id=org_id, unit_paths=(link.unit.path,)).values("id")
+    return _summary(org_id, members, "unit")
 
 
 # ---------------------------------------------------------------- misc

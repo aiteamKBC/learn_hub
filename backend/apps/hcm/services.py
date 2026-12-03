@@ -187,4 +187,113 @@ def submit_wellbeing(*, org_id: UUID, member: OrgMember, data: dict) -> Wellbein
         updates["satisfaction"] = data["satisfaction"]
     if updates:
         MemberProfile.objects.filter(org_id=org_id, member_id=member.id).update(**updates)
+    # No immediate rollup: summaries change only overnight, so a before/after read
+    # can't reveal one person's check-in.
     return survey
+
+
+# ---------------------------------------------------------------- HR actions
+@transaction.atomic
+def verify_cpd(*, org_id: UUID, member_id: UUID, entry_id: UUID, user) -> tuple[CpdEntry, bool]:
+    """Mark a CPD entry verified. Verifying twice keeps the first verifier and time."""
+    entry = (
+        CpdEntry.objects.select_for_update().filter(org_id=org_id, member_id=member_id, pk=entry_id).first()
+    )
+    if entry is None:
+        raise ServiceError("cpd_not_found", "CPD entry not found.", status=404)
+    if entry.verified_at is not None:
+        return entry, False
+    entry.verified_by = user
+    entry.verified_at = timezone.now()
+    entry.save(update_fields=["verified_by", "verified_at", "updated_at"])
+    return entry, True
+
+
+@transaction.atomic
+def remove_qualification(*, org_id: UUID, member_id: UUID, mq_id: UUID) -> MemberQualification:
+    row = MemberQualification.objects.filter(org_id=org_id, member_id=member_id, pk=mq_id).first()
+    if row is None:
+        raise ServiceError("qualification_not_found", "Qualification not found on this person.", status=404)
+    row.delete()  # the certificate file stays in storage; only the award is removed
+    return row
+
+
+def ensure_profiles(*, org_id: UUID) -> int:
+    """Create a profile for every active member that lacks one. Insert-only and safe
+    to run again. Returns how many were created."""
+    missing = OrgMember.objects.filter(org_id=org_id, removed_at__isnull=True).exclude(
+        id__in=MemberProfile.objects.filter(org_id=org_id).values("member_id")
+    )
+    created = 0
+    for member_id in missing.values_list("id", flat=True):
+        _, made = MemberProfile.objects.get_or_create(org_id=org_id, member_id=member_id)
+        created += made
+    return created
+
+
+# ---------------------------------------------------------------- quarters (nightly jobs)
+def _quarter_bounds(year: int, quarter: int):
+    from datetime import date
+
+    start = date(year, 3 * quarter - 2, 1)
+    end = date(year + (quarter == 4), 1 if quarter == 4 else 3 * quarter + 1, 1)
+    return start, end
+
+
+def next_period(year: int, quarter: int) -> tuple[int, int]:
+    return (year + 1, 1) if quarter == 4 else (year, quarter + 1)
+
+
+@transaction.atomic
+def rollup_member_quarter(
+    *, org_id: UUID, member_id: UUID, year: int | None = None, quarter: int | None = None
+):
+    """Recompute one member's quarter row: hours from activity sessions and the mean
+    overall wellbeing score of that quarter's check-ins. Idempotent."""
+    from django.db.models import Avg, Sum
+
+    from .models import MemberActivity, MemberQuarter
+    from .selectors import current_period
+
+    if year is None or quarter is None:
+        year, quarter = current_period()
+    start, end = _quarter_bounds(year, quarter)
+    seconds = MemberActivity.objects.filter(
+        org_id=org_id, member_id=member_id, started_at__date__gte=start, started_at__date__lt=end
+    ).aggregate(s=Sum("seconds"))["s"]
+    wellbeing = WellbeingSurvey.objects.filter(
+        org_id=org_id, member_id=member_id, submitted_at__date__gte=start, submitted_at__date__lt=end
+    ).aggregate(m=Avg("overall"))["m"]
+    row, _ = MemberQuarter.objects.update_or_create(
+        org_id=org_id,
+        member_id=member_id,
+        year=year,
+        quarter=quarter,
+        defaults={
+            "hours_worked": round(seconds / 3600, 2) if seconds else None,
+            "wellbeing_score": round(wellbeing, 2) if wellbeing is not None else None,
+        },
+    )
+    return row
+
+
+def create_quarter_rows(*, org_id: UUID, year: int, quarter: int) -> int:
+    """Pre-create empty quarter rows for every active member (insert only)."""
+    from .models import MemberQuarter
+
+    created = 0
+    for member_id in OrgMember.objects.filter(org_id=org_id, removed_at__isnull=True).values_list(
+        "id", flat=True
+    ):
+        _, made = MemberQuarter.objects.get_or_create(
+            org_id=org_id, member_id=member_id, year=year, quarter=quarter
+        )
+        created += made
+    return created
+
+
+def refresh_cpd_cache(*, org_id: UUID) -> int:
+    members = list(MemberProfile.objects.filter(org_id=org_id).values_list("member_id", flat=True))
+    for member_id in members:
+        _bump_cpd_cache(org_id=org_id, member_id=member_id)
+    return len(members)

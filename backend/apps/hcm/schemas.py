@@ -204,3 +204,66 @@ class WellbeingOut(Schema):
 
 class HcmOk(Schema):
     ok: bool = True
+
+
+# ---------------------------------------------------------------- HR review: CPD
+class CpdReviewOut(Schema):
+    id: UUID
+    kind: str
+    title: str
+    provider: str
+    completed_on: date
+    hours: Decimal
+    verified: bool
+    verified_at: datetime | None
+    verified_by_name: str | None
+
+
+# ---------------------------------------------------------------- wellbeing summaries
+class WellbeingBandCount(Schema):
+    band: str
+    count: int
+
+
+class WellbeingSummaryOut(Schema):
+    """Aggregate only. `mean` and `bands` stay empty below `min_respondents`."""
+
+    scope: str
+    year: int
+    quarter: int
+    respondents: int
+    min_respondents: int
+    enough_responses: bool
+    mean: Decimal | None
+    bands: list[WellbeingBandCount]
+
+
+# ---------------------------------------------------------------- quarters + activity
+class MemberQuarterOut(Schema):
+    year: int
+    quarter: int
+    hours_worked: Decimal | None
+    wellbeing_score: Decimal | None
+    kpi_score: Decimal | None
+    competence_score: Decimal | None
+
+
+class MemberQuarterPage(Schema):
+    items: list[MemberQuarterOut]
+    next_cursor: str | None
+
+
+class MemberActivityOut(Schema):
+    id: UUID
+    category: str
+    course_title: str | None
+    lecture_title: str | None
+    started_at: datetime
+    ended_at: datetime
+    seconds: int
+    mode: str
+
+
+class MemberActivityPage(Schema):
+    items: list[MemberActivityOut]
+    next_cursor: str | None

@@ -294,3 +294,67 @@ export function useMemberWellbeing(memberId?: string) {
     enabled: !!memberId,
   })
 }
+
+// ---------------------------------------------------------------- HR review: CPD, qualifications, summaries
+
+export type CpdReview = S['CpdReviewOut']
+export type WellbeingSummary = S['WellbeingSummaryOut']
+
+/** A person's CPD log for HR (verified and unverified). */
+export function useMemberCpd(memberId?: string) {
+  return useQuery({
+    queryKey: key('people', memberId, 'cpd'),
+    queryFn: () => unwrap(api.GET('/api/v1/hcm/people/{member_id}/cpd', { params: { path: { member_id: memberId! } } })),
+    enabled: !!memberId,
+  })
+}
+
+export function useVerifyCpd(memberId: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (entryId: string) => unwrap(api.POST('/api/v1/hcm/people/{member_id}/cpd/{entry_id}/verify', { params: { path: { member_id: memberId, entry_id: entryId } } })),
+    onSuccess: (row) => {
+      qc.setQueryData<CpdReview[]>(key('people', memberId, 'cpd'), (rows) => rows?.map((r) => (r.id === row.id ? row : r)))
+      return qc.invalidateQueries({ queryKey: key('me', 'cpd') })
+    },
+  })
+}
+
+export function useRemoveQualification(memberId: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (mqId: string) => unwrap(api.DELETE('/api/v1/hcm/people/{member_id}/qualifications/{mq_id}', { params: { path: { member_id: memberId, mq_id: mqId } } })),
+    onSuccess: () => Promise.all([
+      qc.invalidateQueries({ queryKey: key('people', memberId, 'qualifications') }),
+      qc.invalidateQueries({ queryKey: key('me', 'qualifications') }),
+      qc.invalidateQueries({ queryKey: ['frameworks', currentOrgId(), 'readiness'] }),
+    ]),
+  })
+}
+
+/** This quarter's wellbeing for the caller's area (company for HR, own units for managers). */
+export function useWellbeingSummary(enabled = true) {
+  return useQuery({
+    queryKey: key('wellbeing', 'summary'),
+    queryFn: () => unwrap(api.GET('/api/v1/hcm/wellbeing/summary')),
+    enabled,
+    retry: false,
+  })
+}
+
+/** The wellbeing of a person's department, aggregate only. */
+export function useMemberWellbeingAggregate(memberId?: string) {
+  return useQuery({
+    queryKey: key('people', memberId, 'wellbeing', 'aggregate'),
+    queryFn: () => unwrap(api.GET('/api/v1/hcm/people/{member_id}/wellbeing/aggregate', { params: { path: { member_id: memberId! } } })),
+    enabled: !!memberId,
+    retry: false,
+  })
+}
+
+export const WB_BAND_LABEL: Record<string, string> = {
+  flourishing: 'Flourishing',
+  steady: 'Steady',
+  under_strain: 'Under strain',
+  needs_support: 'Needs support',
+}

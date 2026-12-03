@@ -1,4 +1,4 @@
-import { Award, Download, FileCheck2, HeartPulse, Paperclip, Plus, Save, UserRound } from 'lucide-react'
+import { Award, BadgeCheck, Download, FileCheck2, GraduationCap, HeartPulse, Paperclip, Plus, Save, Trash2, UserRound, UsersRound } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { BackLink } from '@/components/ui/back-link'
@@ -14,9 +14,11 @@ import { EmptyState, ErrorState, PageHeader } from '@/components/ui/misc'
 import { Skeleton } from '@/components/ui/skeleton'
 import { shortDate } from '@/lib/format'
 import { Link } from '@/lib/router'
-import { certificateUrl, type MemberQualification, type Profile, TRACK_LABEL, uploadCertificate, useAwardQualification, useMemberProfile, useMemberQualifications, useMemberWellbeing, useQualifications, useUpdateHrProfile, wbBand } from '@/features/hcm/api'
+import { certificateUrl, type MemberQualification, type Profile, TRACK_LABEL, uploadCertificate, useAwardQualification, useMemberCpd, useMemberProfile, useMemberQualifications, useMemberWellbeing, useMemberWellbeingAggregate, useQualifications, useRemoveQualification, useUpdateHrProfile, useVerifyCpd, wbBand, WB_BAND_LABEL } from '@/features/hcm/api'
 import { WellbeingResult } from '@/features/hcm/wellbeing-result'
-import { useIsOrgAdmin, usePeople } from '@/features/org/api'
+import { useIsOrgAdmin, usePeople, useRoleCapabilities } from '@/features/org/api'
+import { ConfirmDialog } from '@/features/console/ui'
+import { ApiError } from '@/api/client'
 
 const TRACKS = ['ic', 'management', 'specialist', 'support']
 
@@ -232,8 +234,10 @@ async function downloadCertificate(mqId: string) {
   }
 }
 
-function QualificationsCard({ memberId }: { memberId: string }) {
+function QualificationsCard({ memberId, canEdit }: { memberId: string; canEdit: boolean }) {
   const { data, isLoading, error, refetch } = useMemberQualifications(memberId)
+  const remove = useRemoveQualification(memberId)
+  const [removing, setRemoving] = useState<MemberQualification | null>(null)
   return (
     <Card>
       <CardHeader title="Qualifications held" action={<Award className="size-5 text-muted" aria-hidden />} />
@@ -258,14 +262,91 @@ function QualificationsCard({ memberId }: { memberId: string }) {
                     {q.expires_on ? ` · expires ${shortDate(q.expires_on)}` : ''}
                   </p>
                 </div>
-                {q.has_certificate ? (
-                  <Button size="sm" variant="secondary" onClick={() => void downloadCertificate(q.id)}>
-                    <Download /> Certificate
+                <div className="flex shrink-0 items-center gap-2">
+                  {q.has_certificate ? (
+                    <Button size="sm" variant="secondary" onClick={() => void downloadCertificate(q.id)}>
+                      <Download /> Certificate
+                    </Button>
+                  ) : (
+                    <Badge tone="neutral">
+                      <FileCheck2 className="size-3.5" /> No file
+                    </Badge>
+                  )}
+                  {canEdit ? (
+                    <Button size="icon-sm" variant="ghost" aria-label={`Remove ${q.qualification_name}`} onClick={() => setRemoving(q)}>
+                      <Trash2 />
+                    </Button>
+                  ) : null}
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </CardBody>
+      <ConfirmDialog
+        open={!!removing}
+        onOpenChange={(open) => !open && setRemoving(null)}
+        title="Remove this qualification?"
+        body={removing ? `${removing.qualification_name} will no longer show on this person’s record.` : ''}
+        confirmLabel="Remove"
+        loading={remove.isPending}
+        onConfirm={() => removing && remove.mutate(removing.id, {
+          onSuccess: () => { toast.success('Qualification removed'); setRemoving(null) },
+          onError: (err) => toast.error((err as Error).message),
+        })}
+      />
+    </Card>
+  )
+}
+
+function CpdCard({ memberId, canVerify }: { memberId: string; canVerify: boolean }) {
+  const { data, isLoading, error, refetch } = useMemberCpd(memberId)
+  const verify = useVerifyCpd(memberId)
+  const pending = data?.filter((r) => !r.verified).length ?? 0
+  return (
+    <Card>
+      <CardHeader
+        title="CPD log"
+        description={data && data.length ? `${pending} waiting for verification` : 'Learning this person has recorded.'}
+        action={<GraduationCap className="size-5 text-muted" aria-hidden />}
+      />
+      <CardBody>
+        {error ? (
+          <ErrorState message={(error as Error).message} onRetry={() => void refetch()} />
+        ) : isLoading || !data ? (
+          <Skeleton className="h-24 rounded-lg" />
+        ) : data.length === 0 ? (
+          <EmptyState icon={<GraduationCap />} title="No CPD yet" body="This person has not recorded any CPD." />
+        ) : (
+          <ul className="grid gap-2 stagger">
+            {data.map((row) => (
+              <li key={row.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border/70 px-3 py-2.5">
+                <div className="min-w-0">
+                  <p className="truncate font-medium">{row.title}</p>
+                  <p className="text-xs text-muted">
+                    {shortDate(row.completed_on)} · {Number(row.hours)} h{row.provider ? ` · ${row.provider}` : ''}
+                  </p>
+                </div>
+                {row.verified ? (
+                  <Badge tone="success">
+                    <BadgeCheck className="size-3.5" /> Verified{row.verified_by_name ? ` by ${row.verified_by_name}` : ''}
+                  </Badge>
+                ) : canVerify ? (
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    loading={verify.isPending && verify.variables === row.id}
+                    loadingText="Verifying…"
+                    disabled={verify.isPending}
+                    onClick={() => verify.mutate(row.id, {
+                      onSuccess: () => toast.success('CPD verified'),
+                      onError: (err) => toast.error((err as Error).message),
+                    })}
+                  >
+                    <BadgeCheck /> Verify
                   </Button>
                 ) : (
-                  <Badge tone="neutral">
-                    <FileCheck2 className="size-3.5" /> No file
-                  </Badge>
+                  <Badge tone="neutral">Not verified</Badge>
                 )}
               </li>
             ))}
@@ -273,6 +354,34 @@ function QualificationsCard({ memberId }: { memberId: string }) {
         )}
       </CardBody>
     </Card>
+  )
+}
+
+/** The person's department this quarter, aggregate only and hidden below the minimum group size. */
+function DepartmentWellbeing({ memberId }: { memberId: string }) {
+  const { data, isLoading, error } = useMemberWellbeingAggregate(memberId)
+  if (error) {
+    // 404 means the person has no department yet: say so plainly, no error panel
+    const noUnit = error instanceof ApiError && error.status === 404
+    return <p className="text-sm text-muted">{noUnit ? 'This person is not in a department yet, so there is no team summary.' : (error as Error).message}</p>
+  }
+  if (isLoading || !data) return <Skeleton className="h-16 rounded-lg" />
+  return (
+    <div className="grid gap-2 rounded-lg border border-border/70 p-3">
+      <p className="flex items-center gap-2 text-sm font-medium"><UsersRound className="size-4 text-muted" aria-hidden /> Their department, Q{data.quarter} {data.year}</p>
+      {data.enough_responses ? (
+        <>
+          <p className="text-sm"><span className="text-2xl font-semibold tabular">{Number(data.mean)}</span> <span className="text-muted">/ 100 average from {data.respondents} people</span></p>
+          <ul className="flex flex-wrap gap-2">
+            {data.bands.map((b) => (
+              <li key={b.band}><Badge tone="neutral">{WB_BAND_LABEL[b.band] ?? b.band}: {b.count}</Badge></li>
+            ))}
+          </ul>
+        </>
+      ) : (
+        <p className="text-sm text-muted">Not enough check-ins to show a summary ({data.respondents} of at least {data.min_respondents}). This protects people’s privacy.</p>
+      )}
+    </div>
   )
 }
 
@@ -288,10 +397,14 @@ function WellbeingCard({ memberId }: { memberId: string }) {
         ) : isLoading || !data ? (
           <Skeleton className="h-56 rounded-lg" />
         ) : !latest ? (
-          <EmptyState icon={<HeartPulse />} title="No check-ins yet" body="This person has not completed a wellbeing check-in." />
+          <div className="grid gap-4">
+            <EmptyState icon={<HeartPulse />} title="No check-ins yet" body="This person has not completed a wellbeing check-in." />
+            <DepartmentWellbeing memberId={memberId} />
+          </div>
         ) : (
           <div className="grid gap-6">
             <WellbeingResult survey={latest} />
+            <DepartmentWellbeing memberId={memberId} />
             {earlier.length ? (
               <div className="grid gap-2">
                 <p className="text-xs font-medium tracking-wide text-muted uppercase">Earlier check-ins</p>
@@ -321,7 +434,9 @@ function WellbeingCard({ memberId }: { memberId: string }) {
 
 export function MemberProfilePage() {
   const { memberId = '' } = useParams()
-  const admin = useIsOrgAdmin()
+  const orgAdmin = useIsOrgAdmin()
+  const capabilities = useRoleCapabilities()
+  const admin = orgAdmin || !!capabilities.data?.responsibilities.some((r) => r.code === 'hr_admin' && !r.unit_id)
   const { data: profile, isLoading, error, refetch } = useMemberProfile(memberId)
   const [awarding, setAwarding] = useState(false)
 
@@ -402,7 +517,11 @@ export function MemberProfilePage() {
           </div>
 
           <div className="lg:col-span-2">
-            <QualificationsCard memberId={memberId} />
+            <QualificationsCard memberId={memberId} canEdit={admin} />
+          </div>
+
+          <div className="lg:col-span-2">
+            <CpdCard memberId={memberId} canVerify={admin} />
           </div>
         </div>
       )}
