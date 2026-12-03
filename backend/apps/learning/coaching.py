@@ -78,6 +78,12 @@ def set_offer(*, course_id, price_minor: int, sessions_included: int, is_active:
 # ---------------------------------------------------------------- access
 def has_access(*, user_id, course_id, org_id) -> bool:
     """Does the learner still have the course (recorded enrolment or a live seat)?"""
+    # read past RLS: a coach or a company admin checks a learner's access too
+    with coach_scope():
+        return _has_access(user_id=user_id, course_id=course_id, org_id=org_id)
+
+
+def _has_access(*, user_id, course_id, org_id) -> bool:
     now = timezone.now()
     if (
         Enrollment.objects.filter(
@@ -113,12 +119,12 @@ def live_plan(*, user_id, course_id, org_id) -> CoachingPlan | None:
 
 
 def _usable(plan: CoachingPlan) -> CoachingPlan:
-    """A plan is only used while the learner keeps the course. A lost access ends it here
-    too, so a refund path that forgot to call ``end_for`` still cannot leave coaching on."""
-    if plan.status == CoachingPlan.Status.ENDED:
-        raise ServiceError("coaching_ended", "This coaching has ended.", status=403)
-    if not has_access(user_id=plan.user_id, course_id=plan.course_id, org_id=plan.org_id):
-        _end(plan, "access_ended")
+    """A plan is only used while the learner keeps the course. The explicit hooks
+    (refund, seat release, departure) end it for good; this check blocks use in the
+    meantime, so a path that forgot a hook still cannot leave coaching on."""
+    if plan.status == CoachingPlan.Status.ENDED or not has_access(
+        user_id=plan.user_id, course_id=plan.course_id, org_id=plan.org_id
+    ):
         raise ServiceError("coaching_ended", "This coaching has ended.", status=403)
     return plan
 

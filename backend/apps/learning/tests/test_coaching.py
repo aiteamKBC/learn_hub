@@ -200,7 +200,9 @@ class CoachingTest(CommerceBase):
         with tenant_context(user_id=self.sara.id), self.assertRaises(ServiceError) as err:
             coaching.book(user=self.sara, plan_id=plan.id, slot_id=s.id)
         self.assertEqual(err.exception.code, "coaching_ended")
+        # the seat-release style hook ends it for good
         with tenant_context(**self.STAFF):
+            self.assertEqual(coaching.end_without_access(user_id=self.sara.id, org_id=None, reason="x"), 1)
             self.assertEqual(CoachingPlan.objects.get(pk=plan.pk).status, "ended")
 
     # ------------------------------------------------------------ bought on its own
