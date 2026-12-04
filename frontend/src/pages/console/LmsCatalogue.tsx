@@ -1,4 +1,4 @@
-import { BookOpen, CalendarDays, ChevronRight, Eye, EyeOff, ImageOff, ImagePlus, RefreshCw, ShieldCheck, Users } from 'lucide-react'
+import { BookOpen, CalendarClock, CalendarDays, ChevronRight, Eye, EyeOff, Film, ImageOff, ImagePlus, RefreshCw, ShieldCheck, Users, Video } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { Badge } from '@/components/ui/badge'
@@ -23,11 +23,18 @@ const STATUS_COLOUR: Record<string, string> = {
   recorded: 'border-violet-300 bg-violet-50 text-violet-800 dark:border-violet-700 dark:bg-violet-950 dark:text-violet-200',
 }
 
+const DELIVERY_FILTERS = [
+  { value: '', countKey: 'all', label: 'All courses', icon: BookOpen },
+  { value: 'future', countKey: 'future', label: 'Upcoming live', icon: CalendarClock },
+  { value: 'mix', countKey: 'mix', label: 'Live & recorded', icon: Video },
+  { value: 'recorded', countKey: 'recorded', label: 'Recorded', icon: Film },
+] as const
+
 function CourseCover({ url, title, edit }: { url: string; title: string; edit: string }) {
   const [failedUrl, setFailedUrl] = useState('')
   const failed = url === failedUrl
-  return <div className="relative order-first min-h-52 bg-surface-2 md:order-none md:min-h-56 md:[clip-path:polygon(24px_0,100%_0,100%_100%,0_100%)]">
-    {url && !failed ? <img src={url} alt={`${title} cover`} className="absolute inset-0 h-full w-full object-cover object-[50%_35%]" loading="lazy" decoding="async" onError={() => setFailedUrl(url)} /> : <div className="flex h-full min-h-52 flex-col items-center justify-center gap-3 p-6 text-center text-muted"><ImageOff className="size-8" /><span>{url && failed ? 'LMS cover unavailable' : 'No LMS cover supplied'}</span></div>}
+  return <div className="relative isolate order-first overflow-hidden bg-surface-2 xl:order-none xl:min-h-64 xl:[clip-path:polygon(24px_0,100%_0,100%_100%,0_100%)]">
+    {url && !failed ? <><img src={url} alt="" aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 h-full w-full scale-110 object-cover opacity-30 blur-xl" loading="lazy" decoding="async" /><div className="flex h-full items-center xl:pl-6"><img src={url} alt={`${title} cover`} width={1586} height={992} className="block aspect-[8/5] w-full object-contain" loading="lazy" decoding="async" onError={() => setFailedUrl(url)} /></div></> : <div className="flex min-h-52 flex-col items-center justify-center gap-3 p-6 text-center text-muted"><ImageOff className="size-8" /><span>{url && failed ? 'Course image unavailable' : 'No course image'}</span></div>}
     <Button asChild size="icon" variant="secondary" className="absolute right-3 top-3 rounded-full bg-surface shadow-sm"><Link to={edit} aria-label={`Edit course image for ${title}`}><ImagePlus /></Link></Button>
   </div>
 }
@@ -40,7 +47,7 @@ function CatalogueCard({ row, back }: { row: CatalogueRow; back: string }) {
   const title = row.title || row.source_title
   const verified = row.bunny_collection_count > 0 && row.bunny_video_count > 0
   return <Card className="overflow-hidden transition-colors hover:border-primary/40 focus-within:border-primary/50">
-    <div className="grid min-w-0 md:grid-cols-[minmax(0,1fr)_minmax(280px,30%)]">
+    <div className="grid min-w-0 xl:grid-cols-[minmax(0,1fr)_minmax(300px,38%)]">
       <div className="min-w-0 p-5 sm:p-6">
         <div className="flex flex-wrap items-center gap-2.5"><h2 className="mr-1 text-xl font-semibold leading-snug"><Link className="hover:text-primary hover:underline" to={path}>{title}</Link></h2><Badge tone="info" className="border border-info/30 px-2.5 py-1 text-[13px]">LMS</Badge><Badge className={`border px-2.5 py-1 text-[13px] ${STATUS_COLOUR[row.activity_status] ?? 'border-border'}`}>{row.archived || !row.source_present ? 'Archived' : STATUS[row.activity_status]}</Badge></div>
         {row.description ? <p className="mt-3 line-clamp-2 leading-relaxed text-muted">{row.description}</p> : null}
@@ -93,10 +100,14 @@ export function LmsCatalogue() {
       <details className="mt-4"><summary className="cursor-pointer py-2 font-medium text-primary">More filters</summary><div className="mt-3 grid gap-4 sm:grid-cols-2 xl:grid-cols-4"><Field label="Course title">{props => <NativeSelect {...props} value={filters.course} onChange={event => set('source-course', event.target.value)}><option value="">All courses</option>{facets.data?.courses.map(option => <option key={option.id} value={option.id}>{option.label}</option>)}</NativeSelect>}</Field><Field label="Tutor">{props => <NativeSelect {...props} value={filters.tutor} onChange={event => set('tutor', event.target.value)}><option value="">All tutors</option>{facets.data?.tutors.map(tutor => <option key={tutor}>{tutor}</option>)}</NativeSelect>}</Field><Field label="Visibility">{props => <NativeSelect {...props} value={filters.visibility} onChange={event => set('visibility', event.target.value)}><option value="">Shown and hidden</option><option value="shown">Shown to learners</option><option value="hidden">Hidden from learners</option><option value="archived">Archived references</option></NativeSelect>}</Field></div></details>
       {facets.error ? <ErrorState message={facets.error.message} onRetry={() => void facets.refetch()} /> : null}
     </Card>
-    <nav aria-label="Course delivery categories" className="flex flex-wrap gap-2">{[['', 'All courses'], ['future', 'Upcoming live'], ['mix', 'Live & recorded'], ['recorded', 'Recorded']].map(([value, label]) => <Button key={value} variant={filters.activity === value ? 'primary' : 'secondary'} aria-pressed={filters.activity === value} onClick={() => set('activity', value!)}>{label}</Button>)}{Object.values(filters).some(Boolean) ? <Button variant="ghost" onClick={() => { setSearch(''); setParams({ tab: 'lms-content' }, { replace: true }) }}>Reset filters</Button> : null}</nav>
-    <p className="text-sm text-muted">Upcoming courses can appear before materials are added. Started and recorded courses require a verified Bunny collection. Recorded means the course end date has passed; publication checks are separate.</p>
+    <nav aria-label="Course delivery categories" className="grid grid-cols-2 gap-3 lg:grid-cols-4">{DELIVERY_FILTERS.map(({ value, countKey, label, icon: Icon }) => {
+      const count = query.data?.pages[0]?.counts?.[countKey]
+      const active = filters.activity === value
+      return <button type="button" key={countKey} aria-pressed={active} aria-label={`${label}${count == null ? '' : `, ${count} courses`}`} onClick={() => set('activity', value)} className={`flex min-h-24 items-start gap-3 rounded-2xl border p-4 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${active ? 'border-primary bg-primary-soft text-primary' : 'border-border bg-surface hover:border-primary/40'}`}><span className={`mt-0.5 rounded-xl p-2 ${active ? 'bg-surface/70' : 'bg-surface-2 text-muted'}`}><Icon className="size-5" /></span><span className="min-w-0"><span className="block text-sm font-medium sm:text-base">{label}</span><span className="mt-1 block text-3xl font-semibold tabular-nums">{count == null ? <span className="inline-block h-8 w-12 animate-pulse rounded bg-surface-2" aria-label="Loading count" /> : count.toLocaleString('en-GB')}</span></span></button>
+    })}</nav>
+    <div className="flex flex-wrap items-center justify-between gap-3"><p className="max-w-3xl text-sm text-muted">Upcoming courses can appear before recordings are available. Finished courses require verified Bunny recordings.</p>{Object.values(filters).some(Boolean) ? <Button variant="ghost" onClick={() => { setSearch(''); setParams({ tab: 'lms-content' }, { replace: true }) }}>Reset filters</Button> : null}</div>
     {query.data?.pages[0]?.qualification_error ? <p role="alert" className="rounded-xl bg-warning-soft p-4">Bunny verification could not finish. The last verified set is retained. Refresh to retry.</p> : null}
-    {query.error ? <ErrorState message={query.error.message} onRetry={() => void query.refetch()} /> : query.isPending ? <><Skeleton className="h-64" /><Skeleton className="h-64" /></> : rows.length ? <div className="grid gap-4">{rows.map(row => <CatalogueCard key={row.id} row={row} back={back} />)}</div> : <EmptyState icon={<BookOpen />} title="No courses match these filters" body="Try a different programme, group or course name." />}
+    {query.error ? <ErrorState message={query.error.message} onRetry={() => void query.refetch()} /> : query.isPending ? <><Skeleton className="h-64" /><Skeleton className="h-64" /></> : rows.length ? <div className="grid gap-4">{rows.map(row => <CatalogueCard key={row.id} row={row} back={back} />)}</div> : <EmptyState icon={<BookOpen />} title={filters.activity === 'recorded' ? 'No recorded courses match' : 'No courses match these filters'} body={filters.activity === 'recorded' ? 'A course moves here when its LMS end date arrives and its Bunny recordings are verified.' : 'Try a different programme, group or course name.'} />}
     {query.hasNextPage ? <Button variant="secondary" loading={query.isFetchingNextPage} onClick={() => void query.fetchNextPage()}>Load more courses</Button> : null}
     {query.data?.pages[0]?.refresh_failed ? <p role="status" className="text-sm text-muted">The last LMS refresh could not complete. Saved settings and learner records are retained.</p> : null}
     <p className="text-sm text-muted">{lastRefresh ? `Last LMS refresh: ${new Date(lastRefresh).toLocaleString('en-GB')}. ` : ''}Teaching dates use the LMS time zone: Europe/London.</p>

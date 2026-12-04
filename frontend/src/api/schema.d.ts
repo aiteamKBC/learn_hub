@@ -25698,6 +25698,7 @@ export interface components {
             next_cursor: string | null;
             /** Total */
             total: number;
+            counts: components["schemas"]["ConsoleLmsDeliveryCounts"];
             /** Time Zone */
             time_zone: string;
             /** As Of */
@@ -25806,6 +25807,17 @@ export interface components {
             bunny_video_count: number;
             /** Bunny Collection Count */
             bunny_collection_count: number;
+        };
+        /** ConsoleLmsDeliveryCounts */
+        ConsoleLmsDeliveryCounts: {
+            /** All */
+            all: number;
+            /** Future */
+            future: number;
+            /** Mix */
+            mix: number;
+            /** Recorded */
+            recorded: number;
         };
         /** ConsoleLmsSelectionActivityOut */
         ConsoleLmsSelectionActivityOut: {

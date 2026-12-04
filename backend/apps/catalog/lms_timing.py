@@ -24,7 +24,7 @@ def teaching_status(data, *, has_videos, today=None):
     if start and start > today:
         # A planned module need not have sessions, materials or a Bunny collection yet.
         status = "future"
-    elif end and end < today and has_videos:
+    elif end and end <= today and has_videos:
         status = "recorded"
         active = False
     elif active:
