@@ -27,7 +27,7 @@ const TrainingPlansPage = named(() => import('@/pages/business/TrainingPlansPage
 function HrAdmin({ children }: { children: ReactNode }) {
   const capabilities = useRoleCapabilities()
   if (capabilities.isLoading) return <PageSpinner />
-  return capabilities.data?.can_manage_responsibilities ? children : <><PageHeader title="HR records" description="Company HR administration." /><EmptyState icon={<Users />} title="HR access required" body="HR profiles and the qualifications catalogue are available to company owners, admins and assigned HR staff. You can view your own record from My HR profile." /></>
+  return capabilities.data?.can_manage_responsibilities ? children : <><PageHeader title="HR records" description="Company HR administration." /><EmptyState icon={<Users />} title="HR access required" body="HR profiles and the qualifications catalogue are available to company owners, admins and assigned HR staff. You can view your own record from My work profile." /></>
 }
 
 /** The backend reserves HR directory/profile administration for owners and admins. */

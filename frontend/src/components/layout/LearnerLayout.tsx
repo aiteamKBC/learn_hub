@@ -40,9 +40,9 @@ const sections: LearnerNavSection[] = [
     label: 'Professional development',
     items: [
       { to: '/teach', label: 'Teach on LearnHub', Icon: PenTool, end: true },
-      { to: '/learn/hr-profile', label: 'My HR profile', Icon: UserRound, company: true },
+      { to: '/learn/hr-profile', label: 'My work profile', Icon: UserRound, company: true },
       { to: '/learn/wellbeing', label: 'Wellbeing', Icon: HeartPulse, company: true },
-      { to: '/learn/cpd', label: 'CPD log', Icon: Award, company: true },
+      { to: '/learn/cpd', label: 'Professional development log', Icon: Award, company: true },
       { to: '/learn/competence', label: 'My competence', Icon: Sparkles, company: true },
       { to: '/learn/practise-ksbs', label: 'Practise your KSBs', Icon: Sparkles, company: true },
       { to: '/learn/reviews', label: 'My reviews', Icon: ClipboardCheck, company: true },
@@ -107,7 +107,7 @@ export function LearnerLayout() {
             className={({ isActive }) =>
               dark
                 ? cn(
-                    'relative flex h-10 items-center gap-2.5 rounded-md px-3 text-[13px] font-medium transition-colors',
+                    'relative flex min-h-10 items-center gap-2.5 rounded-md px-3 py-2 text-[13px] font-medium transition-colors',
                     isActive
                       ? "bg-nav-active text-nav-text-active before:absolute before:top-1/2 before:left-0 before:h-5 before:w-[3px] before:-translate-y-1/2 before:rounded-r-full before:bg-nav-active-bar before:content-['']"
                       : 'text-nav-text hover:bg-nav-hover hover:text-white',
@@ -119,7 +119,7 @@ export function LearnerLayout() {
             }
           >
             <Icon className={cn('shrink-0', dark ? 'size-[17px]' : 'size-[18px]')} strokeWidth={dark ? 1.9 : 2} aria-hidden />
-            <span className="truncate">{label}</span>
+            <span className="min-w-0 break-words">{label}</span>
           </NavLink>
         ))}
       </div>

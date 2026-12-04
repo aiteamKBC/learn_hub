@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+from decimal import Decimal
 from uuid import UUID
+
+from django.db.models import Sum
 
 from apps.org.models import OrgMember
 
@@ -22,6 +25,11 @@ def profile_payload(profile: MemberProfile) -> dict:
     member = profile.member
     user = member.user
     lm = profile.line_manager
+    # Imported/seeded entries can bypass the cached rollup. Both learner pages
+    # use this payload, so report the authoritative total across all entries.
+    cpd_hours = CpdEntry.objects.filter(
+        org_id=profile.org_id, member_id=member.id
+    ).aggregate(total=Sum("hours"))["total"] or Decimal("0.00")
     return {
         "member_id": member.id,
         "full_name": user.full_name,
@@ -38,7 +46,7 @@ def profile_payload(profile: MemberProfile) -> dict:
         "stay_intent": profile.stay_intent,
         "satisfaction": profile.satisfaction,
         "adjustments": profile.adjustments,
-        "cpd_hours_cached": profile.cpd_hours_cached,
+        "cpd_hours_cached": cpd_hours,
     }
 
 

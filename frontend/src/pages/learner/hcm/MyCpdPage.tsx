@@ -30,7 +30,7 @@ function LogForm({ onDone }: { onDone: () => void }) {
           { title: title.trim(), provider: provider.trim(), completed_on: completedOn, hours: Number(hours) },
           {
             onSuccess: () => {
-              toast.success('CPD added')
+              toast.success('Learning activity added')
               onDone()
             },
             onError: (err) => toast.error((err as Error).message),
@@ -54,7 +54,7 @@ function LogForm({ onDone }: { onDone: () => void }) {
       </div>
       <div className="mt-2 flex justify-end">
         <Button type="submit" loading={add.isPending} disabled={!title.trim() || !(Number(hours) > 0)}>
-          <Plus /> Add CPD
+          <Plus /> Add learning activity
         </Button>
       </div>
     </form>
@@ -70,22 +70,22 @@ export function MyCpdPage() {
   return (
     <>
       <PageHeader
-        title="My CPD"
-        description="Record the learning you do outside the platform. Your logged hours add up here."
+        title="Professional development log"
+        description="Record learning completed outside the platform, such as workshops, webinars and professional reading. CPD means continuing professional development."
         actions={
           <Button onClick={() => setOpen(true)}>
-            <Plus /> Log CPD
+            <Plus /> Add learning activity
           </Button>
         }
       />
       <div className="grid gap-6">
         <div className="grid grid-cols-2 gap-4 sm:max-w-md">
-          <StatCard label="Hours logged" value={total === null ? '—' : <CountUp value={total} format={(hours) => hours.toLocaleString('en-GB', { maximumFractionDigits: 2 })} />} icon={<Clock />} hint="recorded so far" />
+          <StatCard label="Hours logged" value={total === null ? '—' : <CountUp value={total} format={(hours) => hours.toLocaleString('en-GB', { maximumFractionDigits: 2 })} />} icon={<Clock />} hint="across all recorded activities" />
           <StatCard label="Entries" value={data ? data.length : '—'} icon={<BookOpenCheck />} tone="info" hint="pieces of learning" />
         </div>
 
         <Card>
-          <CardHeader title="Your CPD record" description="Newest first." />
+          <CardHeader title="Your learning activities" description="Newest first." />
           {error ? (
             <ErrorState message={(error as Error).message} onRetry={() => void refetch()} />
           ) : isLoading || !data ? (
@@ -97,11 +97,11 @@ export function MyCpdPage() {
           ) : data.length === 0 ? (
             <EmptyState
               icon={<BookOpenCheck />}
-              title="No CPD logged yet"
+              title="No learning activities logged yet"
               body="Add the courses, events and reading you do outside the platform."
               action={
                 <Button onClick={() => setOpen(true)}>
-                  <Plus /> Log CPD
+                  <Plus /> Add learning activity
                 </Button>
               }
             />
@@ -147,7 +147,7 @@ export function MyCpdPage() {
       </div>
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent title="Log CPD" description="Add a piece of learning you have completed.">
+        <DialogContent title="Add learning activity" description="Add a piece of learning you have completed.">
           <LogForm onDone={() => setOpen(false)} />
         </DialogContent>
       </Dialog>

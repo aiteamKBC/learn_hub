@@ -239,6 +239,43 @@ class HcmApiTest(SchemaTransactionTestCase):
         self.assertEqual(r.status_code, 200)
         self.assertEqual(Decimal(r.json()["cpd_hours_cached"]), Decimal("4.50"))
 
+    def test_cpd_total_recovers_stale_cache_and_updates_after_add(self):
+        """Imported activities and new self-reported learning share one total."""
+        from apps.hcm.models import CpdEntry
+
+        with tenant_context(org_id=self.acme.id, user_id=self.hr_user.id):
+            CpdEntry.objects.create(
+                org=self.acme, member=self.m_sara, title="Imported induction",
+                completed_on="2024-09-01", hours=Decimal("2.00"),
+                kind=CpdEntry.Kind.COURSE,
+            )
+            # Another member's learning must not contribute to Sara's total.
+            CpdEntry.objects.create(
+                org=self.acme, member=self.m_hr, title="Manager training",
+                completed_on="2024-09-01", hours=Decimal("8.00"),
+                kind=CpdEntry.Kind.COURSE,
+            )
+            self.assertEqual(
+                MemberProfile.objects.get(member=self.m_sara).cpd_hours_cached,
+                Decimal("0.00"),
+            )
+
+        self.as_(self.member_user)
+        response = self.get("/hcm/me/profile")
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual(Decimal(response.json()["cpd_hours_cached"]), Decimal("2.00"))
+        added = self.post("/hcm/me/cpd", {
+            "title": "Safety webinar", "completed_on": "2024-10-01", "hours": "1.25",
+        })
+        self.assertEqual(added.status_code, 200, added.content)
+        entries = self.get("/hcm/me/cpd")
+        self.assertEqual(entries.status_code, 200, entries.content)
+        total = sum(Decimal(entry["hours"]) for entry in entries.json())
+        response = self.get("/hcm/me/profile")
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual(total, Decimal("3.25"))
+        self.assertEqual(Decimal(response.json()["cpd_hours_cached"]), total)
+
     # ---------------------------------------------------------------- wellbeing
     def test_submit_and_list_wellbeing(self):
         self.as_(self.member_user)

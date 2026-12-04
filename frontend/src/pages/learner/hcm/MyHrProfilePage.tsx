@@ -87,7 +87,7 @@ export function MyHrProfilePage() {
 
   return (
     <>
-      <PageHeader title="My HR profile" description="How your details stand at work, and where you want to go next." />
+      <PageHeader title="My work profile" description="Your employment details, qualifications and career goals at your company." />
       {error ? (
         <ErrorState message={(error as Error).message} onRetry={() => void refetch()} />
       ) : isLoading || !profile ? (
@@ -107,7 +107,7 @@ export function MyHrProfilePage() {
                   <Fact icon={<HeartHandshake />} label="Line manager" value={profile.line_manager_name || 'Not set'} />
                   <Fact icon={<Briefcase />} label="Location" value={profile.location || 'Not set'} />
                   <Fact icon={<CalendarClock />} label="Started" value={profile.start_date ? shortDate(profile.start_date) : 'Not set'} />
-                  <Fact icon={<BadgeCheck />} label="CPD hours logged" value={<span className="tabular">{profile.cpd_hours_cached}</span>} />
+                  <Fact icon={<BadgeCheck />} label="Development hours logged" value={<span className="tabular">{profile.cpd_hours_cached}</span>} />
                   <Fact icon={<Award />} label="Qualifications" value={quals.data ? quals.data.length : '—'} />
                 </dl>
               </CardBody>
@@ -146,7 +146,7 @@ export function MyHrProfilePage() {
                       <Link to="/learn/wellbeing">Wellbeing check-in</Link>
                     </Button>
                     <Button variant="secondary" asChild>
-                      <Link to="/learn/cpd">Log CPD</Link>
+                      <Link to="/learn/cpd">Add learning activity</Link>
                     </Button>
                   </div>
                 }
