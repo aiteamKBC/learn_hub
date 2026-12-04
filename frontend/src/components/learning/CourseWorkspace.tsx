@@ -3,6 +3,7 @@ import { type ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/cn'
 import './course-workspace.css'
+import './calm-learning.css'
 
 const TYPES: Record<string, { label: string; Icon: LucideIcon; tone: string }> = {
   video: { label: 'Video', Icon: PlayCircle, tone: 'video' },
@@ -48,8 +49,8 @@ export function ActivityHeading({ title, kind, context, duration, required, comp
       <div className="course-activity-meta">
         <span className={cn('course-type-label', `course-tone-${type.tone}`)}><type.Icon />{type.label}</span>
         {duration ? <span><Clock3 />{duration}</span> : null}
-        {required != null ? <span>{required ? 'Required' : 'Optional'}</span> : null}
-        {completed != null ? <span className={cn('course-completion', completed && 'is-complete')}>{completed ? <CheckCircle2 /> : <span aria-hidden="true" className="course-status-dot" />}{completed ? 'Completed' : 'Not completed'}</span> : null}
+        {required ? <span>Required</span> : null}
+        {completed ? <span className="course-completion is-complete"><CheckCircle2 />Completed</span> : null}
         {children}
       </div>
     </div>
@@ -59,7 +60,7 @@ export function ActivityHeading({ title, kind, context, duration, required, comp
 export function ActivityNavigation({ previous, next, onPrevious, onNext, disabled = false }: { previous?: string; next?: string; onPrevious: () => void; onNext: () => void; disabled?: boolean }) {
   return <nav aria-label="Activity navigation" className="course-activity-navigation">
     <Button variant="secondary" disabled={disabled || !previous} onClick={onPrevious}><ArrowLeft /><span><small>Previous activity</small><strong>{previous ?? 'Start of this section'}</strong></span></Button>
-    <Button variant="secondary" disabled={disabled || !next} onClick={onNext}><span><small>Next activity</small><strong>{next ?? 'End of this section'}</strong></span><ArrowRight /></Button>
+    <Button variant="secondary" className="course-next-activity" disabled={disabled || !next} onClick={onNext}><span><small>Next activity</small><strong>{next ?? 'End of this section'}</strong></span><ArrowRight /></Button>
   </nav>
 }
 

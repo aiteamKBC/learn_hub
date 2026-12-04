@@ -141,3 +141,42 @@ main:has(> .lms-review-workspace) {
 .lms-review-workspace .course-activity-heading h2 { font-size: clamp(1.2rem, 1.6vw, 1.6rem); }
 .lms-review-workspace .course-content-card { padding: clamp(1rem, 1.8vw, 1.75rem); gap: 1.25rem; }
 .lms-review-workspace .course-outline-scroll { max-height: calc(100dvh - 18rem); }
+
+/* Management stays separate from the current activity. */
+.lms-review-mobile-nav { display: none; }
+.lms-review-workspace .course-view-tools { margin-bottom: -.75rem; }
+.lms-review-workspace .course-activity-meta { order: 0; margin: .65rem 0 0; }
+.lms-review-workspace .course-activity-context { order: 0; margin: 0 0 .5rem; }
+.lms-review-workspace .course-activity-heading h2 { font-size: clamp(1.4rem, 1.8vw, 1.8rem); }
+.lms-review-workspace .course-content-card { gap: 1.75rem; }
+.lms-review-workspace .course-outline-filters { padding: 1rem; }
+.lms-review-workspace .course-outline-filters .learning-details { border: 0; }
+.lms-review-workspace .course-outline-filters summary { padding-inline: .25rem; color: var(--text-muted); }
+.lms-review-workspace .course-outline-filters .learning-details-body { padding: .5rem 0; }
+.lms-review-status { font-size: .9375rem; }
+.lms-review-actions { align-items: center; }
+.lms-review-management { gap: .25rem; }
+.lms-review-management > button { font-size: 1rem; }
+@media (max-width: 899px) {
+  .lms-review-mobile-nav { display: grid; gap: .5rem; font-weight: 600; }
+  .lms-review-workspace > .lms-review-management { display: none; }
+}
+
+.lms-activity-mobile-nav { display: none; }
+@media (max-width: 699px) {
+  .lms-activity-mobile-nav { display: grid; gap: .5rem; }
+  .lms-review-activity .lms-review-activity-tabs { display: none; }
+}
+@media (min-width: 1100px) {
+  .lg\:grid:has(.lms-review-workspace.is-focused) { grid-template-columns: minmax(0, 1fr); }
+  .lg\:grid:has(.lms-review-workspace.is-focused) > .hidden:has(> .vt-sidebar) { display: none; }
+  .lg\:fixed:has(+ .lg\:grid .lms-review-workspace.is-focused) { left: 0; }
+  .lms-review-workspace.is-focused { max-width: 82rem; margin-inline: auto; }
+}
+
+.lms-review-mobile-actions { display: none; }
+@media (max-width: 699px) {
+  .lms-review-desktop-actions { display: none; }
+  .lms-review-mobile-actions { display: block; width: 100%; }
+  .lms-review-mobile-actions .lms-review-actions { display: grid; }
+}
