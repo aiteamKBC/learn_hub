@@ -1548,7 +1548,8 @@ private-course-only assignments do not expose a teacher. Hidden photo previews a
 private/no-store. Coaching cards use the same canonical profile portrait.
 
 Validation: 54 targeted profile/faculty/LMS review and legacy instructor editing/
-invitation checks; production build/typecheck, lint, Ruff and no model migrations.
+invitation checks plus a public contact-link safety check; production build/typecheck,
+lint, Ruff and no model migrations.
 A browser flow against the built frontend and real isolated local API covers image
 upload/replacement, create/edit, readiness, unsaved protection, separate home/directory
 choices and course assignment, and the shared public profile/course biography and

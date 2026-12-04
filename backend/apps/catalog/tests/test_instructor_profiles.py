@@ -172,6 +172,23 @@ class InstructorProfileTests(SchemaTransactionTestCase):
         row = self.client.get(f"{ROOT}/{row['id']}").json()
         self.assertEqual(self.update(row).status_code, 400)
 
+    def test_public_profile_filters_unsafe_legacy_contact_links(self):
+        row = self.create(
+            show_on_home=True,
+            website_url="https://example.test/",
+            linkedin_url="https://www.linkedin.com/in/tutor/",
+        )
+        valid = self.client.get(f"/api/v1/catalog/instructors/{row['slug']}").json()
+        self.assertEqual(valid["website_url"], "https://example.test/")
+        self.assertEqual(valid["linkedin_url"], "https://www.linkedin.com/in/tutor/")
+        profile = InstructorProfile.objects.get(user_id=row["id"])
+        profile.website_url = "javascript:alert(1)"
+        profile.social_links["linkedin"] = "data:text/html,unsafe"
+        profile.save()
+        public = self.client.get(f"/api/v1/catalog/instructors/{row['slug']}").json()
+        self.assertEqual(public["website_url"], "")
+        self.assertEqual(public["linkedin_url"], "")
+
     def test_coach_card_uses_the_same_updated_profile_photo(self):
         p, _ = faculty.upsert_coach(
             {"slug": "current-coach-photo", "name": "Current Coach"}, order=0, has_photo=True
@@ -182,6 +199,15 @@ class InstructorProfileTests(SchemaTransactionTestCase):
             item for item in self.client.get("/api/v1/catalog/coaches").json() if item["id"] == str(p.user_id)
         )
         self.assertEqual(row["photo_url"], p.user.avatar_url)
+        p.user.avatar_url = faculty.PHOTO_ROUTE.format(slug=p.public_slug)
+        p.user.save()
+        p.social_links.update(show_on_home=False, show_in_directory=False)
+        p.save()
+        with (
+            patch("core.storage.configured", return_value=True),
+            patch("core.storage.download_url", return_value="https://blob.test/photo"),
+        ):
+            self.assertEqual(self.client.get(p.user.avatar_url).status_code, 302)
 
     def test_imported_profiles_keep_identity_photos_and_coach_settings(self):
         entry = {

@@ -70,6 +70,10 @@ def publicly_accessible(profile):
 
     return (
         any(placements(profile)[key] for key in ["show_on_home", "show_in_directory"])
+        or (
+            profile.instructor_type == "in_house"
+            and "coaches" in (profile.social_links or {}).get("sections", [])
+        )
         or CourseInstructor.objects.filter(
             user=profile.user, is_visible=True, course_id__in=_public().values("id")
         ).exists()
@@ -118,6 +122,17 @@ def as_coach(p: InstructorProfile) -> dict:
     }
 
 
+def _public_link(value):
+    from .instructor_profiles import clean_url
+
+    if not isinstance(value, str):
+        return ""
+    try:
+        return clean_url(value)
+    except ServiceError:
+        return ""
+
+
 def as_card(p: InstructorProfile) -> dict:
     links = p.social_links or {}
     return {
@@ -127,8 +142,8 @@ def as_card(p: InstructorProfile) -> dict:
         "headline": p.headline,
         "bio": p.bio,
         "photo_url": p.user.avatar_url,
-        "linkedin_url": links.get("linkedin", ""),
-        "website_url": p.website_url,
+        "linkedin_url": _public_link(links.get("linkedin", "")),
+        "website_url": _public_link(p.website_url),
         "expertise": list(p.expertise or []),
     }
 
