@@ -73,7 +73,7 @@ export function MyLearningPage() {
       <LearnerHeader>
         <div className="mb-6">
           <h1 className="text-2xl font-bold tracking-tight sm:text-4xl">
-            Continue your <span className="text-primary">learning</span>
+            My Learning
           </h1>
         </div>
       </LearnerHeader>
@@ -97,7 +97,7 @@ export function MyLearningPage() {
       ) : (
         <>
           {current ? (
-            <Card className="flex animate-reveal flex-col gap-5 rounded-2xl p-5 sm:flex-row sm:items-center sm:p-6">
+            <Card className="flex flex-col gap-5 rounded-2xl p-5 sm:flex-row sm:items-center sm:p-6">
               <CourseThumb src={current.thumbnail_url} title={current.title} className="sm:w-56" />
               <div className="min-w-0 flex-1">
                 <Badge tone="primary">{current.progress_pct > 0 ? 'In progress' : 'Up next'}</Badge>
@@ -127,7 +127,7 @@ export function MyLearningPage() {
                   className={cn(
                     'flex h-11 items-center justify-center gap-3 rounded-xl px-3 text-sm font-semibold transition-all',
                     filter === option.value
-                      ? 'bg-gradient-to-r from-[#ff9418] to-[#f26a00] text-white shadow-[0_6px_16px_rgba(242,106,0,0.2)]'
+                      ? 'bg-primary-soft text-text'
                       : 'text-muted hover:bg-surface-2 hover:text-text',
                   )}
                 >
@@ -157,7 +157,7 @@ export function MyLearningPage() {
                 onClick={() => setView('grid')}
                 aria-pressed={view === 'grid'}
                 aria-label="Grid view"
-                className={cn('flex size-8 items-center justify-center rounded-lg transition-colors', view === 'grid' ? 'bg-primary text-on-primary' : 'text-muted hover:bg-surface-2 hover:text-text')}
+                className={cn('flex size-11 items-center justify-center rounded-lg transition-colors', view === 'grid' ? 'bg-primary text-on-primary' : 'text-muted hover:bg-surface-2 hover:text-text')}
               >
                 <LayoutGrid className="size-[18px]" />
               </button>
@@ -166,7 +166,7 @@ export function MyLearningPage() {
                 onClick={() => setView('list')}
                 aria-pressed={view === 'list'}
                 aria-label="List view"
-                className={cn('flex size-8 items-center justify-center rounded-lg transition-colors', view === 'list' ? 'bg-primary text-on-primary' : 'text-muted hover:bg-surface-2 hover:text-text')}
+                className={cn('flex size-11 items-center justify-center rounded-lg transition-colors', view === 'list' ? 'bg-primary text-on-primary' : 'text-muted hover:bg-surface-2 hover:text-text')}
               >
                 <List className="size-[18px]" />
               </button>
@@ -178,12 +178,12 @@ export function MyLearningPage() {
               <p className="mt-1 text-sm text-muted">Choose another filter to see your courses.</p>
             </Card>
           ) : view === 'grid' ? (
-            <div className="stagger grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
               {filteredItems.map((c) => (
-                <Link key={c.enrollment_id} to={`/learn/${c.slug}`} className="group rounded-2xl border border-border bg-surface p-3 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow">
+                <Link key={c.enrollment_id} to={`/learn/${c.slug}`} className="group rounded-2xl border border-border bg-surface p-3 shadow-sm transition-all hover:shadow">
                   <CourseThumb src={c.thumbnail_url} title={c.title} />
                   <div className="px-1 pt-3 pb-1">
-                    <h3 className="line-clamp-2 text-[15px] font-semibold group-hover:text-primary">{c.title}</h3>
+                    <h3 className="line-clamp-2 text-base font-semibold group-hover:text-primary">{c.title}</h3>
                     {c.org_name ? (
                       <p className="mt-1 inline-flex items-center gap-1 text-xs text-muted">
                         <Building2 className="size-3.5" /> Assigned by {c.org_name}
@@ -201,12 +201,12 @@ export function MyLearningPage() {
               ))}
             </div>
           ) : (
-            <div className="stagger grid gap-3">
+            <div className="grid gap-3">
               {filteredItems.map((c) => (
-                <Link key={c.enrollment_id} to={`/learn/${c.slug}`} className="group flex items-center gap-4 rounded-2xl border border-border bg-surface p-3 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow">
+                <Link key={c.enrollment_id} to={`/learn/${c.slug}`} className="group flex items-center gap-4 rounded-2xl border border-border bg-surface p-3 shadow-sm transition-all hover:shadow">
                   <CourseThumb src={c.thumbnail_url} title={c.title} className="w-40 shrink-0 sm:w-48" />
                   <div className="min-w-0 flex-1">
-                    <h3 className="line-clamp-2 text-[15px] font-semibold group-hover:text-primary">{c.title}</h3>
+                    <h3 className="line-clamp-2 text-base font-semibold group-hover:text-primary">{c.title}</h3>
                     {c.org_name ? (
                       <p className="mt-1 inline-flex items-center gap-1 text-xs text-muted">
                         <Building2 className="size-3.5" /> Assigned by {c.org_name}

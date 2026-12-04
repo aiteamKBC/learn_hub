@@ -1496,3 +1496,34 @@ tracking/reversion, real audio controls, direct recordings, one document-preview
 request, team draft payloads and preparation at desktop/tablet/phone (down to 320px)
 and dark mode. Course fixture writes are intercepted; no production course data was
 edited or published. Exact CI and deployment acceptance are recorded after rollout.
+
+### Calmer learner and admin course interiors - 4 December 2026
+
+Course interiors now keep the current activity, its position and its next action
+prominent. Neutral activity icons and metadata, larger reading text with shorter
+lines, fewer decorative backgrounds and optional notes/file tools reduce competing
+information. Focus mode hides the course outline; admin focus also hides the global
+sidebar and restores it on exit. Mobile course/activity management uses labelled
+selectors. Publishing stays in Review & publish; structural and listing tools are
+available on demand. Ready recordings remain inline.
+
+Source quizzes show one question at a time, preserve the existing answer draft,
+timer and submission contract, and provide a review step before explicit submission.
+Assignments and reflections keep their existing steps and validation, showing the
+current step and an optional jump selector. Routine learner note/draft saves report
+inline instead of interrupting the work. Native learner supporting panels are
+collapsed, with discussion/announcement deep links opening their relevant panel.
+Owner-entered data, catalogue Live/Recorded/Mix pages, access, grading, permissions,
+progress, pricing and publication guards are retained; no backend or schema changes.
+
+Validation: production build/typecheck and lint pass. Browser fixtures exercise
+learner notes/completion, multi-question navigation/review/submission, locked content,
+admin pristine/dirty/reverted editing, media controls, inline recording, office
+preview, team draft payloads, mobile selectors, reversible focus, reflection and
+assignment step/save payloads, native learner and phone/tablet/desktop/dark layouts.
+Production-bundle browser acceptance and exact PR/main CI precede deployment.
+Live read-only acceptance and protected-state comparison are recorded after rollout.
+
+Design references: W3C cognitive guidance on [clear page structure](https://www.w3.org/WAI/WCAG2/supplemental/patterns/o2p03-page-structure/)
+and [helping users focus](https://www.w3.org/WAI/WCAG2/supplemental/objectives/o5-user-focus/).
+This is a UI accessibility improvement, not a claim of a user study or certification.

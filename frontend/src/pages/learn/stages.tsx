@@ -152,10 +152,9 @@ function VideoPending({ lecture, enrollmentId }: { lecture: Lecture; enrollmentI
 export function Sheet({ lecture, children, icon, meta }: { lecture: Lecture; children: React.ReactNode; icon?: React.ReactNode; meta?: React.ReactNode }) {
   return (
     <div className="relative isolate rounded-2xl border border-border bg-surface">
-      <Backdrop variant="notebook" height={280} />
       <article className="relative mx-auto max-w-3xl px-4 pt-8 pb-10 sm:px-8 sm:pt-12">
-        <div className="animate-reveal"><ActivityHeading title={lecture.title} kind={lecture.kind} completed={lecture.completed}>{meta ? <span>{meta}</span> : null}{icon ? <span>{icon}</span> : null}</ActivityHeading></div>
-        <div className="mt-6 animate-reveal [animation-delay:60ms]">{children}</div>
+        <div className=""><ActivityHeading title={lecture.title} kind={lecture.kind} completed={lecture.completed}>{meta ? <span>{meta}</span> : null}{icon ? <span>{icon}</span> : null}</ActivityHeading></div>
+        <div className="mt-8 course-stage-body">{children}</div>
       </article>
     </div>
   )
@@ -270,7 +269,7 @@ export function LiveStage(props: StageProps) {
           </div>
           <div>
             {state === 'live' ? (
-              <Badge tone="danger" dot className="animate-pulse">Live now</Badge>
+              <Badge tone="danger" dot>Live now</Badge>
             ) : state === 'upcoming' ? (
               <Badge tone="primary">Starts in {until(starts! - now)}</Badge>
             ) : state === 'ended' ? (

@@ -1,4 +1,4 @@
-import { ArrowLeft, Award, BookOpenText, CalendarClock, ChevronDown, ChevronLeft, ChevronRight, Info, ListTree, Lock, Megaphone, MessagesSquare, NotebookPen, PartyPopper, Star, Target } from 'lucide-react'
+import { ArrowLeft, Award, BookOpenText, CalendarClock, ChevronDown, ChevronLeft, ChevronRight, Info, ListTree, Lock, Megaphone, MessagesSquare, NotebookPen, PartyPopper, Star } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Navigate, useParams, useSearchParams } from 'react-router-dom'
 import { toast } from '@/lib/toast'
@@ -7,7 +7,6 @@ import { ActivityHeading, sectionTitle } from '@/components/learning/CourseWorks
 import { ApiError } from '@/api/client'
 import { ActorSwitcher } from '@/components/dev/ActorSwitcher'
 import { Backdrop } from '@/components/art/backdrops'
-import { DashboardBackdrop } from '@/components/art/dashboard-backdrop'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent } from '@/components/ui/dialog'
 import { LogoMark } from '@/components/ui/logo'
@@ -61,9 +60,6 @@ function PlayerTopNav({ player, doneCount, total, onOpenContents }: { player?: P
         </Button>
         {player ? <h1 className="min-w-0 truncate text-base font-bold sm:text-lg lg:text-xl">{player.title}</h1> : <Skeleton className="h-6 w-40" />}
         <span aria-hidden className="hidden h-7 w-px bg-border xl:block" />
-        <p className="hidden min-w-0 flex-1 truncate text-sm font-medium xl:block">
-          {player?.title.toLowerCase().includes('manual handling') ? 'Learn safe and effective manual handling practices in the workplace.' : `Build practical knowledge and confidence throughout ${player?.title ?? 'this course'}.`}
-        </p>
         {player ? (
           <div className="ml-auto hidden shrink-0 items-center gap-4 xl:flex">
             <span className="whitespace-nowrap text-sm font-semibold tabular">{Math.round(player.progress_pct)}% complete</span>
@@ -136,8 +132,7 @@ export function PlayerPage() {
   const activeSecondary = secondaryTabs.find((item) => item.value === tab)
 
   return (
-    <div className="relative min-h-dvh">
-      <DashboardBackdrop className="fixed inset-0 -z-10" />
+    <div className="calm-learning relative min-h-dvh">
       <PlayerTopNav player={p} doneCount={doneCount} total={all.length} onOpenContents={() => setDrawer(true)} />
 
       {error ? (
@@ -162,7 +157,7 @@ export function PlayerPage() {
       ) : (
         <div className={cn('course-workspace course-native-columns mx-auto grid w-full gap-6 px-3 py-6 sm:px-6', !sidebar && 'is-outline-hidden')}>
           <main id="main" className="min-w-0">
-            {!sidebar ? <Button variant="secondary" className="mb-5 hidden lg:inline-flex" onClick={() => setSidebar(true)}><ListTree />Show course contents</Button> : null}
+            <div className="course-view-tools"><Button variant="ghost" className="hidden lg:inline-flex" aria-pressed={!sidebar} onClick={() => setSidebar(value => !value)}>{sidebar ? 'Focus on activity' : 'Show course contents'}</Button></div>
             {lecture.data?.kind === 'video' ? <div className="mb-6"><ActivityHeading title={lecture.data.title} kind={lecture.data.kind} context={p?.sections.find(item => item.lectures.some(child => child.key === key))?.title ? sectionTitle(p.sections.find(item => item.lectures.some(child => child.key === key))!.title) : undefined} duration={minutes(lecture.data.duration_sec)} completed={lecture.data.completed} /></div> : null}
             <div className="w-full overflow-hidden sm:rounded-2xl">
               {locked && p ? (
@@ -173,7 +168,7 @@ export function PlayerPage() {
             {p && lecture.data ? (
               <>
                 <LectureBar lecture={lecture.data} slug={route.slug} />
-                <div className="relative">
+                <details className="learning-details" open={route.tab ? true : undefined}><summary>Notes, questions and course information</summary><div className="learning-details-body">
                   <Tabs value={tab} onValueChange={(v) => setTab(v)} className="relative mt-2 overflow-hidden rounded-2xl border border-border bg-surface px-5 pb-4 shadow-sm">
                     <nav aria-label="Lesson sections" className="flex items-stretch border-b border-border lg:hidden">
                       <Menu>
@@ -237,7 +232,7 @@ export function PlayerPage() {
                       <ReviewPanel player={p} />
                     </TabsContent>
                   </Tabs>
-                </div>
+                </div></details>
               </>
             ) : null}
           </main>
@@ -407,27 +402,5 @@ function LectureBar({ lecture, slug }: { lecture: Lecture; slug: string }) {
 }
 
 function Overview({ player, lecture }: { player: Player; lecture: Lecture }) {
-  const manualHandling = player.title.toLowerCase().includes('manual handling') || lecture.title.toLowerCase().includes('lifting')
-  const description = manualHandling
-    ? 'Learn how to position your feet, bend your knees and lift safely while protecting your back.'
-    : `Build practical knowledge and confidence in ${lecture.title.toLowerCase()}.`
-  const objective = manualHandling
-    ? 'Apply the key steps of a safe lifting technique to reduce the risk of injury.'
-    : `Apply the main ideas from ${lecture.title} confidently in a practical setting.`
-  return (
-    <div className="grid gap-5 pb-1">
-      <div>
-        <h2 className="text-lg font-bold tracking-tight">About this lesson</h2>
-        <p className="mt-1 text-sm leading-relaxed text-text">{description}</p>
-      </div>
-      <div className="flex items-center gap-4 rounded-2xl bg-primary-soft/75 px-5 py-4">
-        <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-surface text-primary shadow-sm"><Target className="size-5" /></span>
-        <div>
-          <h3 className="font-semibold text-primary-soft-text">Learning objective</h3>
-          <p className="text-sm text-text">{objective}</p>
-        </div>
-      </div>
-      {lecture.resources?.length ? <Resources lecture={lecture} enrollmentId={player.enrollment_id} slug={player.slug} /> : null}
-    </div>
-  )
+  return <div className="grid gap-5"><p className="text-muted">Use Notes for your own ideas, Q&amp;A to ask a question, or Announcements for course updates.</p>{lecture.resources?.length ? <Resources lecture={lecture} enrollmentId={player.enrollment_id} slug={player.slug} /> : null}</div>
 }
