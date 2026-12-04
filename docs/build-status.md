@@ -1471,3 +1471,28 @@ all three services active, private storage configured and all nine original facu
 photos returning image/200. Sixteen protected data signatures were recorded before
 publication. Candidate/merged-main CI and actual deployment acceptance are recorded
 separately after publication; they are not claimed by this candidate note.
+
+
+### Admin course workspace and cover performance - 4 December 2026
+
+The candidate corrects pristine-editor dirty tracking and matches the supplied Lovable
+audio layout with waveform seeking, skip controls, speed buttons and volume. Ready
+recordings appear inline, and office previews avoid a redundant media-grant request.
+Course setup now includes level, language, outcomes and access duration. Teaching team
+links approved profiles to lead/assistant/coach roles and explicit content-editing
+permission; draft saves do not grant permissions or update public details. Publication
+retains the existing transactional version/readiness/access guards and restores only
+managed teaching-link permissions. Learners can see published teaching roles. The
+owner will enter actual course data, prices, instructors and availability.
+
+Catalogue covers use full-aspect smaller renditions, conditional immutable responses
+and a warm server cache. Source-cover fallbacks use one bounded five-second request
+and short-lived redirect/failure caches so unavailable thumbnails do not hold workers
+through three long retries. Review reads load their related records together.
+
+Validation: 94 focused backend tests plus one cover retry-budget test, frontend
+build/typecheck/lint, Django and migration checks pass. Browser fixtures verify dirty
+tracking/reversion, real audio controls, direct recordings, one document-preview
+request, team draft payloads and preparation at desktop/tablet/phone (down to 320px)
+and dark mode. Course fixture writes are intercepted; no production course data was
+edited or published. Exact CI and deployment acceptance are recorded after rollout.

@@ -28,6 +28,7 @@ class PriceOut(Schema):
 
 
 class InstructorBrief(Schema):
+    role: str = ""
     id: UUID
     name: str
     headline: str = ""

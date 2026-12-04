@@ -490,6 +490,11 @@ def course_detail(request, slug: str, currency: str | None = None):
                          "headline": p.headline if p else "", "slug": p.public_slug if p else None})  # fmt: skip
     source = recordings.sources_for([course]).get(course.id)
     material = lms_catalog.public_deliveries([course]).get(course.id)
+    from .lms_course_setup import role_map
+
+    roles = role_map(material)
+    for profile in profiles:
+        profile["role"] = roles.get(str(profile["id"]), "instructor")
     if source and source.presenter_name:
         profiles = [
             {

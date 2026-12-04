@@ -1,3 +1,4 @@
+import { coverImage } from '@/features/catalogue/coverImage'
 import { type Bundle, useBundles } from '@/features/corporate/api'
 import { BuyBundle } from '@/features/corporate/BasketDialog'
 import { useIsOrgAdmin } from '@/features/org/api'
@@ -908,7 +909,7 @@ function FeaturedCourseCard({ course }: { course: CourseCardData }) {
     <Link to={`/courses/${course.slug}`} className="group flex flex-col overflow-hidden rounded-2xl border border-border bg-surface shadow-sm transition-all duration-300 ease-out hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-lg motion-reduce:transition-none motion-reduce:hover:translate-y-0">
       <div className="aspect-[16/10] overflow-hidden bg-surface-2">
         {course.thumbnail_url && !broken ? (
-          <img src={course.thumbnail_url} alt="" loading="lazy" decoding="async" onError={() => setBroken(true)} className="h-full w-full object-cover object-center transition-transform duration-500 ease-out group-hover:scale-[1.03]" />
+          <img {...coverImage(course.thumbnail_url)} alt="" loading="lazy" decoding="async" onError={() => setBroken(true)} className="h-full w-full object-cover object-center transition-transform duration-500 ease-out group-hover:scale-[1.03]" />
         ) : (
           <CourseThumb src={null} title={course.title} category={course.category} className="!aspect-[16/10] h-full rounded-none transition-transform duration-500 ease-out group-hover:scale-[1.03]" />
         )}

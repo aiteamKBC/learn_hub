@@ -163,3 +163,31 @@
 @media (prefers-reduced-motion: reduce) {
   .course-workspace *, .lms-review-workspace * { scroll-behavior: auto !important; transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
 }
+
+.course-audio-player { position: relative; min-width: 0; border: 1px solid var(--border); border-radius: 1.5rem; overflow: hidden; --audio-ink: #7540ad; --audio-soft: #f4f0fa; }
+.course-audio-artwork { padding: clamp(1rem, 2.5vw, 2rem); background: var(--audio-soft); }
+.course-audio-eyebrow { color: var(--audio-ink); font-weight: 700; font-size: .75rem; letter-spacing: .12em; text-transform: uppercase; }
+.course-audio-artwork h3 { margin-top: .5rem; font-size: clamp(1.1rem, 1.5vw, 1.5rem); font-weight: 700; line-height: 1.4; }
+.course-audio-wave { position: relative; height: 7rem; margin-top: 1.5rem; }
+.course-audio-wave > div { height: 100%; display: flex; align-items: center; gap: 3px; }
+.course-audio-wave span { flex: 1; min-width: 0; border-radius: 4px; background: color-mix(in srgb, var(--audio-ink) 24%, transparent); }
+.course-audio-wave span.is-played { background: var(--audio-ink); }
+.course-audio-wave input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.course-audio-wave:focus-within { outline: 2px solid var(--audio-ink); outline-offset: 4px; border-radius: .5rem; }
+.course-audio-times { display: flex; justify-content: space-between; gap: 1rem; margin-top: .75rem; font-size: .875rem; font-variant-numeric: tabular-nums; }
+.course-audio-times output { font-weight: 600; }
+.course-audio-times > span { color: var(--text-muted); }
+.course-audio-controls { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1.5rem; padding: clamp(1rem, 2.5vw, 2rem); background: var(--surface); }
+.course-audio-transport { display: flex; align-items: center; gap: .75rem; }
+.course-audio-transport .course-audio-play { width: 4.5rem; height: 4.5rem; padding: 0; border-radius: 50%; background: var(--audio-ink); color: white; }
+.course-audio-play > svg { width: 1.7rem; height: 1.7rem; }
+.course-audio-options { display: grid; gap: 1rem; }
+.course-audio-options [role=group] { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; font-size: .875rem; }
+.course-audio-options [role=group] > span { color: var(--text-muted); margin-right: .25rem; }
+.course-audio-options [role=group] button { min-width: 2.75rem; min-height: 2.75rem; padding: .45rem; border: 1px solid var(--border); border-radius: 50%; background: var(--surface); }
+.course-audio-options [role=group] button[aria-pressed=true] { color: white; background: var(--audio-ink); border-color: var(--audio-ink); }
+.course-audio-volume { display: flex; align-items: center; justify-content: flex-end; gap: .6rem; }
+.course-audio-volume input { width: 7rem; accent-color: var(--audio-ink); }
+.course-audio-error { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; padding: 1rem; border-top: 1px solid var(--border); font-size: .875rem; }
+.dark .course-audio-player { --audio-ink: #b88ce6; --audio-soft: #292135; }
+@media (max-width: 600px) { .course-audio-controls { justify-content: center; } .course-audio-options { width: 100%; justify-items: center; } .course-audio-volume { justify-content: center; } .course-audio-wave { height: 5rem; } }

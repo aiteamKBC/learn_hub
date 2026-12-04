@@ -132,3 +132,12 @@ main:has(> .lms-review-workspace) {
     max-height: calc(100dvh - 9rem);
   }
 }
+
+/* Match the reference's compact activity header and keep tools out of the preview. */
+.lms-review-workspace .course-activity-heading > .course-type-icon { display: none; }
+.lms-review-workspace .course-activity-heading > .min-w-0 { display: flex; flex-direction: column; }
+.lms-review-workspace .course-activity-meta { order: -1; margin-top: 0; margin-bottom: .75rem; margin-left: 0; }
+.lms-review-workspace .course-activity-context { order: 1; margin: .5rem 0 0; }
+.lms-review-workspace .course-activity-heading h2 { font-size: clamp(1.2rem, 1.6vw, 1.6rem); }
+.lms-review-workspace .course-content-card { padding: clamp(1rem, 1.8vw, 1.75rem); gap: 1.25rem; }
+.lms-review-workspace .course-outline-scroll { max-height: calc(100dvh - 18rem); }
