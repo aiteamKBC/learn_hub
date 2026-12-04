@@ -422,6 +422,65 @@ def fulfil_coaching_order(
             )
 
 
+def coaching_line(course_id, quantity: int, title: str) -> tuple[dict, int, int]:
+    """A Stripe line for ``quantity`` coached places on a course, bought together with
+    the course itself (live booking). Returns (line, unit_minor, sessions)."""
+    offer = require_offer(course_id)
+    line = {
+        "quantity": quantity,
+        "price_data": {
+            "currency": "gbp",
+            "unit_amount": offer.price_minor,
+            "product_data": {"name": f"Coaching: {title}"[:250]},
+        },
+    }
+    return line, offer.price_minor, offer.sessions_included
+
+
+def start_bundled_order(*, user, course_id) -> CoachingOrder:
+    """B2C live: a personal coach paid in the same checkout as the live place. The
+    learner has no access yet, so this skips the access check; the plan starts when the
+    live place is paid (``fulfil_bundled_order``)."""
+    offer = require_offer(course_id)
+    if live_plan(user_id=user.id, course_id=course_id, org_id=None):
+        raise ServiceError("already_coached", "You already have a coach for this course.")
+    return CoachingOrder.objects.create(
+        user=user,
+        org_id=None,
+        course_id=course_id,
+        quantity=1,
+        unit_minor=offer.price_minor,
+        total_minor=offer.price_minor,
+        sessions_included=offer.sessions_included,
+    )
+
+
+def fulfil_bundled_order(*, order_id, payment_intent: str = "") -> None:
+    """The live place it came with was paid: mark the coaching paid and queue the plan
+    for the admin to assign a coach. Safe to call twice."""
+    from core.tenancy import tenant_context
+
+    with transaction.atomic(), tenant_context(staff=True):
+        order = CoachingOrder.objects.select_for_update().filter(pk=order_id).first()
+        if order is None or order.status != CoachingOrder.Status.PENDING:
+            return
+        order.status, order.paid_at, order.payment_intent = (
+            CoachingOrder.Status.PAID,
+            timezone.now(),
+            payment_intent,
+        )
+        order.save(update_fields=["status", "paid_at", "payment_intent", "updated_at"])
+        if not live_plan(user_id=order.user_id, course_id=order.course_id, org_id=None):
+            _create_plan(
+                user_id=order.user_id,
+                course_id=order.course_id,
+                org_id=None,
+                sessions=order.sessions_included,
+                source=CoachingPlan.Source.COACHING_ORDER,
+                coaching_order=order,
+            )
+
+
 def expire_coaching_order(order_id) -> None:
     from core.tenancy import tenant_context
 

@@ -139,8 +139,17 @@ def intakes_for(course, user=None) -> dict:
 # ------------------------------------------------------------------ booking
 
 
-def book(request, cohort_id) -> dict:
+def book(request, cohort_id, with_coaching: bool = False) -> dict:
     user = request.user
+    if with_coaching:  # refuse before a place is held if this course has no coaching
+        from apps.learning.coaching import live_plan, require_offer
+
+        with tenant_context(staff=True):
+            course_id = LiveCohort.objects.filter(pk=cohort_id).values_list("course_id", flat=True).first()
+        if course_id:
+            require_offer(course_id)
+            if live_plan(user_id=user.id, course_id=course_id, org_id=None):
+                raise ServiceError("already_coached", "You already have a coach for this course.")
     with transaction.atomic(), tenant_context(staff=True):
         cohort = LiveCohort.objects.select_for_update().filter(pk=cohort_id, private_org__isnull=True).first()
         if cohort is None or cohort.scheduled_start is None:
@@ -173,10 +182,17 @@ def book(request, cohort_id) -> dict:
         lines.append({"price_data": {"currency": "gbp", "unit_amount": p["amount_minor"],
                                      "product_data": {"name": f"{title}: instalment {p['sequence']} (already due)"}},
                       "quantity": 1})  # fmt: skip
+    meta = {"kind": "personal_live_deposit", "id": str(seat.id), "user_id": str(user.id)}
+    if with_coaching:  # C1: a personal coach in the same checkout; the admin assigns one
+        from apps.learning.coaching import coaching_line, start_bundled_order
+
+        line, _unit, _sessions = coaching_line(cohort.course_id, 1, title)
+        lines.append(line)
+        meta["coaching_order_id"] = str(start_bundled_order(user=user, course_id=cohort.course_id).id)
     session = gateway.create_checkout_session(
         mode="payment",
         line_items=lines,
-        metadata={"kind": "personal_live_deposit", "id": str(seat.id), "user_id": str(user.id)},
+        metadata=meta,
         customer_email=user.email,
         customer="",
         success_url=f"{settings.FRONTEND_URL}/learn/live?booked=1",
@@ -213,6 +229,10 @@ def fulfil_deposit(session: dict, meta: dict) -> None:
                           "status": "paid" if already_due else "pending", "paid_at": now if already_due else None},
             )  # fmt: skip
         ensure_catch_up(seat)  # joined a running intake: open the recorded lessons missed
+    if meta.get("coaching_order_id"):
+        from apps.learning.coaching import fulfil_bundled_order
+
+        fulfil_bundled_order(order_id=meta["coaching_order_id"], payment_intent=seat.payment_intent)
         from apps.engagement.notify import notify
 
         notify([seat.user_id], "personal_live_booked", {"course": seat.cohort.course.title},
@@ -225,6 +245,10 @@ def close_deposit(meta: dict) -> None:
         PersonalLiveSeat.objects.filter(
             pk=meta.get("id"), status=PersonalLiveSeat.Status.PENDING_PAYMENT
         ).update(status=PersonalLiveSeat.Status.CANCELLED, updated_at=timezone.now())
+    if meta.get("coaching_order_id"):
+        from apps.learning.coaching import expire_coaching_order
+
+        expire_coaching_order(meta["coaching_order_id"])
 
 
 # ------------------------------------------------------------------ instalments

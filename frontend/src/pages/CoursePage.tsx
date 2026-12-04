@@ -502,7 +502,7 @@ export function CoursePage() {
 
           <div className="min-w-0 lg:col-start-1 lg:row-start-4">
             <Curriculum sections={c.sections} onPreview={setPreview} />
-            <div className="mt-6"><LiveIntakes slug={c.slug} /></div>
+            <div className="mt-6"><LiveIntakes slug={c.slug} courseId={c.id} /></div>
           </div>
 
           <div id="overview" className="grid min-w-0 scroll-mt-24 gap-4 md:grid-cols-3 lg:col-span-2">

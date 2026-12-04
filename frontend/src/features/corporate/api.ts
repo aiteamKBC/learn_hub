@@ -112,7 +112,8 @@ export function useRecordedCheckout() {
 export function useLiveCheckout() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (ccId: string) => unwrap(api.POST('/api/v1/corporate/live-bookings/{cc_id}/checkout', { params: { path: { cc_id: ccId } } })),
+    mutationFn: ({ ccId, coachedSeats = 0 }: { ccId: string; coachedSeats?: number }) =>
+      unwrap(api.POST('/api/v1/corporate/live-bookings/{cc_id}/checkout', { params: { path: { cc_id: ccId }, query: { coached_seats: coachedSeats } } })),
     // a passed deadline closes the booking on the server: show that, not a stale offer
     onSettled: () => qc.invalidateQueries({ queryKey: key('bookings') }),
   })
@@ -342,7 +343,7 @@ export function useLiveOffer(courseId: string) {
 export function useLiveBook() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (body: { course_id: string; quantity: number; employees: SeatEmployee[]; employees_source: 'manual' | 'csv'; cohort_id?: string | null }) => unwrap(api.POST('/api/v1/corporate/live/book', { body })),
+    mutationFn: (body: { course_id: string; quantity: number; employees: SeatEmployee[]; employees_source: 'manual' | 'csv'; cohort_id?: string | null; coached_seats: number }) => unwrap(api.POST('/api/v1/corporate/live/book', { body })),
     onSuccess: () => qc.invalidateQueries({ queryKey: key('live-bookings') }),
   })
 }

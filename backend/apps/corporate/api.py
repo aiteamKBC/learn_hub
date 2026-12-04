@@ -325,6 +325,7 @@ class LiveBookIn(Schema):
     employees: list[CheckoutEmployeeIn] = Field(..., max_length=500)
     employees_source: str = "manual"
     cohort_id: UUID | None = None  # the intake picked; empty: the soonest one open
+    coached_seats: int = Field(0, ge=0, le=500)  # C1: how many seats include a coach
 
 
 class LiveSeatPersonOut(Schema):
@@ -370,6 +371,7 @@ def live_book(request, body: LiveBookIn):
         [e.dict() for e in body.employees],
         source=body.employees_source,
         cohort_id=body.cohort_id,
+        coached_seats=body.coached_seats,
     )
 
 
@@ -654,6 +656,7 @@ def cancel_training_request(request, request_id: str):
 class LiveBookingOut(Schema):
     id: str
     cohort_id: str
+    course_id: str = ""
     course_title: str
     approved_seats: int
     status: str
@@ -715,6 +718,7 @@ def list_live_bookings(request):
             {
                 "id": str(cc.id),
                 "cohort_id": str(cc.cohort_id),
+                "course_id": str(c.course_id),
                 "course_title": c.course.title,
                 "approved_seats": cc.approved_seats,
                 "status": cc.status,
@@ -749,11 +753,12 @@ class SessionOut(Schema):
 
 
 @router.post("/live-bookings/{cc_id}/checkout", response=CorporateCheckoutOut)
-def live_checkout(request, cc_id: str):
+def live_checkout(request, cc_id: str, coached_seats: int = 0):
+    """``coached_seats`` (C1): how many of the seats include a coach."""
     org_scope(request, OrgRole.ADMIN)
     from .live_checkout import create_live_checkout
 
-    return create_live_checkout(request, cc_id)
+    return create_live_checkout(request, cc_id, max(0, min(coached_seats, 500)))
 
 
 @router.post("/live-bookings/{cc_id}/accept-included", response=CorporateOkOut)
@@ -1611,10 +1616,11 @@ def personal_live_offer(request, slug: str):
 
 
 @router.post("/live/intakes/{cohort_id}/book", response=PersonalLiveCheckoutOut)
-def personal_live_book(request, cohort_id: UUID):
+def personal_live_book(request, cohort_id: UUID, with_coaching: bool = False):
+    """``with_coaching`` (C1): add a personal coach to this live place."""
     from .personal_live import book
 
-    return {"checkout_url": book(request, cohort_id)["checkout_url"]}
+    return {"checkout_url": book(request, cohort_id, with_coaching)["checkout_url"]}
 
 
 @router.get("/my/personal-live", response=list[PersonalLiveSeatOut])

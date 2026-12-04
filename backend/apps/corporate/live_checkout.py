@@ -19,7 +19,7 @@ from core.permissions import ROLE_RANK, OrgRole
 from .models import CohortCompany, LiveCohort, SeatPurchase
 
 
-def create_live_checkout(request, cohort_company_id) -> dict:
+def create_live_checkout(request, cohort_company_id, coached_seats: int = 0) -> dict:
     # A passed deadline closes the placement. That write must survive the error the
     # buyer sees, so it happens outside the atomic block that raises.
     org_id = getattr(request, "org_id", None)
@@ -33,11 +33,11 @@ def create_live_checkout(request, cohort_company_id) -> dict:
         raise ServiceError(
             "deadline_passed", "The payment deadline has passed. Contact us to rebook.", status=410
         )
-    return _create_live_checkout(request, cohort_company_id)
+    return _create_live_checkout(request, cohort_company_id, coached_seats)
 
 
 @transaction.atomic
-def _create_live_checkout(request, cohort_company_id) -> dict:
+def _create_live_checkout(request, cohort_company_id, coached_seats: int = 0) -> dict:
     org_id = getattr(request, "org_id", None)
     if org_id is None:
         raise ServiceError("no_org", "Organization context required.", status=400)
@@ -92,6 +92,16 @@ def _create_live_checkout(request, cohort_company_id) -> dict:
         raise ServiceError("no_price", "Live training for this course has no price yet.", status=400)
     quantity = cc.approved_seats
     total = unit_price * quantity
+    coach_line, coach_unit, coach_sessions = None, 0, 0
+    if coached_seats:  # C1: a coach on some seats; the admin assigns one per person
+        from apps.learning.coaching import coaching_line
+
+        if coached_seats > quantity:
+            raise ServiceError("too_many_coached", "You chose more coached seats than seats.", status=400)
+        coach_line, coach_unit, coach_sessions = coaching_line(
+            cohort.course_id, coached_seats, cohort.course.title
+        )
+        total += coach_unit * coached_seats
     currency = "GBP"
 
     purchase = SeatPurchase.objects.create(
@@ -104,6 +114,9 @@ def _create_live_checkout(request, cohort_company_id) -> dict:
         total_minor=total,
         gbp_total_minor=total,
         status=SeatPurchase.Status.PENDING,
+        coached_seats=coached_seats,
+        coaching_unit_minor=coach_unit,
+        coaching_sessions=coach_sessions,
     )
 
     cc.seat_purchase = purchase
@@ -126,7 +139,8 @@ def _create_live_checkout(request, cohort_company_id) -> dict:
                 },
                 "quantity": quantity,
             }
-        ],
+        ]
+        + ([coach_line] if coach_line else []),
         metadata={
             "kind": "corporate_live",
             "id": str(purchase.id),

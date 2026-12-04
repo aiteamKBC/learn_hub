@@ -34,8 +34,8 @@ function PackageCard({ pkg, admin }: { pkg: Package; admin: boolean }) {
         <span className="text-lg font-semibold">{gbp(pkg.price_gbp_minor)}</span> <span className="text-muted">per {live ? 'person' : 'seat'}</span>
       </p>
       {live ? (
-        <p className="flex items-center gap-1.5 text-xs text-muted">
-          <CalendarClock className="size-3.5" /> You pay once your group and dates are confirmed.
+        <p className="flex items-start gap-1.5 text-xs text-muted">
+          <CalendarClock className="mt-0.5 size-3.5 shrink-0" /> Pick an intake. One that has not started yet runs from the first session. Pay a deposit now, then instalments.
         </p>
       ) : (
         <p className="flex items-center gap-1.5 text-xs text-muted">
@@ -117,13 +117,13 @@ function Bundles({ admin }: { admin: boolean }) {
 export function PackagesPage() {
   const admin = useIsOrgAdmin()
   const q = usePackages()
-  const { value: url, set: setUrl } = useUrlState({ tab: { kind: 'choice', options: ['recorded', 'bundles'] as const, default: 'recorded', push: true } })
+  const { value: url, set: setUrl } = useUrlState({ tab: { kind: 'choice', options: ['recorded', 'bundles', 'live'] as const, default: 'recorded', push: true } })
   useEffect(() => {
     document.title = 'Course packages · LearnHub'
   }, [])
   return (
     <>
-      <PageHeader title="Company course catalogue" description="Recorded courses use the same published price shown to individual learners. Buy seats for employees; request live training separately and agree dates with the LearnHub admin." />
+      <PageHeader title="Company course catalogue" description="Recorded courses use the same published price shown to individual learners. Buy seats for employees; or book live training: pick an intake and pay a deposit." />
       {!admin ? (
         <p className="mb-4 flex items-center gap-2 text-sm text-muted">
           <ShieldAlert className="size-4" /> Only company admins can buy seats or request training.

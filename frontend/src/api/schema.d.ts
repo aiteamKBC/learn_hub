@@ -3817,7 +3817,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Live Checkout */
+        /**
+         * Live Checkout
+         * @description ``coached_seats`` (C1): how many of the seats include a coach.
+         */
         post: operations["apps_corporate_api_live_checkout"];
         delete?: never;
         options?: never;
@@ -4307,7 +4310,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Personal Live Book */
+        /**
+         * Personal Live Book
+         * @description ``with_coaching`` (C1): add a personal coach to this live place.
+         */
         post: operations["apps_corporate_api_personal_live_book"];
         delete?: never;
         options?: never;
@@ -18440,6 +18446,11 @@ export interface components {
             employees_source: string;
             /** Cohort Id */
             cohort_id?: string | null;
+            /**
+             * Coached Seats
+             * @default 0
+             */
+            coached_seats: number;
         };
         /** LiveSeatBookingOut */
         LiveSeatBookingOut: {
@@ -18725,6 +18736,11 @@ export interface components {
             id: string;
             /** Cohort Id */
             cohort_id: string;
+            /**
+             * Course Id
+             * @default
+             */
+            course_id: string;
             /** Course Title */
             course_title: string;
             /** Approved Seats */
@@ -37340,7 +37356,9 @@ export interface operations {
     };
     apps_corporate_api_live_checkout: {
         parameters: {
-            query?: never;
+            query?: {
+                coached_seats?: number;
+            };
             header?: never;
             path: {
                 cc_id: string;
@@ -38051,7 +38069,9 @@ export interface operations {
     };
     apps_corporate_api_personal_live_book: {
         parameters: {
-            query?: never;
+            query?: {
+                with_coaching?: boolean;
+            };
             header?: never;
             path: {
                 cohort_id: string;

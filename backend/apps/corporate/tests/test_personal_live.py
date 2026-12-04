@@ -73,7 +73,7 @@ class PersonalLiveTest(renewals.LiveRenewalTest):
 
         self.client.force_login(self.me)
         r = self.client.post(f"/api/v1/corporate/live/intakes/{self.cohort.id}/book")
-        self.assertEqual(r.json()["checkout_url"], "https://stripe.example/c")
+        self.assertEqual(r.json().get("checkout_url"), "https://stripe.example/c", r.content)
         self.assertEqual(len(stripe.call_args.kwargs["line_items"]), 2)
         with tenant_context(staff=True):
             seat = PersonalLiveSeat.objects.get(user=self.me)
@@ -153,3 +153,34 @@ class PersonalLiveTest(renewals.LiveRenewalTest):
             self.client.get(f"/api/v1/corporate/live/courses/{self.course.slug}/intakes").json()["intakes"],
             [],
         )
+
+    @patch(STRIPE)
+    def test_book_with_coach_queues_plan_for_admin(self, stripe):
+        """C1: a personal coach in the live checkout; once paid the plan waits for the
+        admin to assign a coach. Without coaching on the course the option is refused."""
+        from apps.learning.coaching_models import CoachingOffer, CoachingOrder, CoachingPlan
+
+        stripe.return_value = {"id": "cs_c", "url": "https://stripe.example/c"}
+        self.client.force_login(self.me)
+        url = f"/api/v1/corporate/live/intakes/{self.cohort.id}/book"
+        r = self.client.post(f"{url}?with_coaching=true")
+        self.assertEqual(r.status_code, 400, r.content)  # no coaching offer on this course yet
+        with tenant_context(staff=True):
+            self.assertFalse(PersonalLiveSeat.objects.filter(user=self.me).exists())
+            CoachingOffer.objects.create(
+                course=self.course, price_minor=15000, sessions_included=4, is_active=True
+            )
+
+        r = self.client.post(f"{url}?with_coaching=true")
+        self.assertEqual(r.status_code, 200, r.content)
+        lines = stripe.call_args.kwargs["line_items"]
+        self.assertEqual(lines[-1]["price_data"]["unit_amount"], 15000)
+        meta = stripe.call_args.kwargs["metadata"]
+        self.assertIn("coaching_order_id", meta)
+        dispatch(_event("personal_live_deposit", {k: v for k, v in meta.items() if k != "kind"}))
+        dispatch(_event("personal_live_deposit", {k: v for k, v in meta.items() if k != "kind"}))
+        with tenant_context(staff=True):
+            self.assertEqual(CoachingOrder.objects.get(pk=meta["coaching_order_id"]).status, "paid")
+            plans = list(CoachingPlan.objects.filter(user=self.me, course=self.course))
+        self.assertEqual(len(plans), 1)
+        self.assertEqual((plans[0].status, plans[0].sessions_total), ("awaiting_coach", 4))

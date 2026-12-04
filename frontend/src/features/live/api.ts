@@ -16,7 +16,8 @@ export type LiveIntake = LiveOffer['intakes'][number]
 /** Starts Stripe checkout; the place is confirmed by the payment webhook. */
 export function useBookLiveIntake() {
   return useMutation({
-    mutationFn: (cohortId: string) => unwrap(api.POST('/api/v1/corporate/live/intakes/{cohort_id}/book', { params: { path: { cohort_id: cohortId } } })),
+    mutationFn: ({ cohortId, withCoaching = false }: { cohortId: string; withCoaching?: boolean }) =>
+      unwrap(api.POST('/api/v1/corporate/live/intakes/{cohort_id}/book', { params: { path: { cohort_id: cohortId }, query: { with_coaching: withCoaching } } })),
     onSuccess: (r) => window.location.assign(r.checkout_url),
   })
 }

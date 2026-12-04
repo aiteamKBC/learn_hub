@@ -146,3 +146,32 @@ class LiveBookingTest(SchemaTransactionTestCase):
         j = r.json()
         self.assertEqual((j["deposit_minor"], j["seat_price_minor"], j["deposit_months"]), (20000, 60000, 2))
         self.assertEqual(str(j["next_intake_starts_on"])[:10], str(cohort.scheduled_start))
+
+    @patch(STRIPE)
+    def test_coached_seats_feed_the_company_coach_pool(self, stripe):
+        """C1: coached live seats are charged in the deposit checkout and become places
+        the company gives to people; each given place waits for the admin's coach."""
+        from apps.learning import coaching
+        from apps.learning.coaching_models import CoachingOffer
+
+        self._intake(days=30)
+        with tenant_context(staff=True):
+            CoachingOffer.objects.create(
+                course=self.course, price_minor=9000, sessions_included=3, is_active=True
+            )
+        stripe.return_value = {"id": "cs_live", "url": "https://checkout.stripe.com/l"}
+        body = {"course_id": str(self.course.id), "quantity": 1, "coached_seats": 2,
+                "employees": [{"email": self.emp.email}]}  # fmt: skip
+        self.assertEqual(self._post("/live/book", body).status_code, 400)  # more coached than seats
+        body["coached_seats"] = 1
+        r = self._post("/live/book", body)
+        self.assertEqual(r.status_code, 200, r.content)
+        line = stripe.call_args.kwargs["line_items"][-1]
+        self.assertEqual((line["price_data"]["unit_amount"], line["quantity"]), (9000, 1))
+        self._pay(r.json()["purchase_id"])
+        with tenant_context(staff=True):
+            self.assertEqual(coaching.pool(org_id=self.org.id, course_id=self.course.id)["left"], 1)
+            plan = coaching.give_from_pool(
+                org_id=self.org.id, course_id=self.course.id, user_id=self.emp.id, by=self.emp
+            )
+        self.assertEqual((plan.status, plan.sessions_total), ("awaiting_coach", 3))

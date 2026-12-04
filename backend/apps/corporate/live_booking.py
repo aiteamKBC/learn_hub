@@ -117,6 +117,7 @@ def create_live_booking(
     source="manual",
     plan: dict | None = None,
     cohort_id=None,
+    coached_seats: int = 0,
 ) -> dict:
     from apps.org.models import Organization, OrgMember
 
@@ -160,6 +161,13 @@ def create_live_booking(
             if places_taken(picked) + quantity > picked.max_learners:
                 raise ServiceError("intake_full", "Not enough places left in this intake.", status=409)
         snapshot = {**snapshot, "chosen_cohort_id": str(picked.id)}
+    coach_line, coach_unit, coach_sessions = None, 0, 0
+    if coached_seats:  # C1: a coach on some seats; the admin assigns one per person
+        from apps.learning.coaching import coaching_line
+
+        if coached_seats > quantity:
+            raise ServiceError("too_many_coached", "You chose more coached seats than seats.", status=400)
+        coach_line, coach_unit, coach_sessions = coaching_line(course_id, coached_seats, offer.course.title)
     whole = bool(snapshot.get("whole"))  # private intake: one price for the company
     deposit = snapshot["deposit_minor"]
     total = deposit if whole else deposit * quantity
@@ -177,6 +185,9 @@ def create_live_booking(
             payment_plan=SeatPurchase.PaymentPlan.INSTALMENTS,
             programme_months=terms.programme_months,
             notes=f"Live deposit: first {terms.deposit_months} months",
+            coached_seats=coached_seats,
+            coaching_unit_minor=coach_unit,
+            coaching_sessions=coach_sessions,
         )
         booking = LiveBooking.objects.create(
             org_id=org_id,
@@ -215,7 +226,8 @@ def create_live_booking(
                 },
                 "quantity": 1 if whole else quantity,
             }
-        ],
+        ]
+        + ([coach_line] if coach_line else []),
         metadata={"kind": "corporate_live_deposit", "id": str(booking.id), "org_id": str(org_id)},
         customer_email=request.user.email,
         customer=(org.stripe_customer_id if org else "") or "",

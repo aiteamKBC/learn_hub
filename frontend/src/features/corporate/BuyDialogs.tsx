@@ -56,7 +56,7 @@ export function RequestLive({ pkg }: { pkg: Package }) {
       <Button variant="soft" onClick={() => setOpen(true)}>
         <Send /> Book seats
       </Button>
-      <DialogContent title={`Live training: ${pkg.course_title}`} description="Book seats in the next intake. Pay a deposit now; the rest in instalments.">
+      <DialogContent title={`Live training: ${pkg.course_title}`} description="Pick an intake. One that has not started runs from the first session; one already running lets people catch up on what they missed with recordings. Pay a deposit now, the rest in instalments.">
         {open ? <LiveBookForm courseId={pkg.course_id} footer={cancel} /> : null}
       </DialogContent>
     </Dialog>

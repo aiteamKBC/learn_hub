@@ -29,6 +29,7 @@ import {
 } from '@/features/corporate/api'
 import { fullDate, gbp } from '@/features/corporate/format'
 import { PersonPicker, QueryBlock, StatusBadge } from '@/features/corporate/ui'
+import { LiveCoachSeats, useLiveCoachOffer } from '@/features/coaching/LiveCoachOption'
 import { useIsOrgAdmin } from '@/features/org/api'
 import { CANCEL_STATUS, CANCEL_TYPE, useCancellations, useLivePayNext } from '@/features/corporate/api'
 import { RequestDialog, type RequestTarget } from './CancellationsPage'
@@ -118,7 +119,7 @@ function Requests() {
         description="We plan a group, then send you dates and a price."
         action={
           <Button asChild variant="secondary" size="sm">
-            <Link to="/business/packages">
+            <Link to="/business/packages?tab=live">
               <Send /> New request
             </Link>
           </Button>
@@ -271,6 +272,8 @@ function Attendees({ b, admin }: { b: LiveBooking; admin: boolean }) {
 function PayButton({ b }: { b: LiveBooking }) {
   const pay = useLiveCheckout()
   const included = useAcceptIncludedLiveBooking()
+  const [coached, setCoached] = useState(0)
+  const coachOffer = useLiveCoachOffer(b.course_id || undefined)
   const hasTeamCap = b.included_live_seats_remaining != null
   const canUseIncluded = hasTeamCap && b.included_live_seats_remaining! >= b.approved_seats
   if (hasTeamCap) {
@@ -291,13 +294,18 @@ function PayButton({ b }: { b: LiveBooking }) {
       </div>
     )
   }
+  const coachN = coachOffer ? Math.min(coached, b.approved_seats) : 0
+  const total = b.total_minor != null ? b.total_minor + coachN * (coachOffer?.price_gbp_minor ?? 0) : null
   return (
-    <Button
-      loading={pay.isPending} loadingText="Opening checkout…"
-      onClick={() => pay.mutate(b.id, { onSuccess: (r) => window.location.assign(r.checkout_url), onError: (e) => toast.error((e as Error).message) })}
-    >
-      <CreditCard /> Pay {b.total_minor != null ? gbp(b.total_minor) : ''}
-    </Button>
+    <div className="grid gap-2">
+      {b.course_id ? <LiveCoachSeats courseId={b.course_id} max={b.approved_seats} value={coached} onChange={setCoached} /> : null}
+      <Button
+        loading={pay.isPending} loadingText="Opening checkout…"
+        onClick={() => pay.mutate({ ccId: b.id, coachedSeats: coachN }, { onSuccess: (r) => window.location.assign(r.checkout_url), onError: (e) => toast.error((e as Error).message) })}
+      >
+        <CreditCard /> Pay {total != null ? gbp(total) : ''}
+      </Button>
+    </div>
   )
 }
 

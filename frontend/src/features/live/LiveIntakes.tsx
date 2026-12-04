@@ -9,20 +9,23 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { gbp } from '@/features/corporate/format'
+import { LiveCoachTick, useLiveCoachOffer } from '@/features/coaching/LiveCoachOption'
 import { useMe } from '@/features/identity/auth'
 import { shortDate } from '@/lib/format'
+import { useState } from 'react'
+
 import { Link, useNavigate } from '@/lib/router'
 import { toast } from '@/lib/toast'
 
 import { type LiveIntake, useBookLiveIntake, useLiveIntakes } from './api'
 
-function IntakeRow({ i, mine, slug }: { i: LiveIntake; mine: boolean; slug: string }) {
+function IntakeRow({ i, mine, slug, coach, coachMinor }: { i: LiveIntake; mine: boolean; slug: string; coach: boolean; coachMinor: number }) {
   const book = useBookLiveIntake()
   const me = useMe()
   const navigate = useNavigate()
   const onBook = () => {
     if (!me.data) return navigate(`/login?next=${encodeURIComponent(`/courses/${slug}`)}`)
-    book.mutate(i.id, { onError: (e) => toast.error((e as Error).message) })
+    book.mutate({ cohortId: i.id, withCoaching: coach }, { onError: (e) => toast.error((e as Error).message) })
   }
   return (
     <li className="grid gap-3 rounded-xl border border-border p-4 sm:grid-cols-[1fr_auto] sm:items-center">
@@ -46,7 +49,7 @@ function IntakeRow({ i, mine, slug }: { i: LiveIntake; mine: boolean; slug: stri
       </div>
       <div className="grid gap-1 sm:justify-items-end">
         <span className="text-sm">
-          Pay now <strong className="tabular">{gbp(i.pay_now_minor)}</strong>
+          Pay now <strong className="tabular">{gbp(i.pay_now_minor + (coach ? coachMinor : 0))}</strong>
         </span>
         {mine ? (
           <Button asChild variant="secondary" size="sm">
@@ -62,8 +65,12 @@ function IntakeRow({ i, mine, slug }: { i: LiveIntake; mine: boolean; slug: stri
   )
 }
 
-export function LiveIntakes({ slug }: { slug: string }) {
+export function LiveIntakes({ slug, courseId }: { slug: string; courseId?: string }) {
   const q = useLiveIntakes(slug)
+  const me = useMe()
+  const [coach, setCoach] = useState(false)
+  const offer = useLiveCoachOffer(courseId, !!me.data)
+  const withCoach = coach && !!offer && !offer.plan_id
   if (q.isLoading) return <Skeleton className="h-40 rounded-2xl" />
   const o = q.data
   if (!o?.available || !o.plan) return null
@@ -82,10 +89,15 @@ export function LiveIntakes({ slug }: { slug: string }) {
         {plan.programme_months} months with a tutor. {gbp(plan.deposit_minor)} deposit covers the first {plan.deposit_months} months
         {plan.instalments.length ? `, then ${plan.instalments.map((p) => `${gbp(p.amount_minor)} for ${p.months} months`).join(', ')}` : ''}. Total {gbp(plan.seat_price_minor)}.
       </p>
+      {courseId && me.data && o.intakes.length ? (
+        <div className="mt-4">
+          <LiveCoachTick courseId={courseId} checked={coach} onChange={setCoach} />
+        </div>
+      ) : null}
       {o.intakes.length ? (
         <ul className="stagger mt-4 grid gap-3">
           {o.intakes.map((i) => (
-            <IntakeRow key={i.id} i={i} mine={o.my_seat_cohort_id === i.id} slug={slug} />
+            <IntakeRow key={i.id} i={i} mine={o.my_seat_cohort_id === i.id} slug={slug} coach={withCoach} coachMinor={offer?.price_gbp_minor ?? 0} />
           ))}
         </ul>
       ) : (

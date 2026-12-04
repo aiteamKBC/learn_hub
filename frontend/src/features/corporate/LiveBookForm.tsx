@@ -15,6 +15,8 @@ import { toast } from '@/lib/toast'
 
 import { useLiveBook, useLiveOffer } from './api'
 import { useEmployeeEntry } from './EmployeeList'
+import { LiveCoachSeats, useLiveCoachOffer } from '@/features/coaching/LiveCoachOption'
+
 import { gbp } from './format'
 
 const MAX = 500
@@ -25,6 +27,8 @@ export function LiveBookForm({ courseId, footer, onRequestPrivate }: { courseId:
   const entry = useEmployeeEntry(qty)
   const book = useLiveBook()
   const [picked, setPicked] = useState<string | null>(null)
+  const [coached, setCoached] = useState(0)
+  const coachOffer = useLiveCoachOffer(courseId)
 
   if (offer.isLoading) return <Skeleton className="h-48" />
   if (offer.error || !offer.data)
@@ -46,7 +50,7 @@ export function LiveBookForm({ courseId, footer, onRequestPrivate }: { courseId:
   const pay = () =>
     !book.isPending &&
     book.mutate(
-      { course_id: courseId, quantity: qty, employees: entry.rows, employees_source: entry.mode, cohort_id: chosen?.id ?? null },
+      { course_id: courseId, quantity: qty, employees: entry.rows, employees_source: entry.mode, cohort_id: chosen?.id ?? null, coached_seats: coachOffer ? Math.min(coached, qty) : 0 },
       { onSuccess: (r) => window.location.assign(r.checkout_url), onError: (e) => toast.error((e as Error).message) },
     )
 
@@ -142,11 +146,19 @@ export function LiveBookForm({ courseId, footer, onRequestPrivate }: { courseId:
         </p>
       </section>
 
+      <LiveCoachSeats courseId={courseId} max={qty} value={coached} onChange={setCoached} />
+
       <dl className="grid gap-1.5 rounded-lg bg-surface-2 p-4 text-sm">
         <div className="flex justify-between font-semibold">
           <dt>Deposit to pay now</dt>
           <dd className="tabular">{gbp(o.deposit_minor * qty)}</dd>
         </div>
+        {coachOffer && Math.min(coached, qty) > 0 ? (
+          <div className="flex justify-between">
+            <dt>Coaching ({Math.min(coached, qty)} seat{Math.min(coached, qty) === 1 ? '' : 's'})</dt>
+            <dd className="tabular">{gbp(coachOffer.price_gbp_minor * Math.min(coached, qty))}</dd>
+          </div>
+        ) : null}
         {dueToo ? (
           <div className="flex justify-between text-muted">
             <dt>Then due straight away (months already gone)</dt>
