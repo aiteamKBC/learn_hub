@@ -1,0 +1,806 @@
+{
+  "status": "validated_layout_candidate",
+  "date_utc": "2026-12-04T15:18:52.356162+00:00",
+  "changes": [
+    "Single natural-aspect cover without blurred backing; small lower-left bevel begins below the title/logo region",
+    "Move image edit action off the artwork into the card footer; preserve source and owned image files",
+    "Container-based card, display-editor and week/content columns with wrapping metadata and bounded week navigation",
+    "Compact mobile toolbar anchored at the viewport top, rather than leaving a 64px gap",
+    "Mount activity price controls only for the opened week, retaining unsaved prices when collapsed"
+  ],
+  "validation": {
+    "typecheck_vite": "PASS",
+    "focused_lint": "PASS",
+    "responsive": {
+      "phase": "after",
+      "base": "http://127.0.0.1:5187",
+      "rows": [
+        {
+          "width": 320,
+          "section": "catalogue",
+          "overflow": false,
+          "offenders": [
+            {
+              "tag": "BUTTON",
+              "css": "inline-flex h-10 items-center gap-2 rounded-md px-3 text-sm font-medium whitespace-nowrap text-muted transition-colors hover:text-text focus-visible:bg-primary-"
+            },
+            {
+              "tag": "svg",
+              "css": "[object SVGAnimatedString]"
+            },
+            {
+              "tag": "path",
+              "css": "[object SVGAnimatedString]"
+            },
+            {
+              "tag": "BUTTON",
+              "css": "inline-flex h-10 items-center gap-2 rounded-md px-3 text-sm font-medium whitespace-nowrap text-muted transition-colors hover:text-text focus-visible:bg-primary-"
+            },
+            {
+              "tag": "svg",
+              "css": "[object SVGAnimatedString]"
+            },
+            {
+              "tag": "path",
+              "css": "[object SVGAnimatedString]"
+            },
+            {
+              "tag": "BUTTON",
+              "css": "inline-flex h-10 items-center gap-2 rounded-md px-3 text-sm font-medium whitespace-nowrap text-muted transition-colors hover:text-text focus-visible:bg-primary-"
+            },
+            {
+              "tag": "svg",
+              "css": "[object SVGAnimatedString]"
+            }
+          ],
+          "toolbar": {
+            "visible": true,
+            "top": 0,
+            "height": 48
+          }
+        },
+        {
+          "width": 320,
+          "section": "display",
+          "overflow": false,
+          "offenders": [],
+          "toolbar": {
+            "visible": true,
+            "top": 0,
+            "height": 48
+          }
+        },
+        {
+          "width": 320,
+          "section": "content",
+          "overflow": false,
+          "offenders": [],
+          "toolbar": {
+            "visible": true,
+            "top": 0,
+            "height": 48
+          }
+        },
+        {
+          "width": 320,
+          "section": "pricing",
+          "overflow": false,
+          "offenders": [],
+          "toolbar": {
+            "visible": true,
+            "top": 0,
+            "height": 48
+          }
+        },
+        {
+          "width": 360,
+          "section": "catalogue",
+          "overflow": false,
+          "offenders": [
+            {
+              "tag": "BUTTON",
+              "css": "inline-flex h-10 items-center gap-2 rounded-md px-3 text-sm font-medium whitespace-nowrap text-muted transition-colors hover:text-text focus-visible:bg-primary-"
+            },
+            {
+              "tag": "BUTTON",
+              "css": "inline-flex h-10 items-center gap-2 rounded-md px-3 text-sm font-medium whitespace-nowrap text-muted transition-colors hover:text-text focus-visible:bg-primary-"
+            },
+            {
+              "tag": "svg",
+              "css": "[object SVGAnimatedString]"
+            },
+            {
+              "tag": "path",
+              "css": "[object SVGAnimatedString]"
+            },
+            {
+              "tag": "BUTTON",
+              "css": "inline-flex h-10 items-center gap-2 rounded-md px-3 text-sm font-medium whitespace-nowrap text-muted transition-colors hover:text-text focus-visible:bg-primary-"
+            },
+            {
+              "tag": "svg",
+              "css": "[object SVGAnimatedString]"
+            },
+            {
+              "tag": "path",
+              "css": "[object SVGAnimatedString]"
+            },
+            {
+              "tag": "path",
+              "css": "[object SVGAnimatedString]"
+            }
+          ],
+          "toolbar": {
+            "visible": true,
+            "top": 0,
+            "height": 48
+          }
+        },
+        {
+          "width": 360,
+          "section": "display",
+          "overflow": false,
+          "offenders": [],
+          "toolbar": {
+            "visible": true,
+            "top": 0,
+            "height": 48
+          }
+        },
+        {
+          "width": 360,
+          "section": "content",
+          "overflow": false,
+          "offenders": [],
+          "toolbar": {
+            "visible": true,
+            "top": 0,
+            "height": 48
+          }
+        },
+        {
+          "width": 360,
+          "section": "pricing",
+          "overflow": false,
+          "offenders": [],
+          "toolbar": {
+            "visible": true,
+            "top": 0,
+            "height": 48
+          }
+        },
+        {
+          "width": 390,
+          "section": "catalogue",
+          "overflow": false,
+          "offenders": [
+            {
+              "tag": "BUTTON",
+              "css": "inline-flex h-10 items-center gap-2 rounded-md px-3 text-sm font-medium whitespace-nowrap text-muted transition-colors hover:text-text focus-visible:bg-primary-"
+            },
+            {
+              "tag": "BUTTON",
+              "css": "inline-flex h-10 items-center gap-2 rounded-md px-3 text-sm font-medium whitespace-nowrap text-muted transition-colors hover:text-text focus-visible:bg-primary-"
+            },
+            {
+              "tag": "svg",
+              "css": "[object SVGAnimatedString]"
+            },
+            {
+              "tag": "path",
+              "css": "[object SVGAnimatedString]"
+            },
+            {
+              "tag": "BUTTON",
+              "css": "inline-flex h-10 items-center gap-2 rounded-md px-3 text-sm font-medium whitespace-nowrap text-muted transition-colors hover:text-text focus-visible:bg-primary-"
+            },
+            {
+              "tag": "svg",
+              "css": "[object SVGAnimatedString]"
+            },
+            {
+              "tag": "path",
+              "css": "[object SVGAnimatedString]"
+            },
+            {
+              "tag": "path",
+              "css": "[object SVGAnimatedString]"
+            }
+          ],
+          "toolbar": {
+            "visible": true,
+            "top": 0,
+            "height": 48
+          }
+        },
+        {
+          "width": 390,
+          "section": "display",
+          "overflow": false,
+          "offenders": [],
+          "toolbar": {
+            "visible": true,
+            "top": 0,
+            "height": 48
+          }
+        },
+        {
+          "width": 390,
+          "section": "content",
+          "overflow": false,
+          "offenders": [],
+          "toolbar": {
+            "visible": true,
+            "top": 0,
+            "height": 48
+          }
+        },
+        {
+          "width": 390,
+          "section": "pricing",
+          "overflow": false,
+          "offenders": [],
+          "toolbar": {
+            "visible": true,
+            "top": 0,
+            "height": 48
+          }
+        },
+        {
+          "width": 768,
+          "section": "catalogue",
+          "overflow": false,
+          "offenders": [
+            {
+              "tag": "BUTTON",
+              "css": "inline-flex h-10 items-center gap-2 rounded-md px-3 text-sm font-medium whitespace-nowrap text-muted transition-colors hover:text-text focus-visible:bg-primary-"
+            },
+            {
+              "tag": "BUTTON",
+              "css": "inline-flex h-10 items-center gap-2 rounded-md px-3 text-sm font-medium whitespace-nowrap text-muted transition-colors hover:text-text focus-visible:bg-primary-"
+            },
+            {
+              "tag": "svg",
+              "css": "[object SVGAnimatedString]"
+            },
+            {
+              "tag": "path",
+              "css": "[object SVGAnimatedString]"
+            },
+            {
+              "tag": "path",
+              "css": "[object SVGAnimatedString]"
+            },
+            {
+              "tag": "path",
+              "css": "[object SVGAnimatedString]"
+            },
+            {
+              "tag": "path",
+              "css": "[object SVGAnimatedString]"
+            },
+            {
+              "tag": "BUTTON",
+              "css": "inline-flex h-10 items-center gap-2 rounded-md px-3 text-sm font-medium whitespace-nowrap text-muted transition-colors hover:text-text focus-visible:bg-primary-"
+            }
+          ],
+          "toolbar": {
+            "visible": true,
+            "top": 0,
+            "height": 48
+          }
+        },
+        {
+          "width": 768,
+          "section": "display",
+          "overflow": false,
+          "offenders": [],
+          "toolbar": {
+            "visible": true,
+            "top": 0,
+            "height": 48
+          }
+        },
+        {
+          "width": 768,
+          "section": "content",
+          "overflow": false,
+          "offenders": [],
+          "toolbar": {
+            "visible": true,
+            "top": 0,
+            "height": 48
+          }
+        },
+        {
+          "width": 768,
+          "section": "pricing",
+          "overflow": false,
+          "offenders": [],
+          "toolbar": {
+            "visible": true,
+            "top": 0,
+            "height": 48
+          }
+        },
+        {
+          "width": 900,
+          "section": "catalogue",
+          "overflow": false,
+          "offenders": [
+            {
+              "tag": "BUTTON",
+              "css": "inline-flex h-10 items-center gap-2 rounded-md px-3 text-sm font-medium whitespace-nowrap text-muted transition-colors hover:text-text focus-visible:bg-primary-"
+            },
+            {
+              "tag": "BUTTON",
+              "css": "inline-flex h-10 items-center gap-2 rounded-md px-3 text-sm font-medium whitespace-nowrap text-muted transition-colors hover:text-text focus-visible:bg-primary-"
+            },
+            {
+              "tag": "svg",
+              "css": "[object SVGAnimatedString]"
+            },
+            {
+              "tag": "rect",
+              "css": "[object SVGAnimatedString]"
+            },
+            {
+              "tag": "path",
+              "css": "[object SVGAnimatedString]"
+            },
+            {
+              "tag": "path",
+              "css": "[object SVGAnimatedString]"
+            }
+          ],
+          "toolbar": {
+            "visible": true,
+            "top": 0,
+            "height": 48
+          }
+        },
+        {
+          "width": 900,
+          "section": "display",
+          "overflow": false,
+          "offenders": [],
+          "toolbar": {
+            "visible": true,
+            "top": 0,
+            "height": 48
+          }
+        },
+        {
+          "width": 900,
+          "section": "content",
+          "overflow": false,
+          "offenders": [],
+          "toolbar": {
+            "visible": true,
+            "top": 0,
+            "height": 48
+          }
+        },
+        {
+          "width": 900,
+          "section": "pricing",
+          "overflow": false,
+          "offenders": [],
+          "toolbar": {
+            "visible": true,
+            "top": 0,
+            "height": 48
+          }
+        },
+        {
+          "width": 1024,
+          "section": "catalogue",
+          "overflow": false,
+          "offenders": [
+            {
+              "tag": "BUTTON",
+              "css": "inline-flex h-10 items-center gap-2 rounded-md px-3 text-sm font-medium whitespace-nowrap text-muted transition-colors hover:text-text focus-visible:bg-primary-"
+            },
+            {
+              "tag": "BUTTON",
+              "css": "inline-flex h-10 items-center gap-2 rounded-md px-3 text-sm font-medium whitespace-nowrap text-muted transition-colors hover:text-text focus-visible:bg-primary-"
+            },
+            {
+              "tag": "svg",
+              "css": "[object SVGAnimatedString]"
+            },
+            {
+              "tag": "path",
+              "css": "[object SVGAnimatedString]"
+            },
+            {
+              "tag": "path",
+              "css": "[object SVGAnimatedString]"
+            },
+            {
+              "tag": "path",
+              "css": "[object SVGAnimatedString]"
+            },
+            {
+              "tag": "path",
+              "css": "[object SVGAnimatedString]"
+            },
+            {
+              "tag": "BUTTON",
+              "css": "inline-flex h-10 items-center gap-2 rounded-md px-3 text-sm font-medium whitespace-nowrap text-muted transition-colors hover:text-text focus-visible:bg-primary-"
+            }
+          ],
+          "toolbar": {
+            "visible": false,
+            "top": 0,
+            "height": 0
+          }
+        },
+        {
+          "width": 1024,
+          "section": "display",
+          "overflow": false,
+          "offenders": [],
+          "toolbar": {
+            "visible": false,
+            "top": 0,
+            "height": 0
+          }
+        },
+        {
+          "width": 1024,
+          "section": "content",
+          "overflow": false,
+          "offenders": [],
+          "toolbar": {
+            "visible": false,
+            "top": 0,
+            "height": 0
+          }
+        },
+        {
+          "width": 1024,
+          "section": "pricing",
+          "overflow": false,
+          "offenders": [],
+          "toolbar": {
+            "visible": false,
+            "top": 0,
+            "height": 0
+          }
+        },
+        {
+          "width": 1280,
+          "section": "catalogue",
+          "overflow": false,
+          "offenders": [
+            {
+              "tag": "BUTTON",
+              "css": "inline-flex h-10 items-center gap-2 rounded-md px-3 text-sm font-medium whitespace-nowrap text-muted transition-colors hover:text-text focus-visible:bg-primary-"
+            },
+            {
+              "tag": "svg",
+              "css": "[object SVGAnimatedString]"
+            }
+          ],
+          "toolbar": {
+            "visible": false,
+            "top": 0,
+            "height": 0
+          }
+        },
+        {
+          "width": 1280,
+          "section": "display",
+          "overflow": false,
+          "offenders": [],
+          "toolbar": {
+            "visible": false,
+            "top": 0,
+            "height": 0
+          }
+        },
+        {
+          "width": 1280,
+          "section": "content",
+          "overflow": false,
+          "offenders": [],
+          "toolbar": {
+            "visible": false,
+            "top": 0,
+            "height": 0
+          }
+        },
+        {
+          "width": 1280,
+          "section": "pricing",
+          "overflow": false,
+          "offenders": [],
+          "toolbar": {
+            "visible": false,
+            "top": 0,
+            "height": 0
+          }
+        },
+        {
+          "width": 1366,
+          "section": "catalogue",
+          "overflow": false,
+          "offenders": [
+            {
+              "tag": "BUTTON",
+              "css": "inline-flex h-10 items-center gap-2 rounded-md px-3 text-sm font-medium whitespace-nowrap text-muted transition-colors hover:text-text focus-visible:bg-primary-"
+            }
+          ],
+          "toolbar": {
+            "visible": false,
+            "top": 0,
+            "height": 0
+          }
+        },
+        {
+          "width": 1366,
+          "section": "display",
+          "overflow": false,
+          "offenders": [],
+          "toolbar": {
+            "visible": false,
+            "top": 0,
+            "height": 0
+          }
+        },
+        {
+          "width": 1366,
+          "section": "content",
+          "overflow": false,
+          "offenders": [],
+          "toolbar": {
+            "visible": false,
+            "top": 0,
+            "height": 0
+          }
+        },
+        {
+          "width": 1366,
+          "section": "pricing",
+          "overflow": false,
+          "offenders": [],
+          "toolbar": {
+            "visible": false,
+            "top": 0,
+            "height": 0
+          }
+        },
+        {
+          "width": 1600,
+          "section": "catalogue",
+          "overflow": false,
+          "offenders": [],
+          "toolbar": {
+            "visible": false,
+            "top": 0,
+            "height": 0
+          }
+        },
+        {
+          "width": 1600,
+          "section": "display",
+          "overflow": false,
+          "offenders": [],
+          "toolbar": {
+            "visible": false,
+            "top": 0,
+            "height": 0
+          }
+        },
+        {
+          "width": 1600,
+          "section": "content",
+          "overflow": false,
+          "offenders": [],
+          "toolbar": {
+            "visible": false,
+            "top": 0,
+            "height": 0
+          }
+        },
+        {
+          "width": 1600,
+          "section": "pricing",
+          "overflow": false,
+          "offenders": [],
+          "toolbar": {
+            "visible": false,
+            "top": 0,
+            "height": 0
+          }
+        },
+        {
+          "width": 1920,
+          "section": "catalogue",
+          "overflow": false,
+          "offenders": [],
+          "toolbar": {
+            "visible": false,
+            "top": 0,
+            "height": 0
+          }
+        },
+        {
+          "width": 1920,
+          "section": "display",
+          "overflow": false,
+          "offenders": [],
+          "toolbar": {
+            "visible": false,
+            "top": 0,
+            "height": 0
+          }
+        },
+        {
+          "width": 1920,
+          "section": "content",
+          "overflow": false,
+          "offenders": [],
+          "toolbar": {
+            "visible": false,
+            "top": 0,
+            "height": 0
+          }
+        },
+        {
+          "width": 1920,
+          "section": "pricing",
+          "overflow": false,
+          "offenders": [],
+          "toolbar": {
+            "visible": false,
+            "top": 0,
+            "height": 0
+          }
+        }
+      ],
+      "errors": [],
+      "source_cover_fixture": "Unavailable-cover response; owned images remain real reads",
+      "course_snapshot": "Synthetic 20-week/1000-activity outline and pricing metadata; actual catalogue and ancillary APIs. Actual Source reads separately checked in flow.cjs.",
+      "overflow_count": 0,
+      "header_gaps": 0
+    },
+    "actual_flow": {
+      "phase": "local",
+      "base": "http://127.0.0.1:5187",
+      "status": "PASS",
+      "checks": [
+        {
+          "title": "Risk Management",
+          "width": 360,
+          "protected_top_pct": 92,
+          "natural_aspect_ratio": true,
+          "one_image_layer": true
+        },
+        {
+          "title": "Risk Management",
+          "width": 1600,
+          "protected_top_pct": 92,
+          "natural_aspect_ratio": true,
+          "one_image_layer": true
+        },
+        {
+          "title": "AI in Marketing",
+          "width": 360,
+          "protected_top_pct": 92,
+          "natural_aspect_ratio": true,
+          "one_image_layer": true
+        },
+        {
+          "title": "AI in Marketing",
+          "width": 1600,
+          "protected_top_pct": 92,
+          "natural_aspect_ratio": true,
+          "one_image_layer": true
+        },
+        {
+          "title": "Project Management Professional",
+          "width": 360,
+          "protected_top_pct": 92,
+          "natural_aspect_ratio": true,
+          "one_image_layer": true
+        },
+        {
+          "title": "Project Management Professional",
+          "width": 1600,
+          "protected_top_pct": 92,
+          "natural_aspect_ratio": true,
+          "one_image_layer": true
+        },
+        {
+          "title": "Marketing Strategy",
+          "width": 360,
+          "protected_top_pct": 92,
+          "natural_aspect_ratio": true,
+          "one_image_layer": true
+        },
+        {
+          "title": "Marketing Strategy",
+          "width": 1600,
+          "protected_top_pct": 92,
+          "natural_aspect_ratio": true,
+          "one_image_layer": true
+        },
+        {
+          "check": "Course headers, clicked week, clicked activity only; preview retained without writes"
+        },
+        {
+          "check": "Activity prices mount only for the opened week and retain local edits across collapse; no save/publish"
+        },
+        {
+          "check": "Admin mobile drawer opens, navigates and closes"
+        },
+        {
+          "check": "instructor shared mobile shell and drawer"
+        },
+        {
+          "check": "employer shared mobile shell and drawer"
+        }
+      ],
+      "browser_errors": [],
+      "application_writes": 0,
+      "source_writes": false
+    },
+    "viewport_test_limit": "Viewport sweep uses a synthetic 20-week/1000-activity outline and controlled missing Source-cover responses. Separate flow checks use real metadata, owned art and actual week/activity APIs.",
+    "source_transient_limit": "Repeated actual Source reads showed intermittent latency/unavailable responses before and during layout testing; no Source/backend changes were made.",
+    "teams_checks": "NOT REQUIRED",
+    "live_teams": "NOT RUN"
+  },
+  "course_setup_findings": {
+    "display": [
+      "title",
+      "caption",
+      "overview",
+      "cover",
+      "category",
+      "programme",
+      "featured",
+      "sort_order"
+    ],
+    "pricing": [
+      "whole-course cash tier or free",
+      "whole-course tokens",
+      "optional activity/stage tokens"
+    ],
+    "instructors": "One primary tutor selector in LMS display; existing Instructors course assignments can link multiple visible teachers.",
+    "coaching": "Availability slots already support named coaches; a distinct public coach/co-instructor role in the LMS course editor/card still needs an explicit next step.",
+    "next_phase": "Choose one real course, complete its metadata, people, access and pricing, then agree a sandbox Home -> purchase -> My Learning acceptance journey."
+  },
+  "preserved": [
+    "Source data",
+    "learner work",
+    "prices/publication settings",
+    "permissions",
+    "environment",
+    "concurrent learner/component UI work"
+  ],
+  "concurrent_overlap": "Course review page/CSS were also being edited by another session; release uses only the verified existing preview files, leaving combined working files untouched.",
+  "file_hashes": [
+    {
+      "path": "frontend/src/components/layout/WorkspaceLayout.tsx",
+      "sha256": "7fea7233cc55ff17589ee040128a003f8f59a9f03d44bf69847b7591fd6d5d77"
+    },
+    {
+      "path": "frontend/src/pages/console/LmsCatalogue.tsx",
+      "sha256": "7c71fd34ffe65b9faac8ce543275763f166a9d5386e0bb678ca8eb992394d3a9"
+    },
+    {
+      "path": "frontend/src/pages/console/LmsCourseLayout.css",
+      "sha256": "5b2577b102048da5f3598f76fe6bb5aaa0fc4dd437e4fffe243570dfd168f911"
+    },
+    {
+      "path": "frontend/src/pages/console/LmsCourseReviewPage.tsx",
+      "sha256": "71cb05dddc6a8ae38b8e7bb1421fcb488b3cfdaf81f86c052db5ba1138f0a39d"
+    },
+    {
+      "path": "frontend/src/pages/console/LmsReviewSettings.tsx",
+      "sha256": "91aab80e27c53f61e22ff24047386d722738b5d890b7f7795a9bea10db370025"
+    }
+  ]
+}

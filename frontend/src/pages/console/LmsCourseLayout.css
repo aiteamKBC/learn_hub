@@ -1,0 +1,100 @@
+.lms-course-card {
+  container: lms-course-card / inline-size;
+}
+
+.lms-course-card-layout {
+  display: grid;
+  min-width: 0;
+  align-items: center;
+}
+
+.lms-course-cover {
+  order: -1;
+  width: 100%;
+  max-width: 36rem;
+  justify-self: center;
+}
+
+.lms-course-cover-image {
+  display: block;
+  width: 100%;
+  height: auto;
+  /* Keep the logo and title edge straight; bevel only the lower artwork corner. */
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 6% 100%, 0 92%);
+}
+
+.lms-course-metadata {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem 1rem;
+}
+
+.lms-course-metadata > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.lms-course-programme {
+  grid-column: 1 / -1;
+}
+
+@container lms-course-card (min-width: 38rem) {
+  .lms-course-metadata {
+    grid-template-columns: 1fr 1fr 1.4fr;
+  }
+}
+
+@container lms-course-card (min-width: 56rem) {
+  .lms-course-card-layout {
+    grid-template-columns: minmax(0, 1fr) minmax(20rem, 36%);
+  }
+
+  .lms-course-cover {
+    order: 0;
+    max-width: none;
+  }
+}
+
+.lms-review-workspace {
+  min-width: 0;
+  container: lms-review / inline-size;
+  overflow-wrap: anywhere;
+}
+
+.lms-review-display,
+.lms-review-layout {
+  display: grid;
+  min-width: 0;
+  gap: 1.25rem;
+  align-items: start;
+}
+
+.lms-review-display > *,
+.lms-review-layout > * {
+  min-width: 0;
+}
+
+.lms-review-week-list {
+  max-height: min(40dvh, 24rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+@container lms-review (min-width: 58rem) {
+  .lms-review-display {
+    grid-template-columns: minmax(0, 1fr) 20rem;
+  }
+
+  .lms-review-layout {
+    grid-template-columns: 17.5rem minmax(0, 1fr);
+  }
+
+  .lms-review-weeks {
+    position: sticky;
+    top: 5rem;
+  }
+
+  .lms-review-week-list {
+    max-height: calc(100dvh - 9rem);
+  }
+}
