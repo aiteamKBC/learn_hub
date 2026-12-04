@@ -1,0 +1,87 @@
+{
+  "status": "validated_candidate",
+  "base_main": "639a6023b0c1c52c88514bf147dd0c0753c494d6",
+  "source_branch": "enhance_Nieer",
+  "source_commit": "5fb831acf060da07f03db407a2ba360a415c02b8",
+  "scope": [
+    "learner course interiors",
+    "admin course-content review",
+    "KBC instructors and co-instructors directories",
+    "curated profiles and source photos"
+  ],
+  "local_logic_preserved": true,
+  "unrelated_branch_features_merged": false,
+  "migrations_added": false,
+  "dependency_changes": false,
+  "faculty_count": 9,
+  "coach_count": 12,
+  "tests": {
+    "faculty_and_api_contract": "13 PASS",
+    "updater": "14 PASS (2 Windows-only skips)",
+    "ui_browser": "PASS, with test-only course data",
+    "native_browser": "PASS, with test-only enrolment",
+    "faculty_browser": "PASS, actual isolated local API data",
+    "reflection": "7 isolated tests PASS",
+    "source_reflection_browser": "source_unavailable; not claimed"
+  },
+  "predeployment": {
+    "mode": "before",
+    "release": "639a6023b0c1c52c88514bf147dd0c0753c494d6",
+    "protected_datasets": 16,
+    "changed": [],
+    "services": {
+      "lmsdemo-gunicorn": "active",
+      "lmsdemo-celery": "active",
+      "lmsdemo-celerybeat": "active"
+    },
+    "storage_configured": true,
+    "source_photos": [
+      {
+        "slug": "amgad-badewi",
+        "status": 200,
+        "image": true
+      },
+      {
+        "slug": "steve-wake",
+        "status": 200,
+        "image": true
+      },
+      {
+        "slug": "stephen-jenner",
+        "status": 200,
+        "image": true
+      },
+      {
+        "slug": "andrew-millington",
+        "status": 200,
+        "image": true
+      },
+      {
+        "slug": "ray-mead",
+        "status": 200,
+        "image": true
+      },
+      {
+        "slug": "femi-falodun",
+        "status": 200,
+        "image": true
+      },
+      {
+        "slug": "charl-sevel",
+        "status": 200,
+        "image": true
+      },
+      {
+        "slug": "keith-rowland",
+        "status": 200,
+        "image": true
+      },
+      {
+        "slug": "juliane-thieme",
+        "status": 200,
+        "image": true
+      }
+    ],
+    "photos_ready": true
+  }
+}

@@ -2,6 +2,7 @@ import { ArrowLeft, Award, BookOpenText, CalendarClock, ChevronDown, ChevronLeft
 import { useEffect, useRef, useState } from 'react'
 import { Navigate, useParams, useSearchParams } from 'react-router-dom'
 import { toast } from '@/lib/toast'
+import { ActivityHeading, sectionTitle } from '@/components/learning/CourseWorkspace'
 
 import { ApiError } from '@/api/client'
 import { ActorSwitcher } from '@/components/dev/ActorSwitcher'
@@ -52,7 +53,7 @@ function PlayerTopNav({ player, doneCount, total, onOpenContents }: { player?: P
       <div className="mx-auto flex min-h-[72px] max-w-[1600px] items-center gap-3 px-4 py-2 sm:px-6 lg:gap-4 lg:px-14">
         <Link to="/" aria-label="EvidRise home" className="flex shrink-0 items-center gap-2">
           <LogoMark className="h-9" />
-          <span className="hidden text-[27px] font-extrabold tracking-[-0.04em] text-[#0b1632] sm:inline">Evid<span className="text-primary">Rise</span></span>
+          <span className="hidden text-[27px] font-extrabold tracking-[-0.04em] text-text sm:inline">Evid<span className="text-primary">Rise</span></span>
         </Link>
         <span aria-hidden className="hidden h-8 w-px bg-border sm:block" />
         <Button variant="secondary" size="icon" asChild className="shrink-0 rounded-full">
@@ -64,14 +65,14 @@ function PlayerTopNav({ player, doneCount, total, onOpenContents }: { player?: P
           {player?.title.toLowerCase().includes('manual handling') ? 'Learn safe and effective manual handling practices in the workplace.' : `Build practical knowledge and confidence throughout ${player?.title ?? 'this course'}.`}
         </p>
         {player ? (
-          <div className="ml-auto hidden shrink-0 items-center gap-4 md:flex">
+          <div className="ml-auto hidden shrink-0 items-center gap-4 xl:flex">
             <span className="whitespace-nowrap text-sm font-semibold tabular">{Math.round(player.progress_pct)}% complete</span>
             <Progress value={player.progress_pct} label="Course progress" className="h-2.5 w-32 lg:w-44" />
             <span className="whitespace-nowrap text-sm font-medium tabular">{doneCount} of {total} lessons</span>
           </div>
         ) : null}
         <ActorSwitcher className="ml-auto shrink-0" />
-        <Button variant="ghost" size="icon" className="ml-auto shrink-0 rounded-full md:hidden" aria-label="Course content" onClick={onOpenContents}>
+        <Button variant="ghost" size="icon" className="ml-auto shrink-0 rounded-full lg:hidden" aria-label="Course content" onClick={onOpenContents}>
           <ListTree />
         </Button>
       </div>
@@ -159,8 +160,10 @@ export function PlayerPage() {
           )}
         </div>
       ) : (
-        <div className="mx-auto grid w-full max-w-[1600px] gap-7 px-0 py-5 sm:px-6 lg:grid-cols-[minmax(0,2.05fr)_minmax(360px,0.95fr)] lg:px-14">
+        <div className={cn('course-workspace course-native-columns mx-auto grid w-full gap-6 px-3 py-6 sm:px-6', !sidebar && 'is-outline-hidden')}>
           <main id="main" className="min-w-0">
+            {!sidebar ? <Button variant="secondary" className="mb-5 hidden lg:inline-flex" onClick={() => setSidebar(true)}><ListTree />Show course contents</Button> : null}
+            {lecture.data?.kind === 'video' ? <div className="mb-6"><ActivityHeading title={lecture.data.title} kind={lecture.data.kind} context={p?.sections.find(item => item.lectures.some(child => child.key === key))?.title ? sectionTitle(p.sections.find(item => item.lectures.some(child => child.key === key))!.title) : undefined} duration={minutes(lecture.data.duration_sec)} completed={lecture.data.completed} /></div> : null}
             <div className="w-full overflow-hidden sm:rounded-2xl">
               {locked && p ? (
                 <LockedStage slug={route.slug} title={locked.title} prerequisiteKey={locked.prerequisite_key} prerequisiteTitle={locked.prerequisite_title} reason={locked.locked_reason} />
@@ -239,8 +242,8 @@ export function PlayerPage() {
             ) : null}
           </main>
 
-          <aside className="hidden lg:block">
-            <div className="sticky top-[146px] overflow-hidden rounded-2xl border border-border bg-surface shadow-sm">
+          <aside className={cn('hidden lg:block', !sidebar && 'lg:hidden')}>
+            <div className="sticky top-24 overflow-hidden rounded-2xl border border-border bg-surface shadow-sm">
               <div className="flex items-center justify-between px-6 py-5">
                 <h2 className="text-xl font-bold tracking-tight">Course content</h2>
                 <Button variant="ghost" size="icon-sm" className="rounded-full" aria-label={sidebar ? 'Collapse course content' : 'Expand course content'} aria-expanded={sidebar} onClick={() => setSidebar((value) => !value)}>
@@ -260,7 +263,7 @@ export function PlayerPage() {
                   ) : null}
                   <div className="max-h-[calc(100dvh-260px)] overflow-y-auto overscroll-contain border-t border-border pt-2" data-lenis-prevent>
                     {p ? (
-                      <Curriculum player={p} current={key} appearance="card" />
+                  <Curriculum player={p} current={key} appearance="card" />
                     ) : (
                       <div className="grid gap-2 p-4">
                         {Array.from({ length: 8 }, (_, i) => <Skeleton key={i} className="h-14" />)}
@@ -379,7 +382,6 @@ function LectureBar({ lecture, slug }: { lecture: Lecture; slug: string }) {
   return (
     <div className="flex items-center gap-3 px-1 py-3.5 sm:py-4">
         <div className="min-w-0 flex-1">
-          {lecture.kind === 'video' ? <h2 className="truncate text-xl font-bold tracking-tight sm:text-[27px]">{lecture.title}</h2> : null}
           <p className="mt-1 flex items-center gap-1.5 text-sm text-muted">
             <Icon className="size-4" /> {label}
             {lecture.duration_sec ? ` · ${minutes(lecture.duration_sec)}` : ''}

@@ -46,6 +46,8 @@ const CartPage = named(() => import('@/pages/shop/CartPage'), 'CartPage')
 const CheckoutSuccessPage = named(() => import('@/pages/shop/CheckoutSuccessPage'), 'CheckoutSuccessPage')
 const CheckoutPayPage = named(() => import('@/pages/shop/CheckoutPayPage'), 'CheckoutPayPage')
 const PlansPage = named(() => import('@/pages/shop/PlansPage'), 'PlansPage')
+const InstructorsPage = named(() => import('@/pages/InstructorsPage'), 'InstructorsPage')
+const CoInstructorsPage = named(() => import('@/pages/CoInstructorsPage'), 'CoInstructorsPage')
 const WishlistPage = named(() => import('@/pages/shop/WishlistPage'), 'WishlistPage')
 const OrdersPage = named(() => import('@/pages/shop/OrdersPage'), 'OrdersPage')
 const CourseInstalmentsPage = named(() => import('@/pages/shop/CourseInstalmentsPage'), 'CourseInstalmentsPage')
@@ -255,6 +257,8 @@ export const router = createBrowserRouter([{ element: <SiteRoot />, children: [
       { path: '/privacy', element: page(<InfoPage />) },
       { path: '/cookies', element: page(<InfoPage />) },
       { path: '/plans', element: page(<PlansPage />) },
+      { path: '/instructors', element: page(<InstructorsPage />) },
+      { path: '/co-instructors', element: page(<CoInstructorsPage />) },
       { path: '/verify', element: page(<VerifyPage />) },
       { path: '/verify/:code', element: page(<VerifyPage />) },
       { path: '/cart', element: <RequireAuth>{page(<CartPage />)}</RequireAuth> },

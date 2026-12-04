@@ -32,7 +32,16 @@ from . import lms_catalog, media, programmes, recordings, selectors
 from .cache import cached
 from .models import Course, CourseInstructor, Lecture, RecordingSource
 from .programme_api import router as programme_router
-from .schemas import CatalogStatsOut, CategoryOut, CourseCard, CourseDetail, CoursePage, PlaybackOut
+from .schemas import (
+    CatalogStatsOut,
+    CategoryOut,
+    CoachCardOut,
+    CourseCard,
+    CourseDetail,
+    CoursePage,
+    FacultyMemberOut,
+    PlaybackOut,
+)
 
 
 def _require(obj, message="Not found."):
@@ -66,6 +75,36 @@ def lms_course_cover(request, source_id: str):
     if not allowed:
         raise ServiceError("not_found", "This course image is unavailable.", status=404)
     return redirect(row)
+
+
+@router.get("/instructors", response=list[FacultyMemberOut])
+def faculty_list(request):
+    """The KBC faculty for the public instructors page and the home page section."""
+    from . import faculty
+
+    return [faculty.as_card(p) for p in faculty.public_faculty()]
+
+
+@router.get("/instructors/{slug}/photo", response={200: bytes, 302: None})
+def faculty_photo(request, slug: str):
+    from . import faculty
+
+    return faculty.photo_redirect(slug)
+
+
+@router.get("/coaches", response=list[CoachCardOut])
+def coach_list(request):
+    """The KBC skills coaches for the public co-instructors page."""
+    from . import faculty
+
+    return [faculty.as_coach(p) for p in faculty.public_coaches()]
+
+
+@router.get("/coaches/{slug}/photo", response={200: bytes, 302: None})
+def coach_photo(request, slug: str):
+    from . import faculty
+
+    return faculty.coach_photo_redirect(slug)
 
 
 router.add_router("", programme_router)

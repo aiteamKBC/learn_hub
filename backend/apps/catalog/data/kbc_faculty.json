@@ -1,0 +1,92 @@
+[
+  {
+    "slug": "amgad-badewi",
+    "name": "Professor Amgad Badewi",
+    "lecturer_names": ["Amgad Badewi"],
+    "headline": "CEO · Project Controls & Management",
+    "bio": "Professor Amgad Badewi is CEO of Kent Business College and a former Reader of Project Controls and Management at Kent Business School. He completed his PhD at Cranfield University in 2016 and received APM’s Herbert Walton Award that year. His teaching connects project controls, governance and benefits management with research and professional practice.",
+    "expertise": ["Project controls", "Benefits management"],
+    "linkedin": "https://www.linkedin.com/in/amgadbadewi/",
+    "photo": "https://kentbusinesscollege.com/assets/team/amgad-badewi-kbc.jpg"
+  },
+  {
+    "slug": "steve-wake",
+    "name": "Steve Wake",
+    "lecturer_names": ["Steve Wake"],
+    "headline": "Former APM Chair · Earned value & project controls",
+    "bio": "Former Chair of the Association for Project Management, with contributions to earned value guidance, project controls and professional standards. Featured in APMG’s earned value learning resources.",
+    "expertise": ["Earned value", "Project controls"],
+    "linkedin": "https://www.linkedin.com/in/steve-wake-a183b7/",
+    "photo": "https://kentbusinesscollege.com/assets/team/steve-wake-kbc-2026.jpg"
+  },
+  {
+    "slug": "stephen-jenner",
+    "name": "Stephen Jenner",
+    "lecturer_names": ["Stephen Jenner"],
+    "headline": "Author · Managing Portfolios & Managing Benefits",
+    "bio": "Author of the Managing Portfolios and Managing Benefits guides supporting APMG certifications, with senior Civil Service experience in portfolio decisions and benefits realisation.",
+    "expertise": ["Portfolio management", "Benefits realisation"],
+    "linkedin": "https://www.linkedin.com/in/stephen-jenner-b8890213/",
+    "photo": "https://kentbusinesscollege.com/assets/team/stephen-jenner-kbc-2026.jpg"
+  },
+  {
+    "slug": "andrew-millington",
+    "name": "Andrew Millington",
+    "lecturer_names": ["Andrew Millington", "Andrew  millington"],
+    "headline": "Associate Professor · Project Management & Controls",
+    "bio": "Andrew is an Associate Professor of Project Management and Controls at KBC and a Chartered Project Professional. His career includes Eurofighter Typhoon development and leading QinetiQ’s global project management team. His expertise covers complex programmes, governance, assurance and capability development. He holds a postgraduate certificate from Alliance Manchester Business School.",
+    "expertise": ["Project management", "Governance and assurance"],
+    "linkedin": "https://www.linkedin.com/in/andrew-millington-chpp-rpp-fapm-fiolm-pgcert-fcasa-b0115019/",
+    "photo": "https://kentbusinesscollege.com/assets/team/andrew-millington-kbc.jpg"
+  },
+  {
+    "slug": "ray-mead",
+    "name": "Ray Mead",
+    "lecturer_names": ["Ray Mead", "Dr. Ray Mead"],
+    "headline": "Project Management · PMO & Transformation",
+    "bio": "Ray is a Founding Partner of p3m global and co-author of Delivering Successful PMOs. He helps organisations develop project, programme and portfolio management capability through consultancy, training and delivery. His international experience includes IT and telecommunications. He also mentors project professionals through the Association for Project Management.",
+    "expertise": ["PMO", "Transformation"],
+    "linkedin": "https://www.linkedin.com/in/raymead/",
+    "photo": "https://kentbusinesscollege.com/assets/team/ray-mead-kbc.jpg"
+  },
+  {
+    "slug": "femi-falodun",
+    "name": "Femi Falodun",
+    "lecturer_names": ["Femi Falodun"],
+    "headline": "Chartered Marketer · Marketing Programme Lead",
+    "bio": "Femi is a Chartered Marketer, Fellow of the Chartered Institute of Marketing and KBC’s Marketing Programme Lead. His career combines marketing and communications consultancy with teaching and coaching. He holds an MBA from the University of Lagos and an MRes from Lancaster University, and researches corporate sustainability communication as a doctoral candidate at Kent.",
+    "expertise": ["Marketing", "Communications"],
+    "linkedin": "https://www.linkedin.com/in/femifalodun/",
+    "photo": "https://kentbusinesscollege.com/assets/team/femi-falodun-kbc.jpg"
+  },
+  {
+    "slug": "charl-sevel",
+    "name": "Professor Charl Sevel",
+    "lecturer_names": ["Charl Sevel"],
+    "headline": "Marketing Strategy · Brand Management & Customer Insight",
+    "bio": "Professor Charl Sevel teaches marketing at KBC and holds MSc and MBA qualifications. At Oxford Brookes Business School, he teaches marketing strategy and coordinates the MSc in Marketing and Brand Management. His teaching spans customer insight, brand communications and digital marketing analytics. His research interests include branded content and global media marketing.",
+    "expertise": ["Marketing strategy", "Brand management"],
+    "linkedin": "https://www.linkedin.com/in/charlsevel/",
+    "photo": "https://kentbusinesscollege.com/assets/team/professor-charl-sevel-kbc.jpg"
+  },
+  {
+    "slug": "keith-rowland",
+    "name": "Keith Rowland",
+    "lecturer_names": ["Keith Rowland"],
+    "headline": "Chartered Marketer · Marketing Strategy & Planning",
+    "bio": "Keith is a Chartered Marketer and Fellow of the Chartered Institute of Marketing. He brings 32 years of medical device sales and marketing experience, including leadership roles at Cook Medical. Since moving into education, he has taught marketing strategy, CIM diploma programmes and Level 6 marketing apprenticeships, connecting commercial practice with professional learning.",
+    "expertise": ["Marketing strategy", "Planning"],
+    "linkedin": "https://www.linkedin.com/in/keith-g-rowland/",
+    "photo": "https://kentbusinesscollege.com/assets/team/keith-rowland-kbc.jpg"
+  },
+  {
+    "slug": "juliane-thieme",
+    "name": "Dr Juliane Thieme",
+    "lecturer_names": ["Juliane Thieme", "Dr. Juliane Thieme"],
+    "headline": "Marketing · Management & Events",
+    "bio": "Dr Juliane Thieme holds a PhD in Management from the University of Kent and an MA in Tourism, Environment and Development from King’s College London. Her background combines marketing, advertising and events industry experience with university and apprenticeship teaching. Her research explores tourism development, small businesses and the relationships between organisations, communities and their wider environment.",
+    "expertise": ["Marketing", "Events"],
+    "linkedin": "https://www.linkedin.com/in/julianethieme/",
+    "photo": "https://kentbusinesscollege.com/assets/team/juliane-thieme-kbc.jpg"
+  }
+]
