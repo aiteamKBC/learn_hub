@@ -459,7 +459,10 @@ def player(access, *, summary=False, refresh_progress=True):
     )
     if summary:
         weeks = [{**week, "components": []} for week in weeks]
+    from apps.catalog.lms_course_setup import public_team
+
     return {
+        "teaching_team": public_team(access.source_course),
         "id": access.pk,
         "title": access.source_course.title or access.source_course.source_title,
         "version_id": access.revision_id,

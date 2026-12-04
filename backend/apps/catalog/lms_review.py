@@ -39,7 +39,11 @@ def digest(value):
 
 
 def listing(source_id, *, lock=False):
-    query = LmsCourse.objects.select_for_update() if lock else LmsCourse.objects.all()
+    query = (
+        LmsCourse.objects.select_for_update()
+        if lock
+        else LmsCourse.objects.select_related("connection", "latest_revision", "course")
+    )
     return get_object_or_404(query, pk=source_id)
 
 
@@ -85,7 +89,10 @@ def presentation(row):
     for field in ("course_id", "programme_id", "category_id"):
         result[field] = str(result[field]) if result[field] else None
     result["title"] = result["title"] or html.plain(row.source_title, 160)
+    from .lms_course_setup import current
+
     result["tutor_id"] = row.mapping_info.get("tutor_id")
+    result["setup"] = current(row)
     return result
 
 
@@ -135,7 +142,7 @@ def merge_saved(data, baseline, current, automatic=()):
         return deepcopy(draft)
 
     result = deepcopy(data)
-    for field in (*FIELDS, "tutor_id"):
+    for field in (*FIELDS, "tutor_id", "setup"):
         result["presentation"][field] = choose(
             field,
             data["presentation"].get(field),
@@ -231,6 +238,8 @@ def workspace(row):
     source_hash = curriculum_fingerprint(raw_outline(row))
     current_signature = signature(row, rows)
     draft = deepcopy(saved.get("data") or initial)
+    if not draft["presentation"].get("setup"):
+        draft["presentation"]["setup"] = initial["presentation"]["setup"]
     conflicts = []
     catalogue_changed = saved.get("base_signature", current_signature) != current_signature
     stale = catalogue_changed
@@ -300,6 +309,10 @@ def validate_data(data, payload):
     from .lms_tutors import validate as validate_tutor
 
     validate_tutor(data["presentation"].get("tutor_id"))
+    if data["presentation"].get("setup"):
+        from .lms_course_setup import validate
+
+        validate(data["presentation"]["setup"], data["presentation"].get("tutor_id"))
     known = {c["id"] for c in payload["components"]}
     if not html.plain(data["presentation"]["title"], 160).strip():
         raise ServiceError("title_required", "Enter a course title.")
@@ -503,16 +516,31 @@ def publish(*, source_id, expected_version, actor, reason, request=None):
         )
     data = saved["data"]
     validate_data(data, payload)
+    from .lms_course_setup import home_issues
+
+    issues = home_issues(data["presentation"])
+    if issues:
+        raise ServiceError(
+            "home_setup_incomplete",
+            "Complete the home-page course details before publication.",
+            status=409,
+            details={"issues": issues},
+        )
     if "pending_content" in saved:
         row.mapping_info = {**row.mapping_info, "content_overrides": saved["pending_content"]}
     before = presentation(row)
     changes = {key: value for key, value in data["presentation"].items() if value != before[key]}
     changes["delivery_kind"] = data["presentation"]["delivery_kind"]
     tutor_id = changes.pop("tutor_id", data["presentation"].get("tutor_id"))
+    setup = changes.pop("setup", data["presentation"].get("setup"))
     lms_management.update(row, changes)
     from .lms_tutors import assign
 
     assign(row, tutor_id)
+    if setup:
+        from .lms_course_setup import apply
+
+        apply(row, setup)
     if not row.course_id:
         raise ServiceError(
             "course_mapping_required", "Choose a catalogue course before publishing.", status=409

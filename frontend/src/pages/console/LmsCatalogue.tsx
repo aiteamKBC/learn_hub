@@ -15,6 +15,7 @@ import { shortDate } from '@/lib/format'
 import { Link, useNavigate } from '@/lib/router'
 import { toast } from '@/lib/toast'
 import './LmsCourseLayout.css'
+import { coverImage } from '@/features/catalogue/coverImage'
 
 const STATUS: Record<string, string> = { review: 'Needs review', live: 'Live', mix: 'Live & recorded', future: 'Upcoming live', recorded: 'Recorded' }
 const STATUS_COLOUR: Record<string, string> = {
@@ -35,7 +36,7 @@ function CourseCover({ url, title }: { url: string; title: string }) {
   const [failedUrl, setFailedUrl] = useState('')
   const failed = url === failedUrl
   return <div className="lms-course-cover">
-    {url && !failed ? <img src={url} alt={`${title} cover`} width={1586} height={992} className="lms-course-cover-image" loading="lazy" decoding="async" onError={() => setFailedUrl(url)} /> : <div className="flex aspect-[8/5] flex-col items-center justify-center gap-3 bg-surface-2 p-6 text-center text-muted"><ImageOff className="size-8" /><span>{url && failed ? 'Course image unavailable' : 'No course image'}</span></div>}
+    {url && !failed ? <img {...coverImage(url)} alt={`${title} cover`} width={1586} height={992} className="lms-course-cover-image" loading="lazy" decoding="async" onError={() => setFailedUrl(url)} /> : <div className="flex aspect-[8/5] flex-col items-center justify-center gap-3 bg-surface-2 p-6 text-center text-muted"><ImageOff className="size-8" /><span>{url && failed ? 'Course image unavailable' : 'No course image'}</span></div>}
   </div>
 }
 

@@ -17,6 +17,23 @@ from .common import router, staff
 from .lms_catalogue import ConsoleLmsCatalogueRow, catalogue_row
 
 
+class ConsoleTeachingMember(Schema):
+    model_config = ConfigDict(extra="forbid")
+    user_id: UUID
+    role: Literal["co_instructor", "coach"]
+    can_edit: bool = False
+
+
+class ConsoleCourseSetup(Schema):
+    model_config = ConfigDict(extra="forbid")
+    level: str = "all"
+    language: str = "en"
+    outcomes: list[str] = Field(default_factory=list, max_length=20)
+    access_days: StrictInt | None = Field(None, ge=1, le=3650)
+    coach_required: bool = False
+    team: list[ConsoleTeachingMember] = Field(default_factory=list, max_length=20)
+
+
 class ConsoleReviewPresentation(Schema):
     model_config = ConfigDict(extra="forbid")
     title: str = Field(..., min_length=1, max_length=160)
@@ -33,6 +50,7 @@ class ConsoleReviewPresentation(Schema):
     featured: bool
     sort_order: StrictInt = Field(..., ge=0, le=100000)
     tutor_id: UUID | None = None
+    setup: ConsoleCourseSetup | None = None
 
 
 class ConsoleReviewComponentPrice(Schema):

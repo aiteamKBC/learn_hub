@@ -177,15 +177,18 @@ class ApprenticeSource:
         transport: httpx.BaseTransport | None = None,
         sleep: Callable[[float], None] = time.sleep,
         clock: Callable[[], float] = time.monotonic,
+        timeout: float = 20,
+        max_attempts: int = 3,
     ):
         config.validate()
         self.config = config
         self.metrics = RequestMetrics()
+        self._max_attempts = max(1, min(3, max_attempts))
         self._sleep, self._clock = sleep, clock
         self._last_request: float | None = None
         self._client = httpx.Client(
             transport=transport,
-            timeout=httpx.Timeout(20, connect=5),
+            timeout=httpx.Timeout(timeout, connect=min(5, timeout)),
             follow_redirects=False,
             trust_env=False,
         )
@@ -199,7 +202,7 @@ class ApprenticeSource:
     def _get(self, operation: str, params: dict | None = None) -> dict:
         if operation not in self.operations and not re.fullmatch(self.operation_pattern, operation):
             raise SourceError("unsupported_operation")
-        for attempt in range(3):
+        for attempt in range(self._max_attempts):
             if self._last_request is not None:
                 self._sleep(max(0.0, 1.0 - (self._clock() - self._last_request)))
             self._last_request = self._clock()
@@ -247,7 +250,7 @@ class ApprenticeSource:
                     }.get(status, "source_http_error"),
                     status,
                 )
-            if attempt == 2:
+            if attempt == self._max_attempts - 1:
                 raise SourceError("source_unavailable", status)
             # Honour a numeric Retry-After up to the budget. A longer pause is
             # handed to the worker scheduler instead of retrying too early.

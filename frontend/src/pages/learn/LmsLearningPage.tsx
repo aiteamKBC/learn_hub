@@ -1,3 +1,4 @@
+import { Avatar } from '@/components/ui/avatar'
 import { ArrowDown, ArrowLeft, ArrowUp, BookOpen, CheckCircle2, ChevronDown, ExternalLink, ListTree, LockKeyhole, PanelLeftClose, RefreshCw } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useParams, useSearchParams } from 'react-router-dom'
@@ -86,7 +87,7 @@ function LearningDocument({ access, component, asset }: { access: string; compon
   return <iframe className="h-[65vh] min-h-80 w-full rounded-xl border border-border" title="Learning document preview" src={query.data.url} />
 }
 
-function Asset({ access, component, asset, position, refresh }: { access: string; component: string; asset: string; position: number; refresh: () => void }) {
+function Asset({ access, component, asset, position, refresh, title }: { access: string; component: string; asset: string; position: number; refresh: () => void; title: string }) {
   const query = useLmsAsset(access, component, asset)
   const save = useLmsProgress(access, component)
   const last = useRef(0)
@@ -107,7 +108,7 @@ function Asset({ access, component, asset, position, refresh }: { access: string
     : embedded ? <iframe className="h-[55vh] min-h-64 w-full rounded-xl border border-border" title="Learning media" src={embedded} allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowFullScreen />
       : query.data.kind === 'external_link' ? <p className="rounded-xl bg-surface-2 p-5 text-sm text-muted">Open this learning resource in a new tab. The provider may ask you to sign in.</p>
     : query.data.kind === 'video' ? <video className="aspect-video w-full rounded-xl bg-black" controls src={url} onLoadedMetadata={event => { event.currentTarget.currentTime = resume.current; update(event.currentTarget) }} onTimeUpdate={event => update(event.currentTarget)} onEnded={event => update(event.currentTarget, true)} />
-      : query.data.kind === 'podcast' ? <CourseAudio src={url} onLoadedMetadata={event => { event.currentTarget.currentTime = resume.current; update(event.currentTarget) }} onTimeUpdate={event => update(event.currentTarget)} onEnded={event => update(event.currentTarget, true)} />
+      : query.data.kind === 'podcast' ? <CourseAudio heading={title} refreshSource={() => void query.refetch()} src={url} onLoadedMetadata={event => { event.currentTarget.currentTime = resume.current; update(event.currentTarget) }} onTimeUpdate={event => update(event.currentTarget)} onEnded={event => update(event.currentTarget, true)} />
         : query.data.kind === 'image' ? <img src={url} alt="Activity material" className="max-h-[65vh] max-w-full rounded-xl object-contain" /> : ['powerpoint', 'document'].includes(query.data.kind) ? <LearningDocument access={access} component={component} asset={asset} />
           : <iframe className="h-[65vh] min-h-80 w-full rounded-xl border border-border" title="Learning resource" src={url} />}
     <div className="flex flex-wrap gap-2"><Button variant="ghost" size="sm" onClick={() => { refresh(); void query.refetch() }}><RefreshCw /> Refresh file</Button><Button asChild variant="ghost" size="sm"><a href={url} target="_blank" rel="noopener noreferrer"><ExternalLink /> Open resource</a></Button></div>
@@ -127,7 +128,7 @@ function Activity({ access, component, context, required }: { access: string; co
   return <article className="course-learning-activity">
     <ActivityHeading title={activity.title} kind={activity.reflection_work_required ? 'reflection' : activity.kind} context={context} required={required} completed={activity.completed} />
     {activity.assets.length > 1 ? <label className="grid gap-2 text-sm font-medium">Learning resource<NativeSelect value={asset?.id ?? ''} onChange={event => setAssetId(event.target.value)}>{activity.assets.map((item, index) => <option key={item.id} value={item.id}>{item.kind === 'video' ? 'Video' : item.kind === 'podcast' ? 'Audio' : item.kind === 'powerpoint' ? 'Slides' : 'Reading file'} {index + 1}</option>)}</NativeSelect></label> : null}
-    {asset ? <div className="course-content-card"><Asset key={asset.id} access={access} component={component} asset={asset.id} position={activity.position_sec} refresh={() => { setAssetId(''); void query.refetch() }} /></div> : null}
+    {asset ? <div className="course-content-card"><Asset key={asset.id} access={access} component={component} asset={asset.id} title={activity.title} position={activity.position_sec} refresh={() => { setAssetId(''); void query.refetch() }} /></div> : null}
     {activity.body.trim() ? <section aria-label="Activity material" className="course-content-card"><div className="course-reading min-w-0 overflow-x-auto" dangerouslySetInnerHTML={{ __html: activity.body }} /></section> : null}
     {activity.kind === 'quiz' ? <div className="course-content-card"><Quiz access={access} component={component} /></div> : activity.kind === 'assignment' ? <div className="course-content-card"><LmsWork access={access} component={component} /></div> : activity.reflection_work_required ? null : <section className="course-notes">
       <label className="grid gap-3 font-semibold">Your notes or reflection<Textarea value={response} maxLength={20000} placeholder="Write what you have learned and how you will apply it…" onChange={event => setResponse(event.target.value)} /></label>
@@ -179,7 +180,7 @@ export function LmsLearningPage() {
     <div className="course-brand-bar"><Link to="/learn" aria-label="My learning"><Logo /></Link><Link to="/learn" className="text-sm font-medium"><BookOpen className="size-4" />My Learning</Link></div>
     {query.error ? <div className="course-body"><ErrorState message={query.error.message} onRetry={() => void query.refetch()} /></div> : !query.data ? <div className="course-body"><Skeleton className="h-24" /><Skeleton className="mt-6 h-[65vh]" /></div> : <>
       <header className="course-topline"><Button asChild variant="secondary"><Link to="/learn"><ArrowLeft />Back to My Learning</Link></Button><div className="course-title"><h1>{query.data.title}</h1><p>{query.data.weeks.length} Sections · {query.data.component_count} activities</p></div><div className="course-progress"><div><span>Your progress</span><strong>{Math.round(query.data.progress_pct)}%</strong></div><Progress value={query.data.progress_pct} label="Course progress" className="h-2.5" /><p>{query.data.completed_count} of {query.data.component_count} activities completed</p></div></header>
-      <main className="course-body"><div className={cn('course-columns', !outlineOpen && 'is-outline-hidden')}>
+      <main className="course-body">{query.data.teaching_team?.length ? <details className="mb-5 rounded-xl border border-border bg-surface p-4"><summary className="cursor-pointer font-semibold">Your teaching team</summary><div className="mt-4 flex flex-wrap gap-5">{query.data.teaching_team.map(person => <div key={person.id} className="flex items-center gap-3"><Avatar name={person.name} src={person.avatar_url} /><div><p className="font-medium">{person.name}</p><p className="text-sm text-muted">{person.role === 'coach' ? 'Coach' : person.role === 'co_instructor' ? 'Assistant instructor' : person.role === 'lead_instructor' ? 'Lead instructor' : 'Instructor'}</p></div></div>)}</div></details> : null}<div className={cn('course-columns', !outlineOpen && 'is-outline-hidden')}>
         {outlineOpen ? <aside>{outline}</aside> : null}
         <div className="course-main">
           <Button variant="secondary" className="course-mobile-contents" onClick={() => { if (window.matchMedia('(min-width: 1100px)').matches) setOutlineOpen(true); else setDrawer(true) }}><ListTree />Course contents</Button>

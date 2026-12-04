@@ -13180,6 +13180,11 @@ export interface components {
         /** InstructorBrief */
         InstructorBrief: {
             /**
+             * Role
+             * @default
+             */
+            role: string;
+            /**
              * Id
              * Format: uuid
              */
@@ -14317,6 +14322,8 @@ export interface components {
         };
         /** LmsPlayerOut */
         LmsPlayerOut: {
+            /** Teaching Team */
+            teaching_team?: components["schemas"]["InstructorBrief"][];
             /**
              * Id
              * Format: uuid
@@ -25998,6 +26005,30 @@ export interface components {
             /** Is Active */
             is_active: boolean;
         };
+        /** ConsoleCourseSetup */
+        ConsoleCourseSetup: {
+            /**
+             * Level
+             * @default all
+             */
+            level: string;
+            /**
+             * Language
+             * @default en
+             */
+            language: string;
+            /** Outcomes */
+            outcomes?: string[];
+            /** Access Days */
+            access_days?: number | null;
+            /**
+             * Coach Required
+             * @default false
+             */
+            coach_required: boolean;
+            /** Team */
+            team?: components["schemas"]["ConsoleTeachingMember"][];
+        };
         /** ConsoleReviewActivity */
         ConsoleReviewActivity: {
             /** Id */
@@ -26151,6 +26182,7 @@ export interface components {
             sort_order: number;
             /** Tutor Id */
             tutor_id?: string | null;
+            setup?: components["schemas"]["ConsoleCourseSetup"] | null;
         };
         /** ConsoleReviewWeek */
         ConsoleReviewWeek: {
@@ -26168,6 +26200,24 @@ export interface components {
              * @default lms
              */
             origin: string;
+        };
+        /** ConsoleTeachingMember */
+        ConsoleTeachingMember: {
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "co_instructor" | "coach";
+            /**
+             * Can Edit
+             * @default false
+             */
+            can_edit: boolean;
         };
         /** ConsoleReviewSaveIn */
         ConsoleReviewSaveIn: {
@@ -31501,7 +31551,9 @@ export interface operations {
     };
     apps_catalog_programme_api_catalogue_image: {
         parameters: {
-            query?: never;
+            query?: {
+                width?: number | null;
+            };
             header?: never;
             path: {
                 image_id: string;

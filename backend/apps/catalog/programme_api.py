@@ -10,7 +10,6 @@ from core.errors import ServiceError
 
 from . import programmes
 from .cache import cached
-from .models import CatalogueImage
 from .programme_schemas import (
     CatalogueCategoryDetail,
     CatalogueProgrammeDetail,
@@ -82,5 +81,7 @@ def category_detail(request, slug: str):
 
 
 @router.get("/images/{uuid:image_id}", response=bytes, auth=None)
-def catalogue_image(request, image_id: UUID):
-    return programmes.image_response(_required(CatalogueImage.objects.all(), pk=image_id))
+def catalogue_image(request, image_id: UUID, width: int | None = None):
+    from .cover_images import response
+
+    return response(request, image_id, width)

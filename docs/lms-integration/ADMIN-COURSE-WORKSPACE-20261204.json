@@ -1,0 +1,98 @@
+{
+  "status": "validated_candidate",
+  "base_main": "e77478c729aa8b3d9d79743833737d88ca7ab796",
+  "reference": "https://lovable.dev/projects/c14130b5-7aca-4986-ad50-4180fddca9dd",
+  "changes": [
+    "Reference-style waveform audio with real playback controls and existing progress callbacks",
+    "Pristine editors can be closed or navigated away from; only real edits enable saving and protection",
+    "Ready recordings are inline; office previews skip a redundant grant request",
+    "Responsive immutable cover variants, conditional responses, warm server cache, bounded low-priority Source cover requests",
+    "Course setup, teaching roles, explicit editing permission, learner-visible team and publication checklist"
+  ],
+  "validation": {
+    "backend_tests": 94,
+    "cover_request_budget_tests": 1,
+    "browser": {
+      "status": "PASS",
+      "checks": [
+        "open, unchanged navigation, dirty protection and reverted-field detection",
+        "reference waveform layout with functional play/pause, seek, speed and volume",
+        "ready session recordings appear without an extra action",
+        "documents prepare directly without an unnecessary file-grant request",
+        "teacher roles and default editing permissions use the existing draft/version API",
+        "course detail fields and publication checklist"
+      ],
+      "browser_errors": [],
+      "fixture_only_course_data": true,
+      "real_course_writes": false,
+      "draft_fixture_requests": 1
+    },
+    "build_typecheck": "PASS",
+    "lint": "PASS",
+    "django_check": "PASS",
+    "migration_check": "No changes detected"
+  },
+  "migrations": false,
+  "dependencies_changed": false,
+  "production_course_data_entry": "Owner will enter information. No course settings, prices, people, coaching slots, publication or checkout records are changed by this release.",
+  "before_deployment": {
+    "mode": "before",
+    "release": "e77478c729aa8b3d9d79743833737d88ca7ab796",
+    "protected_datasets": 20,
+    "changed": [],
+    "services": {
+      "lmsdemo-gunicorn": "active",
+      "lmsdemo-celery": "active",
+      "lmsdemo-celerybeat": "active"
+    },
+    "storage_configured": true,
+    "source_photos": [
+      {
+        "slug": "amgad-badewi",
+        "status": 200,
+        "image": true
+      },
+      {
+        "slug": "steve-wake",
+        "status": 200,
+        "image": true
+      },
+      {
+        "slug": "stephen-jenner",
+        "status": 200,
+        "image": true
+      },
+      {
+        "slug": "andrew-millington",
+        "status": 200,
+        "image": true
+      },
+      {
+        "slug": "ray-mead",
+        "status": 200,
+        "image": true
+      },
+      {
+        "slug": "femi-falodun",
+        "status": 200,
+        "image": true
+      },
+      {
+        "slug": "charl-sevel",
+        "status": 200,
+        "image": true
+      },
+      {
+        "slug": "keith-rowland",
+        "status": 200,
+        "image": true
+      },
+      {
+        "slug": "juliane-thieme",
+        "status": 200,
+        "image": true
+      }
+    ],
+    "photos_ready": true
+  }
+}

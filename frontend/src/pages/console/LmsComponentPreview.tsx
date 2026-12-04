@@ -21,7 +21,12 @@ function OfficePreview({ source, component, asset }: { source: string; component
   return <iframe src={query.data.url} title="Learning document preview" className="h-[65vh] min-h-80 w-full rounded-xl border border-border" />
 }
 
-function PreviewAsset({ source, component, asset }: { source: string; component: string; asset: string }) {
+function PreviewAsset({ source, component, asset, title, kind }: { source: string; component: string; asset: string; title: string; kind?: string }) {
+  if (kind === 'document' || kind === 'powerpoint') return <OfficePreview source={source} component={component} asset={asset} />
+  return <ResolvedPreviewAsset source={source} component={component} asset={asset} title={title} />
+}
+
+function ResolvedPreviewAsset({ source, component, asset, title }: { source: string; component: string; asset: string; title: string }) {
   const query = useReviewAsset(source, component, asset)
   const playback = useDemoPlayback()
   if (query.error) return <ErrorState message={query.error.message} onRetry={() => void query.refetch()} />
@@ -38,7 +43,7 @@ function PreviewAsset({ source, component, asset }: { source: string; component:
             : null
   return <div className="grid min-w-0 gap-3">{['powerpoint', 'document'].includes(kind) ? <OfficePreview source={source} component={component} asset={asset} /> : kind === 'bunny_embed' ? <DemoBunnyFrame url={url} title="Learning material preview" className="h-[60vh] min-h-72 w-full rounded-xl border border-border bg-surface" /> : embedded ? <iframe src={embedded} title="Learning material preview" className="h-[60vh] min-h-72 w-full rounded-xl border border-border bg-surface" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowFullScreen />
     : kind === 'video' ? <video src={url} controls preload="none" className="aspect-video w-full rounded-xl bg-black" onPlay={playback?.start} onPause={playback?.pause} onEnded={playback?.pause} />
-      : kind === 'podcast' ? <CourseAudio src={url} preload="none" onPlay={playback?.start} onPause={playback?.pause} onEnded={playback?.pause} />
+      : kind === 'podcast' ? <CourseAudio heading={title} refreshSource={() => void query.refetch()} src={url} preload="metadata" onPlay={playback?.start} onPause={playback?.pause} onEnded={playback?.pause} />
         : kind === 'image' ? <img src={url} alt="Activity material" className="max-h-[65vh] max-w-full rounded-xl object-contain" /> : kind === 'external_link' ? <p className="rounded-xl bg-surface-2 p-5">Open this resource to view it on its provider’s website.</p>
           : <iframe src={url} title="Document preview" className="h-[65vh] min-h-80 w-full rounded-xl border border-border" />}
     <div className="flex flex-wrap gap-2"><Button asChild variant="secondary"><a href={url} target="_blank" rel="noopener noreferrer"><ExternalLink /> Open material</a></Button><Button variant="ghost" onClick={() => void query.refetch()}><RefreshCw /> Refresh file</Button></div>
@@ -51,13 +56,13 @@ export function LmsComponentPreview({ source, component, activity, learnerPrevie
   const [selectedAsset, setSelectedAsset] = useState('')
   const [answers, setAnswers] = useState<Record<string, unknown>>({})
   if (query.error) return <ErrorState message={query.error.message} onRetry={() => void query.refetch()} />
-  if (!query.data) return <Skeleton className="h-96" />
+  if (!query.data) return <div role="status" className="grid gap-3"><p className="text-sm text-muted">Loading activity…</p><Skeleton className="h-96" /></div>
   const item = query.data
   const assetId = item.assets.find(asset => asset.id === selectedAsset)?.id ?? item.assets[0]?.id ?? ''
   if (learnerPreview && (item.hidden || item.removed)) return <EmptyState icon={<BookOpen />} title="This activity is hidden from learners" />
   const content = <>
     {item.assets.length > 1 ? <label className="grid gap-2 font-medium">Learning resource<NativeSelect aria-label="Learning resource" value={assetId} onChange={event => setSelectedAsset(event.target.value)}>{item.assets.map((asset, index) => <option key={asset.id} value={asset.id}>{asset.kind.replaceAll('_', ' ')} {index + 1}</option>)}</NativeSelect></label> : null}
-    {assetId ? <PreviewAsset key={assetId} source={source} component={component} asset={assetId} /> : null}
+    {assetId ? <PreviewAsset key={assetId} source={source} component={component} asset={assetId} kind={item.assets.find(asset => asset.id === assetId)?.kind} title={item.title} /> : null}
     {item.has_delivery ? <LmsDeliveryPreview source={source} component={component} learnerPreview={learnerPreview} /> : null}
     {item.body ? ['video', 'podcast', 'audio', 'live_session', 'recording_placeholder'].includes(item.kind) && (assetId || item.has_delivery) ? <details className="rounded-xl border border-border p-4"><summary className="cursor-pointer font-medium">Learning notes and transcript</summary><div className="prose mt-4 max-w-none break-words text-base leading-relaxed [&_table]:w-full [&_table]:border-collapse [&_td]:border [&_td]:border-border [&_td]:p-3 [&_th]:p-3 dark:prose-invert [&_img]:max-w-full" dangerouslySetInnerHTML={{ __html: item.body }} /></details> : <div className="prose max-w-none break-words text-base leading-relaxed [&_table]:w-full [&_table]:border-collapse [&_td]:border [&_td]:border-border [&_td]:p-3 [&_th]:p-3 dark:prose-invert [&_img]:max-w-full" dangerouslySetInnerHTML={{ __html: item.body }} /> : null}
     {item.quiz && learnerPreview && item.quiz_fingerprint ? <DemoQuiz key={item.quiz_fingerprint} source={source} component={component} quiz={item.quiz} fingerprint={item.quiz_fingerprint} /> : item.quiz ? <form className="grid gap-6 [&_label]:text-base [&_textarea]:text-base" onSubmit={event => { event.preventDefault(); if (item.quiz_fingerprint) grade.mutate({ fingerprint: item.quiz_fingerprint, answers: { ...Object.fromEntries(item.quiz!.questions.filter(question => question.type === 'ordering').map(question => [String(question.id), question.answers.map(answer => answer.id)])), ...answers } }, { onError: error => toast.error(error.message) }) }}>

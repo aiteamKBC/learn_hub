@@ -1,7 +1,6 @@
 import { ArrowLeft, ArrowRight, BookOpenText, CalendarDays, CheckCircle2, ClipboardList, Clock3, Download, ExternalLink, FileText, Headphones, Lightbulb, ListChecks, PlayCircle, Presentation, type LucideIcon } from 'lucide-react'
-import { type ComponentProps, type ReactNode, useRef, useState } from 'react'
+import { type ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
-import { NativeSelect } from '@/components/ui/input'
 import { cn } from '@/lib/cn'
 import './course-workspace.css'
 
@@ -64,12 +63,4 @@ export function ActivityNavigation({ previous, next, onPrevious, onNext, disable
   </nav>
 }
 
-export function CourseAudio(props: ComponentProps<'audio'>) {
-  const audio = useRef<HTMLAudioElement>(null)
-  const [speed, setSpeed] = useState('1')
-  return <div className="course-audio-panel">
-    <div className="flex items-center gap-3"><ActivityIcon kind="podcast" /><div><h3 className="font-semibold">Listen and learn</h3><p>Pause, revisit and listen at your own pace.</p></div></div>
-    <audio {...props} ref={audio} controls className="w-full" onRateChange={event => { setSpeed(String(event.currentTarget.playbackRate)); props.onRateChange?.(event) }} />
-    <label className="flex items-center justify-end gap-3 text-sm">Playback speed<NativeSelect aria-label="Playback speed" className="w-28 bg-surface text-text" value={speed} onChange={event => { if (audio.current) { audio.current.playbackRate = Number(event.target.value); setSpeed(event.target.value) } }}>{[0.75, 1, 1.25, 1.5, 2].map(rate => <option key={rate} value={rate}>{rate}×</option>)}</NativeSelect></label>
-  </div>
-}
+export { CourseAudio } from './CourseAudio'
