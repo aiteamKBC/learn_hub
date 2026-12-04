@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { Player } from '@/features/learning/api'
 import { cn } from '@/lib/cn'
 import { Link } from '@/lib/router'
+import { ActivityIcon, sectionTitle } from '@/components/learning/CourseWorkspace'
 
 import { kindOf, lectureUrl, minutes } from './shared'
 
@@ -17,7 +18,13 @@ export function Curriculum({ player, current, onPick, appearance = 'plain' }: { 
     if (holding) setOpen((prev) => (prev.has(holding) ? prev : new Set(prev).add(holding)))
   }, [holding])
   useEffect(() => {
-    active.current?.scrollIntoView({ block: 'nearest' })
+    const item = active.current
+    const container = item?.closest<HTMLElement>('[data-lenis-prevent]')
+    if (!item || !container) return
+    const row = item.getBoundingClientRect()
+    const bounds = container.getBoundingClientRect()
+    if (row.top < bounds.top) container.scrollTop += row.top - bounds.top
+    else if (row.bottom > bounds.bottom) container.scrollTop += row.bottom - bounds.bottom
   }, [current])
 
   const toggle = (id: string) =>
@@ -52,7 +59,7 @@ export function Curriculum({ player, current, onPick, appearance = 'plain' }: { 
               {appearance === 'card' ? <FolderOpen className="size-6 shrink-0 text-primary" strokeWidth={1.8} /> : null}
               <span className="min-w-0 flex-1">
                 <span className={cn('block font-semibold', appearance === 'card' ? 'text-[15px]' : 'text-[13px]')}>
-                  {appearance === 'card' ? 'Module' : 'Section'} {index + 1}: {section.title}
+                  {/^(?:week|section)\s+\d+/i.test(section.title) ? sectionTitle(section.title) : `Section ${index + 1}: ${section.title}`}
                 </span>
                 <span className={cn('mt-0.5 block text-xs text-muted tabular', appearance === 'card' && 'text-[13px]')}>
                   {done} / {section.lectures.length}{appearance === 'card' ? ' lessons' : ''}
@@ -83,15 +90,16 @@ export function Curriculum({ player, current, onPick, appearance = 'plain' }: { 
                         )}
                       >
                         {here && appearance !== 'card' ? <span aria-hidden className="absolute inset-y-0 left-0 w-[3px] bg-primary" /> : null}
-                        <span className="mt-0.5 shrink-0" aria-label={lecture.completed ? 'Completed' : lecture.locked ? 'Locked' : 'Not completed'}>
+                        {appearance === 'card' ? <ActivityIcon kind={lecture.kind === 'article' ? 'reading' : lecture.kind} /> : <span className="mt-0.5 shrink-0" aria-label={lecture.completed ? 'Completed' : lecture.locked ? 'Locked' : 'Not completed'}>
                           {lecture.completed ? <CheckCircle2 className="size-[18px] fill-success text-white" /> : lecture.locked ? <Lock className="size-[18px] text-muted" /> : here ? <PlayCircle className="size-[18px] text-primary" /> : <Circle className="size-[18px] text-border-strong" />}
-                        </span>
+                        </span>}
                         <span className="min-w-0 flex-1">
                           <span className={cn('block leading-snug', here && 'font-semibold')}>{lecture.title}</span>
                           <span className="mt-0.5 flex items-center gap-1.5 text-xs text-muted">
                             <Icon className="size-3.5" /> {label}
                             {lecture.duration_sec ? ` · ${minutes(lecture.duration_sec)}` : ''}
                           </span>
+                          {appearance === 'card' ? <span className={cn('mt-1 flex items-center gap-1 text-xs', lecture.completed ? 'text-success' : 'text-muted')}>{lecture.completed ? <CheckCircle2 className="size-3.5" /> : lecture.locked ? <Lock className="size-3.5" /> : null}{lecture.completed ? 'Completed' : lecture.locked ? 'Locked' : 'Not completed'}</span> : null}
                           {lecture.locked && lecture.prerequisite_title ? <span className="mt-0.5 block text-xs text-muted">Finish “{lecture.prerequisite_title}” first</span> : null}
                         </span>
                       </Link>

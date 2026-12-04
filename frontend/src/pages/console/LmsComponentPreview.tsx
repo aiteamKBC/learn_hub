@@ -12,6 +12,7 @@ import { LmsDeliveryPreview } from './LmsDeliveryPreview'
 import { DemoActivity, DemoBunnyFrame, DemoQuiz } from './LmsLearnerDemo'
 import { LmsResponseDemo } from './LmsResponseDemo'
 import { useDemoPlayback } from '@/features/console/lms-demo-playback'
+import { ActivityHeading, CourseAudio } from '@/components/learning/CourseWorkspace'
 
 function OfficePreview({ source, component, asset }: { source: string; component: string; asset: string }) {
   const query = useReviewDocument(source, component, asset)
@@ -37,14 +38,14 @@ function PreviewAsset({ source, component, asset }: { source: string; component:
             : null
   return <div className="grid min-w-0 gap-3">{['powerpoint', 'document'].includes(kind) ? <OfficePreview source={source} component={component} asset={asset} /> : kind === 'bunny_embed' ? <DemoBunnyFrame url={url} title="Learning material preview" className="h-[60vh] min-h-72 w-full rounded-xl border border-border bg-surface" /> : embedded ? <iframe src={embedded} title="Learning material preview" className="h-[60vh] min-h-72 w-full rounded-xl border border-border bg-surface" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowFullScreen />
     : kind === 'video' ? <video src={url} controls preload="none" className="aspect-video w-full rounded-xl bg-black" onPlay={playback?.start} onPause={playback?.pause} onEnded={playback?.pause} />
-      : kind === 'podcast' ? <audio src={url} controls preload="none" className="w-full" onPlay={playback?.start} onPause={playback?.pause} onEnded={playback?.pause} />
+      : kind === 'podcast' ? <CourseAudio src={url} preload="none" onPlay={playback?.start} onPause={playback?.pause} onEnded={playback?.pause} />
         : kind === 'image' ? <img src={url} alt="Activity material" className="max-h-[65vh] max-w-full rounded-xl object-contain" /> : kind === 'external_link' ? <p className="rounded-xl bg-surface-2 p-5">Open this resource to view it on its provider’s website.</p>
           : <iframe src={url} title="Document preview" className="h-[65vh] min-h-80 w-full rounded-xl border border-border" />}
     <div className="flex flex-wrap gap-2"><Button asChild variant="secondary"><a href={url} target="_blank" rel="noopener noreferrer"><ExternalLink /> Open material</a></Button><Button variant="ghost" onClick={() => void query.refetch()}><RefreshCw /> Refresh file</Button></div>
   </div>
 }
 
-export function LmsComponentPreview({ source, component, activity, learnerPreview = false }: { source: string; component: string; activity?: ReviewWorkspace['activities'][number]; learnerPreview?: boolean }) {
+export function LmsComponentPreview({ source, component, activity, learnerPreview = false, hideHeader = false }: { source: string; component: string; activity?: ReviewWorkspace['activities'][number]; learnerPreview?: boolean; hideHeader?: boolean }) {
   const query = useReviewActivity(source, component)
   const grade = useReviewQuiz(source, component)
   const [selectedAsset, setSelectedAsset] = useState('')
@@ -69,5 +70,5 @@ export function LmsComponentPreview({ source, component, activity, learnerPrevie
     {item.requirements.length ? <section className="rounded-xl border border-border p-5"><h3 className="mb-3 font-semibold">Activity requirements</h3><ul className="list-inside list-disc space-y-2">{item.requirements.map(requirement => <li key={requirement}>{requirement}</li>)}</ul></section> : null}
     {!item.body && !item.assets.length && !item.quiz && !item.has_delivery ? <EmptyState icon={<BookOpen />} title="No material supplied for this activity" body="The LMS has not supplied a file, text or assessment for this activity." /> : null}
   </>
-  return <article className="grid min-w-0 gap-6 text-base leading-relaxed"><header><p className="mb-2 text-sm font-medium capitalize text-primary">{item.kind.replaceAll('_', ' ')}{item.duration_seconds ? ` · ${duration(item.duration_seconds)}` : ''}</p><h2 className="text-2xl font-semibold leading-snug">{activity?.title ?? item.title}</h2></header>{learnerPreview && !item.quiz ? <DemoActivity>{content}</DemoActivity> : content}</article>
+  return <article className="lms-preview-content grid min-w-0 gap-6 text-base leading-relaxed">{!hideHeader ? <ActivityHeading title={activity?.title ?? item.title} kind={item.kind} duration={item.duration_seconds ? duration(item.duration_seconds) : undefined} /> : null}{learnerPreview && !item.quiz ? <DemoActivity>{content}</DemoActivity> : content}</article>
 }

@@ -1422,3 +1422,52 @@ PR43/main 3be7ba4c240c27024749e5ccdfbff273dcde1b75 is deployed. Explicit Source-
 ### Direct test workspace entry:2 December2026
 
 At the owner's explicit request, the test installation can skip private-link activation with LEARNHUB_WORKSPACE_PREVIEW_PUBLIC=1. Existing nine allowlisted roles still use normal sessions, CSRF, role permissions and RLS. Direct console/studio/business/personal links select an appropriate demo role and the Workspace menu remains available. Private mode and ordinary login can be restored with their existing environment toggles. No Source changes, database migration or course/publication/payment mutation. The paused full-page LMS editor is excluded from this release. Deployed in PR45/main b081b23a2057f9fb00c250704848402e2e39b96f.16 focused workspace tests,7 frontend logic checks,14 deployer tests (2 platform skips), clean exact-release checks and production/local API/browser acceptance PASS. All nine roles are available without an activation key; a fresh browser opens the admin link directly and can switch to a non-staff learner. See docs/lms-integration/WORKSPACE-DIRECT-PRODUCTION-20261202.json.
+
+
+### Course interior UI from Lovable - 4 December 2026
+
+Local implementation of the supplied Lovable reference for learner course interiors and
+admin course-content review. Shared activity icons, metadata, responsive outline/drawer,
+progress, reading cards, audio controls, quiz presentation and previous/next navigation
+use the existing UI components and theme. Weeks are labelled Sections without changing
+source IDs, API payloads or stored curriculum. Native learner interiors use the same
+activity styling and a left-hand outline. Admin preview, settings, resources and editing
+are separate accessible tabs; failed/loading editors can be cancelled.
+
+Course catalogue pages (including Live/Recorded/Mix), My Learning listings, pricing/display
+settings and pre-existing workspace changes are preserved. Reflection, assignments,
+delivery, access/payment locks, learner records, draft/version and publication checks
+keep their existing backend integrations. No dependency, schema, migration or deployment.
+
+Validation: production build/typecheck, lint, whitespace checks and seven isolated
+reflection tests pass. Browser UI checks pass at 1920/1440/1280/768/390px, including
+light/dark, drawers, notes/completion and quiz request payloads, locked access, admin
+search/tabs/editor guard and unchanged publication restrictions. Native interior desktop,
+tablet, phone and dark checks pass. Browser course data uses test-only doubles; no
+admin course writes were made. Actual local admin outlines were also inspected, but the
+full source-backed reflection browser fixture could not start: source_unavailable.
+Screenshots and receipts: tmp/lms-integration-ui-20261204/ (ignored).
+
+Updated local preview: http://localhost:5191 (existing isolated backend on 8018).
+Automatic approval review rejected restarting the old 5173 development server with
+blocked by policy; that existing process remains untouched.
+
+
+### Scoped teaching-team import and release candidate - 4 December 2026
+
+The candidate keeps the latest main as its base and ports only the instructors/co-instructors
+portion of enhance_Nieer 5fb831ac: nine curated faculty records, twelve coach portraits,
+their import commands, public APIs/cards/pages, home section and navigation. Other branch
+changes to live delivery, payments, coaching purchases, HCM and shared routing/cache logic
+are excluded. Existing InstructorProfile rows and private Azure signing are reused; no
+migration or dependency change. Re-imports preserve local names, portraits, profile text,
+LinkedIn links and approval decisions. Imports create no usable passwords or login email.
+
+The same candidate includes the reviewed course-interior UI above; course listings and
+their Live/Recorded/Mix behaviour remain on main. Thirteen faculty/API-contract tests,
+fourteen updater tests (two platform skips), build/typecheck/lint, and local public API
+browser checks at desktop/tablet/phone plus dark mode pass. Production preflight found
+all three services active, private storage configured and all nine original faculty
+photos returning image/200. Sixteen protected data signatures were recorded before
+publication. Candidate/merged-main CI and actual deployment acceptance are recorded
+separately after publication; they are not claimed by this candidate note.
