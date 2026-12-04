@@ -1,3 +1,4 @@
+import { Link } from '@/lib/router'
 import { ArrowUpRight } from 'lucide-react'
 import { useState } from 'react'
 
@@ -47,7 +48,7 @@ export function FacultyCard({ person, className }: { person: FacultyMember; clas
         <span aria-hidden className="absolute inset-x-0 top-0 h-1 bg-primary" />
       </div>
       <div className="flex flex-1 flex-col p-5 sm:p-6">
-        <h3 className="text-xl font-bold tracking-tight text-text sm:text-[22px]">{person.name}</h3>
+        <h3 className="text-xl font-bold tracking-tight text-text sm:text-[22px]"><Link to={`/instructors/${person.slug}`} className="hover:text-primary focus-visible:outline-2 focus-visible:outline-primary">{person.name}</Link></h3>
         {person.headline && <p className="mt-1.5 text-[13px] font-semibold text-primary">{person.headline}</p>}
         {person.bio && <p className="mt-4 text-[14.5px] leading-relaxed text-muted">{person.bio}</p>}
         {person.linkedin_url && (

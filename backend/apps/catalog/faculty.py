@@ -16,6 +16,9 @@ import json
 from pathlib import Path
 
 from django.db import transaction
+from django.db.models import IntegerField, Q, Value
+from django.db.models.fields.json import KeyTextTransform
+from django.db.models.functions import Cast, Coalesce
 from django.http import HttpResponseRedirect
 from django.utils import timezone
 
@@ -40,22 +43,63 @@ def coach_photo_key(slug: str) -> str:
     return f"public/coaches/{slug}.webp"
 
 
-def _shown(section: str):
-    return InstructorProfile.objects.select_related("user").filter(
-        instructor_type=InstructorProfile.Type.IN_HOUSE,
-        status=InstructorProfile.Status.APPROVED,
-        user__is_active=True,
-        public_slug__isnull=False,
-        social_links__sections__contains=[section],
+def placement_query(placement):
+    key = "show_on_home" if placement == "home" else "show_in_directory"
+    return Q(**{f"social_links__{key}": True}) | (
+        Q(instructor_type="in_house", social_links__sections__contains=["faculty"])
+        & ~Q(social_links__has_key=key)
     )
+
+
+def _approved():
+    return InstructorProfile.objects.select_related("user").filter(
+        status="approved", user__is_active=True, user__anonymized_at__isnull=True, public_slug__isnull=False
+    )
+
+
+def _shown(section: str):
+    if section == "faculty":
+        return _approved().filter(placement_query("directory"))
+    return _approved().filter(instructor_type="in_house", social_links__sections__contains=[section])
+
+
+def publicly_accessible(profile):
+    from .api import _public
+    from .instructor_profiles import placements
+    from .models import CourseInstructor
+
+    return (
+        any(placements(profile)[key] for key in ["show_on_home", "show_in_directory"])
+        or CourseInstructor.objects.filter(
+            user=profile.user, is_visible=True, course_id__in=_public().values("id")
+        ).exists()
+    )
+
+
+def public_profile(slug):
+    from django.shortcuts import get_object_or_404
+
+    p = get_object_or_404(_approved(), public_slug=slug)
+    if not publicly_accessible(p):
+        raise ServiceError("not_found", "This instructor profile is unavailable.", status=404)
+    return p
 
 
 # ---------------------------------------------------------------- reads
 
 
-def public_faculty():
-    """Approved in-house instructors, in the order they were added."""
-    return list(_shown("faculty").order_by("created_at", "id")[:LIMIT])
+def public_faculty(*, home=False):
+    """Approved instructors in the staff-selected placement and display order."""
+    return list(
+        _approved()
+        .filter(placement_query("home" if home else "directory"))
+        .annotate(
+            display_order=Coalesce(
+                Cast(KeyTextTransform("home_order", "social_links"), IntegerField()), Value(0)
+            )
+        )
+        .order_by("display_order", "created_at", "id")[:LIMIT]
+    )
 
 
 def public_coaches():
@@ -70,7 +114,7 @@ def as_coach(p: InstructorProfile) -> dict:
         "slug": p.public_slug,
         "name": p.user.full_name,
         "role": COACH_ROLE,
-        "photo_url": COACH_PHOTO_ROUTE.format(slug=p.public_slug),
+        "photo_url": p.user.avatar_url,
     }
 
 
@@ -84,15 +128,24 @@ def as_card(p: InstructorProfile) -> dict:
         "bio": p.bio,
         "photo_url": p.user.avatar_url,
         "linkedin_url": links.get("linkedin", ""),
+        "website_url": p.website_url,
         "expertise": list(p.expertise or []),
     }
 
 
-def photo_redirect(slug: str):
-    shown = (
-        _shown("faculty").filter(public_slug=slug, user__avatar_url=PHOTO_ROUTE.format(slug=slug)).exists()
+def photo_redirect(slug: str, *, preview=False):
+    rows = (
+        InstructorProfile.objects.select_related("user").filter(user__anonymized_at__isnull=True)
+        if preview
+        else _approved()
     )
-    return _signed_redirect(shown, photo_key(slug))
+    p = rows.filter(public_slug=slug, user__avatar_url=PHOTO_ROUTE.format(slug=slug)).first()
+    public = bool(p and p.status == "approved" and p.user.is_active and publicly_accessible(p))
+    response = _signed_redirect(bool(public or (preview and p)), photo_key(slug))
+    if not public:
+        response["Cache-Control"] = "private, no-store"
+        response["Vary"] = "Cookie"
+    return response
 
 
 def coach_photo_redirect(slug: str):

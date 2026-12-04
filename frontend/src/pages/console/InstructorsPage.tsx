@@ -1,3 +1,4 @@
+import { InstructorProfiles } from './InstructorProfiles'
 import { BookOpen, BookPlus, Check, Coins, Download, GraduationCap, Inbox, MailPlus, MoreHorizontal, Pause, Pencil, Play, Search, Send, ShieldCheck, Trash2, Wallet, X } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from '@/lib/toast'
@@ -620,7 +621,7 @@ function Invitations({ onInvite }: { onInvite: () => void }) {
 
 const TABS = ['all', 'applications', 'invitations'] as const
 
-export function ConsoleInstructorsPage() {
+function InstructorAccountsPage() {
   const [tab, setTab] = useTabParam(TABS, 'all')
   const [userId, setUserId] = useParam('user')
   const [qText, setQText] = useState('')
@@ -848,4 +849,13 @@ export function ConsoleInstructorsPage() {
       />
     </>
   )
+}
+
+
+export function ConsoleInstructorsPage() {
+  const [view, setView] = useParam('view')
+  const [legacyTab] = useParam('tab')
+  const [legacyUser] = useParam('user')
+  const accounts = view === 'accounts' || (!view && !!(legacyTab || legacyUser))
+  return <div className="grid min-w-0 gap-6"><nav aria-label="Instructor management views" className="flex flex-wrap gap-2"><Button variant={!accounts ? 'primary' : 'secondary'} onClick={() => setView('profiles')}>Profiles & public display</Button><Button variant={accounts ? 'primary' : 'secondary'} onClick={() => setView('accounts')}>Accounts & permissions</Button></nav>{accounts ? <InstructorAccountsPage /> : <InstructorProfiles />}</div>
 }

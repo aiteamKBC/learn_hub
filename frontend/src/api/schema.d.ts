@@ -679,6 +679,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/catalog/instructors/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Faculty Detail */
+        get: operations["apps_catalog_api_faculty_detail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/catalog/coaches": {
         parameters: {
             query?: never;
@@ -10777,6 +10794,76 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/console/instructor-profiles/photo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Teacher Photo */
+        post: operations["apps_platform_console_instructor_profiles_teacher_photo"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/instructor-profiles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Teacher List */
+        get: operations["apps_platform_console_instructor_profiles_teacher_list"];
+        put?: never;
+        /** Teacher Create */
+        post: operations["apps_platform_console_instructor_profiles_teacher_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/instructor-profiles/{user_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Teacher Detail */
+        get: operations["apps_platform_console_instructor_profiles_teacher_detail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Teacher Update */
+        patch: operations["apps_platform_console_instructor_profiles_teacher_update"];
+        trace?: never;
+    };
+    "/api/v1/console/instructor-profiles/{user_id}/courses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Teacher Assign */
+        post: operations["apps_platform_console_instructor_profiles_teacher_assign"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/console/settings": {
         parameters: {
             query?: never;
@@ -12801,11 +12888,13 @@ export interface components {
             /** Next Cursor */
             next_cursor: string | null;
         };
-        /**
-         * FacultyMemberOut
-         * @description A public KBC instructor card (photo, role line, bio, LinkedIn).
-         */
+        /** FacultyMemberOut */
         FacultyMemberOut: {
+            /**
+             * Website Url
+             * @default
+             */
+            website_url: string;
             /**
              * Id
              * Format: uuid
@@ -13179,6 +13268,11 @@ export interface components {
         };
         /** InstructorBrief */
         InstructorBrief: {
+            /**
+             * Bio
+             * @default
+             */
+            bio: string;
             /**
              * Role
              * @default
@@ -27945,6 +28039,151 @@ export interface components {
             /** Max Courses */
             max_courses?: number | null;
         };
+        /** ConsoleTeacherPhotoOut */
+        ConsoleTeacherPhotoOut: {
+            /** Url */
+            url: string;
+        };
+        /** ConsoleTeacherCourseOut */
+        ConsoleTeacherCourseOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Title */
+            title: string;
+            /** Is Visible */
+            is_visible: boolean;
+            /** Can Edit */
+            can_edit: boolean;
+        };
+        /** ConsoleTeacherOut */
+        ConsoleTeacherOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Email */
+            email: string;
+            /** Headline */
+            headline: string;
+            /** Bio */
+            bio: string;
+            /** Photo Url */
+            photo_url: string;
+            /** Website Url */
+            website_url: string;
+            /** Linkedin Url */
+            linkedin_url: string;
+            /** Expertise */
+            expertise: string[];
+            /** Status */
+            status: string;
+            /** Account Active */
+            account_active: boolean;
+            /** Show On Home */
+            show_on_home: boolean;
+            /** Show In Directory */
+            show_in_directory: boolean;
+            /** Home Order */
+            home_order: number;
+            /** Missing */
+            missing: string[];
+            /** Courses */
+            courses: number;
+            /**
+             * Assignments
+             * @default []
+             */
+            assignments: components["schemas"]["ConsoleTeacherCourseOut"][];
+            /** Version */
+            version: string;
+            /** Slug */
+            slug: string | null;
+        };
+        /** ConsoleTeacherPageOut */
+        ConsoleTeacherPageOut: {
+            /** Items */
+            items: components["schemas"]["ConsoleTeacherOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+            /** Total */
+            total: number;
+        };
+        /** ConsoleTeacherWrite */
+        ConsoleTeacherWrite: {
+            /** Name */
+            name: string;
+            /**
+             * Email
+             * @default
+             */
+            email: string;
+            /**
+             * Headline
+             * @default
+             */
+            headline: string;
+            /**
+             * Bio
+             * @default
+             */
+            bio: string;
+            /**
+             * Photo Url
+             * @default
+             */
+            photo_url: string;
+            /**
+             * Website Url
+             * @default
+             */
+            website_url: string;
+            /**
+             * Linkedin Url
+             * @default
+             */
+            linkedin_url: string;
+            /** Expertise */
+            expertise?: string[];
+            /**
+             * Show On Home
+             * @default false
+             */
+            show_on_home: boolean;
+            /**
+             * Show In Directory
+             * @default false
+             */
+            show_in_directory: boolean;
+            /**
+             * Home Order
+             * @default 0
+             */
+            home_order: number;
+            /**
+             * Expected Version
+             * @default
+             */
+            expected_version: string;
+        };
+        /** ConsoleTeacherAssignIn */
+        ConsoleTeacherAssignIn: {
+            /**
+             * Course Id
+             * Format: uuid
+             */
+            course_id: string;
+            /**
+             * Is Visible
+             * @default true
+             */
+            is_visible: boolean;
+        };
         /** ConsoleSettingDefOut */
         ConsoleSettingDefOut: {
             /** Key */
@@ -31215,7 +31454,9 @@ export interface operations {
     };
     apps_catalog_api_faculty_list: {
         parameters: {
-            query?: never;
+            query?: {
+                placement?: "directory" | "home";
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -31259,6 +31500,28 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    apps_catalog_api_faculty_detail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FacultyMemberOut"];
+                };
             };
         };
     };
@@ -46815,6 +47078,158 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ConsoleStatusOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_instructor_profiles_teacher_photo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /**
+                     * File
+                     * Format: binary
+                     */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleTeacherPhotoOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_instructor_profiles_teacher_list: {
+        parameters: {
+            query?: {
+                q?: string;
+                placement?: "" | "home" | "directory" | "needs_details";
+                cursor?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleTeacherPageOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_instructor_profiles_teacher_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsoleTeacherWrite"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleTeacherOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_instructor_profiles_teacher_detail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleTeacherOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_instructor_profiles_teacher_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsoleTeacherWrite"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleTeacherOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_instructor_profiles_teacher_assign: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsoleTeacherAssignIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleTeacherOut"];
                 };
             };
         };

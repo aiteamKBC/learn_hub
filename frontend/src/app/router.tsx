@@ -46,6 +46,7 @@ const CartPage = named(() => import('@/pages/shop/CartPage'), 'CartPage')
 const CheckoutSuccessPage = named(() => import('@/pages/shop/CheckoutSuccessPage'), 'CheckoutSuccessPage')
 const CheckoutPayPage = named(() => import('@/pages/shop/CheckoutPayPage'), 'CheckoutPayPage')
 const PlansPage = named(() => import('@/pages/shop/PlansPage'), 'PlansPage')
+const InstructorProfilePage = named(() => import('@/pages/InstructorProfilePage'), 'InstructorProfilePage')
 const InstructorsPage = named(() => import('@/pages/InstructorsPage'), 'InstructorsPage')
 const CoInstructorsPage = named(() => import('@/pages/CoInstructorsPage'), 'CoInstructorsPage')
 const WishlistPage = named(() => import('@/pages/shop/WishlistPage'), 'WishlistPage')
@@ -258,6 +259,7 @@ export const router = createBrowserRouter([{ element: <SiteRoot />, children: [
       { path: '/cookies', element: page(<InfoPage />) },
       { path: '/plans', element: page(<PlansPage />) },
       { path: '/instructors', element: page(<InstructorsPage />) },
+      { path: '/instructors/:slug', element: page(<InstructorProfilePage />) },
       { path: '/co-instructors', element: page(<CoInstructorsPage />) },
       { path: '/verify', element: page(<VerifyPage />) },
       { path: '/verify/:code', element: page(<VerifyPage />) },

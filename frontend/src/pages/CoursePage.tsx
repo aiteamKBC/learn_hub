@@ -457,7 +457,7 @@ export function CoursePage() {
                 <span className="hidden h-7 w-px bg-border sm:block" />
                 <span className="inline-flex items-center gap-2 text-muted"><BarChart3 className="size-5 text-text" /> {levelLabel(c.level)}</span>
               </div>
-              {c.instructor_profiles.length ? <div className="mt-4 flex min-w-0 items-center gap-3"><Avatar name={c.instructor_profiles[0].name} src={c.instructor_profiles[0].avatar_url} size="sm" /><div className="min-w-0"><p className="text-[15px] font-semibold text-primary">{c.instructor_profiles[0].name}</p><p className="line-clamp-2 text-[13px] text-muted">{c.instructor_profiles[0].headline || 'Course Instructor'}</p></div></div> : null}
+              {c.instructor_profiles.length ? <div className="mt-4 flex min-w-0 items-center gap-3"><Avatar name={c.instructor_profiles[0].name} src={c.instructor_profiles[0].avatar_url} size="sm" /><div className="min-w-0"><p className="text-[15px] font-semibold text-primary">{c.instructor_profiles[0].slug ? <Link to={`/instructors/${c.instructor_profiles[0].slug}`} className="hover:underline">{c.instructor_profiles[0].name}</Link> : c.instructor_profiles[0].name}</p><p className="line-clamp-2 text-[13px] text-muted">{c.instructor_profiles[0].headline || 'Course Instructor'}</p></div></div> : null}
               {c.recording_year ? <p className="mt-2 text-sm text-muted">Recorded in {c.recording_year}</p> : null}
             </div>
           </section>
@@ -482,8 +482,8 @@ export function CoursePage() {
             <Curriculum sections={c.sections} onPreview={setPreview} />
           </div>
 
-          <div id="overview" className="grid min-w-0 scroll-mt-24 gap-4 md:grid-cols-3 lg:col-span-2">
-            <section aria-labelledby="about" className="rounded-2xl border border-border bg-surface p-6 shadow-sm">
+          <div id="overview" className="grid min-w-0 grid-cols-1 scroll-mt-24 gap-4 md:grid-cols-3 lg:col-span-2">
+            <section aria-labelledby="about" className="min-w-0 rounded-2xl border border-border bg-surface p-6 shadow-sm">
               <div className="flex items-center gap-3"><span className="flex size-9 items-center justify-center rounded-full bg-primary-soft text-primary"><FileText className="size-5" /></span><h2 id="about" className="text-lg font-bold tracking-tight">About this course</h2></div>
               <div className={cn('mt-3 max-w-none overflow-hidden text-[15px] leading-relaxed text-muted [&_a]:text-primary [&_li]:ml-5 [&_li]:list-disc [&_p]:mb-3', !aboutExpanded && 'max-h-32')} dangerouslySetInnerHTML={{ __html: c.description }} />
               {c.description.length > 420 ? <button type="button" onClick={() => setAboutExpanded((value) => !value)} className="mt-1 text-[15px] font-semibold text-primary hover:underline">{aboutExpanded ? 'Show less' : 'Read more →'}</button> : null}
@@ -492,9 +492,9 @@ export function CoursePage() {
               <div className="flex items-center gap-3 bg-primary-soft/55 px-5 py-4"><Target className="size-6 text-primary" /><h2 className="text-lg font-bold tracking-tight">What you’ll learn</h2></div>
               {c.outcomes?.length ? <ul className="grid gap-3 p-5">{c.outcomes.map((outcome) => <li key={outcome} className="flex items-start gap-3 text-[15px] leading-relaxed"><Check className="mt-0.5 size-4 shrink-0 text-success" strokeWidth={3} /> <span>{outcome}</span></li>)}</ul> : <p className="p-5 text-[15px] text-muted">Learning outcomes have not been added yet.</p>}
             </section>
-            <section id="instructors" aria-labelledby="instructors-title" className="scroll-mt-24 rounded-2xl border border-border bg-surface p-5 shadow-sm">
+            <section id="instructors" aria-labelledby="instructors-title" className="min-w-0 scroll-mt-24 rounded-2xl border border-border bg-surface p-5 shadow-sm">
               <div className="flex items-center gap-3"><span className="flex size-9 items-center justify-center rounded-full bg-primary-soft text-primary"><Users className="size-5" /></span><h2 id="instructors-title" className="text-lg font-bold tracking-tight">Instructor{c.instructor_profiles.length > 1 ? 's' : ''}</h2></div>
-              {c.instructor_profiles.length ? <div className="mt-4 grid gap-4">{c.instructor_profiles.map((instructor) => <div key={instructor.id} className="flex items-center gap-3"><Avatar name={instructor.name} src={instructor.avatar_url} size="md" /><div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold text-primary">{instructor.name}</p><p className="text-xs text-muted">{instructor.role === 'lead_instructor' ? 'Lead instructor' : instructor.role === 'co_instructor' ? 'Assistant instructor' : instructor.role === 'coach' ? 'Coach' : 'Course instructor'}{instructor.headline ? ` · ${instructor.headline}` : ''}</p></div></div>)}</div> : <p className="mt-4 text-sm text-muted">Instructor information is not available yet.</p>}
+              {c.instructor_profiles.length ? <div className="mt-4 grid gap-4">{c.instructor_profiles.map((instructor) => <div key={instructor.id} className="flex items-start gap-3"><Avatar name={instructor.name} src={instructor.avatar_url} size="md" /><div className="min-w-0 flex-1"><p className="break-words text-base font-semibold text-primary">{instructor.slug ? <Link to={`/instructors/${instructor.slug}`} className="hover:underline">{instructor.name}</Link> : instructor.name}</p>{instructor.bio ? <p className="mt-2 line-clamp-4 whitespace-pre-line text-base leading-relaxed text-text">{instructor.bio}</p> : null}<p className="text-xs text-muted">{instructor.role === 'lead_instructor' ? 'Lead instructor' : instructor.role === 'co_instructor' ? 'Assistant instructor' : instructor.role === 'coach' ? 'Coach' : 'Course instructor'}{instructor.headline ? ` · ${instructor.headline}` : ''}</p></div></div>)}</div> : <p className="mt-4 text-sm text-muted">Instructor information is not available yet.</p>}
             </section>
           </div>
 

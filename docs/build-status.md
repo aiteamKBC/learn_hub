@@ -1527,3 +1527,36 @@ Live read-only acceptance and protected-state comparison are recorded after roll
 Design references: W3C cognitive guidance on [clear page structure](https://www.w3.org/WAI/WCAG2/supplemental/patterns/o2p03-page-structure/)
 and [helping users focus](https://www.w3.org/WAI/WCAG2/supplemental/objectives/o5-user-focus/).
 This is a UI accessibility improvement, not a claim of a user study or certification.
+
+### Staff-owned instructor profiles and independent placements - 4 December 2026
+
+The default Instructors console now manages the existing instructor identities,
+photos, biographies, expertise and public placement. Existing account, invitation,
+permission and financial tools remain available in Accounts & permissions. Profiles
+can be created without sending invitations; incomplete profiles can stay private.
+Home and public-directory placement are independent of course assignment. Legacy
+faculty placement remains effective until explicitly changed; no reimport/backfill
+or identity recreation is needed. Photos use the validated, bounded image store.
+
+Staff-only, audited, versioned profile writes preserve social metadata and account
+approval decisions. Course visibility updates preserve existing editing rights,
+revenue shares and ordering; new display assignments do not grant editing access.
+Public course cards and detail prefer explicitly linked local instructors over a
+Source presenter fallback, with a biography and public-profile link. Public profiles
+require a public placement or a visible assignment to a publicly available course;
+private-course-only assignments do not expose a teacher. Hidden photo previews are
+private/no-store. Coaching cards use the same canonical profile portrait.
+
+Validation: 54 targeted profile/faculty/LMS review and legacy instructor editing/
+invitation checks; production build/typecheck, lint, Ruff and no model migrations.
+A browser flow against the built frontend and real isolated local API covers image
+upload/replacement, create/edit, readiness, unsaved protection, separate home/directory
+choices and course assignment, and the shared public profile/course biography and
+portrait at 1440/768/390/320px plus dark mode. No production course/profile edits were
+made. Exact PR/main checks, live read-only acceptance and protected-state comparison
+are recorded after rollout.
+
+Known baseline: the old Studio submission expectation in
+core.tests.test_console_people.ConsolePeopleTest.test_instructors_permissions_enforced_and_suspension
+fails identically at base 7ecf883 and this change (KeyError: status at version submit).
+No Studio submission/publication rules are changed by this work.
