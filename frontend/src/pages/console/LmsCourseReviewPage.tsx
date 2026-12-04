@@ -24,6 +24,7 @@ import { ReviewDisplay, ReviewPricing } from './LmsReviewSettings'
 import { LearnerAccess } from './LmsSources'
 import { ISSUE_LABELS } from '@/features/console/lms-labels'
 import { LmsCoachingPlanner } from './LmsWork'
+import './LmsCourseLayout.css'
 
 const SECTIONS = { content: 'Course content', pricing: 'Pricing', display: 'Display', learners: 'Learners' } as const
 type Section = keyof typeof SECTIONS
@@ -74,7 +75,7 @@ function CourseWorkspace({ workspace, source }: { workspace: ReviewWorkspace; so
   const publishSaved = () => publish.mutate({ expected_version: workspace.version, reason: 'Reviewed course content, prices and placement.' }, { onSuccess: () => { setDraft(null); setDraftBase(null); setPricesComplete(false); toast.success('Course published') }, onError: error })
   const selectedPrice = data.components.find(item => item.component_id === selectedId) ?? week.data?.pages.flatMap(page => page.prices).find(item => item.component_id === selectedId)
   const changePrice = (patch: { token_price?: number | null; estimated_minutes?: number | null }) => { if (selectedPrice) change({ ...data, components: [...data.components.filter(item => item.component_id !== selectedId), { ...selectedPrice, ...patch }] }) }
-  return <div className="grid gap-4 text-base leading-relaxed [&_input]:text-base [&_textarea]:text-base [&_[role=combobox]]:text-base [&_label]:text-base">
+  return <div className="lms-review-workspace grid gap-4 text-base leading-relaxed [&_input]:min-w-0 [&_input]:text-base [&_textarea]:text-base [&_[role=combobox]]:min-w-0 [&_[role=combobox]]:text-base [&_label]:text-base">
     <div><Button asChild variant="ghost"><Link to={backPath}><ArrowLeft /> Back to courses</Link></Button></div>
     <PageHeader title={data.presentation.title || workspace.source.source_title} description={`${workspace.weeks.length} weeks / ${workspace.activity_count} activities`} actions={<><Button variant="secondary" disabled={busy || changed || editing} loading={save.isPending} onClick={persist}><Save /> Save draft</Button><Button disabled={workspace.source.archived || dirty || editing || changed || workspace.source_changed || workspace.catalogue_changed || busy || !workspace.saved_at} loading={publish.isPending} onClick={publishSaved}>{workspace.is_public ? 'Publish changes' : 'Publish course'}</Button></>} />
     <div className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-surface px-5 py-4"><Badge>LMS content</Badge><span className="flex items-center gap-2 font-medium">{workspace.is_public ? <Eye className="size-4 text-primary" /> : <EyeOff className="size-4" />}{workspace.is_public ? 'Shown to learners' : 'Hidden from learners'}</span><span role="status" className="text-sm text-muted">{dirty ? 'Unsaved changes' : workspace.saved_at ? 'Draft saved' : 'Review and save your draft'}</span>{workspace.is_public ? <Button className="ml-auto" variant="ghost" loading={visibility.isPending} onClick={() => visibility.mutate({ visible: false }, { onSuccess: () => toast.success('Course hidden'), onError: error })}>Hide course</Button> : null}</div>
@@ -86,10 +87,10 @@ function CourseWorkspace({ workspace, source }: { workspace: ReviewWorkspace; so
     {section === 'content' ? <>
       {!preview ? <LmsStructureEditor source={source} workspace={workspace} week={weekId} activity={selectedId} activities={activities} complete={!week.hasNextPage && !week.isFetching} disabled={dirty || editing || busy} /> : null}
       <div className="flex flex-wrap items-center justify-between gap-3"><p className="text-muted">Choose a week, then open an activity.</p><Button variant={preview ? 'primary' : 'secondary'} disabled={editing} onClick={() => editing ? toast.error('Save or cancel the activity editor first') : setPreview(!preview)}><Eye />{preview ? 'Back to admin view' : 'Preview as learner'}</Button></div>
-      <div className="grid min-w-0 items-start gap-5 lg:grid-cols-[300px_minmax(0,1fr)]">
-        <Card className="min-w-0 p-4 lg:sticky lg:top-5">
+      <div className="lms-review-layout">
+        <Card className="lms-review-weeks min-w-0 p-4">
           <h2 className="mb-3 text-lg font-semibold">Weeks</h2>
-          <div className="max-h-[65vh] space-y-2 overflow-y-auto">{workspace.weeks.map(item => <div key={item.id} className="border-t border-border pt-2">
+          <div className="lms-review-week-list space-y-2">{workspace.weeks.map(item => <div key={item.id} className="border-t border-border pt-2">
             <button type="button" className={cn('min-h-12 w-full rounded-xl p-3 text-left font-medium', weekId === item.id ? 'bg-primary-soft text-primary' : 'hover:bg-surface-2')} onClick={() => editing ? toast.error('Save or cancel your activity edits first') : setParams(previous => { const next = new URLSearchParams(previous); next.set('week', item.id); next.delete('activity'); return next }, { replace: true })}>{item.title}{item.origin === 'local' ? ' / LearnHub' : ''}<span className="mt-1 block text-sm font-normal text-muted">{item.component_count} activities</span></button>
             {weekId === item.id ? <div className="mt-3 grid gap-3">
               <Input aria-label="Find an activity" placeholder="Find in this week" value={search} onChange={event => setSearch(event.target.value)} />
