@@ -170,6 +170,10 @@ class LiveBookingTest(SchemaTransactionTestCase):
         self.assertEqual((line["price_data"]["unit_amount"], line["quantity"]), (9000, 1))
         self._pay(r.json()["purchase_id"])
         with tenant_context(staff=True):
+            sp = SeatPurchase.objects.get(
+                pk=LiveBooking.objects.get(pk=r.json()["purchase_id"]).deposit_purchase_id
+            )
+            self.assertEqual(sp.total_minor, 20000 + 9000)  # deposit + coaching, as charged
             self.assertEqual(coaching.pool(org_id=self.org.id, course_id=self.course.id)["left"], 1)
             plan = coaching.give_from_pool(
                 org_id=self.org.id, course_id=self.course.id, user_id=self.emp.id, by=self.emp

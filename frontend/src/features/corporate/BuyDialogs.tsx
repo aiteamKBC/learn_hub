@@ -8,6 +8,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { type Package, recordedOptions, usePackages } from './api'
 import { BasketForm } from './BasketDialog'
 import { LiveBookForm } from './LiveBookForm'
+import { PrivateAskForm } from './PrivateIntake'
 
 /** Buying for a company: seats on a recorded course, or a request for live training.
  * The forms are shared by the packages page and the "Buy for your team" window on
@@ -51,13 +52,25 @@ export function BuySeats({ pkg }: { pkg: Package }) {
 
 export function RequestLive({ pkg }: { pkg: Package }) {
   const [open, setOpen] = useState(false)
+  const [ask, setAsk] = useState(false)
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={(o) => { setOpen(o); if (!o) setAsk(false) }}>
       <Button variant="soft" onClick={() => setOpen(true)}>
         <Send /> Book seats
       </Button>
       <DialogContent title={`Live training: ${pkg.course_title}`} description="Pick an intake. One that has not started runs from the first session; one already running lets people catch up on what they missed with recordings. Pay a deposit now, the rest in instalments.">
-        {open ? <LiveBookForm courseId={pkg.course_id} footer={cancel} /> : null}
+        {open ? (
+          ask ? (
+            <div className="grid gap-3">
+              <button type="button" onClick={() => setAsk(false)} className="justify-self-start text-sm font-medium text-primary hover:underline">
+                ‹ Back to booking an intake
+              </button>
+              <PrivateAskForm courseId={pkg.course_id} onSent={() => setOpen(false)} footer={cancel} />
+            </div>
+          ) : (
+            <LiveBookForm courseId={pkg.course_id} footer={cancel} onRequestPrivate={() => setAsk(true)} />
+          )
+        ) : null}
       </DialogContent>
     </Dialog>
   )

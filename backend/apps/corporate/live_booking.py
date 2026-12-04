@@ -171,13 +171,14 @@ def create_live_booking(
     whole = bool(snapshot.get("whole"))  # private intake: one price for the company
     deposit = snapshot["deposit_minor"]
     total = deposit if whole else deposit * quantity
+    total += coach_unit * coached_seats  # C1: the coaching charged in the same checkout
     with transaction.atomic():
         purchase = SeatPurchase.objects.create(
             org_id=org_id,
             offering=offer,
             buyer=request.user,
             quantity=quantity,
-            unit_price_minor=deposit if not whole else total // quantity,
+            unit_price_minor=deposit if not whole else deposit // quantity,
             currency="GBP",
             total_minor=total,
             gbp_total_minor=total,

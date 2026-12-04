@@ -233,10 +233,10 @@ def fulfil_deposit(session: dict, meta: dict) -> None:
         from apps.learning.coaching import fulfil_bundled_order
 
         fulfil_bundled_order(order_id=meta["coaching_order_id"], payment_intent=seat.payment_intent)
-        from apps.engagement.notify import notify
+    from apps.engagement.notify import notify
 
-        notify([seat.user_id], "personal_live_booked", {"course": seat.cohort.course.title},
-               url="/learn/live", dedupe=f"personal-live-booked-{seat.id}")  # fmt: skip
+    notify([seat.user_id], "personal_live_booked", {"course": seat.cohort.course.title},
+           url="/learn/live", dedupe=f"personal-live-booked-{seat.id}")  # fmt: skip
 
 
 def close_deposit(meta: dict) -> None:

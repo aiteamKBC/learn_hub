@@ -79,6 +79,10 @@ class PersonalLiveTest(renewals.LiveRenewalTest):
             seat = PersonalLiveSeat.objects.get(user=self.me)
         dispatch(_event("personal_live_deposit", {"id": str(seat.id)}))
         dispatch(_event("personal_live_deposit", {"id": str(seat.id)}))  # a replay changes nothing
+        from apps.engagement.models import Notification
+
+        with tenant_context(staff=True):  # booked without a coach: still confirmed
+            self.assertTrue(Notification.objects.filter(user=self.me, kind="personal_live_booked").exists())
         with tenant_context(staff=True):
             seat.refresh_from_db()
             self.assertEqual(seat.status, "active")
