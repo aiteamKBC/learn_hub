@@ -731,7 +731,7 @@ function Coverflow({
 }
 
 function Instructors() {
-  const faculty = useFaculty()
+  const faculty = useFaculty('home')
   if (faculty.isLoading) {
     return (
       <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3" aria-busy="true" aria-label="Loading instructors">
