@@ -17,6 +17,23 @@ from .common import router, staff
 from .lms_catalogue import ConsoleLmsCatalogueRow, catalogue_row
 
 
+class ConsoleTeachingMember(Schema):
+    model_config = ConfigDict(extra="forbid")
+    user_id: UUID
+    role: Literal["co_instructor", "coach"]
+    can_edit: bool = False
+
+
+class ConsoleCourseSetup(Schema):
+    model_config = ConfigDict(extra="forbid")
+    level: str = "all"
+    language: str = "en"
+    outcomes: list[str] = Field(default_factory=list, max_length=20)
+    access_days: StrictInt | None = Field(None, ge=1, le=3650)
+    coach_required: bool = False
+    team: list[ConsoleTeachingMember] = Field(default_factory=list, max_length=20)
+
+
 class ConsoleReviewPresentation(Schema):
     model_config = ConfigDict(extra="forbid")
     title: str = Field(..., min_length=1, max_length=160)
@@ -33,6 +50,7 @@ class ConsoleReviewPresentation(Schema):
     featured: bool
     sort_order: StrictInt = Field(..., ge=0, le=100000)
     tutor_id: UUID | None = None
+    setup: ConsoleCourseSetup | None = None
 
 
 class ConsoleReviewComponentPrice(Schema):
@@ -52,11 +70,39 @@ class ConsoleReviewBundle(Schema):
     enabled: bool
 
 
+class ConsoleCourseCurrencyPrice(Schema):
+    model_config = ConfigDict(extra="forbid")
+    currency: str = Field(..., pattern=r"^[A-Z]{3}$")
+    amount_minor: StrictInt = Field(..., ge=1, le=1000000000)
+
+
+class ConsoleCourseRegionalPrice(ConsoleCourseCurrencyPrice):
+    country: str = Field(..., pattern=r"^[A-Z]{2}$")
+
+
+class ConsoleCourseCashOffer(Schema):
+    model_config = ConfigDict(extra="forbid")
+    percent_off: StrictInt = Field(..., ge=1, le=95)
+    starts_at: datetime | None = None
+    ends_at: datetime | None = None
+    max_redemptions: StrictInt | None = Field(None, ge=1, le=1000000000)
+
+
+class ConsoleCourseCashPricing(Schema):
+    model_config = ConfigDict(extra="forbid")
+    currency: str = Field("GBP", pattern=r"^[A-Z]{3}$")
+    amount_minor: StrictInt | None = Field(None, ge=1, le=1000000000)
+    currency_prices: list[ConsoleCourseCurrencyPrice] = Field(default_factory=list, max_length=100)
+    regional_prices: list[ConsoleCourseRegionalPrice] = Field(default_factory=list, max_length=250)
+    offer: ConsoleCourseCashOffer | None = None
+
+
 class ConsoleReviewData(Schema):
     model_config = ConfigDict(extra="forbid")
     presentation: ConsoleReviewPresentation
     cash_price: str = Field(..., max_length=36)
     cash_price_minor: StrictInt | None = Field(None, ge=0)
+    pricing: ConsoleCourseCashPricing | None = None
     full_course_tokens: StrictInt | None = Field(None, ge=0, le=1000000000)
     components: list[ConsoleReviewComponentPrice] = Field(..., max_length=10000)
     bundles: list[ConsoleReviewBundle] = Field(..., max_length=200)
@@ -314,6 +360,28 @@ def lms_review_workspace(request, source_id: UUID):
 def lms_review_summary(request, source_id: UUID):
     staff(request)
     return review_out(source_id, service.compact(service.workspace(service.listing(source_id))))
+
+
+class ConsoleCoursePriceCurrency(Schema):
+    code: str
+    name: str
+    exponent: int
+    rate_available: bool
+
+
+class ConsoleCoursePricingOptions(Schema):
+    currencies: list[ConsoleCoursePriceCurrency]
+    regional_enabled: bool
+    initial: ConsoleCourseCashPricing
+    offer_redeemed: int
+
+
+@router.get("/lms-sources/{source_id}/review/pricing-options", response=ConsoleCoursePricingOptions)
+def lms_review_pricing_options(request, source_id: UUID):
+    from apps.catalog.lms_cash_pricing import options
+
+    staff(request)
+    return options(service.listing(source_id))
 
 
 class ConsoleReviewWeekOut(Schema):

@@ -3,10 +3,11 @@
 from datetime import datetime
 from uuid import UUID
 
-from ninja import Schema
+from ninja import Field, Schema
 from redis.exceptions import RedisError
 
 from apps.catalog.lms_source import SourceError
+from apps.catalog.schemas import InstructorBrief
 from core.errors import ServiceError
 
 from . import lms_services as service
@@ -37,6 +38,7 @@ class LmsPlayerWeekOut(Schema):
 
 
 class LmsPlayerOut(Schema):
+    teaching_team: list[InstructorBrief] = Field(default_factory=list)
     id: UUID
     title: str
     version_id: UUID

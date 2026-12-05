@@ -1,4 +1,11 @@
 export const ISSUE_LABELS: Record<string, string> = {
+  home_caption_required: 'Add a caption explaining the benefit to the learner.',
+  home_image_required: 'Choose the course cover image.',
+  home_overview_required: 'Add the course overview.',
+  home_category_required: 'Choose the course category.',
+  home_instructor_required: 'Link the main instructor profile.',
+  home_outcomes_required: 'Add the learning outcomes.',
+  home_coach_required: 'Choose a coach for this course in Teaching team.',
   not_synchronised: 'Download the content for review.', missing_media: 'A media file is missing.',
   missing_quiz: 'The quiz definition is missing.', unsupported_quiz: 'The quiz needs a supported grading definition.',
   unsupported_legacy: 'This imported activity needs a content adapter.', unsupported_type: 'This activity type needs review.',

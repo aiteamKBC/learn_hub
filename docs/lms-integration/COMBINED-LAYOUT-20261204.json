@@ -1,0 +1,26 @@
+{
+  "status": "validated_combined_candidate",
+  "base_main": "24273da97e19597a401784665a7a22711edb6ab5",
+  "included_prs": [
+    53,
+    54
+  ],
+  "layout_commit": "8281e4c1bce2dfb9edf4fc0651c85ac02d901f7c",
+  "combined_code_verified": 45,
+  "finding": "An absolutely positioned, visually hidden cover input extended the display page at 1280/1366/1600/1920px. Its upload label now establishes a positioning context.",
+  "validation": {
+    "responsive_views": 40,
+    "width_range": [
+      320,
+      1920
+    ],
+    "horizontal_overflow": 0,
+    "mobile_toolbar_gaps": 0,
+    "browser_errors": 0,
+    "build_typecheck": "PASS",
+    "lint": "PASS"
+  },
+  "scope": "One positioning class on the existing cover label. Existing file upload, APIs, course data, catalogue, learning logic and imported portraits are retained.",
+  "browser_fixture_limit": "Synthetic 20-week/1000-activity outline and pricing metadata; actual catalogue and ancillary APIs. Actual Source reads separately checked in flow.cjs.",
+  "production_verification": "Follow exact green PR/main CI and existing updater with a live browser rerun."
+}

@@ -1,4 +1,5 @@
 import { cn } from '@/lib/cn'
+import { coverImage } from '@/features/catalogue/coverImage'
 
 const coverImages: Record<string, string> = {
   development: '/course-covers/default-development.png',
@@ -57,12 +58,13 @@ export function CourseThumb({ src, title, category, className }: { src?: string 
 
   return (
     <img
-      src={src || fallbackSrc}
+      {...coverImage(src || fallbackSrc)}
       alt=""
       loading="lazy"
       decoding="async"
       className={cn('aspect-video w-full rounded-md bg-surface-subtle object-cover', className)}
       onError={(event) => {
+        event.currentTarget.removeAttribute('srcset')
         const image = event.currentTarget
         if (image.dataset.fallbackApplied === 'true') return
         image.dataset.fallbackApplied = 'true'

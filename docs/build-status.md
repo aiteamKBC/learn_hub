@@ -1422,3 +1422,177 @@ PR43/main 3be7ba4c240c27024749e5ccdfbff273dcde1b75 is deployed. Explicit Source-
 ### Direct test workspace entry:2 December2026
 
 At the owner's explicit request, the test installation can skip private-link activation with LEARNHUB_WORKSPACE_PREVIEW_PUBLIC=1. Existing nine allowlisted roles still use normal sessions, CSRF, role permissions and RLS. Direct console/studio/business/personal links select an appropriate demo role and the Workspace menu remains available. Private mode and ordinary login can be restored with their existing environment toggles. No Source changes, database migration or course/publication/payment mutation. The paused full-page LMS editor is excluded from this release. Deployed in PR45/main b081b23a2057f9fb00c250704848402e2e39b96f.16 focused workspace tests,7 frontend logic checks,14 deployer tests (2 platform skips), clean exact-release checks and production/local API/browser acceptance PASS. All nine roles are available without an activation key; a fresh browser opens the admin link directly and can switch to a non-staff learner. See docs/lms-integration/WORKSPACE-DIRECT-PRODUCTION-20261202.json.
+
+
+### Course interior UI from Lovable - 4 December 2026
+
+Local implementation of the supplied Lovable reference for learner course interiors and
+admin course-content review. Shared activity icons, metadata, responsive outline/drawer,
+progress, reading cards, audio controls, quiz presentation and previous/next navigation
+use the existing UI components and theme. Weeks are labelled Sections without changing
+source IDs, API payloads or stored curriculum. Native learner interiors use the same
+activity styling and a left-hand outline. Admin preview, settings, resources and editing
+are separate accessible tabs; failed/loading editors can be cancelled.
+
+Course catalogue pages (including Live/Recorded/Mix), My Learning listings, pricing/display
+settings and pre-existing workspace changes are preserved. Reflection, assignments,
+delivery, access/payment locks, learner records, draft/version and publication checks
+keep their existing backend integrations. No dependency, schema, migration or deployment.
+
+Validation: production build/typecheck, lint, whitespace checks and seven isolated
+reflection tests pass. Browser UI checks pass at 1920/1440/1280/768/390px, including
+light/dark, drawers, notes/completion and quiz request payloads, locked access, admin
+search/tabs/editor guard and unchanged publication restrictions. Native interior desktop,
+tablet, phone and dark checks pass. Browser course data uses test-only doubles; no
+admin course writes were made. Actual local admin outlines were also inspected, but the
+full source-backed reflection browser fixture could not start: source_unavailable.
+Screenshots and receipts: tmp/lms-integration-ui-20261204/ (ignored).
+
+Updated local preview: http://localhost:5191 (existing isolated backend on 8018).
+Automatic approval review rejected restarting the old 5173 development server with
+blocked by policy; that existing process remains untouched.
+
+
+### Scoped teaching-team import and release candidate - 4 December 2026
+
+The candidate keeps the latest main as its base and ports only the instructors/co-instructors
+portion of enhance_Nieer 5fb831ac: nine curated faculty records, twelve coach portraits,
+their import commands, public APIs/cards/pages, home section and navigation. Other branch
+changes to live delivery, payments, coaching purchases, HCM and shared routing/cache logic
+are excluded. Existing InstructorProfile rows and private Azure signing are reused; no
+migration or dependency change. Re-imports preserve local names, portraits, profile text,
+LinkedIn links and approval decisions. Imports create no usable passwords or login email.
+
+The same candidate includes the reviewed course-interior UI above; course listings and
+their Live/Recorded/Mix behaviour remain on main. Thirteen faculty/API-contract tests,
+fourteen updater tests (two platform skips), build/typecheck/lint, and local public API
+browser checks at desktop/tablet/phone plus dark mode pass. Production preflight found
+all three services active, private storage configured and all nine original faculty
+photos returning image/200. Sixteen protected data signatures were recorded before
+publication. Candidate/merged-main CI and actual deployment acceptance are recorded
+separately after publication; they are not claimed by this candidate note.
+
+
+### Admin course workspace and cover performance - 4 December 2026
+
+The candidate corrects pristine-editor dirty tracking and matches the supplied Lovable
+audio layout with waveform seeking, skip controls, speed buttons and volume. Ready
+recordings appear inline, and office previews avoid a redundant media-grant request.
+Course setup now includes level, language, outcomes and access duration. Teaching team
+links approved profiles to lead/assistant/coach roles and explicit content-editing
+permission; draft saves do not grant permissions or update public details. Publication
+retains the existing transactional version/readiness/access guards and restores only
+managed teaching-link permissions. Learners can see published teaching roles. The
+owner will enter actual course data, prices, instructors and availability.
+
+Catalogue covers use full-aspect smaller renditions, conditional immutable responses
+and a warm server cache. Source-cover fallbacks use one bounded five-second request
+and short-lived redirect/failure caches so unavailable thumbnails do not hold workers
+through three long retries. Review reads load their related records together.
+
+Validation: 94 focused backend tests plus one cover retry-budget test, frontend
+build/typecheck/lint, Django and migration checks pass. Browser fixtures verify dirty
+tracking/reversion, real audio controls, direct recordings, one document-preview
+request, team draft payloads and preparation at desktop/tablet/phone (down to 320px)
+and dark mode. Course fixture writes are intercepted; no production course data was
+edited or published. Exact CI and deployment acceptance are recorded after rollout.
+
+### Calmer learner and admin course interiors - 4 December 2026
+
+Course interiors now keep the current activity, its position and its next action
+prominent. Neutral activity icons and metadata, larger reading text with shorter
+lines, fewer decorative backgrounds and optional notes/file tools reduce competing
+information. Focus mode hides the course outline; admin focus also hides the global
+sidebar and restores it on exit. Mobile course/activity management uses labelled
+selectors. Publishing stays in Review & publish; structural and listing tools are
+available on demand. Ready recordings remain inline.
+
+Source quizzes show one question at a time, preserve the existing answer draft,
+timer and submission contract, and provide a review step before explicit submission.
+Assignments and reflections keep their existing steps and validation, showing the
+current step and an optional jump selector. Routine learner note/draft saves report
+inline instead of interrupting the work. Native learner supporting panels are
+collapsed, with discussion/announcement deep links opening their relevant panel.
+Owner-entered data, catalogue Live/Recorded/Mix pages, access, grading, permissions,
+progress, pricing and publication guards are retained; no backend or schema changes.
+
+Validation: production build/typecheck and lint pass. Browser fixtures exercise
+learner notes/completion, multi-question navigation/review/submission, locked content,
+admin pristine/dirty/reverted editing, media controls, inline recording, office
+preview, team draft payloads, mobile selectors, reversible focus, reflection and
+assignment step/save payloads, native learner and phone/tablet/desktop/dark layouts.
+Production-bundle browser acceptance and exact PR/main CI precede deployment.
+Live read-only acceptance and protected-state comparison are recorded after rollout.
+
+Design references: W3C cognitive guidance on [clear page structure](https://www.w3.org/WAI/WCAG2/supplemental/patterns/o2p03-page-structure/)
+and [helping users focus](https://www.w3.org/WAI/WCAG2/supplemental/objectives/o5-user-focus/).
+This is a UI accessibility improvement, not a claim of a user study or certification.
+
+### Staff-owned instructor profiles and independent placements - 4 December 2026
+
+The default Instructors console now manages the existing instructor identities,
+photos, biographies, expertise and public placement. Existing account, invitation,
+permission and financial tools remain available in Accounts & permissions. Profiles
+can be created without sending invitations; incomplete profiles can stay private.
+Home and public-directory placement are independent of course assignment. Legacy
+faculty placement remains effective until explicitly changed; no reimport/backfill
+or identity recreation is needed. Photos use the validated, bounded image store.
+
+Staff-only, audited, versioned profile writes preserve social metadata and account
+approval decisions. Course visibility updates preserve existing editing rights,
+revenue shares and ordering; new display assignments do not grant editing access.
+Public course cards and detail prefer explicitly linked local instructors over a
+Source presenter fallback, with a biography and public-profile link. Public profiles
+require a public placement or a visible assignment to a publicly available course;
+private-course-only assignments do not expose a teacher. Hidden photo previews are
+private/no-store. Coaching cards use the same canonical profile portrait.
+
+Validation: 54 targeted profile/faculty/LMS review and legacy instructor editing/
+invitation checks plus a public contact-link safety check; production build/typecheck,
+lint, Ruff and no model migrations.
+A browser flow against the built frontend and real isolated local API covers image
+upload/replacement, create/edit, readiness, unsaved protection, separate home/directory
+choices and course assignment, and the shared public profile/course biography and
+portrait at 1440/768/390/320px plus dark mode. No production course/profile edits were
+made. Exact PR/main checks, live read-only acceptance and protected-state comparison
+are recorded after rollout.
+
+Known baseline: the old Studio submission expectation in
+core.tests.test_console_people.ConsolePeopleTest.test_instructors_permissions_enforced_and_suspension
+fails identically at base 7ecf883 and this change (KeyError: status at version submit).
+No Studio submission/publication rules are changed by this work.
+
+### Optional course prices and distinct coach roles - 5 December 2026
+
+The LMS course Pricing tab accepts a manual course amount and primary currency.
+Fixed prices in other enabled currencies, country-specific prices, and a limited
+percentage offer are optional and default off. Offers can end by date, total
+discounted purchases, or both; the first limit reached restores ordinary pricing.
+Dates are entered in the browser timezone and stored with UTC offsets. Country
+prices apply only in the matching country/currency and respect the regional master
+switch. Global Pricing manages enabled currencies and exchange rates.
+
+Draft saves never change checkout prices. Publication uses a course-owned tier and
+the existing FX, regional, campaign and checkout engines. Shared tiers, other
+courses and unrelated/expanded global promotions are preserved. Existing exact
+currency overrides, stable converted prices and inherited regional rules are
+reviewed explicitly. Removing an override restores FX pricing. Purchase-limited
+offers reserve capacity for pending checkouts, preserve prior redemptions during
+edits/publication, and release reservations on expiry. Configuration fingerprints
+detect competing price edits while ordinary purchases do not stale the draft.
+Existing purchases, access, token prices and activity/stage logic remain intact.
+
+The teaching team has separate Add coach and Add assistant instructor controls;
+new entries receive the selected role and no content editing permission. Existing
+roles require an explicit edit. Public navigation says Coaches on the existing URL.
+
+Validation: 49 isolated PostgreSQL review/pricing/promotions/checkout tests pass,
+including zero/two/three-decimal currencies, regional precedence and master switch,
+timed/count-only offers, atomic reservation capacity, stale configuration and legacy
+reviews/teaching roles and pre-upgrade draft compatibility. Existing saved reviews
+remain usable when only the fingerprint format changed. Build/typecheck, lint, Ruff and Django checks pass; no model
+migrations or dependencies changed. A built-frontend browser flow uses the real
+isolated local API for save/reload, exact amounts, Cairo/UTC dates and distinct team
+roles at 1440/768/390/320px and dark mode with no browser errors. Rollout applies
+no production prices, offers, settings, publication or purchases. Exact CI and
+runtime files, read-only live UI and 26 protected data signatures follow deployment.

@@ -20,11 +20,13 @@ export const useLmsReview = (id: string) => useQuery({ queryKey: ['console', 'lm
 export const useLmsReviewPrices = (id: string, enabled: boolean) => useQuery({ queryKey: ['console', 'lms-review-prices', id], enabled, staleTime: 60_000, queryFn: ({ signal }) => unwrap(api.GET('/api/v1/console/lms-sources/{source_id}/review', { signal, params: { path: { source_id: id } } })) })
 export const useLmsReviewWeek = (id: string, week: string) => useInfiniteQuery({ queryKey: ['console', 'lms-review-week', id, week], enabled: !!week, staleTime: 60_000, initialPageParam: undefined as string | undefined, queryFn: ({ pageParam, signal }) => unwrap(api.GET('/api/v1/console/lms-sources/{source_id}/review/weeks/{week_id}', { signal, params: { path: { source_id: id, week_id: week }, query: { cursor: pageParam } } })), getNextPageParam: page => page.next_cursor ?? undefined })
 export const useLmsTutors = () => useQuery({ queryKey: ['console', 'lms-tutors'], queryFn: () => unwrap(api.GET('/api/v1/console/lms-tutors')) })
+export const useCoursePricingOptions = (id: string) => useQuery({ queryKey: ['console', 'lms-pricing-options', id], enabled: !!id, staleTime: 30_000, queryFn: ({ signal }) => unwrap(api.GET('/api/v1/console/lms-sources/{source_id}/review/pricing-options', { signal, params: { path: { source_id: id } } })) })
 
 function useReviewed(id: string) {
   const client = useQueryClient()
   return (result: ReviewWorkspace) => {
     client.setQueryData(['console', 'lms-review', id], result)
+    void client.invalidateQueries({ queryKey: ['console', 'lms-pricing-options', id] })
     for (const key of [['console', 'lms-review-asset', id], ['console', 'lms-review-document', id], ['console', 'lms-review-week', id], ['console', 'lms-review-prices', id], ['console', 'lms-review-activity', id], ['console', 'lms-review-editor'], ['console', 'lms-review-delivery'], ['console', 'lms-catalogue'], ['console', 'lms-source'], ['console', 'lms-sources'], ['console', 'courses'], ['console', 'lms-facets'], ['console', 'programmes'], ['courses'], ['course'], ['catalogue'], ['categories'], ['catalog-stats'], ['lms-library']]) void client.invalidateQueries({ queryKey: key })
   }
 }
@@ -42,7 +44,7 @@ export const useReviewAsset = (id: string, component: string, asset: string) => 
 export const useReviewDocument = (id: string, component: string, asset: string) => useQuery({ queryKey: ['console', 'lms-review-document', id, component, asset], staleTime: 60_000, retry: false, queryFn: ({ signal }) => unwrap(api.GET('/api/v1/console/lms-sources/{source_id}/review/activities/{component_id}/assets/{asset_id}/document-preview', { signal, params: { path: { source_id: id, component_id: component, asset_id: asset } } })) })
 export const useReviewQuiz = (id: string, component: string) => useMutation({ mutationFn: (body: components['schemas']['ConsoleReviewQuizIn']) => unwrap(api.POST('/api/v1/console/lms-sources/{source_id}/review/activities/{component_id}/try-quiz', { params: { path: { source_id: id, component_id: component } }, body })) })
 
-export const useReviewEditor = (id: string, component: string, enabled: boolean) => useQuery({ queryKey: ['console', 'lms-review-editor', id, component], enabled, queryFn: ({ signal }) => unwrap(api.GET('/api/v1/console/lms-sources/{source_id}/review/activities/{component_id}/edit', { signal, params: { path: { source_id: id, component_id: component } } })) })
+export const useReviewEditor = (id: string, component: string, enabled: boolean) => useQuery({ queryKey: ['console', 'lms-review-editor', id, component], enabled, staleTime: 60_000, queryFn: ({ signal }) => unwrap(api.GET('/api/v1/console/lms-sources/{source_id}/review/activities/{component_id}/edit', { signal, params: { path: { source_id: id, component_id: component } } })) })
 export function useSaveReviewContent(id: string) {
   return useMutation({ mutationFn: (body: components['schemas']['ConsoleReviewContentIn']) => unwrap(api.POST('/api/v1/console/lms-sources/{source_id}/review/content', { params: { path: { source_id: id }, query: { compact: true } }, body })), onSuccess: useReviewed(id) })
 }
@@ -59,7 +61,7 @@ export function useReviewUpload(id: string, component: string) {
     return unwrap(api.POST('/api/v1/console/lms-sources/{source_id}/review/activities/{component_id}/upload', { params: { path: { source_id: id, component_id: component } }, body: body as unknown as { file: string; expected_version: number; replace_asset?: string }, bodySerializer: value => value as unknown as FormData }))
   }, onSuccess: useReviewed(id) })
 }
-export const useReviewDelivery = (id: string, mode: string, enabled: boolean, component = '') => useQuery({ queryKey: ['console', 'lms-review-delivery', id, mode, component], enabled, queryFn: ({ signal }) => unwrap(api.GET('/api/v1/console/lms-sources/{source_id}/review/delivery', { signal, params: { path: { source_id: id }, query: { mode, component } } })) })
+export const useReviewDelivery = (id: string, mode: string, enabled: boolean, component = '') => useQuery({ queryKey: ['console', 'lms-review-delivery', id, mode, component], enabled, staleTime: 60_000, queryFn: ({ signal }) => unwrap(api.GET('/api/v1/console/lms-sources/{source_id}/review/delivery', { signal, params: { path: { source_id: id }, query: { mode, component } } })) })
 export const useReviewRecording = (id: string, occurrence: string, artifact: string, enabled: boolean) => useQuery({ queryKey: ['console', 'lms-review-recording', id, occurrence, artifact], enabled, staleTime: 60_000, queryFn: ({ signal }) => unwrap(api.GET('/api/v1/console/lms-sources/{source_id}/review/delivery/{occurrence_id}/recordings/{artifact_id}', { signal, params: { path: { source_id: id, occurrence_id: occurrence, artifact_id: artifact } } })) })
 
 export const useReviewReadiness = (id: string, version: number) => useQuery({ queryKey: ['console', 'lms-readiness', id, version], enabled: false, queryFn: () => unwrap(api.GET('/api/v1/console/lms-sources/{source_id}/review/readiness', { params: { path: { source_id: id } } })) })

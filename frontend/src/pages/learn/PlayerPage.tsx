@@ -1,12 +1,12 @@
-import { ArrowLeft, Award, BookOpenText, CalendarClock, ChevronDown, ChevronLeft, ChevronRight, Info, ListTree, Lock, Megaphone, MessagesSquare, NotebookPen, PartyPopper, Star, Target } from 'lucide-react'
+import { ArrowLeft, Award, BookOpenText, CalendarClock, ChevronDown, ChevronLeft, ChevronRight, Info, ListTree, Lock, Megaphone, MessagesSquare, NotebookPen, PartyPopper, Star } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Navigate, useParams, useSearchParams } from 'react-router-dom'
 import { toast } from '@/lib/toast'
+import { ActivityHeading, sectionTitle } from '@/components/learning/CourseWorkspace'
 
 import { ApiError } from '@/api/client'
 import { ActorSwitcher } from '@/components/dev/ActorSwitcher'
 import { Backdrop } from '@/components/art/backdrops'
-import { DashboardBackdrop } from '@/components/art/dashboard-backdrop'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent } from '@/components/ui/dialog'
 import { LogoMark } from '@/components/ui/logo'
@@ -14,7 +14,6 @@ import { Menu, MenuContent, MenuItem, MenuTrigger } from '@/components/ui/menu'
 import { EmptyState, ErrorState } from '@/components/ui/misc'
 import { Progress } from '@/components/ui/progress'
 import { Skeleton } from '@/components/ui/skeleton'
-import { ThemeToggle } from '@/components/ui/theme-toggle'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { type Lecture, type Player, certificatePdfUrl, useEnrollmentId, useLecture, usePlayer } from '@/features/learning/api'
 import { cn } from '@/lib/cn'
@@ -53,7 +52,7 @@ function PlayerTopNav({ player, doneCount, total, onOpenContents }: { player?: P
       <div className="mx-auto flex min-h-[72px] max-w-[1600px] items-center gap-3 px-4 py-2 sm:px-6 lg:gap-4 lg:px-14">
         <Link to="/" aria-label="EvidRise home" className="flex shrink-0 items-center gap-2">
           <LogoMark className="h-9" />
-          <span className="hidden text-[27px] font-extrabold tracking-[-0.04em] text-[#0b1632] sm:inline">Evid<span className="text-primary">Rise</span></span>
+          <span className="hidden text-[27px] font-extrabold tracking-[-0.04em] text-text sm:inline">Evid<span className="text-primary">Rise</span></span>
         </Link>
         <span aria-hidden className="hidden h-8 w-px bg-border sm:block" />
         <Button variant="secondary" size="icon" asChild className="shrink-0 rounded-full">
@@ -61,27 +60,15 @@ function PlayerTopNav({ player, doneCount, total, onOpenContents }: { player?: P
         </Button>
         {player ? <h1 className="min-w-0 truncate text-base font-bold sm:text-lg lg:text-xl">{player.title}</h1> : <Skeleton className="h-6 w-40" />}
         <span aria-hidden className="hidden h-7 w-px bg-border xl:block" />
-        <p className="hidden min-w-0 flex-1 truncate text-sm font-medium xl:block">
-          {player?.subtitle}
-        </p>
         {player ? (
-          <div className="ml-auto hidden shrink-0 items-center gap-4 md:flex">
+          <div className="ml-auto hidden shrink-0 items-center gap-4 xl:flex">
             <span className="whitespace-nowrap text-sm font-semibold tabular">{Math.round(player.progress_pct)}% complete</span>
             <Progress value={player.progress_pct} label="Course progress" className="h-2.5 w-32 lg:w-44" />
             <span className="whitespace-nowrap text-sm font-medium tabular">{doneCount} of {total} lessons</span>
           </div>
         ) : null}
-        <div className="flex shrink-0 items-center gap-1">
-          <ThemeToggle />
-          {player ? <Menu><MenuTrigger aria-label="Player shortcuts" className="rounded-full p-2 text-muted hover:bg-surface-2"><ChevronDown className="size-5" /></MenuTrigger><MenuContent>
-            <MenuItem asChild><Link to={`/courses/${player.slug}`}>Course details</Link></MenuItem>
-            <MenuItem asChild><Link to="/learn">My learning</Link></MenuItem>
-            <MenuItem asChild><Link to="/learn/certificates">My certificates</Link></MenuItem>
-            {player.certificate_id ? <MenuItem asChild><a href={certificatePdfUrl(player.certificate_id)}>Download certificate</a></MenuItem> : null}
-          </MenuContent></Menu> : null}
-        </div>
         <ActorSwitcher className="ml-auto shrink-0" />
-        <Button variant="ghost" size="icon" className="ml-auto shrink-0 rounded-full md:hidden" aria-label="Course content" onClick={onOpenContents}>
+        <Button variant="ghost" size="icon" className="ml-auto shrink-0 rounded-full lg:hidden" aria-label="Course content" onClick={onOpenContents}>
           <ListTree />
         </Button>
       </div>
@@ -145,8 +132,7 @@ export function PlayerPage() {
   const activeSecondary = secondaryTabs.find((item) => item.value === tab)
 
   return (
-    <div className="relative min-h-dvh">
-      <DashboardBackdrop className="fixed inset-0 -z-10" />
+    <div className="calm-learning relative min-h-dvh">
       <PlayerTopNav player={p} doneCount={doneCount} total={all.length} onOpenContents={() => setDrawer(true)} />
 
       {error ? (
@@ -169,8 +155,10 @@ export function PlayerPage() {
           )}
         </div>
       ) : (
-        <div className="mx-auto grid w-full max-w-[1600px] gap-7 px-0 py-5 sm:px-6 lg:grid-cols-[minmax(0,2.05fr)_minmax(360px,0.95fr)] lg:px-14">
+        <div className={cn('course-workspace course-native-columns mx-auto grid w-full gap-6 px-3 py-6 sm:px-6', !sidebar && 'is-outline-hidden')}>
           <main id="main" className="min-w-0">
+            <div className="course-view-tools"><Button variant="ghost" className="hidden lg:inline-flex" aria-pressed={!sidebar} onClick={() => setSidebar(value => !value)}>{sidebar ? 'Focus on activity' : 'Show course contents'}</Button></div>
+            {lecture.data?.kind === 'video' ? <div className="mb-6"><ActivityHeading title={lecture.data.title} kind={lecture.data.kind} context={p?.sections.find(item => item.lectures.some(child => child.key === key))?.title ? sectionTitle(p.sections.find(item => item.lectures.some(child => child.key === key))!.title) : undefined} duration={minutes(lecture.data.duration_sec)} completed={lecture.data.completed} /></div> : null}
             <div className="w-full overflow-hidden sm:rounded-2xl">
               {locked && p ? (
                 <LockedStage slug={route.slug} title={locked.title} prerequisiteKey={locked.prerequisite_key} prerequisiteTitle={locked.prerequisite_title} reason={locked.locked_reason} />
@@ -180,7 +168,7 @@ export function PlayerPage() {
             {p && lecture.data ? (
               <>
                 <LectureBar lecture={lecture.data} slug={route.slug} />
-                <div className="relative">
+                <details className="learning-details" open={route.tab ? true : undefined}><summary>Notes, questions and course information</summary><div className="learning-details-body">
                   <Tabs value={tab} onValueChange={(v) => setTab(v)} className="relative mt-2 overflow-hidden rounded-2xl border border-border bg-surface px-5 pb-4 shadow-sm">
                     <nav aria-label="Lesson sections" className="flex items-stretch border-b border-border lg:hidden">
                       <Menu>
@@ -244,13 +232,13 @@ export function PlayerPage() {
                       <ReviewPanel player={p} />
                     </TabsContent>
                   </Tabs>
-                </div>
+                </div></details>
               </>
             ) : null}
           </main>
 
-          <aside className="hidden lg:block">
-            <div className="sticky top-[146px] overflow-hidden rounded-2xl border border-border bg-surface shadow-sm">
+          <aside className={cn('hidden lg:block', !sidebar && 'lg:hidden')}>
+            <div className="sticky top-24 overflow-hidden rounded-2xl border border-border bg-surface shadow-sm">
               <div className="flex items-center justify-between px-6 py-5">
                 <h2 className="text-xl font-bold tracking-tight">Course content</h2>
                 <Button variant="ghost" size="icon-sm" className="rounded-full" aria-label={sidebar ? 'Collapse course content' : 'Expand course content'} aria-expanded={sidebar} onClick={() => setSidebar((value) => !value)}>
@@ -270,7 +258,7 @@ export function PlayerPage() {
                   ) : null}
                   <div className="max-h-[calc(100dvh-260px)] overflow-y-auto overscroll-contain border-t border-border pt-2" data-lenis-prevent>
                     {p ? (
-                      <Curriculum player={p} current={key} appearance="card" />
+                  <Curriculum player={p} current={key} appearance="card" />
                     ) : (
                       <div className="grid gap-2 p-4">
                         {Array.from({ length: 8 }, (_, i) => <Skeleton key={i} className="h-14" />)}
@@ -300,7 +288,7 @@ export function PlayerPage() {
               </span>
             </span>
           </div>
-          <p className="text-sm text-muted">Every lecture of {p?.title} is complete. {p?.certificate_id ? 'Your certificate is ready.' : 'Check My certificates for issuance status.'}</p>
+          <p className="text-sm text-muted">Every lecture of {p?.title} is complete. {p?.certificate_id ? 'Your certificate is ready.' : 'Your certificate will be ready in a moment.'}</p>
           <div className="mt-5 flex flex-wrap justify-end gap-2">
             <Button variant="ghost" onClick={() => (setCelebrate(false), setTab('review'))}>
               <Star /> Rate the course
@@ -389,7 +377,6 @@ function LectureBar({ lecture, slug }: { lecture: Lecture; slug: string }) {
   return (
     <div className="flex items-center gap-3 px-1 py-3.5 sm:py-4">
         <div className="min-w-0 flex-1">
-          {lecture.kind === 'video' ? <h2 className="truncate text-xl font-bold tracking-tight sm:text-[27px]">{lecture.title}</h2> : null}
           <p className="mt-1 flex items-center gap-1.5 text-sm text-muted">
             <Icon className="size-4" /> {label}
             {lecture.duration_sec ? ` · ${minutes(lecture.duration_sec)}` : ''}
@@ -415,32 +402,5 @@ function LectureBar({ lecture, slug }: { lecture: Lecture; slug: string }) {
 }
 
 function Overview({ player, lecture }: { player: Player; lecture: Lecture }) {
-  const all = player.sections.flatMap((section) => section.lectures)
-  const total = all.reduce((sum, item) => sum + item.duration_sec, 0)
-  // Position is a resume point, not proof of watching. Remaining time counts the
-  // full duration of unfinished lessons, so seeking never claims earned progress.
-  const remaining = all.filter((item) => !item.completed).reduce((sum, item) => sum + item.duration_sec, 0)
-  const stats = [
-    ['Complete', `${Math.round(player.progress_pct)}%`],
-    ['Lessons', `${all.filter((item) => item.completed).length} / ${all.length}`],
-    ['Course duration', total ? minutes(total) : 'Not specified'],
-    ['Unfinished lesson time', remaining ? minutes(remaining) : all.every((item) => item.completed) ? 'Complete' : 'Not specified'],
-  ]
-  return (
-    <div className="grid gap-5 pb-1">
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {stats.map(([label, value]) => <div key={label} className="rounded-xl border border-border bg-surface p-4"><p className="text-xs text-muted">{label}</p><p className="mt-1 font-semibold tabular">{value}</p></div>)}
-      </div>
-      <div>
-        <h2 className="text-lg font-bold tracking-tight">About this course</h2>
-        {player.description ? <div className="mt-1 text-sm leading-relaxed text-text [&_p]:mb-3" dangerouslySetInnerHTML={{ __html: player.description }} /> : <p className="mt-1 text-sm text-muted">No course description has been added.</p>}
-      </div>
-      {player.outcomes.length ? <div className="flex items-start gap-4 rounded-2xl bg-primary-soft/75 px-5 py-4">
-        <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-surface text-primary shadow-sm"><Target className="size-5" /></span>
-        <div><h3 className="font-semibold text-primary-soft-text">Learning outcomes</h3><ul className="mt-2 list-inside list-disc text-sm">{player.outcomes.map((outcome) => <li key={outcome}>{outcome}</li>)}</ul></div>
-      </div> : null}
-      <Link to={`/courses/${player.slug}`} className="text-sm font-medium text-primary hover:underline">Course description, instructors and reviews</Link>
-      {lecture.resources?.length ? <Resources lecture={lecture} enrollmentId={player.enrollment_id} slug={player.slug} /> : null}
-    </div>
-  )
+  return <div className="grid gap-5"><p className="text-muted">Use Notes for your own ideas, Q&amp;A to ask a question, or Announcements for course updates.</p>{lecture.resources?.length ? <Resources lecture={lecture} enrollmentId={player.enrollment_id} slug={player.slug} /> : null}</div>
 }

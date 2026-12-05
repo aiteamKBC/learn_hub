@@ -32,7 +32,16 @@ from . import lms_catalog, media, programmes, recordings, selectors
 from .cache import cached
 from .models import Course, CourseInstructor, Lecture, RecordingSource
 from .programme_api import router as programme_router
-from .schemas import CatalogStatsOut, CategoryOut, CourseCard, CourseDetail, CoursePage, PlaybackOut
+from .schemas import (
+    CatalogStatsOut,
+    CategoryOut,
+    CoachCardOut,
+    CourseCard,
+    CourseDetail,
+    CoursePage,
+    FacultyMemberOut,
+    PlaybackOut,
+)
 
 
 def _require(obj, message="Not found."):
@@ -66,6 +75,43 @@ def lms_course_cover(request, source_id: str):
     if not allowed:
         raise ServiceError("not_found", "This course image is unavailable.", status=404)
     return redirect(row)
+
+
+@router.get("/instructors", response=list[FacultyMemberOut])
+def faculty_list(request, placement: Literal["directory", "home"] = "directory"):
+    """The KBC faculty for the public instructors page and the home page section."""
+    from . import faculty
+
+    return [faculty.as_card(p) for p in faculty.public_faculty(home=placement == "home")]
+
+
+@router.get("/instructors/{slug}/photo", response={200: bytes, 302: None})
+def faculty_photo(request, slug: str):
+    from . import faculty
+
+    return faculty.photo_redirect(slug, preview=bool(request.user.is_authenticated and request.user.is_staff))
+
+
+@router.get("/instructors/{slug}", response=FacultyMemberOut)
+def faculty_detail(request, slug: str):
+    from . import faculty
+
+    return faculty.as_card(faculty.public_profile(slug))
+
+
+@router.get("/coaches", response=list[CoachCardOut])
+def coach_list(request):
+    """The KBC skills coaches for the public co-instructors page."""
+    from . import faculty
+
+    return [faculty.as_coach(p) for p in faculty.public_coaches()]
+
+
+@router.get("/coaches/{slug}/photo", response={200: bytes, 302: None})
+def coach_photo(request, slug: str):
+    from . import faculty
+
+    return faculty.coach_photo_redirect(slug)
 
 
 router.add_router("", programme_router)
@@ -181,12 +227,12 @@ def _cards(courses: list[Course], currency: dict, quotes: dict | None = None) ->
             "level": c.level, "category": c.category.name if c.category_id else None,
             "rating_avg": float(c.rating_avg), "rating_count": c.rating_count, "student_count": c.student_count,
             "lecture_count": c.lecture_count, "total_duration_sec": c.total_duration_sec,
-            "instructors": ([source.presenter_name] if source and source.presenter_name else
+            "instructors": ([source.presenter_name] if source and source.presenter_name and not getattr(c, "visible_instructors", []) else
                             [i.user.full_name for i in getattr(c, "visible_instructors", [])]),
             "price": {"currency": currency["code"], "exponent": currency["exponent"], **q} if q else None,
             "delivery": sorted(delivery.get(c.id, ())),
             "recording_year": source.recording_year if source else None,
-            "instructor_avatars": ([recordings.image_url(source, "presenter")] if source and source.presenter_name else
+            "instructor_avatars": ([recordings.image_url(source, "presenter")] if source and source.presenter_name and not getattr(c, "visible_instructors", []) else
                                    [i.user.avatar_url for i in getattr(c, "visible_instructors", [])]),
             **info,
         })  # fmt: skip
@@ -448,10 +494,15 @@ def course_detail(request, slug: str, currency: str | None = None):
     for link in course.visible_instructors:
         p = getattr(link.user, "instructor_profile", None)
         profiles.append({"id": link.user_id, "name": link.user.full_name, "avatar_url": link.user.avatar_url,
-                         "headline": p.headline if p else "", "slug": p.public_slug if p else None})  # fmt: skip
+                         "headline": p.headline if p else "", "bio": p.bio if p else "", "slug": p.public_slug if p and p.status == "approved" and link.user.is_active else None})  # fmt: skip
     source = recordings.sources_for([course]).get(course.id)
     material = lms_catalog.public_deliveries([course]).get(course.id)
-    if source and source.presenter_name:
+    from .lms_course_setup import role_map
+
+    roles = role_map(material)
+    for profile in profiles:
+        profile["role"] = roles.get(str(profile["id"]), "instructor")
+    if source and source.presenter_name and not profiles:
         profiles = [
             {
                 "id": source.id,
