@@ -66,7 +66,7 @@ class ConsoleReviewBundle(Schema):
     version: StrictInt = Field(0, ge=0)
     title: str = Field(..., min_length=1, max_length=160)
     component_ids: list[str] = Field(..., min_length=2, max_length=10000)
-    token_price: StrictInt = Field(..., ge=1, le=1000000000)
+    token_price: StrictInt = Field(..., ge=0, le=1000000000)
     enabled: bool
 
 
@@ -350,6 +350,38 @@ class ConsoleReviewReadinessOut(Schema):
     issues: list[str]
 
 
+class ConsoleTokenAllocationIn(Schema):
+    model_config = ConfigDict(extra="forbid")
+    expected_version: StrictInt = Field(..., ge=0)
+    base_signature: str
+    source_fingerprint: str
+    total_tokens: StrictInt = Field(..., ge=1, le=1000000000)
+    components: list[ConsoleReviewComponentPrice] = Field(..., max_length=10000)
+
+
+class ConsoleTokenAllocationItem(Schema):
+    component_id: str
+    seconds: int
+    minutes: int
+    basis: str
+    token_price: int
+
+
+class ConsoleTokenAllocationOut(Schema):
+    total_tokens: int
+    total_seconds: int
+    estimated_count: int
+    items: list[ConsoleTokenAllocationItem]
+
+
+@router.post("/lms-sources/{source_id}/review/token-allocation", response=ConsoleTokenAllocationOut)
+def lms_token_allocation(request, source_id: UUID, data: ConsoleTokenAllocationIn):
+    from apps.catalog.lms_token_allocation import preview
+
+    staff(request)
+    return preview(source_id=source_id, **data.model_dump(mode="json"))
+
+
 @router.get("/lms-sources/{source_id}/review", response=ConsoleReviewOut)
 def lms_review_workspace(request, source_id: UUID):
     staff(request)
@@ -586,6 +618,7 @@ def lms_review_files(request, source_id: UUID, component_id: str, data: ConsoleR
 def lms_review_readiness(request, source_id: UUID):
     from copy import copy
 
+    from apps.catalog.lms_course_setup import publication_issues
     from apps.catalog.lms_overrides import rules
     from apps.catalog.lms_readiness import review
 
@@ -597,6 +630,8 @@ def lms_review_readiness(request, source_id: UUID):
         row.delivery_kind = saved["data"]["presentation"]["delivery_kind"]
     row.mapping_info = {**row.mapping_info, "content_overrides": rules(row, draft=True)}
     issues, _ = review(row, row.latest_revision, refresh=True)
+    presentation = saved["data"]["presentation"] if saved.get("data") else service.presentation(row)
+    issues = list(dict.fromkeys([*issues, *publication_issues(presentation)]))
     return {"ready": not issues, "issues": issues}
 
 

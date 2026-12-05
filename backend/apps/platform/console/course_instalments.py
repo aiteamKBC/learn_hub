@@ -108,6 +108,7 @@ def course_instalment_content(request, course_id: UUID):
                 "position": row["display_order"],
             }
             for row in source["components"]
+            if not row.get("local_hidden") and not row.get("local_removed")
         ]
     rows = (
         Lecture.objects.filter(version_id=course.live_version_id)
