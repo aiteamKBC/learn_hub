@@ -20,11 +20,13 @@ export const useLmsReview = (id: string) => useQuery({ queryKey: ['console', 'lm
 export const useLmsReviewPrices = (id: string, enabled: boolean) => useQuery({ queryKey: ['console', 'lms-review-prices', id], enabled, staleTime: 60_000, queryFn: ({ signal }) => unwrap(api.GET('/api/v1/console/lms-sources/{source_id}/review', { signal, params: { path: { source_id: id } } })) })
 export const useLmsReviewWeek = (id: string, week: string) => useInfiniteQuery({ queryKey: ['console', 'lms-review-week', id, week], enabled: !!week, staleTime: 60_000, initialPageParam: undefined as string | undefined, queryFn: ({ pageParam, signal }) => unwrap(api.GET('/api/v1/console/lms-sources/{source_id}/review/weeks/{week_id}', { signal, params: { path: { source_id: id, week_id: week }, query: { cursor: pageParam } } })), getNextPageParam: page => page.next_cursor ?? undefined })
 export const useLmsTutors = () => useQuery({ queryKey: ['console', 'lms-tutors'], queryFn: () => unwrap(api.GET('/api/v1/console/lms-tutors')) })
+export const useCoursePricingOptions = (id: string) => useQuery({ queryKey: ['console', 'lms-pricing-options', id], enabled: !!id, staleTime: 30_000, queryFn: ({ signal }) => unwrap(api.GET('/api/v1/console/lms-sources/{source_id}/review/pricing-options', { signal, params: { path: { source_id: id } } })) })
 
 function useReviewed(id: string) {
   const client = useQueryClient()
   return (result: ReviewWorkspace) => {
     client.setQueryData(['console', 'lms-review', id], result)
+    void client.invalidateQueries({ queryKey: ['console', 'lms-pricing-options', id] })
     for (const key of [['console', 'lms-review-asset', id], ['console', 'lms-review-document', id], ['console', 'lms-review-week', id], ['console', 'lms-review-prices', id], ['console', 'lms-review-activity', id], ['console', 'lms-review-editor'], ['console', 'lms-review-delivery'], ['console', 'lms-catalogue'], ['console', 'lms-source'], ['console', 'lms-sources'], ['console', 'courses'], ['console', 'lms-facets'], ['console', 'programmes'], ['courses'], ['course'], ['catalogue'], ['categories'], ['catalog-stats'], ['lms-library']]) void client.invalidateQueries({ queryKey: key })
   }
 }

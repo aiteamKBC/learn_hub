@@ -1561,3 +1561,38 @@ Known baseline: the old Studio submission expectation in
 core.tests.test_console_people.ConsolePeopleTest.test_instructors_permissions_enforced_and_suspension
 fails identically at base 7ecf883 and this change (KeyError: status at version submit).
 No Studio submission/publication rules are changed by this work.
+
+### Optional course prices and distinct coach roles - 5 December 2026
+
+The LMS course Pricing tab accepts a manual course amount and primary currency.
+Fixed prices in other enabled currencies, country-specific prices, and a limited
+percentage offer are optional and default off. Offers can end by date, total
+discounted purchases, or both; the first limit reached restores ordinary pricing.
+Dates are entered in the browser timezone and stored with UTC offsets. Country
+prices apply only in the matching country/currency and respect the regional master
+switch. Global Pricing manages enabled currencies and exchange rates.
+
+Draft saves never change checkout prices. Publication uses a course-owned tier and
+the existing FX, regional, campaign and checkout engines. Shared tiers, other
+courses and unrelated/expanded global promotions are preserved. Existing exact
+currency overrides, stable converted prices and inherited regional rules are
+reviewed explicitly. Removing an override restores FX pricing. Purchase-limited
+offers reserve capacity for pending checkouts, preserve prior redemptions during
+edits/publication, and release reservations on expiry. Configuration fingerprints
+detect competing price edits while ordinary purchases do not stale the draft.
+Existing purchases, access, token prices and activity/stage logic remain intact.
+
+The teaching team has separate Add coach and Add assistant instructor controls;
+new entries receive the selected role and no content editing permission. Existing
+roles require an explicit edit. Public navigation says Coaches on the existing URL.
+
+Validation: 49 isolated PostgreSQL review/pricing/promotions/checkout tests pass,
+including zero/two/three-decimal currencies, regional precedence and master switch,
+timed/count-only offers, atomic reservation capacity, stale configuration and legacy
+reviews/teaching roles and pre-upgrade draft compatibility. Existing saved reviews
+remain usable when only the fingerprint format changed. Build/typecheck, lint, Ruff and Django checks pass; no model
+migrations or dependencies changed. A built-frontend browser flow uses the real
+isolated local API for save/reload, exact amounts, Cairo/UTC dates and distinct team
+roles at 1440/768/390/320px and dark mode with no browser errors. Rollout applies
+no production prices, offers, settings, publication or purchases. Exact CI and
+runtime files, read-only live UI and 26 protected data signatures follow deployment.
