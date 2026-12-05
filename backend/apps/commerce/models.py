@@ -837,6 +837,9 @@ class TokenGrant(BaseModel):
     source_ref = models.CharField(max_length=64, blank=True)
     stripe_session_id = models.CharField(max_length=128, null=True, blank=True, unique=True)
     note = models.CharField(max_length=300, blank=True)
+    # New paid grants retain their checkout quote. Legacy grants are left as
+    # unknown instead of reconstructing historical amounts from current rates.
+    purchase_quote = models.JSONField(null=True, blank=True)
 
     class Meta:
         db_table = table(SCHEMA, "token_grants")

@@ -31,7 +31,7 @@ def _balance_qs(user):
         user=user,
         remaining__gt=0,
         expired_at__isnull=True,
-    )
+    ).filter(Q(expires_at__isnull=True) | Q(expires_at__gt=timezone.now()))
 
 
 def get_balance(user) -> int:
@@ -76,21 +76,17 @@ def grant_tokens(
     actor=None,
     request=None,
     idempotency_key="",
+    purchase_quote=None,
 ):
     from apps.commerce.models import TokenGrant, TokenLedgerEntry
 
     if amount <= 0:
         raise ValueError("amount must be > 0")
 
-    if stripe_session_id:
-        existing = TokenGrant.objects.filter(stripe_session_id=stripe_session_id).first()
-        if existing:
-            return existing
-
     now = timezone.now()
     cost = Decimal(str(unit_cost_gbp)) if unit_cost_gbp is not None else None
 
-    grant = TokenGrant.objects.create(
+    grant_values = dict(
         user=user,
         source=source,
         amount=amount,
@@ -99,9 +95,20 @@ def grant_tokens(
         granted_at=now,
         expires_at=expires_at,
         source_ref=source_ref,
-        stripe_session_id=stripe_session_id,
         note=note,
+        purchase_quote=purchase_quote,
     )
+    if stripe_session_id:
+        # The unique provider session is the durable idempotency key. Using
+        # get_or_create lets the database arbitrate simultaneous deliveries;
+        # a preliminary existence check alone races with another webhook.
+        grant, created = TokenGrant.objects.get_or_create(
+            stripe_session_id=stripe_session_id, defaults=grant_values
+        )
+        if not created:
+            return grant
+    else:
+        grant = TokenGrant.objects.create(**grant_values)
 
     balance = get_balance(user)
 
@@ -181,10 +188,9 @@ def spend_tokens(
 
     weighted_cost = None
     if cost_parts:
-        total_qty = sum(q for q, _ in cost_parts)
-        if total_qty > 0:
+        if tokens > 0:
             weighted_cost = sum(Decimal(str(q)) * Decimal(str(c)) for q, c in cost_parts) / Decimal(
-                str(total_qty)
+                str(tokens)
             )
             weighted_cost = weighted_cost.quantize(Decimal("0.0001"), rounding=ROUND_HALF_UP)
 
@@ -262,6 +268,7 @@ def admin_adjust(*, user, amount: int, note: str, actor, request=None, idempoten
         grants = list(
             TokenGrant.objects.select_for_update()
             .filter(user=user, remaining__gt=0, expired_at__isnull=True)
+            .filter(Q(expires_at__isnull=True) | Q(expires_at__gt=timezone.now()))
             .order_by("-expires_at", "-granted_at", "-id")
         )
 

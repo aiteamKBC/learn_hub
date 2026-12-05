@@ -4,6 +4,14 @@
 
 Recorded the provisionally agreed business rules, existing-rights transition map, examples and outstanding commercial decisions in `docs/lms-integration/TOKENS-PHASE-1.md`. This is a contract and review baseline; no token-first purchase flow, migration or UI was enabled. Independent example arithmetic passed. A focused isolated-local-PostgreSQL baseline passed 55 existing wallet, top-up, Source token-sale, seat and RLS tests after correcting the synthetic app role's search path; the initial run had three environment errors and the three retries passed. New-flow concurrency, end-to-end payment and UI checks remain future phase gates. No production data or payment was used.
 
+## Tokens-first phase 2 — in progress, 5 December 2026
+
+Token top-up calculations now respect currency minor-unit precision, capture new checkout quotes on paid grants, verify the payment currency and amount, and preserve old grants without inventing their historic quotes. Simultaneous webhook deliveries use the provider session's database uniqueness, while a checkout attempt identifier distinguishes a retry from a new purchase. Wallet balances exclude grants past their existing expiry; mixed paid/free spending no longer attributes a paid token's cost to every free token. Learners can see new grant amounts and the LMS course pricing screen links to global token settings in a separate tab. Migration `commerce.0017_tokengrant_purchase_quote` is additive; it has only been applied to the isolated test database.
+
+The phase is not complete: real Stripe sandbox journeys, responsive admin-course validation, bonus issuance and the audited funding-to-payout reconciliation still need verification. Automatic activity-based LMS pricing, learner token-first purchases and publication remain later-phase work; the existing manual LMS pricing workflow has not been replaced. Historic non-GBP pack sessions without a frozen GBP conversion do not have a reliable historical unit cost. No production database or payment was used.
+
+Verification so far: 64 focused existing and new wallet, top-up, LMS sale, seat and RLS tests passed on local PostgreSQL; a separate wallet run covers the later expiry/clawback adjustment. Ruff, formatting, frontend lint, typecheck, build and `makemigrations --check --dry-run` passed. A mocked browser check displayed a synthetic JPY purchase on the learner wallet without horizontal overflow at widths 1440 and 390; this is not an end-to-end Stripe or admin-course test. The previous broad-release failures remain as documented in the handoff.
+
 ## Original media and learner-demo repairs verified; paired release pending (2026-12-02)
 
 All28 broken legacy references now have typed grants through Source PR934. Both
