@@ -1596,3 +1596,40 @@ isolated local API for save/reload, exact amounts, Cairo/UTC dates and distinct 
 roles at 1440/768/390/320px and dark mode with no browser errors. Rollout applies
 no production prices, offers, settings, publication or purchases. Exact CI and
 runtime files, read-only live UI and 26 protected data signatures follow deployment.
+
+### Study-time token allocation and manual course stages - 5 December 2026
+
+LMS Pricing now previews an administrator-entered token budget distributed by
+study time, with an exact integer total and a one-token minimum per visible
+activity. Reviewed minutes take priority over source durations; reading/quiz/type
+fallbacks are labelled estimates and remain editable. Preview is staff-only,
+read-only and version/source guarded. Only explicit Apply changes the in-memory
+draft; Save/Publish retain the existing atomic offer and entitlement logic. Cancel
+drops tentative estimates, and closed/large sections avoid rendering every editor.
+
+Content stages select individual activities across any sections, with editing,
+ordering, search and selected-content review. Separate token sales are optional;
+an unpriced stage stays inactive. A positive price is required before enabling
+sales. Published stage ordering is stable. Stage instalments are available inside
+the LMS workspace and can import published, complete, non-overlapping stages into
+the existing fixed monthly ledger. The administrator reviews price, dates and
+release/payment mappings, then saves a new immutable plan version. Existing learner
+plans and purchased stage rights remain unchanged. Hidden/removed source activities
+are excluded consistently from new instalment mappings. Automatic payment collection
+remains unconnected; this change configures stages and plans without charging.
+
+Publication checks use the saved draft's presentation/teaching requirements and
+provide a direct Choose a coach action. A required Coach cannot be replaced by an
+assistant instructor; optional coaching does not block publication. Profile roles
+and real assignment coaching-availability requirements are preserved.
+
+Validation: 59 isolated PostgreSQL/math tests pass for exact allocation, estimates,
+read-only/stale/permission guards, cross-section stages, unpriced inactive stages,
+teaching readiness, instalment versions and existing token/scoped purchase rights.
+Build/typecheck, lint, Ruff, Django checks and no migrations pass. The production
+frontend bundle with the real isolated local API covers preview/cancel/recalculate,
+apply/save, create/edit/reorder, required Coach resolution and local publication,
+then imports stages and saves a disabled instalment plan without a provider call.
+Desktop/tablet/390/320px and dark mode pass with no browser errors. No production
+course, price, teaching, financial or learner data is changed by rollout. Exact CI,
+runtime file checks, live read-only acceptance and 32 protected signatures follow.

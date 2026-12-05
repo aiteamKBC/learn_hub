@@ -213,6 +213,8 @@ def current_data(row, payload, rows):
             )
     estimates = row.mapping_info.get("review_estimates", {})
     price = CoursePrice.objects.filter(course_id=row.course_id).select_related("tier").first()
+    order = {identity: index for index, identity in enumerate(row.mapping_info.get("review_offer_ids", []))}
+    bundles.sort(key=lambda b: order.get(b["offer_id"], len(order)))
     manual = bool(
         price and price.tier_id and lms_cash_pricing.ownership(row).get("tier_id") == str(price.tier_id)
     )
@@ -366,6 +368,14 @@ def validate_data(data, payload):
         )
     bundle_ids = []
     for bundle in data["bundles"]:
+        if (
+            type(bundle["token_price"]) is not int
+            or not 0 <= bundle["token_price"] <= 1000000000
+            or (bundle["enabled"] and bundle["token_price"] < 1)
+        ):
+            raise ServiceError(
+                "stage_price_required", "Set a positive token price before enabling separate stage sales."
+            )
         if not html.plain(bundle["title"], 160).strip():
             raise ServiceError("stage_title_required", "Give every stage a title.")
         if len(bundle["component_ids"]) < 2:
@@ -551,13 +561,15 @@ def publish(*, source_id, expected_version, actor, reason, request=None):
         )
     data = saved["data"]
     validate_data(data, payload)
-    from .lms_course_setup import home_issues
+    from .lms_course_setup import publication_issues
 
-    issues = home_issues(data["presentation"])
+    issues = publication_issues(data["presentation"])
     if issues:
         raise ServiceError(
-            "home_setup_incomplete",
-            "Complete the home-page course details before publication.",
+            "home_setup_incomplete"
+            if any(i.startswith("home_") for i in issues)
+            else "teaching_team_incomplete",
+            "Complete the course details and teaching team before publication.",
             status=409,
             details={"issues": issues},
         )

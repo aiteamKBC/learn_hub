@@ -79,7 +79,11 @@ def configure_plan(
     source_material, source_outline = references(course, refresh=True)
     source_scope = approved_scope(course) if source_material else None
     live_keys = (
-        {row["id"] for row in source_outline["components"]}
+        {
+            row["id"]
+            for row in source_outline["components"]
+            if not row.get("local_hidden") and not row.get("local_removed")
+        }
         if source_outline is not None
         else set(
             Lecture.objects.filter(version_id=course.live_version_id).values_list("lecture_key", flat=True)

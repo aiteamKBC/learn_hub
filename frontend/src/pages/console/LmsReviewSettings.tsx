@@ -1,6 +1,8 @@
 import { sectionTitle } from '@/components/learning/CourseWorkspace'
 import { CourseDetailsFields } from './LmsCoursePreparation'
 import { CourseCashPricing } from './CourseCashPricing'
+import { CourseTokenAllocation } from './CourseTokenAllocation'
+import { CourseStages } from './CourseStages'
 import { useLmsTutors, type ReviewData, type ReviewWorkspace } from '@/features/console/lms-review'
 import { useConsoleCategories, useConsoleCourse, useConsoleCourses } from '@/features/console/courses'
 import { useConsoleProgrammes } from '@/features/catalogue/api'
@@ -15,7 +17,7 @@ import { duration } from '@/lib/format'
 import { useState } from 'react'
 import { ChevronDown } from 'lucide-react'
 
-type Props = { workspace: ReviewWorkspace; data: ReviewData; change: (data: ReviewData) => void }
+type Props = { workspace: ReviewWorkspace; data: ReviewData; change: (data: ReviewData) => void; onEditing?: (value: boolean) => void; onInstalments?: () => void }
 
 export function ReviewDisplay({ workspace, data, change }: Props) {
   const [search, setSearch] = useState('')
@@ -44,14 +46,14 @@ export function ReviewDisplay({ workspace, data, change }: Props) {
   </div>
 }
 
-export function ReviewPricing({ workspace, data, change }: Props) {
-  const [stageWeek, setStageWeek] = useState('')
+export function ReviewPricing({ workspace, data, change, onEditing, onInstalments }: Props) {
   const [pricingWeek, setPricingWeek] = useState('')
   const prices = new Map(data.components.map(item => [item.component_id, item]))
   const setPrice = (id: string, value: string) => change({ ...data, components: data.components.map(item => item.component_id === id ? { ...item, token_price: value === '' ? null : Number(value) } : item) })
   return <div className="grid gap-5">
     <CourseCashPricing workspace={workspace} data={data} change={change} />
     <Card className="grid gap-5 p-5 sm:p-7"><h2 className="text-xl font-semibold">Other purchase options</h2><Field label="Whole course token price (optional)">{props => <Input {...props} type="number" min={0} max={1000000000} value={data.full_course_tokens ?? ''} placeholder="Not offered for tokens" onChange={event => change({ ...data, full_course_tokens: event.target.value === '' ? null : Number(event.target.value) })} />}</Field><Field label="Delivery offered to our learners">{props => <NativeSelect {...props} value={data.presentation.delivery_kind} onChange={event => change({ ...data, presentation: { ...data.presentation, delivery_kind: event.target.value } })}><option value="review">Needs review</option><option value="live">Live sessions</option><option value="mix">Live sessions and recordings</option><option value="recorded">Recordings only</option></NativeSelect>}</Field><p className="text-sm text-muted">Individual activity and stage prices below are optional. Existing purchases keep their access.</p></Card>
+    <CourseTokenAllocation workspace={workspace} data={data} change={change} />
     <Card className="p-5 sm:p-7"><h2 className="text-xl font-semibold">Activity token prices</h2><p className="mt-2 text-muted">Open a section to review its activity prices. Leave a price blank to include the activity only with course or stage access. These prices do not change the whole course price.</p><div className="mt-6 divide-y divide-border">{workspace.weeks.map(week => {
       const open = pricingWeek === week.id
       const activities = workspace.activities.filter(item => item.week_id === week.id)
@@ -60,7 +62,6 @@ export function ReviewPricing({ workspace, data, change }: Props) {
         <div id={`pricing-week-${week.id}`} hidden={!open} className="divide-y divide-border">{open ? activities.map(item => <div key={item.id} className="grid items-center gap-3 py-4 sm:grid-cols-[minmax(0,1fr)_180px]"><div className="min-w-0"><p className="font-medium">{item.title}</p><p className="mt-1 text-sm capitalize text-muted">{item.kind.replaceAll('_', ' ')} · {item.duration_seconds ? duration(item.duration_seconds) : prices.get(item.id)?.estimated_minutes ? `${prices.get(item.id)!.estimated_minutes}m estimate` : 'Duration not set'}</p></div><Input aria-label={`Token price for ${item.title}`} disabled={item.hidden || item.removed} type="number" min={1} max={1000000000} placeholder="Course only" value={prices.get(item.id)?.token_price ?? ''} onChange={event => setPrice(item.id, event.target.value)} /></div>) : null}</div>
       </section>
     })}</div></Card>
-    <Card className="grid gap-4 p-5 sm:p-7"><h2 className="text-xl font-semibold">Sell a section as a stage</h2><p className="text-muted">Offer a group of activities together. Set its title and token price below.</p><div className="flex flex-wrap gap-3"><NativeSelect aria-label="Section for a new stage" value={stageWeek} className="w-full sm:max-w-md" onChange={event => setStageWeek(event.target.value)}><option value="">Choose a section</option>{workspace.weeks.filter(week => workspace.activities.filter(item => item.week_id === week.id).length >= 2).map(week => <option key={week.id} value={week.id}>{sectionTitle(week.title)}</option>)}</NativeSelect><Button variant="secondary" disabled={!stageWeek} onClick={() => { const week = workspace.weeks.find(item => item.id === stageWeek); if (week) { change({ ...data, bundles: [...data.bundles, { offer_id: null, version: 0, title: week.title, component_ids: workspace.activities.filter(item => item.week_id === stageWeek && !item.hidden && !item.removed).map(item => item.id), token_price: 1, enabled: false }] }); setStageWeek('') } }}>Add stage to draft</Button></div></Card>
-    {data.bundles.length ? <Card className="p-5 sm:p-7"><h2 className="mb-5 text-xl font-semibold">Course stages</h2><div className="grid gap-5">{data.bundles.map((bundle, index) => <div key={bundle.offer_id ?? index} className="grid gap-3 rounded-xl border border-border p-4"><Field label="Stage title">{props => <Input {...props} value={bundle.title} onChange={event => change({ ...data, bundles: data.bundles.map((item, i) => i === index ? { ...item, title: event.target.value } : item) })} />}</Field><p>{bundle.component_ids.length} activities</p><Field label="Stage token price">{props => <Input {...props} type="number" min={1} value={bundle.token_price} onChange={event => change({ ...data, bundles: data.bundles.map((item, i) => i === index ? { ...item, token_price: Number(event.target.value) } : item) })} />}</Field><label className="flex items-center gap-3"><Checkbox checked={bundle.enabled} onCheckedChange={value => change({ ...data, bundles: data.bundles.map((item, i) => i === index ? { ...item, enabled: value === true } : item) })} />Offer this stage</label><Button variant="ghost" onClick={() => change({ ...data, bundles: data.bundles.filter((_, i) => i !== index) })}>Remove from draft</Button></div>)}</div></Card> : null}
+    <CourseStages workspace={workspace} data={data} change={change} onEditing={onEditing} onInstalments={onInstalments} />
   </div>
 }
