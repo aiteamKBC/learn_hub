@@ -60,6 +60,15 @@ def home_issues(presentation):
     return issues
 
 
+def publication_issues(presentation):
+    issues = home_issues(presentation)
+    setup = presentation.get("setup") or {}
+    if setup.get("coach_required") and not any(m["role"] == "coach" for m in setup.get("team", [])):
+        if "home_coach_required" not in issues:
+            issues.append("course_coach_required")
+    return issues
+
+
 def apply(row, value):
     """Called inside publication's transaction; draft saves do not change permissions."""
     from .lms_tutors import validate as tutor

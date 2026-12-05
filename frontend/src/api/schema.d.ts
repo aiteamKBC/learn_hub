@@ -9361,6 +9361,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/console/lms-sources/{source_id}/review/token-allocation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Lms Token Allocation */
+        post: operations["apps_platform_console_lms_review_lms_token_allocation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/console/lms-sources/{source_id}/review": {
         parameters: {
             query?: never;
@@ -26261,6 +26278,52 @@ export interface components {
             /** Is Active */
             is_active: boolean;
         };
+        /** ConsoleTokenAllocationItem */
+        ConsoleTokenAllocationItem: {
+            /** Component Id */
+            component_id: string;
+            /** Seconds */
+            seconds: number;
+            /** Minutes */
+            minutes: number;
+            /** Basis */
+            basis: string;
+            /** Token Price */
+            token_price: number;
+        };
+        /** ConsoleTokenAllocationOut */
+        ConsoleTokenAllocationOut: {
+            /** Total Tokens */
+            total_tokens: number;
+            /** Total Seconds */
+            total_seconds: number;
+            /** Estimated Count */
+            estimated_count: number;
+            /** Items */
+            items: components["schemas"]["ConsoleTokenAllocationItem"][];
+        };
+        /** ConsoleReviewComponentPrice */
+        ConsoleReviewComponentPrice: {
+            /** Component Id */
+            component_id: string;
+            /** Token Price */
+            token_price?: number | null;
+            /** Estimated Minutes */
+            estimated_minutes?: number | null;
+        };
+        /** ConsoleTokenAllocationIn */
+        ConsoleTokenAllocationIn: {
+            /** Expected Version */
+            expected_version: number;
+            /** Base Signature */
+            base_signature: string;
+            /** Source Fingerprint */
+            source_fingerprint: string;
+            /** Total Tokens */
+            total_tokens: number;
+            /** Components */
+            components: components["schemas"]["ConsoleReviewComponentPrice"][];
+        };
         /** ConsoleCourseCashOffer */
         ConsoleCourseCashOffer: {
             /** Percent Off */
@@ -26376,15 +26439,6 @@ export interface components {
             token_price: number;
             /** Enabled */
             enabled: boolean;
-        };
-        /** ConsoleReviewComponentPrice */
-        ConsoleReviewComponentPrice: {
-            /** Component Id */
-            component_id: string;
-            /** Token Price */
-            token_price?: number | null;
-            /** Estimated Minutes */
-            estimated_minutes?: number | null;
         };
         /** ConsoleReviewContentRule */
         ConsoleReviewContentRule: {
@@ -45040,6 +45094,32 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ConsoleLmsTokenOfferOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_lms_review_lms_token_allocation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsoleTokenAllocationIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleTokenAllocationOut"];
                 };
             };
         };
