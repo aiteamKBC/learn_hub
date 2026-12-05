@@ -1744,3 +1744,21 @@ its validation remain in the previous section and task directory.
 ## Combined release preparation ? 5 December 2026
 
 Source defaults, course access periods, inline category/programme creation and optional Coach packages/upgrade are collected from the validated local work on a clean main baseline. The tokens-first proposal and research are included for review and teammate handoff; the new pricing model is not implemented in this release. Unrelated Bunny collection WIP and another active Source LMS calendar-week session are excluded pending completion. Final release checks and deployment receipt follow.
+
+## Combined Learning Hub release validation ? 5 December 2026
+
+PR #62 combines the completed course setup/defaults and optional Coach purchase
+work with the researched tokens-first proposal and teammate handoff. Final new
+feature tests: 20 PASS. Shared regressions: 206 executed, 183 PASS and 23 errors
+reproduced identically on unchanged main (20 native fixture/publication errors,
+three missing fakeredis test prerequisites); no new errors among these cases. A
+separate native publication failure also reproduces on unchanged main. No passing
+full-suite claim is made. Build/typecheck, lint, Ruff, formatting and global
+migration check PASS. Updater checks: 12 PASS, two platform skips; home recovery:
+7 PASS. Isolated built-UI flows at 1440/768/390/320px and dark PASS, no real payment
+or booking. Production database target/full backup/restore manifest verified for
+the sole nullable CartItem.include_coaching migration. Source LMS changes and
+tokens-first implementation remain outside this release. Validation artifact:
+docs/lms-integration/COURSE-SETUP-RELEASE-VALIDATION-20261205.json. Final main,
+deployment, runtime hashes and protected-data results are recorded in PR #62 and
+the private/local deployment receipt.

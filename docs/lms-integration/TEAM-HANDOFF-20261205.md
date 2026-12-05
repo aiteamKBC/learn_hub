@@ -2,7 +2,8 @@
 
 The release baseline is `aiteamKBC/learn_hub` **main**. Fetch the remote at the start
 of work: a local branch called main, a cached ZIP, or an old session is not proof
-that the checkout is current. Release evidence is recorded beside this handoff.
+that the checkout is current. Validation evidence is recorded beside this handoff; final deployment evidence is
+recorded in [PR #62](https://github.com/aiteamKBC/learn_hub/pull/62).
 
 ## Included work and scope
 
@@ -101,3 +102,16 @@ measured course quantities and a draft bundle discount, publish the test offer,
 top up a test learner, start an activity twice, buy its Section, then upgrade to
 the course. Verify the balance, receipts and owned content after each action.
 Repeat with and without Coach and with a company seat budget. No real payments.
+
+## Final release check results
+
+See COURSE-SETUP-RELEASE-VALIDATION-20261205.json. New settings/defaults: 20/20
+pass. Shared checks: 206 run, 183 pass, 23 errors matching unchanged main exactly
+(case and exception). These include three missing fakeredis prerequisite errors and
+20 native publication-fixture errors. A separate unchanged-main publication test
+also fails. These results are not a fully green database suite; do not weaken the
+publication rules or hide the failures to make the report green. Reconcile the
+fixtures with the intended current workflow and provide the test dependency before
+claiming those existing cases pass. Frontend build/typecheck, lint, Ruff, formatting,
+no migration drift and the isolated built-UI acceptance pass. GitHub backend,
+frontend and secrets checks are required before merge and deployment.
