@@ -99,6 +99,31 @@ class WalletTestCase(SchemaTransactionTestCase):
             self.assertEqual(TokenLedgerEntry.objects.filter(grant_id=ids[0]).count(), 1)
             self.assertEqual(wallet.get_balance(self.user), 50)
 
+    def test_simultaneous_distinct_topups_preserve_ledger_balances(self):
+        barrier = Barrier(2)
+
+        def deliver(index):
+            try:
+                with tenant_context(staff=True):
+                    barrier.wait(timeout=10)
+                    return wallet.grant_tokens(
+                        user=self.user,
+                        source="topup",
+                        amount=50,
+                        stripe_session_id=f"cs_test_distinct_{index}",
+                    ).pk
+            finally:
+                connections.close_all()
+
+        with ThreadPoolExecutor(max_workers=2) as executor:
+            ids = list(executor.map(deliver, range(2)))
+        with tenant_context(staff=True):
+            balances = list(
+                TokenLedgerEntry.objects.filter(grant_id__in=ids).values_list("balance_after", flat=True)
+            )
+            self.assertCountEqual(balances, [50, 100])
+            self.assertEqual(wallet.get_balance(self.user), 100)
+
     # ---------------------------------------------------------------- FEFO spend
     def test_spend_fefo_order(self):
         now = timezone.now()
@@ -138,6 +163,13 @@ class WalletTestCase(SchemaTransactionTestCase):
         self.assertEqual(entry.kind, "spend")
         self.assertEqual(entry.amount, -30)
         self.assertEqual(entry.balance_after, 70)
+
+    def test_learner_can_spend_under_own_rls_context(self):
+        self._grant(100)
+        with tenant_context(user_id=str(self.user.id), staff=False):
+            spend = wallet.spend_tokens(user=self.user, scope="lecture", target_id=uuid.uuid4(), tokens=30)
+            self.assertEqual(spend.tokens_total, 30)
+            self.assertEqual(wallet.get_balance(self.user), 70)
 
     def test_spend_weighted_cost(self):
         self._grant(60, unit_cost_gbp="0.1000")

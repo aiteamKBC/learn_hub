@@ -24,6 +24,13 @@ class InsufficientTokens(Exception):
     pass
 
 
+def _lock_wallet_owner(user):
+    """Serialize balance-changing wallet operations for one learner."""
+    from apps.identity.models import User
+
+    User.objects.select_for_update().get(pk=user.pk)
+
+
 def _balance_qs(user):
     from apps.commerce.models import TokenGrant
 
@@ -83,6 +90,7 @@ def grant_tokens(
     if amount <= 0:
         raise ValueError("amount must be > 0")
 
+    _lock_wallet_owner(user)
     now = timezone.now()
     cost = Decimal(str(unit_cost_gbp)) if unit_cost_gbp is not None else None
 
@@ -156,6 +164,7 @@ def spend_tokens(
     if tokens <= 0:
         raise ValueError("tokens must be > 0")
 
+    _lock_wallet_owner(user)
     grants = list(
         TokenGrant.objects.select_for_update()
         .filter(user=user, remaining__gt=0, expired_at__isnull=True)
@@ -250,6 +259,7 @@ def admin_adjust(*, user, amount: int, note: str, actor, request=None, idempoten
     if not getattr(actor, "is_staff", False):
         raise PermissionError("Staff only.")
 
+    _lock_wallet_owner(user)
     if amount > 0:
         grant = grant_tokens(
             user=user,

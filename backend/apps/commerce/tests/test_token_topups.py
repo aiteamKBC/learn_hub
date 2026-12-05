@@ -401,3 +401,29 @@ class TokenTopUpWebhookTest(SchemaTransactionTestCase):
             self.assertEqual(wallet.get_balance(self.user), 100)
             self.assertEqual(TokenGrant.objects.filter(user=self.user).count(), 1)
             self.assertEqual(TokenGrant.objects.get(user=self.user).purchase_quote["amount_minor"], 1000)
+
+    def test_company_member_cannot_start_personal_topup(self):
+        from django.utils import timezone
+
+        from apps.org.models import Organization, OrgMember
+
+        with tenant_context(staff=True):
+            org = Organization.objects.create(
+                name="Test company", slug=f"company-{uuid.uuid4().hex[:8]}", status="active"
+            )
+            OrgMember.objects.create(org=org, user=self.user, role="learner", joined_at=timezone.now())
+        self.client.force_login(self.user)
+        with patch.object(token_api.gateway, "create_checkout_session") as checkout:
+            response = self.client.post(
+                "/api/v1/commerce/tokens/topup/checkout",
+                {
+                    "amount_minor": 1000,
+                    "currency": "GBP",
+                    "success_url": "http://localhost/success",
+                    "cancel_url": "http://localhost/cancel",
+                    "attempt_id": str(uuid.uuid4()),
+                },
+                content_type="application/json",
+            )
+        self.assertEqual(response.status_code, 403, response.content)
+        checkout.assert_not_called()
