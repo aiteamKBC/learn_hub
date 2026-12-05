@@ -1,5 +1,9 @@
 # Build status
 
+## Tokens-first phase 1 contract — 5 December 2026
+
+Recorded the provisionally agreed business rules, existing-rights transition map, examples and outstanding commercial decisions in `docs/lms-integration/TOKENS-PHASE-1.md`. This is a contract and review baseline; no token-first purchase flow, migration or UI was enabled. Independent example arithmetic passed. A focused isolated-local-PostgreSQL baseline passed 55 existing wallet, top-up, Source token-sale, seat and RLS tests after correcting the synthetic app role's search path; the initial run had three environment errors and the three retries passed. New-flow concurrency, end-to-end payment and UI checks remain future phase gates. No production data or payment was used.
+
 ## Original media and learner-demo repairs verified; paired release pending (2026-12-02)
 
 All28 broken legacy references now have typed grants through Source PR934. Both
