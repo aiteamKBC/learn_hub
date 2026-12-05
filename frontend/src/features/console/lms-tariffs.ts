@@ -1,0 +1,28 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { api, unwrap } from '@/api/client'
+import type { components } from '@/api/schema'
+
+export type TokenPolicy = components['schemas']['CourseTokenPolicy']
+export type Rate = components['schemas']['ActivityRate']
+export type TokenOffer = components['schemas']['TokenUnlockOffer']
+export type RatePreview = components['schemas']['TariffPreviewOut']
+
+export function useLmsRateDefaults() {
+  const client = useQueryClient()
+  const defaults = useQuery({ queryKey: ['console', 'lms-token-rates'],
+    queryFn: () => unwrap(api.GET('/api/v1/console/lms-token-rates')) })
+  const saveDefaults = useMutation({
+    mutationFn: (body: components['schemas']['TariffDefaultsIn']) => unwrap(api.PUT('/api/v1/console/lms-token-rates', { body })),
+    onSuccess: result => client.setQueryData(['console', 'lms-token-rates'], result),
+  })
+  return { defaults, saveDefaults }
+}
+
+export function useActivityRates(id: string) {
+  const params = { path: { source_id: id } }
+  const { defaults, saveDefaults } = useLmsRateDefaults()
+  const preview = useMutation({ mutationFn: (body: TokenPolicy) => unwrap(api.POST('/api/v1/console/lms-sources/{source_id}/review/activity-rates', { params, body })) })
+  const measure = useMutation({ mutationFn: (component_id: string) => unwrap(api.POST('/api/v1/console/lms-sources/{source_id}/review/activities/{component_id}/measure', { params: { path: { source_id: id, component_id } } })) })
+  const audience = useMutation({ mutationFn: (body: TokenPolicy) => unwrap(api.POST('/api/v1/console/lms-sources/{source_id}/review/offer-audience', { params, body })) })
+  return { defaults, saveDefaults, preview, measure, audience }
+}

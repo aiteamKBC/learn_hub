@@ -127,6 +127,7 @@ class CourseDetail(CourseCard):
     # B2C token monetization (additive). full_course_token_price: tokens to unlock the whole
     # course (None = not sold for tokens). in_subscription: included in the unlimited plan.
     full_course_token_price: int | None = None
+    reviewed_lms_token_pricing: bool = False
     token_pricing_mode: str | None = None
     in_subscription: bool = True
     # How long a cash purchase grants access for, so the learner can see the replay window

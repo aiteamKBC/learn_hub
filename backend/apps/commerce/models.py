@@ -877,6 +877,7 @@ class TokenSpend(BaseModel):
     # Exact paid funding rounded once to GBP minor units; null preserves the
     # historical calculation for spends recorded before this field existed.
     funded_gbp_minor = models.PositiveIntegerField(null=True, blank=True)
+    paid_tokens_used = models.PositiveIntegerField(null=True, blank=True)
     course_id = models.UUIDField(null=True, blank=True)
     instructor_id = models.UUIDField(null=True, blank=True)
     entitlement = models.ForeignKey(

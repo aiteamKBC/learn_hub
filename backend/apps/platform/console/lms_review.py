@@ -10,6 +10,7 @@ from pydantic import ConfigDict, StrictInt
 
 from apps.catalog import lms_review as service
 from apps.catalog import lms_review_preview as preview
+from apps.catalog.lms_tariffs import ActivityRate, CourseTokenPolicy
 from apps.learning.lms_api import LmsAssetRefOut, LmsMediaOut, LmsQuizOut
 
 from ..services import audit_request
@@ -66,7 +67,7 @@ class ConsoleReviewPresentation(Schema):
 class ConsoleReviewComponentPrice(Schema):
     model_config = ConfigDict(extra="forbid")
     component_id: str = Field(..., min_length=1, max_length=200)
-    token_price: StrictInt | None = Field(None, ge=1, le=1000000000)
+    token_price: StrictInt | None = Field(None, ge=0, le=1000000000)
     estimated_minutes: StrictInt | None = Field(None, ge=1, le=10080)
 
 
@@ -110,6 +111,7 @@ class ConsoleCourseCashPricing(Schema):
 
 class ConsoleReviewData(Schema):
     model_config = ConfigDict(extra="forbid")
+    token_policy: CourseTokenPolicy | None = None
     presentation: ConsoleReviewPresentation
     cash_price: str = Field(..., max_length=36)
     cash_price_minor: StrictInt | None = Field(None, ge=0)
@@ -383,6 +385,113 @@ class ConsoleTokenAllocationOut(Schema):
     total_seconds: int
     estimated_count: int
     items: list[ConsoleTokenAllocationItem]
+
+
+class TariffItemOut(Schema):
+    id: str
+    week_id: str
+    title: str
+    kind: str
+    unit: str
+    quantity: float | None
+    token_price: int | None
+    basis: Literal["measured", "missing", "reviewed", "reviewed_quantity"]
+    can_measure: bool
+
+
+class TariffSectionOut(Schema):
+    total: int
+    missing: int
+
+
+class TariffPreviewOut(Schema):
+    items: list[TariffItemOut]
+    sections: dict[str, TariffSectionOut]
+    review_hash: str
+    total: int
+    missing: int
+
+
+class TariffDefaultsOut(Schema):
+    rules: dict[str, ActivityRate]
+    units: dict[str, list[str]]
+
+
+class TariffDefaultsIn(Schema):
+    rules: dict[str, ActivityRate] = Field(..., max_length=100)
+    reason: str = Field(..., min_length=3, max_length=300)
+
+
+@router.get("/lms-token-rates", response=TariffDefaultsOut)
+def lms_token_rate_defaults(request):
+    from apps.catalog.lms_tariffs import UNITS
+    from apps.platform.services import get_setting
+
+    staff(request)
+    return {"rules": get_setting("lms.activity_token_rates", {}), "units": UNITS}
+
+
+@router.put("/lms-token-rates", response=TariffDefaultsOut)
+def lms_set_token_rate_defaults(request, data: TariffDefaultsIn):
+    from django.db import transaction
+
+    from apps.catalog.lms_tariffs import UNITS, validate_rules
+    from apps.platform.services import set_setting
+
+    staff(request)
+    rules = data.model_dump()["rules"]
+    if len(data.reason.strip()) < 3:
+        from core.errors import ServiceError
+
+        raise ServiceError("reason_required", "Enter a reason for the default rate change.")
+    validate_rules(rules)
+    with transaction.atomic():
+        set_setting(key="lms.activity_token_rates", value=rules, by=request.user, is_public=False)
+        audit_request(
+            request, "lms_token_rates.changed", "lms_activity_rates", "default", {"rules": rules, "reason": data.reason}
+        )
+    return {"rules": rules, "units": UNITS}
+
+
+@router.post("/lms-sources/{source_id}/review/activity-rates", response=TariffPreviewOut)
+def lms_activity_rate_preview(request, source_id: UUID, data: CourseTokenPolicy):
+    from apps.catalog.lms_tariffs import preview as rate_preview
+
+    staff(request)
+    row = service.listing(source_id)
+    return rate_preview(row, service.outline(row), data.model_dump(mode="json"))
+
+
+@router.post("/lms-sources/{source_id}/review/activities/{component_id}/measure", response=dict[str, int])
+def lms_measure_activity(request, source_id: UUID, component_id: str):
+    from apps.catalog.lms_tariffs import measure_file
+
+    staff(request)
+    return measure_file(service.listing(source_id), component_id)
+
+
+class AudiencePreviewOut(Schema):
+    members: int
+    limit: int | None
+    used: int
+
+
+@router.post("/lms-sources/{source_id}/review/offer-audience", response=AudiencePreviewOut)
+def lms_offer_audience(request, source_id: UUID, data: CourseTokenPolicy):
+    from apps.catalog.lms_offer_models import LmsTokenRedemption
+    from apps.catalog.lms_token_campaigns import audience
+
+    staff(request)
+    row = service.listing(source_id)
+    offer = data.model_dump(mode="json")["offer"] or {}
+    _, members = audience(row, offer)
+    cap = offer.get("first_buyers")
+    if offer.get("audience_percent"):
+        quota = len(members) * offer["audience_percent"] // 100
+        cap = min(cap, quota) if cap else quota
+    campaign = row.mapping_info.get("token_campaign") or {}
+    used = LmsTokenRedemption.objects.filter(campaign_id=campaign.get("id")).count() if campaign else 0
+    return {"members": len(members), "limit": cap, "used": used}
 
 
 @router.post("/lms-sources/{source_id}/review/token-allocation", response=ConsoleTokenAllocationOut)
@@ -684,6 +793,16 @@ def lms_review_readiness(request, source_id: UUID):
     row.mapping_info = {**row.mapping_info, "content_overrides": rules(row, draft=True)}
     issues, _ = review(row, row.latest_revision, refresh=True)
     presentation = saved["data"]["presentation"] if saved.get("data") else service.presentation(row)
+    if (saved.get("data") or {}).get("token_policy"):
+        from copy import deepcopy
+
+        from apps.catalog.lms_tariffs import apply_review
+        from core.errors import ServiceError
+
+        try:
+            apply_review(row, deepcopy(saved["data"]), service.outline(row), publishing=True)
+        except ServiceError as error:
+            issues = [*issues, "token_pricing_review:" + error.message]
     issues = list(dict.fromkeys([*issues, *publication_issues(presentation)]))
     return {"ready": not issues, "issues": issues}
 

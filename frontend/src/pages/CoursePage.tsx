@@ -232,7 +232,7 @@ function BuyBox({ course }: { course: Detail }) {
   const b2cEligible = !!me && !v.enrollment_id && !v.is_instructor && !v.plan_access
   const access = useAccess('course', course.id, b2cEligible)
   const alreadyHasAccess = b2cEligible && access.data?.allowed === true
-  const tokenCoursePrice = course.full_course_token_price ?? null
+  const tokenCoursePrice = course.reviewed_lms_token_pricing ? null : course.full_course_token_price ?? null
   const highlights: Array<[LucideIcon, string, string]> = [
     [Clock, 'Duration', duration(course.total_duration_sec)],
     [BarChart3, 'Level', levelLabel(course.level)],
@@ -328,6 +328,7 @@ function BuyBox({ course }: { course: Detail }) {
               <Zap /> Buy now
             </Button>
             <p className="mt-3 text-center text-xs text-muted">{accessLine} · refunds reviewed by our team</p>
+            {course.reviewed_lms_token_pricing && course.full_course_token_price != null && <a className="mt-3 block text-center text-sm text-primary underline" href="#course-token-offers">View full-course token price and offers</a>}
             {tokenCoursePrice ? (
               <div className="mt-4 border-t border-border pt-4">
                 <p className="mb-2 text-xs font-medium text-muted">Or unlock the whole course with tokens</p>
@@ -336,6 +337,8 @@ function BuyBox({ course }: { course: Detail }) {
               </div>
             ) : null}
           </>
+        ) : course.reviewed_lms_token_pricing && course.full_course_token_price != null ? (
+          <a className="text-sm text-primary underline" href="#course-token-offers">View full-course token price and offers</a>
         ) : tokenCoursePrice ? (
           <>
             <p className="text-sm text-muted">Unlock this course with tokens.</p>

@@ -309,7 +309,7 @@ class ConsoleTokenAuditPage(Schema):
 # ============================================================================
 TOKEN_AUDIT_TARGETS = (
     "course", "lecture", "material", "token_pack", "token_rate",
-    "bonus_campaign", "topup_policy",
+    "bonus_campaign", "topup_policy", "lms_activity_rates", "lms_token_terms",
 )  # fmt: skip
 
 

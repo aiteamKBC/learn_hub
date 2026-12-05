@@ -530,6 +530,15 @@ def course_detail(request, slug: str, currency: str | None = None):
         derived_token_price = conversion.course_token_price(course)
     except conversion.NoTokenRate:
         derived_token_price = None
+    reviewed_lms_tokens = bool(material and material.mapping_info.get("token_policy"))
+    if reviewed_lms_tokens:
+        from apps.learning.lms_token_sales import owned_access
+
+        from .lms_token_campaigns import quote
+
+        _, selected = owned_access(request.user, material.pk)
+        terms = quote(material, request.user, selected)
+        derived_token_price = terms["price"] if terms else None
     from .models import LearningPathItem
 
     entry = programmes.entries_for([course]).get(course.id)
@@ -559,6 +568,7 @@ def course_detail(request, slug: str, currency: str | None = None):
         "topics": [t.name for t in course.topics.all()], "instructor_profiles": profiles,
         "rating_breakdown": breakdown, "sections": sections, "viewer": viewer,
         "full_course_token_price": derived_token_price,
+        "reviewed_lms_token_pricing": reviewed_lms_tokens,
         "token_pricing_mode": course.token_pricing_mode, "in_subscription": course.in_subscription,
         "access_days": course.access_days,
         "access_duration": course_access_duration(course),

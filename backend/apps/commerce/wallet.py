@@ -184,11 +184,16 @@ def spend_tokens(
 
     to_consume = tokens
     cost_parts = []
+    paid_tokens_used = 0
 
     for grant in grants:
         if to_consume <= 0:
             break
         take = min(grant.remaining, to_consume)
+        if grant.source in {TokenGrant.Source.TOPUP, TokenGrant.Source.PACK} and (
+            grant.unit_cost_gbp or (grant.purchase_quote or {}).get("paid_tokens")
+        ):
+            paid_tokens_used += take
         if grant.unit_cost_gbp is not None:
             cost_parts.append((take, grant.unit_cost_gbp))
         grant.remaining -= take
@@ -211,6 +216,7 @@ def spend_tokens(
         tokens_total=tokens,
         weighted_unit_cost_gbp=weighted_cost,
         funded_gbp_minor=funded_gbp_minor,
+        paid_tokens_used=paid_tokens_used,
         course_id=course_id,
         instructor_id=instructor_id,
         entitlement=entitlement,
