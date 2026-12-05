@@ -1,5 +1,6 @@
 import { sectionTitle } from '@/components/learning/CourseWorkspace'
 import { CourseDetailsFields } from './LmsCoursePreparation'
+import { CourseCashPricing } from './CourseCashPricing'
 import { useLmsTutors, type ReviewData, type ReviewWorkspace } from '@/features/console/lms-review'
 import { useConsoleCategories, useConsoleCourse, useConsoleCourses } from '@/features/console/courses'
 import { useConsoleProgrammes } from '@/features/catalogue/api'
@@ -10,7 +11,7 @@ import { Field, Input, NativeSelect, Textarea } from '@/components/ui/input'
 import { Checkbox } from '@/components/ui/switch'
 import { Button } from '@/components/ui/button'
 import { ErrorState } from '@/components/ui/misc'
-import { duration, money } from '@/lib/format'
+import { duration } from '@/lib/format'
 import { useState } from 'react'
 import { ChevronDown } from 'lucide-react'
 
@@ -46,11 +47,11 @@ export function ReviewDisplay({ workspace, data, change }: Props) {
 export function ReviewPricing({ workspace, data, change }: Props) {
   const [stageWeek, setStageWeek] = useState('')
   const [pricingWeek, setPricingWeek] = useState('')
-  const course = useConsoleCourse(data.presentation.course_id ?? '')
   const prices = new Map(data.components.map(item => [item.component_id, item]))
   const setPrice = (id: string, value: string) => change({ ...data, components: data.components.map(item => item.component_id === id ? { ...item, token_price: value === '' ? null : Number(value) } : item) })
   return <div className="grid gap-5">
-    <Card className="grid gap-6 p-5 sm:p-7"><div className="flex flex-wrap items-start justify-between gap-3"><h2 className="text-xl font-semibold">Price and purchase options</h2><Button variant="ghost" onClick={() => void course.refetch()}>Refresh prices</Button><p className="w-full text-muted">Set the whole course price. Individual activity prices are optional. Publication replaces previous activity offers with these reviewed prices; existing purchases keep their access.</p></div><div className="grid gap-5 sm:grid-cols-2"><Field label="Whole course cash price">{props => <NativeSelect {...props} value={data.cash_price} onChange={event => change({ ...data, cash_price: event.target.value, cash_price_minor: event.target.value === 'free' ? 0 : course.data?.tiers.find(tier => tier.id === event.target.value)?.gbp_minor ?? null })}><option value="">Choose a price</option><option value="free">Free</option>{course.data?.tiers.map(tier => <option key={tier.id} value={tier.id}>{tier.name} · {money(tier.gbp_minor, 'GBP')}</option>)}</NativeSelect>}</Field><Field label="Whole course token price">{props => <Input {...props} type="number" min={0} max={1000000000} value={data.full_course_tokens ?? ''} placeholder="Not offered for tokens" onChange={event => change({ ...data, full_course_tokens: event.target.value === '' ? null : Number(event.target.value) })} />}</Field></div><Field label="Delivery offered to our learners">{props => <NativeSelect {...props} value={data.presentation.delivery_kind} onChange={event => change({ ...data, presentation: { ...data.presentation, delivery_kind: event.target.value } })}><option value="review">Needs review</option><option value="live">Live sessions</option><option value="mix">Live sessions and recordings</option><option value="recorded">Recordings only</option></NativeSelect>}</Field>{course.error ? <ErrorState message={course.error.message} onRetry={() => void course.refetch()} /> : null}</Card>
+    <CourseCashPricing workspace={workspace} data={data} change={change} />
+    <Card className="grid gap-5 p-5 sm:p-7"><h2 className="text-xl font-semibold">Other purchase options</h2><Field label="Whole course token price (optional)">{props => <Input {...props} type="number" min={0} max={1000000000} value={data.full_course_tokens ?? ''} placeholder="Not offered for tokens" onChange={event => change({ ...data, full_course_tokens: event.target.value === '' ? null : Number(event.target.value) })} />}</Field><Field label="Delivery offered to our learners">{props => <NativeSelect {...props} value={data.presentation.delivery_kind} onChange={event => change({ ...data, presentation: { ...data.presentation, delivery_kind: event.target.value } })}><option value="review">Needs review</option><option value="live">Live sessions</option><option value="mix">Live sessions and recordings</option><option value="recorded">Recordings only</option></NativeSelect>}</Field><p className="text-sm text-muted">Individual activity and stage prices below are optional. Existing purchases keep their access.</p></Card>
     <Card className="p-5 sm:p-7"><h2 className="text-xl font-semibold">Activity token prices</h2><p className="mt-2 text-muted">Open a section to review its activity prices. Leave a price blank to include the activity only with course or stage access. These prices do not change the whole course price.</p><div className="mt-6 divide-y divide-border">{workspace.weeks.map(week => {
       const open = pricingWeek === week.id
       const activities = workspace.activities.filter(item => item.week_id === week.id)

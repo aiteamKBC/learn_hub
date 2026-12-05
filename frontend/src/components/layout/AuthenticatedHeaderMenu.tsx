@@ -70,7 +70,7 @@ export function AuthenticatedHeaderMenu({ onDark, marketplaceLinks = false, onSe
               <MenuItem asChild><Link to="/plans">Plans</Link></MenuItem>
               <MenuItem asChild><Link to="/#sales">Offers</Link></MenuItem>
               <MenuItem asChild><Link to="/instructors">Instructors</Link></MenuItem>
-              <MenuItem asChild><Link to="/co-instructors">Co-instructors</Link></MenuItem>
+              <MenuItem asChild><Link to="/co-instructors">Coaches</Link></MenuItem>
             </div>
             {onSearch ? (
               <MenuItem onSelect={onSearch}>

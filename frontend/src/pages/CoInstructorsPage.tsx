@@ -59,7 +59,7 @@ export function CoInstructorsPage() {
       <div className="relative mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-16 lg:py-20">
         <header className="mx-auto max-w-2xl animate-reveal text-center">
           <span className="inline-flex items-center gap-2 rounded-full border border-primary/40 bg-primary/10 px-4 py-1.5 font-mono text-[11px] font-medium tracking-[0.22em] text-text uppercase">
-            <span className="size-1.5 rounded-full bg-primary" aria-hidden /> Co-instructors
+            <span className="size-1.5 rounded-full bg-primary" aria-hidden /> Coaches
           </span>
           <h1 className="mt-4 text-[clamp(30px,5vw,48px)] leading-[1.05] font-bold tracking-tight text-text">
             Your coaches, <span className="text-primary">every step of the way.</span>
