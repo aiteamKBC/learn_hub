@@ -78,6 +78,7 @@ class LmsCashPricingTests(SchemaTransactionTestCase):
         before = (PriceTier.objects.count(), Promotion.objects.count(), RegionalPrice.objects.count())
         self.save(cash_price="manual", pricing={**self.spec, "amount_minor": None})
         self.assertFalse(CoursePrice.objects.filter(course=self.row.course).exists())
+
         self.assertEqual(
             before, (PriceTier.objects.count(), Promotion.objects.count(), RegionalPrice.objects.count())
         )
@@ -88,6 +89,25 @@ class LmsCashPricingTests(SchemaTransactionTestCase):
                 )
         self.assertEqual(error.exception.code, "price_required")
         self.assertFalse(CoursePrice.objects.filter(course=self.row.course).exists())
+
+    def test_pre_upgrade_draft_can_be_reviewed_and_published_without_unnecessary_edits(self):
+        state = self.save()
+        saved = self.row.mapping_info["review_workspace"]
+        saved["base_signature"] = lms_review.signature(self.row, legacy=True)
+        saved["data"].pop("pricing", None)
+        saved["base_data"].pop("pricing", None)
+        self.row.save(update_fields=["mapping_info"])
+        current = lms_review.workspace(self.row)
+        self.assertFalse(current["catalogue_changed"])
+        self.assertFalse(current["stale"])
+        with patch("apps.catalog.lms_readiness.review", return_value=([], None)):
+            result = lms_review.publish(
+                source_id=self.row.pk,
+                expected_version=state["version"],
+                actor=self.staff,
+                reason="Reviewed an existing saved draft",
+            )
+        self.assertTrue(result["is_public"])
 
     def test_manual_price_does_not_change_shared_tier_or_other_courses(self):
         tier, _ = PriceTier.objects.get_or_create(name="Shared legacy price", defaults={"gbp_minor": 9900})

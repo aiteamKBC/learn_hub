@@ -100,7 +100,7 @@ def offers(row):
     return list(LmsTokenOffer.objects.filter(source_course=row).order_by("-is_active", "-updated_at", "-id"))
 
 
-def signature(row, rows=None):
+def signature(row, rows=None, *, legacy=False):
     from apps.commerce.models import CoursePrice
 
     from . import lms_cash_pricing
@@ -115,7 +115,7 @@ def signature(row, rows=None):
         {
             "presentation": presentation(row),
             "price": price,
-            "cash_configuration": lms_cash_pricing.configuration(row),
+            **({"cash_configuration": lms_cash_pricing.configuration(row)} if not legacy else {}),
             "tokens": course.full_course_token_price if course else None,
             "cash_tier": course.cash_price_tier_id if course else None,
             "content_overrides": row.mapping_info.get("content_overrides"),
@@ -130,6 +130,13 @@ def signature(row, rows=None):
                 for r in (rows if rows is not None else offers(row))
             ],
         }
+    )
+
+
+def matches_signature(row, expected, rows=None, *, current=None):
+    """Old saved reviews remain usable when only the fingerprint format changed."""
+    return expected == (current or signature(row, rows)) or (
+        not row.mapping_info.get("review_cash_pricing") and expected == signature(row, rows, legacy=True)
     )
 
 
@@ -255,7 +262,9 @@ def workspace(row):
     if not draft["presentation"].get("setup"):
         draft["presentation"]["setup"] = initial["presentation"]["setup"]
     conflicts = []
-    catalogue_changed = saved.get("base_signature", current_signature) != current_signature
+    catalogue_changed = not matches_signature(
+        row, saved.get("base_signature", current_signature), rows, current=current_signature
+    )
     stale = catalogue_changed
     if stale and saved.get("base_data"):
         automatic = {"title", "overview", "image_url", "lecturer_name", "group_label", "delivery_kind"} - set(
@@ -405,7 +414,10 @@ def save_draft(
             "bundles": state["data"]["bundles"],
         }
     validate_data(data, payload)
-    if signature(row) != base_signature or curriculum_fingerprint(raw_outline(row)) != source_fingerprint:
+    if (
+        not matches_signature(row, base_signature)
+        or curriculum_fingerprint(raw_outline(row)) != source_fingerprint
+    ):
         raise ServiceError(
             "review_changed", "The course or its content changed. Reload before saving.", status=409
         )
@@ -528,7 +540,7 @@ def publish(*, source_id, expected_version, actor, reason, request=None):
     from .lms_cash_pricing import lock_configuration
 
     lock_configuration(row)
-    if signature(row) != saved["base_signature"]:
+    if not matches_signature(row, saved["base_signature"]):
         raise ServiceError(
             "review_changed", "The published course or prices changed. Reload before publishing.", status=409
         )

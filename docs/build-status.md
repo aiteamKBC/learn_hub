@@ -1586,10 +1586,11 @@ The teaching team has separate Add coach and Add assistant instructor controls;
 new entries receive the selected role and no content editing permission. Existing
 roles require an explicit edit. Public navigation says Coaches on the existing URL.
 
-Validation: 48 isolated PostgreSQL review/pricing/promotions/checkout tests pass,
+Validation: 49 isolated PostgreSQL review/pricing/promotions/checkout tests pass,
 including zero/two/three-decimal currencies, regional precedence and master switch,
 timed/count-only offers, atomic reservation capacity, stale configuration and legacy
-reviews/teaching roles. Build/typecheck, lint, Ruff and Django checks pass; no model
+reviews/teaching roles and pre-upgrade draft compatibility. Existing saved reviews
+remain usable when only the fingerprint format changed. Build/typecheck, lint, Ruff and Django checks pass; no model
 migrations or dependencies changed. A built-frontend browser flow uses the real
 isolated local API for save/reload, exact amounts, Cairo/UTC dates and distinct team
 roles at 1440/768/390/320px and dark mode with no browser errors. Rollout applies
