@@ -142,3 +142,46 @@ class TokenSpendEarningTest(SchemaTransactionTestCase):
             self.spend.save(update_fields=["weighted_unit_cost_gbp"])
             count = record_token_spend_earning(self.spend.id)
         self.assertEqual(count, 0)
+
+    def test_mixed_paid_and_bonus_spend_only_pays_on_paid_funding(self):
+        with tenant_context(staff=True):
+            wallet.grant_tokens(user=self.learner, source="pack", amount=50, unit_cost_gbp=Decimal("0.0800"))
+            wallet.grant_tokens(user=self.learner, source="bonus", amount=50)
+            spend = wallet.spend_tokens(
+                user=self.learner,
+                scope="lecture",
+                target_id=uuid.uuid4(),
+                tokens=100,
+                course_id=self.course.id,
+                instructor_id=self.instructor.id,
+            )
+            earning = Earning.objects.get(token_spend=spend)
+            self.assertEqual(earning.gross_gbp_minor, 4)
+
+    def test_bonus_only_spend_creates_no_monetary_earning(self):
+        with tenant_context(staff=True):
+            wallet.grant_tokens(user=self.learner, source="bonus", amount=100)
+            spend = wallet.spend_tokens(
+                user=self.learner,
+                scope="lecture",
+                target_id=uuid.uuid4(),
+                tokens=100,
+                course_id=self.course.id,
+                instructor_id=self.instructor.id,
+            )
+            self.assertFalse(Earning.objects.filter(token_spend=spend).exists())
+
+    def test_large_bonus_lot_does_not_round_away_paid_funding(self):
+        with tenant_context(staff=True):
+            wallet.grant_tokens(user=self.learner, source="pack", amount=50, unit_cost_gbp=Decimal("0.0800"))
+            wallet.grant_tokens(user=self.learner, source="bonus", amount=100000)
+            spend = wallet.spend_tokens(
+                user=self.learner,
+                scope="lecture",
+                target_id=uuid.uuid4(),
+                tokens=100050,
+                course_id=self.course.id,
+                instructor_id=self.instructor.id,
+            )
+            self.assertEqual(spend.funded_gbp_minor, 4)
+            self.assertEqual(Earning.objects.get(token_spend=spend).gross_gbp_minor, 4)

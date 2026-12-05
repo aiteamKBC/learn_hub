@@ -48,9 +48,11 @@ def record_token_spend_earning(spend_id) -> int:
             return 0
 
         unit_cost = spend.weighted_unit_cost_gbp or Decimal("0")
-        gross_gbp = int(
-            (Decimal(str(spend.tokens_total)) * unit_cost).quantize(Decimal("1"), rounding=ROUND_HALF_UP)
-        )
+        gross_gbp = spend.funded_gbp_minor
+        if gross_gbp is None:
+            gross_gbp = int(
+                (Decimal(str(spend.tokens_total)) * unit_cost).quantize(Decimal("1"), rounding=ROUND_HALF_UP)
+            )
         if gross_gbp <= 0:
             return 0
 

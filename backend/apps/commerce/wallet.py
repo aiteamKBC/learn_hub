@@ -187,11 +187,12 @@ def spend_tokens(
         to_consume -= take
 
     weighted_cost = None
+    funded_gbp_minor = None
     if cost_parts:
         if tokens > 0:
-            weighted_cost = sum(Decimal(str(q)) * Decimal(str(c)) for q, c in cost_parts) / Decimal(
-                str(tokens)
-            )
+            paid_cost = sum(Decimal(str(q)) * Decimal(str(c)) for q, c in cost_parts)
+            funded_gbp_minor = int(paid_cost.quantize(Decimal("1"), rounding=ROUND_HALF_UP))
+            weighted_cost = paid_cost / Decimal(str(tokens))
             weighted_cost = weighted_cost.quantize(Decimal("0.0001"), rounding=ROUND_HALF_UP)
 
     spend = TokenSpend.objects.create(
@@ -200,6 +201,7 @@ def spend_tokens(
         target_id=target_id,
         tokens_total=tokens,
         weighted_unit_cost_gbp=weighted_cost,
+        funded_gbp_minor=funded_gbp_minor,
         course_id=course_id,
         instructor_id=instructor_id,
         entitlement=entitlement,
