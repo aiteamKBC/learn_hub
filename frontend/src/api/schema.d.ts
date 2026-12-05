@@ -2825,6 +2825,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/commerce/coaching/courses/{course_id}/offer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Offer */
+        get: operations["apps_commerce_coaching_api_offer"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/commerce/coaching/access/{access_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Status */
+        get: operations["apps_commerce_coaching_api_status"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/commerce/coaching/access/{access_id}/checkout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Checkout */
+        post: operations["apps_commerce_coaching_api_checkout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/payouts/me": {
         parameters: {
             query?: never;
@@ -9413,6 +9464,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/console/lms-sources/{source_id}/review/defaults": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lms Review Defaults */
+        get: operations["apps_platform_console_lms_review_lms_review_defaults"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/console/lms-sources/{source_id}/review/pricing-options": {
         parameters: {
             query?: never;
@@ -13279,6 +13347,10 @@ export interface components {
             in_subscription: boolean;
             /** Access Days */
             access_days?: number | null;
+            /** Access Duration */
+            access_duration?: {
+                [key: string]: unknown;
+            } | null;
             /**
              * Outline
              * @default []
@@ -15940,6 +16012,15 @@ export interface components {
             list_minor: number;
             /** Price Minor */
             price_minor: number;
+            /**
+             * Coaching Available
+             * @default false
+             */
+            coaching_available: boolean;
+            /** Include Coaching */
+            include_coaching?: boolean | null;
+            /** Coaching Extra Minor */
+            coaching_extra_minor?: number | null;
         };
         /** CartOut */
         CartOut: {
@@ -15969,6 +16050,8 @@ export interface components {
              * Format: uuid
              */
             course_id: string;
+            /** Include Coaching */
+            include_coaching?: boolean | null;
         };
         /** CartCountOut */
         CartCountOut: {
@@ -16009,6 +16092,10 @@ export interface components {
             currency: string;
             /** Coupon */
             coupon?: string | null;
+            /** Coaching */
+            coaching?: {
+                [key: string]: boolean;
+            };
         };
         /** CheckoutIntentOut */
         CheckoutIntentOut: {
@@ -16703,6 +16790,56 @@ export interface components {
             remaining_minor?: number | null;
             /** Instalment Id */
             instalment_id?: string | null;
+        };
+        /** CourseCoachingOfferOut */
+        CourseCoachingOfferOut: {
+            /** Available */
+            available: boolean;
+            /**
+             * Extra Minor
+             * @default 0
+             */
+            extra_minor: number;
+            /** Without Minor */
+            without_minor?: number | null;
+            /** With Minor */
+            with_minor?: number | null;
+            /** Currency */
+            currency: string;
+            /** Exponent */
+            exponent: number;
+        };
+        /** CourseCoachingStatusOut */
+        CourseCoachingStatusOut: {
+            /** Included */
+            included: boolean;
+            /** Coaches */
+            coaches: components["schemas"]["PurchasedCoachOut"][];
+            /** Can Add */
+            can_add: boolean;
+            /** Extra Minor */
+            extra_minor: number | null;
+            /** Currency */
+            currency: string;
+            /** Exponent */
+            exponent: number;
+        };
+        /** PurchasedCoachOut */
+        PurchasedCoachOut: {
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+            /** Name */
+            name: string;
+            /** Booking Url */
+            booking_url: string;
+        };
+        /** CoachingUpgradeIn */
+        CoachingUpgradeIn: {
+            /** Currency */
+            currency: string;
         };
         /** PayoutsBalanceOut */
         PayoutsBalanceOut: {
@@ -26324,6 +26461,16 @@ export interface components {
             /** Components */
             components: components["schemas"]["ConsoleReviewComponentPrice"][];
         };
+        /** ConsoleAccessDuration */
+        ConsoleAccessDuration: {
+            /**
+             * Unit
+             * @enum {string}
+             */
+            unit: "days" | "months" | "years";
+            /** Count */
+            count: number;
+        };
         /** ConsoleCourseCashOffer */
         ConsoleCourseCashOffer: {
             /** Percent Off */
@@ -26349,6 +26496,8 @@ export interface components {
             /** Regional Prices */
             regional_prices?: components["schemas"]["ConsoleCourseRegionalPrice"][];
             offer?: components["schemas"]["ConsoleCourseCashOffer"] | null;
+            /** Coaching Extra Minor */
+            coaching_extra_minor?: number | null;
         };
         /** ConsoleCourseCurrencyPrice */
         ConsoleCourseCurrencyPrice: {
@@ -26382,11 +26531,14 @@ export interface components {
             outcomes?: string[];
             /** Access Days */
             access_days?: number | null;
+            access_duration?: components["schemas"]["ConsoleAccessDuration"] | null;
             /**
              * Coach Required
              * @default false
              */
             coach_required: boolean;
+            /** Coach Included */
+            coach_included?: boolean | null;
             /** Team */
             team?: components["schemas"]["ConsoleTeachingMember"][];
         };
@@ -26571,6 +26723,21 @@ export interface components {
              * @default false
              */
             can_edit: boolean;
+            /**
+             * Show To Learners
+             * @default true
+             */
+            show_to_learners: boolean;
+            /**
+             * Booking Url
+             * @default
+             */
+            booking_url: string;
+            /**
+             * Source Email
+             * @default
+             */
+            source_email: string;
         };
         /** ConsoleReviewSaveIn */
         ConsoleReviewSaveIn: {
@@ -26586,6 +26753,45 @@ export interface components {
             /** Source Fingerprint */
             source_fingerprint: string;
             data: components["schemas"]["ConsoleReviewData"];
+        };
+        /** ConsoleLmsDefaultFact */
+        ConsoleLmsDefaultFact: {
+            /** Field */
+            field: string;
+            /** Origin */
+            origin: string;
+        };
+        /** ConsoleLmsDefaultPerson */
+        ConsoleLmsDefaultPerson: {
+            /** Role */
+            role: string;
+            /** Name */
+            name: string;
+            /** Matched User Id */
+            matched_user_id: string | null;
+        };
+        /** ConsoleLmsDefaultValues */
+        ConsoleLmsDefaultValues: {
+            presentation: components["schemas"]["ConsoleReviewPresentation"];
+            /** Cash Price */
+            cash_price: string;
+            /** Cash Price Minor */
+            cash_price_minor: number | null;
+            pricing: components["schemas"]["ConsoleCourseCashPricing"] | null;
+        };
+        /** ConsoleLmsDefaultsOut */
+        ConsoleLmsDefaultsOut: {
+            data: components["schemas"]["ConsoleLmsDefaultValues"];
+            /** Fields */
+            fields: string[];
+            /** Facts */
+            facts: components["schemas"]["ConsoleLmsDefaultFact"][];
+            /** Staff */
+            staff: components["schemas"]["ConsoleLmsDefaultPerson"][];
+            /** Programme Level */
+            programme_level: string;
+            /** Missing */
+            missing: string[];
         };
         /** ConsoleCoursePriceCurrency */
         ConsoleCoursePriceCurrency: {
@@ -34744,6 +34950,80 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["InstalmentActionOut"];
+                };
+            };
+        };
+    };
+    apps_commerce_coaching_api_offer: {
+        parameters: {
+            query?: {
+                currency?: string | null;
+            };
+            header?: never;
+            path: {
+                course_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CourseCoachingOfferOut"];
+                };
+            };
+        };
+    };
+    apps_commerce_coaching_api_status: {
+        parameters: {
+            query?: {
+                currency?: string | null;
+            };
+            header?: never;
+            path: {
+                access_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CourseCoachingStatusOut"];
+                };
+            };
+        };
+    };
+    apps_commerce_coaching_api_checkout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                access_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CoachingUpgradeIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CheckoutOut"];
                 };
             };
         };
@@ -45192,6 +45472,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ConsoleReviewOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_lms_review_lms_review_defaults: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleLmsDefaultsOut"];
                 };
             };
         };

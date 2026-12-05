@@ -857,7 +857,7 @@ def _category_for_use(category_id) -> Category:
 
 
 def _category_fields(name: str, icon: str) -> tuple[str, str]:
-    name = html.plain(name, 120).strip()
+    name = " ".join(html.plain(name, 120).split())
     if len(name) < 2:
         raise ServiceError("name_short", "The name needs at least 2 characters.")
     icon = (icon or "").strip()[:48]
@@ -881,6 +881,9 @@ def create_category(
     from django.utils.text import slugify
 
     name, icon = _category_fields(name, icon)
+    from .catalogue_names import require_unique
+
+    require_unique(Category.objects.filter(deleted_at__isnull=True), "name", name, namespace="category")
     if parent_id:
         _category_for_use(parent_id)
     last = Category.objects.filter(
@@ -911,6 +914,16 @@ def update_category(*, category: Category, name: str | None = None, icon: str | 
     if name is not None or icon is not None:
         category.name, category.icon = _category_fields(name if name is not None else category.name,
                                                         icon if icon is not None else category.icon)  # fmt: skip
+        if name is not None:
+            from .catalogue_names import require_unique
+
+            require_unique(
+                Category.objects.filter(deleted_at__isnull=True),
+                "name",
+                category.name,
+                namespace="category",
+                exclude=category.pk,
+            )
     if is_active is not None:
         category.is_active = is_active
     if description is not None:

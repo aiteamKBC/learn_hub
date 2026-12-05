@@ -132,6 +132,7 @@ class CourseDetail(CourseCard):
     # How long a cash purchase grants access for, so the learner can see the replay window
     # before buying. None = open-ended access (no expiry configured).
     access_days: int | None = None
+    access_duration: dict | None = None
     outline: list[CatalogueOutlineOut] = []
     programmes: list[CatalogueCourseProgramme] = []
     outcomes: list[str] = []

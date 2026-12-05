@@ -78,12 +78,17 @@ def personal_only(user) -> None:
         )
 
 
-def add_to_cart(*, user, course_id) -> CartItem:
+def add_to_cart(*, user, course_id, include_coaching=None) -> CartItem:
     personal_only(user)
     course = _sellable(course_id)
     if _owns(user, [course.id]):
         raise ServiceError("already_owned", "You already have this course.")
     item, _ = CartItem.objects.get_or_create(user=user, course=course)
+    if include_coaching is not None:
+        if type(include_coaching) is not bool:
+            raise ServiceError("invalid_coaching_choice", "Choose whether to include coaching.")
+        item.include_coaching = include_coaching
+        item.save(update_fields=["include_coaching", "updated_at"])
     return item
 
 
@@ -149,7 +154,7 @@ def _coupon(code: str | None, now) -> Coupon | None:
     return c
 
 
-def price_cart(*, user, course_ids: list, currency: str, coupon_code: str | None = None, now=None,
+def price_cart(*, user, course_ids: list, currency: str, coupon_code: str | None = None, coaching=None, now=None,
                excluded_promotion_ids=frozenset()) -> dict:  # fmt: skip
     """The ONE place a basket is priced: the cart page and checkout call the same code,
     so what the learner sees is exactly what they are charged. The code box takes an
@@ -182,6 +187,11 @@ def price_cart(*, user, course_ids: list, currency: str, coupon_code: str | None
     quotes = pricing.quote(ids, currency, now, country=country)
     if len(quotes) != len(ids):
         raise ServiceError("not_for_sale", "One of these courses has no price.")
+    from apps.catalog.course_coaching import cart_quotes
+
+    coaching_choices = cart_quotes(
+        user=user, courses=courses, quotes=quotes, currency=currency, choices=coaching
+    )
     code = (coupon_code or "").strip()
     coupon = _coupon(code, now)
     code_promo = None if coupon or not code else promotions.find_code(code, now)
@@ -208,6 +218,9 @@ def price_cart(*, user, course_ids: list, currency: str, coupon_code: str | None
     if code_promo is not None and promotion is not None and promotion.pk != code_promo.promo.pk:
         raise ServiceError("bad_coupon", "A better offer already applies to these courses.")
     lines = [(cid, lst, prices[cid]) for cid, _, lst in priced]
+    for cid, lst, price in lines:
+        if cid in coaching_choices:
+            quotes[cid] = {**quotes[cid], "free": lst == 0, "sale_minor": price if price < lst else None}
     regional = any(quotes[cid].get("regional") for cid in ids)
     return {
         "currency": cur,
@@ -219,6 +232,7 @@ def price_cart(*, user, course_ids: list, currency: str, coupon_code: str | None
         "rate": rate,
         "lines": lines,
         "quotes": quotes,
+        "coaching_choices": coaching_choices,
         "subtotal": subtotal,
         "total": sum(p for _, _, p in lines),
     }
@@ -231,7 +245,15 @@ def _build_pending_order(*, user, priced: dict) -> Order:
     subtotal, total, rate = priced["subtotal"], priced["total"], priced["rate"]
     from apps.catalog.lms_catalog import purchase_bindings
 
-    lms_bindings = purchase_bindings(priced["courses"].values(), user=user)
+    lms_bindings = priced.get("purchase_bindings")
+    if lms_bindings is None:
+        lms_bindings = purchase_bindings(priced["courses"].values(), user=user)
+        for cid, choice in priced.get("coaching_choices", {}).items():
+            if cid in lms_bindings:
+                lms_bindings[cid]["lms_scope"]["coaching"] = {
+                    **choice["snapshot"],
+                    "included": choice["included"],
+                }
     order = Order.objects.create(
         user=user,
         currency=cur,
@@ -262,7 +284,7 @@ def _build_pending_order(*, user, priced: dict) -> Order:
     return order
 
 
-def _reserved_price_cart(*, user, course_ids, currency, coupon_code):
+def _reserved_price_cart(*, user, course_ids, currency, coupon_code, coaching=None):
     """Reserve one promotion by locking its row until the pending order is inserted."""
     excluded = set()
     while True:
@@ -271,6 +293,7 @@ def _reserved_price_cart(*, user, course_ids, currency, coupon_code):
             course_ids=course_ids,
             currency=currency,
             coupon_code=coupon_code,
+            coaching=coaching,
             excluded_promotion_ids=excluded,
         )
         selected = priced["promotion"]
@@ -291,13 +314,20 @@ def _reserved_price_cart(*, user, course_ids, currency, coupon_code):
 
 
 @transaction.atomic
-def create_order(*, user, course_ids: list, currency: str, coupon_code: str | None = None) -> dict:
+def create_order(
+    *, user, course_ids: list, currency: str, coupon_code: str | None = None, coaching=None
+) -> dict:
     """Personal purchase of one or more courses. Returns {"order", "checkout_url"}
     (checkout_url is None when the total is zero: the order is fulfilled at once)."""
     personal_only(user)
     priced = _reserved_price_cart(
-        user=user, course_ids=course_ids, currency=currency, coupon_code=coupon_code
+        user=user, course_ids=course_ids, currency=currency, coupon_code=coupon_code, coaching=coaching
     )
+    return _hosted_order(user=user, priced=priced)
+
+
+def _hosted_order(*, user, priced):
+    currency = priced["currency"].code
     cur, courses, lines = priced["currency"], priced["courses"], priced["lines"]
     total = priced["total"]
     order = _build_pending_order(user=user, priced=priced)
@@ -332,14 +362,16 @@ def create_order(*, user, course_ids: list, currency: str, coupon_code: str | No
 
 
 @transaction.atomic
-def create_order_intent(*, user, course_ids: list, currency: str, coupon_code: str | None = None) -> dict:
+def create_order_intent(
+    *, user, course_ids: list, currency: str, coupon_code: str | None = None, coaching=None
+) -> dict:
     """Embedded checkout: the same priced order as `create_order`, paid on our own page with a
     Stripe Payment Element. Returns {"order", "client_secret"} (client_secret is None when the
     total is zero: the order is fulfilled at once). The order is still only marked paid by the
     signed webhook (payment_intent.succeeded), with the same amount and currency checks."""
     personal_only(user)
     priced = _reserved_price_cart(
-        user=user, course_ids=course_ids, currency=currency, coupon_code=coupon_code
+        user=user, course_ids=course_ids, currency=currency, coupon_code=coupon_code, coaching=coaching
     )
     cur, total = priced["currency"], priced["total"]
     order = _build_pending_order(user=user, priced=priced)
@@ -410,7 +442,13 @@ def fulfil_order(
         with tenant_context(staff=True):
             Promotion.objects.filter(pk=order.promotion_id).update(redeemed_count=F("redeemed_count") + 1)
     user = order.user
+    normal_courses = []
     for item in order.items.select_related("course"):
+        if item.lms_scope.get("purchase_kind") == "coaching_upgrade":
+            # The immutable paid receipt grants coaching; it never re-enrols,
+            # extends content access, changes progress or creates a meeting.
+            continue
+        normal_courses.append(item.course_id)
         source = (
             Enrollment.Source.FREE
             if item.gross_minor == 0 and item.list_minor == 0
@@ -418,8 +456,10 @@ def fulfil_order(
         )
         lms_binding = item if item.lms_source_course_id else None
         expiry = None
-        if lms_binding and item.lms_scope.get("access_days"):
-            expiry = timezone.now() + timedelta(days=item.lms_scope["access_days"])
+        if lms_binding:
+            from apps.catalog.access_duration import expires
+
+            expiry = expires(order.paid_at, item.lms_scope)
         lms_options = (
             {"lms_binding": lms_binding, "access_expires_at": expiry, "use_course_access_days": False}
             if lms_binding
@@ -429,7 +469,7 @@ def fulfil_order(
         if e.status == Enrollment.Status.REVOKED:  # bought again after a refund
             Enrollment.objects.filter(pk=e.pk).update(status=Enrollment.Status.ACTIVE, source_ref=item.id)
         OrderItem.objects.filter(pk=item.pk).update(enrollment=e)
-    CartItem.objects.filter(user_id=order.user_id, course_id__in=order.items.values("course_id")).delete()
+    CartItem.objects.filter(user_id=order.user_id, course_id__in=normal_courses).delete()
     notify_order_paid(order.id)
     _receipt(order)
     return order
@@ -570,7 +610,7 @@ def request_refund(*, item: OrderItem, by, reason: str = "") -> Refund:
     refund.save(update_fields=["provider_ref", "status", "updated_at"])
     now = timezone.now()
     OrderItem.objects.filter(pk=item.pk).update(refunded_at=now, updated_at=now)
-    if item.enrollment_id:
+    if item.enrollment_id and item.lms_scope.get("purchase_kind") != "coaching_upgrade":
         from apps.learning.lms_sale_access import other_paid_rights
 
         if not other_paid_rights(item.enrollment_id):

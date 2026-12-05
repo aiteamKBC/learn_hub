@@ -173,6 +173,19 @@ def save_programme(*, by, values, programme=None):
     modules = values.pop("modules", None)
     status = values.pop("status", None)
     title = values.pop("title", None)
+    if title is not None:
+        from .catalogue_names import require_unique
+
+        title = " ".join(html.plain(title, 160).split())
+        if len(title) < 3:
+            raise ServiceError("title_short", "Give the programme a title of at least three characters.")
+        require_unique(
+            programme_rows(),
+            "path__title",
+            title,
+            namespace="programme",
+            exclude=programme.pk if programme else None,
+        )
     if programme is None:
         if not title or not values.get("category_id"):
             raise ServiceError("missing_fields", "Give the programme a title and category.")

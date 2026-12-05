@@ -169,6 +169,7 @@ def unlock_material(*, user, material_id: UUID, actor=None, request=None) -> Con
 def unlock_course(
     *, user, course_id: UUID, actor=None, request=None, expected_price=None
 ) -> ContentEntitlement:
+    from apps.catalog.access_duration import course_expiry
     from apps.catalog.models import Course
 
     from . import conversion
@@ -242,6 +243,7 @@ def unlock_course(
             source_ref=spend.id,
             source_ref_kind="token_spend",
             granted_at=timezone.now(),
+            expires_at=course_expiry(course, timezone.now()),
         )
 
     spend.entitlement = ent

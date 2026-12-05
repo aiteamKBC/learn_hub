@@ -454,9 +454,16 @@ def instalment_failed(*, instalment_id, failure_reference: str, manual: bool = F
 def _start_access_window(purchase: CourseInstalmentPurchase) -> None:
     if purchase.access_expires_at is not None:
         return
-    days = purchase.course.access_days
-    if days:
-        expires = timezone.now() + timedelta(days=days)
+    from apps.catalog.access_duration import course_expiry
+    from apps.catalog.access_duration import expires as access_expiry
+
+    saved = purchase.plan.lms_scope.get("delivery") or {}
+    expires = (
+        access_expiry(timezone.now(), saved)
+        if "access_duration" in saved or "access_days" in saved
+        else course_expiry(purchase.course, timezone.now())
+    )
+    if expires is not None:
         CourseInstalmentPurchase.objects.filter(pk=purchase.pk, access_expires_at__isnull=True).update(
             access_expires_at=expires
         )

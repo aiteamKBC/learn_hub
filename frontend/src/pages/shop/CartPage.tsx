@@ -11,7 +11,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { useCourses } from '@/features/catalog/api'
 import { CourseGrid } from '@/features/catalog/CourseCard'
 import { CourseRow } from '@/features/catalog/CourseRow'
-import { useCart, useCheckout, useCurrencies, useRemoveFromCart, useSaveWishlist } from '@/features/commerce/api'
+import { useAddToCart, useCart, useCheckout, useCurrencies, useRemoveFromCart, useSaveWishlist } from '@/features/commerce/api'
 import { cn } from '@/lib/cn'
 import { useCurrency } from '@/lib/currency'
 import { money } from '@/lib/format'
@@ -23,6 +23,7 @@ export function CartPage() {
   const [code, setCode] = useState('')
   const { data: cart, isLoading, error, refetch, isFetching } = useCart(coupon)
   const remove = useRemoveFromCart()
+  const choice = useAddToCart()
   const wish = useSaveWishlist()
   const checkout = useCheckout()
   const { data: currencies } = useCurrencies()
@@ -93,6 +94,7 @@ export function CartPage() {
                       }
                       actions={
                         <>
+                          {l.coaching_available ? <label className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" disabled={choice.isPending || isFetching} checked={l.include_coaching ?? true} onChange={event => choice.mutate({ courseId: l.course.id, includeCoaching: event.target.checked }, { onError: error => toast.error(error.message) })} />Include Coach{l.coaching_extra_minor ? ` (+${fmt(l.coaching_extra_minor)} before offers)` : ' at no extra charge'}</label> : null}
                           <Button variant="link" size="sm" className="text-danger" onClick={() => remove.mutate(l.course.id, { onSuccess: () => authAlert({ kind: 'removed', title: 'Removed from your cart', text: l.course.title, autoClose: 2500 }) })}>
                             <Trash2 /> Remove
                           </Button>

@@ -261,6 +261,10 @@ def workspace(row):
     source_hash = curriculum_fingerprint(raw_outline(row))
     current_signature = signature(row, rows)
     draft = deepcopy(saved.get("data") or initial)
+    if not saved.get("data") and not row.published_revision_id:
+        from .lms_defaults import initial_draft
+
+        draft = initial_draft(row, initial, payload)
     if not draft["presentation"].get("setup"):
         draft["presentation"]["setup"] = initial["presentation"]["setup"]
     conflicts = []
@@ -338,6 +342,11 @@ def validate_data(data, payload):
         from .lms_course_setup import validate
 
         validate(data["presentation"]["setup"], data["presentation"].get("tutor_id"))
+    if (data.get("pricing") or {}).get("coaching_extra_minor") is not None:
+        from .lms_course_setup import coaching_included
+
+        if not coaching_included(data["presentation"].get("setup") or {}):
+            raise ServiceError("coaching_not_included", "Include coaching before adding a coaching charge.")
     known = {c["id"] for c in payload["components"]}
     if not html.plain(data["presentation"]["title"], 160).strip():
         raise ServiceError("title_required", "Enter a course title.")
@@ -576,11 +585,23 @@ def publish(*, source_id, expected_version, actor, reason, request=None):
     if "pending_content" in saved:
         row.mapping_info = {**row.mapping_info, "content_overrides": saved["pending_content"]}
     before = presentation(row)
+    from .lms_defaults import proposals
+
+    suggested = proposals(row, current_data(row, payload, offers(row)), payload)
+    original_manual = set(row.manual_fields)
     changes = {key: value for key, value in data["presentation"].items() if value != before[key]}
     changes["delivery_kind"] = data["presentation"]["delivery_kind"]
     tutor_id = changes.pop("tutor_id", data["presentation"].get("tutor_id"))
     setup = changes.pop("setup", data["presentation"].get("setup"))
     lms_management.update(row, changes)
+    for field in suggested["fields"]:
+        if (
+            field in FIELDS
+            and field not in original_manual
+            and data["presentation"].get(field) == suggested["data"]["presentation"].get(field)
+        ):
+            row.manual_fields = [key for key in row.manual_fields if key != field]
+    row.save(update_fields=["manual_fields"])
     from .lms_tutors import assign
 
     assign(row, tutor_id)

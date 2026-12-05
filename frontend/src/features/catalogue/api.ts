@@ -15,7 +15,19 @@ export type EntryWrite = components['schemas']['ConsoleCatalogueEntryWrite']
 export type ProgrammeWrite = components['schemas']['ConsoleProgrammeWrite']
 export type ProgrammeModuleWrite = components['schemas']['ConsoleProgrammeModuleIn']
 export const useCatalogueEntries = () => useQuery({ queryKey: ['console', 'catalogue-entries'], queryFn: fetchEntries })
-export const useConsoleProgrammes = () => useQuery({ queryKey: ['console', 'programmes'], queryFn: () => unwrap(api.GET('/api/v1/console/programmes', { params: { query: { limit: 100 } } })) })
+async function fetchConsoleProgrammes(signal: AbortSignal) {
+  const first = await unwrap(api.GET('/api/v1/console/programmes', { signal, params: { query: { limit: 100 } } }))
+  const items = [...first.items], seen = new Set<string>()
+  let cursor = first.next_cursor
+  while (cursor) {
+    if (seen.has(cursor)) throw new Error('The programme list changed. Please reload it.')
+    seen.add(cursor)
+    const page = await unwrap(api.GET('/api/v1/console/programmes', { signal, params: { query: { limit: 100, cursor } } }))
+    items.push(...page.items); cursor = page.next_cursor
+  }
+  return { items, next_cursor: null }
+}
+export const useConsoleProgrammes = () => useQuery({ queryKey: ['console', 'programmes'], queryFn: ({ signal }) => fetchConsoleProgrammes(signal) })
 export const useConsoleProgramme = (id: string) => useQuery({ queryKey: ['console', 'programme', id], enabled: !!id, queryFn: () => unwrap(api.GET('/api/v1/console/programmes/{programme_id}', { params: { path: { programme_id: id } } })) })
 
 function useChanged() {
@@ -36,8 +48,8 @@ export function useSaveEntry() {
 export function useSaveProgramme() {
   const changed = useChanged()
   return useMutation({ mutationFn: async ({ id, body }: { id?: string; body: ProgrammeWrite }) => {
-    if (id) await unwrap(api.PATCH('/api/v1/console/programmes/{programme_id}', { params: { path: { programme_id: id } }, body }))
-    else await unwrap(api.POST('/api/v1/console/programmes', { body }))
+    if (id) { await unwrap(api.PATCH('/api/v1/console/programmes/{programme_id}', { params: { path: { programme_id: id } }, body })); return { id } }
+    return unwrap(api.POST('/api/v1/console/programmes', { body }))
   }, onSuccess: changed })
 }
 

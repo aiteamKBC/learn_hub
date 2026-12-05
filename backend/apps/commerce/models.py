@@ -397,6 +397,7 @@ class StripeEvent(BaseModel):
 class CartItem(BaseModel):
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="+", db_index=False)
     course = models.ForeignKey("catalog.Course", on_delete=models.CASCADE, related_name="+")
+    include_coaching = models.BooleanField(null=True, blank=True)
 
     class Meta:
         db_table = table(SCHEMA, "cart_items")
