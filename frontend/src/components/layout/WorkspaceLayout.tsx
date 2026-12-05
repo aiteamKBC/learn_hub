@@ -135,7 +135,7 @@ export function WorkspaceLayout({ area, sections, header, search, topBar, sideba
         <DashboardBackdrop className="animate-fade-in" />
         {/* With a top bar, the signed-in controls already live in its three-line account menu.
             This header then stays only where it is needed for the sidebar or local search. */}
-        <header className={cn('vt-header relative sticky z-30 flex h-16 items-center gap-2 border-b border-border bg-background/90 px-4 backdrop-blur-md sm:px-6', hasTop ? 'top-16' : 'top-0', headerEmptyOnDesktop && 'lg:hidden')}>
+        <header className={cn('vt-header relative sticky z-30 flex h-16 items-center gap-2 border-b border-border bg-background/90 px-4 backdrop-blur-md sm:px-6', hasTop ? 'top-0 lg:top-16' : 'top-0', headerEmptyOnDesktop && 'h-12 lg:hidden')}>
           <Button variant="ghost" size="icon" className="-ml-2 lg:hidden" aria-label="Open menu" onClick={() => setOpen(true)}>
             <MenuIcon />
           </Button>

@@ -39,7 +39,11 @@ def digest(value):
 
 
 def listing(source_id, *, lock=False):
-    query = LmsCourse.objects.select_for_update() if lock else LmsCourse.objects.all()
+    query = (
+        LmsCourse.objects.select_for_update()
+        if lock
+        else LmsCourse.objects.select_related("connection", "latest_revision", "course")
+    )
     return get_object_or_404(query, pk=source_id)
 
 
@@ -85,7 +89,10 @@ def presentation(row):
     for field in ("course_id", "programme_id", "category_id"):
         result[field] = str(result[field]) if result[field] else None
     result["title"] = result["title"] or html.plain(row.source_title, 160)
+    from .lms_course_setup import current
+
     result["tutor_id"] = row.mapping_info.get("tutor_id")
+    result["setup"] = current(row)
     return result
 
 
@@ -93,8 +100,10 @@ def offers(row):
     return list(LmsTokenOffer.objects.filter(source_course=row).order_by("-is_active", "-updated_at", "-id"))
 
 
-def signature(row, rows=None):
+def signature(row, rows=None, *, legacy=False):
     from apps.commerce.models import CoursePrice
+
+    from . import lms_cash_pricing
 
     price = (
         CoursePrice.objects.filter(course_id=row.course_id)
@@ -106,6 +115,7 @@ def signature(row, rows=None):
         {
             "presentation": presentation(row),
             "price": price,
+            **({"cash_configuration": lms_cash_pricing.configuration(row)} if not legacy else {}),
             "tokens": course.full_course_token_price if course else None,
             "cash_tier": course.cash_price_tier_id if course else None,
             "content_overrides": row.mapping_info.get("content_overrides"),
@@ -123,6 +133,13 @@ def signature(row, rows=None):
     )
 
 
+def matches_signature(row, expected, rows=None, *, current=None):
+    """Old saved reviews remain usable when only the fingerprint format changed."""
+    return expected == (current or signature(row, rows)) or (
+        not row.mapping_info.get("review_cash_pricing") and expected == signature(row, rows, legacy=True)
+    )
+
+
 def merge_saved(data, baseline, current, automatic=()):
     """Keep reviewed edits while following unrelated catalogue changes."""
     conflicts = []
@@ -135,7 +152,7 @@ def merge_saved(data, baseline, current, automatic=()):
         return deepcopy(draft)
 
     result = deepcopy(data)
-    for field in (*FIELDS, "tutor_id"):
+    for field in (*FIELDS, "tutor_id", "setup"):
         result["presentation"][field] = choose(
             field,
             data["presentation"].get(field),
@@ -151,6 +168,9 @@ def merge_saved(data, baseline, current, automatic=()):
         [current["cash_price"], current.get("cash_price_minor")],
     )
     result["cash_price"], result["cash_price_minor"] = cash
+    result["pricing"] = choose(
+        "pricing", data.get("pricing"), baseline.get("pricing"), current.get("pricing")
+    )
     previous = {item["component_id"]: item for item in baseline["components"]}
     wanted = {item["component_id"]: item for item in data["components"]}
     result["components"] = []
@@ -170,6 +190,8 @@ def merge_saved(data, baseline, current, automatic=()):
 
 def current_data(row, payload, rows):
     from apps.commerce.models import CoursePrice
+
+    from . import lms_cash_pricing
 
     single, bundles = {}, []
     managed = set(row.mapping_info.get("review_offer_ids", []))
@@ -191,10 +213,17 @@ def current_data(row, payload, rows):
             )
     estimates = row.mapping_info.get("review_estimates", {})
     price = CoursePrice.objects.filter(course_id=row.course_id).select_related("tier").first()
+    order = {identity: index for index, identity in enumerate(row.mapping_info.get("review_offer_ids", []))}
+    bundles.sort(key=lambda b: order.get(b["offer_id"], len(order)))
+    manual = bool(
+        price and price.tier_id and lms_cash_pricing.ownership(row).get("tier_id") == str(price.tier_id)
+    )
     return {
         "presentation": presentation(row),
         "cash_price": "free"
         if price and price.is_free
+        else "manual"
+        if manual
         else str(price.tier_id)
         if price and price.tier_id
         else "",
@@ -203,6 +232,7 @@ def current_data(row, payload, rows):
         else price.tier.gbp_minor
         if price and price.tier_id
         else None,
+        "pricing": lms_cash_pricing.initial(row) if manual else None,
         "full_course_tokens": row.course.full_course_token_price if row.course_id else None,
         "components": [
             {
@@ -231,8 +261,12 @@ def workspace(row):
     source_hash = curriculum_fingerprint(raw_outline(row))
     current_signature = signature(row, rows)
     draft = deepcopy(saved.get("data") or initial)
+    if not draft["presentation"].get("setup"):
+        draft["presentation"]["setup"] = initial["presentation"]["setup"]
     conflicts = []
-    catalogue_changed = saved.get("base_signature", current_signature) != current_signature
+    catalogue_changed = not matches_signature(
+        row, saved.get("base_signature", current_signature), rows, current=current_signature
+    )
     stale = catalogue_changed
     if stale and saved.get("base_data"):
         automatic = {"title", "overview", "image_url", "lecturer_name", "group_label", "delivery_kind"} - set(
@@ -300,10 +334,20 @@ def validate_data(data, payload):
     from .lms_tutors import validate as validate_tutor
 
     validate_tutor(data["presentation"].get("tutor_id"))
+    if data["presentation"].get("setup"):
+        from .lms_course_setup import validate
+
+        validate(data["presentation"]["setup"], data["presentation"].get("tutor_id"))
     known = {c["id"] for c in payload["components"]}
     if not html.plain(data["presentation"]["title"], 160).strip():
         raise ServiceError("title_required", "Enter a course title.")
-    if data["cash_price"] not in {"free", ""}:
+    if data["cash_price"] == "manual":
+        from .lms_cash_pricing import validate
+
+        if not data.get("pricing"):
+            raise ServiceError("price_required", "Enter the course price.")
+        validate(data["pricing"])
+    elif data["cash_price"] not in {"free", ""}:
         try:
             UUID(data["cash_price"])
         except (ValueError, TypeError):
@@ -324,6 +368,14 @@ def validate_data(data, payload):
         )
     bundle_ids = []
     for bundle in data["bundles"]:
+        if (
+            type(bundle["token_price"]) is not int
+            or not 0 <= bundle["token_price"] <= 1000000000
+            or (bundle["enabled"] and bundle["token_price"] < 1)
+        ):
+            raise ServiceError(
+                "stage_price_required", "Set a positive token price before enabling separate stage sales."
+            )
         if not html.plain(bundle["title"], 160).strip():
             raise ServiceError("stage_title_required", "Give every stage a title.")
         if len(bundle["component_ids"]) < 2:
@@ -372,7 +424,10 @@ def save_draft(
             "bundles": state["data"]["bundles"],
         }
     validate_data(data, payload)
-    if signature(row) != base_signature or curriculum_fingerprint(raw_outline(row)) != source_fingerprint:
+    if (
+        not matches_signature(row, base_signature)
+        or curriculum_fingerprint(raw_outline(row)) != source_fingerprint
+    ):
         raise ServiceError(
             "review_changed", "The course or its content changed. Reload before saving.", status=409
         )
@@ -490,9 +545,12 @@ def publish(*, source_id, expected_version, actor, reason, request=None):
     list(CoursePrice.objects.select_for_update().filter(course_id__in=course_ids).order_by("course_id"))
     list(LmsTokenOffer.objects.select_for_update().filter(source_course=row).order_by("id"))
     price_id = saved["data"]["cash_price"]
-    if price_id not in {"", "free"}:
+    if price_id not in {"", "free", "manual"}:
         list(PriceTier.objects.select_for_update().filter(pk=price_id))
-    if signature(row) != saved["base_signature"]:
+    from .lms_cash_pricing import lock_configuration
+
+    lock_configuration(row)
+    if not matches_signature(row, saved["base_signature"]):
         raise ServiceError(
             "review_changed", "The published course or prices changed. Reload before publishing.", status=409
         )
@@ -503,16 +561,33 @@ def publish(*, source_id, expected_version, actor, reason, request=None):
         )
     data = saved["data"]
     validate_data(data, payload)
+    from .lms_course_setup import publication_issues
+
+    issues = publication_issues(data["presentation"])
+    if issues:
+        raise ServiceError(
+            "home_setup_incomplete"
+            if any(i.startswith("home_") for i in issues)
+            else "teaching_team_incomplete",
+            "Complete the course details and teaching team before publication.",
+            status=409,
+            details={"issues": issues},
+        )
     if "pending_content" in saved:
         row.mapping_info = {**row.mapping_info, "content_overrides": saved["pending_content"]}
     before = presentation(row)
     changes = {key: value for key, value in data["presentation"].items() if value != before[key]}
     changes["delivery_kind"] = data["presentation"]["delivery_kind"]
     tutor_id = changes.pop("tutor_id", data["presentation"].get("tutor_id"))
+    setup = changes.pop("setup", data["presentation"].get("setup"))
     lms_management.update(row, changes)
     from .lms_tutors import assign
 
     assign(row, tutor_id)
+    if setup:
+        from .lms_course_setup import apply
+
+        apply(row, setup)
     if not row.course_id:
         raise ServiceError(
             "course_mapping_required", "Choose a catalogue course before publishing.", status=409
@@ -522,7 +597,11 @@ def publish(*, source_id, expected_version, actor, reason, request=None):
             "personal_course_required", "Choose a personal catalogue course for these prices.", status=409
         )
     tier = None
-    if data["cash_price"] != "free":
+    if data["cash_price"] in {"free", "manual"}:
+        from .lms_cash_pricing import apply as apply_cash_pricing
+
+        tier = apply_cash_pricing(row, data)
+    else:
         tier = (
             get_object_or_404(PriceTier, pk=data["cash_price"], is_active=True)
             if data["cash_price"]

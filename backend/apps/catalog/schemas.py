@@ -28,6 +28,8 @@ class PriceOut(Schema):
 
 
 class InstructorBrief(Schema):
+    bio: str = ""
+    role: str = ""
     id: UUID
     name: str
     headline: str = ""
@@ -158,6 +160,7 @@ class VideoMomentOut(Schema):
 
 
 class FacultyMemberOut(Schema):
+    website_url: str = ""
     """A public KBC instructor card (photo, role line, bio, LinkedIn)."""
 
     id: UUID

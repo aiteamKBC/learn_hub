@@ -43,7 +43,7 @@ class FacultyTests(TestCase):
         rows = self.client.get("/api/v1/catalog/instructors").json()
         self.assertEqual(len(rows), 1)
         self.assertEqual(rows[0]["name"], "Dr Test Tutor")
-        self.assertEqual(rows[0]["bio"], "Updated.")
+        self.assertEqual(rows[0]["bio"], ENTRY["bio"])
         self.assertEqual(rows[0]["linkedin_url"], ENTRY["linkedin"])
         self.assertEqual(rows[0]["photo_url"], "/api/v1/catalog/instructors/test-tutor/photo")
 
@@ -77,6 +77,24 @@ class FacultyTests(TestCase):
     def test_faculty_can_be_assigned_to_a_course(self):
         profile, _ = faculty.upsert(ENTRY, has_photo=False)
         self.assertEqual(lms_tutors.validate(profile.user_id), profile)
+
+    def test_reimport_preserves_local_identity_photo_and_approval(self):
+        profile, _ = faculty.upsert(ENTRY, has_photo=False)
+        profile.status = InstructorProfile.Status.SUSPENDED
+        profile.headline = "Locally reviewed role"
+        profile.social_links = {"linkedin": "https://www.linkedin.com/in/local-profile/"}
+        profile.save()
+        profile.user.full_name = "Locally reviewed name"
+        profile.user.avatar_url = "/owned-portrait.jpg"
+        profile.user.save()
+        again, created = faculty.upsert(ENTRY, has_photo=True)
+        self.assertFalse(created)
+        self.assertEqual(again.status, InstructorProfile.Status.SUSPENDED)
+        self.assertEqual(again.headline, "Locally reviewed role")
+        self.assertEqual(again.user.full_name, "Locally reviewed name")
+        self.assertEqual(again.user.avatar_url, "/owned-portrait.jpg")
+        self.assertEqual(again.social_links["linkedin"], "https://www.linkedin.com/in/local-profile/")
+        self.assertEqual(self.client.get("/api/v1/catalog/instructors").json(), [])
 
 
 class CoachTests(TestCase):

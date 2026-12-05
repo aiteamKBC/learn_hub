@@ -2,7 +2,7 @@
 
 import json
 from copy import deepcopy
-from datetime import datetime
+from datetime import datetime, timedelta
 from unittest.mock import patch
 from zoneinfo import ZoneInfo
 
@@ -39,7 +39,7 @@ class LmsReviewTests(SchemaTransactionTestCase):
         with patch("apps.catalog.lms_covers.LiveSource") as reader:
             reader.return_value.__enter__.return_value.cover.return_value = {
                 "url": "https://files.example.test/book.webp",
-                "expires_at": "2030-01-01",
+                "expires_at": (datetime.now(ZoneInfo("UTC")) + timedelta(minutes=5)).isoformat(),
                 "kind": "image",
             }
             with patch("apps.catalog.lms_covers.SourceConfig.from_env", return_value=CONFIG):
@@ -324,17 +324,24 @@ class LmsReviewTests(SchemaTransactionTestCase):
         )
         self.assertEqual(self.client.get(path, {"cohort": "a-different-cohort"}).json()["total"], 0)
 
-    def test_ended_does_not_imply_recordings_ready(self):
+    def test_ended_bunny_course_is_recorded_and_readiness_is_separate(self):
         from apps.platform.console.lms_catalogue import catalogue_row
 
         self.row.source_metadata.update(
             end_date="2000-01-01", ready_recording_count=1, unready_recording_count=1
         )
-        self.assertEqual(catalogue_row(self.row)["activity_status"], "review")
+        # Delivery classification follows the owner's end-date + Bunny rule;
+        # the separate publication readiness gate still reviews incomplete files.
+        self.assertEqual(catalogue_row(self.row)["activity_status"], "recorded")
         self.row.source_metadata["unready_recording_count"] = 0
         self.assertEqual(catalogue_row(self.row)["activity_status"], "recorded")
         today = datetime.now(ZoneInfo("Europe/London")).date().isoformat()
-        self.row.source_metadata.update(start_date=today, last_live_date=today, future_occurrence_count=1)
+        self.row.source_metadata.update(
+            start_date=today,
+            end_date=(datetime.now(ZoneInfo("Europe/London")) + timedelta(days=1)).date().isoformat(),
+            last_live_date=today,
+            future_occurrence_count=1,
+        )
         self.assertTrue(catalogue_row(self.row)["teaching_active"])
         self.assertEqual(catalogue_row(self.row)["activity_status"], "mix")
 
@@ -449,3 +456,88 @@ class LmsReviewTests(SchemaTransactionTestCase):
         )
         rows = self.client.get("/api/v1/console/courses", {"origin": "local"}).json()
         self.assertEqual([r["id"] for r in rows["items"]], [str(created.pk)])
+
+    def test_course_setup_draft_preserves_public_details_and_permissions(self):
+        from apps.catalog import lms_course_setup
+        from apps.catalog.models import CourseInstructor
+        from apps.identity.models import InstructorProfile
+
+        teacher = User.objects.create_user("setup-coach@example.test", "x", full_name="Course Coach")
+        InstructorProfile.objects.create(user=teacher, status="approved", public_slug="setup-coach")
+        state = lms_review.workspace(self.row)
+        data = deepcopy(state["data"])
+        data["cash_price"] = "free"
+        data["presentation"]["setup"].update(
+            level="beginner",
+            language="ar",
+            outcomes=["Apply the method"],
+            access_days=90,
+            coach_required=True,
+            team=[{"user_id": str(teacher.pk), "role": "coach", "can_edit": False}],
+        )
+        previous = self.row.course.language
+        saved = self.save(presentation=data["presentation"])
+        self.row.course.refresh_from_db()
+        self.assertEqual(self.row.course.language, previous)
+        self.assertFalse(CourseInstructor.objects.filter(course=self.row.course, user=teacher).exists())
+        with patch("apps.catalog.lms_readiness.review", return_value=([], None)):
+            lms_review.publish(
+                source_id=self.row.pk,
+                expected_version=saved["version"],
+                actor=self.staff,
+                reason="Reviewed details",
+            )
+        self.row.refresh_from_db()
+        self.row.course.refresh_from_db()
+        self.assertEqual(self.row.course.language, "ar")
+        self.assertEqual(self.row.course.outcomes, ["Apply the method"])
+        self.assertEqual(self.row.course.access_days, 90)
+        link = CourseInstructor.objects.get(course=self.row.course, user=teacher)
+        self.assertTrue(link.is_visible)
+        self.assertFalse(link.can_edit)
+        self.assertEqual(lms_course_setup.public_team(self.row)[0]["role"], "coach")
+
+    def test_home_publication_blocks_missing_setup_without_partial_changes(self):
+        state = lms_review.workspace(self.row)
+        presentation = {**state["data"]["presentation"], "featured": True}
+        saved = self.save(presentation=presentation)
+        with self.assertRaises(ServiceError) as error:
+            lms_review.publish(
+                source_id=self.row.pk, expected_version=saved["version"], actor=self.staff, reason="Review"
+            )
+        self.assertEqual(error.exception.code, "home_setup_incomplete")
+        self.row.refresh_from_db()
+        self.assertFalse(self.row.is_public)
+        self.assertFalse(self.row.featured)
+
+    def test_promoting_and_removing_managed_team_restores_original_link_permissions(self):
+        from apps.catalog import lms_course_setup, lms_tutors
+        from apps.catalog.models import CourseInstructor
+        from apps.identity.models import InstructorProfile
+
+        teacher = User.objects.create_user("promoted-coach@example.test", "x")
+        InstructorProfile.objects.create(user=teacher, status="approved")
+        link = CourseInstructor.objects.create(
+            course=self.row.course, user=teacher, can_edit=False, is_visible=False, revenue_share_bps=2400
+        )
+        details = lms_course_setup.current(self.row)
+        details["team"] = [{"user_id": str(teacher.pk), "role": "coach", "can_edit": False}]
+        lms_course_setup.apply(self.row, details)
+        lms_tutors.assign(self.row, str(teacher.pk))
+        details["team"] = []
+        lms_course_setup.apply(self.row, details)
+        link.refresh_from_db()
+        self.assertTrue(link.can_edit)
+        self.assertTrue(link.is_visible)
+        lms_tutors.assign(self.row, None)
+        link.refresh_from_db()
+        self.assertFalse(link.can_edit)
+        self.assertFalse(link.is_visible)
+        self.assertEqual(link.revenue_share_bps, 2400)
+
+    def test_review_listing_loads_content_relations_without_follow_up_queries(self):
+        with self.assertNumQueries(1):
+            row = lms_review.listing(self.row.pk)
+            self.assertIsNotNone(row.connection.source_id)
+            self.assertIsNotNone(row.latest_revision.fingerprint)
+            self.assertIsNotNone(row.course.title)

@@ -1,0 +1,128 @@
+{
+  "status": "validated_release_candidate",
+  "date_utc": "2026-12-03T15:30:08.085908+00:00",
+  "changes": [
+    "Exclude Source test titles and test hierarchy from imported catalogue and facets without Source deletion",
+    "Show four delivery counts after hierarchy/search/visibility filters and before delivery selection/pagination",
+    "Upcoming: future teaching start without requiring Bunny; Recorded: end date arrived plus verified nonempty Bunny",
+    "Contain full cover artwork and preserve diagonal card edge, manual image edits and progressive loading"
+  ],
+  "current_delivery_counts": {
+    "all": 48,
+    "future": 25,
+    "mix": 23,
+    "recorded": 0
+  },
+  "bunny_read_only_audit": {
+    "collections_checked": 484,
+    "qualification_changes": 0,
+    "verified_ended_modules": 0
+  },
+  "artwork": {
+    "environment": "production",
+    "applied": true,
+    "database_verified": true,
+    "target_courses": 48,
+    "new_local_overrides": 44,
+    "changed_overrides": 44,
+    "test_rows_archived": 3,
+    "kept_approved_source_covers": 4,
+    "source_writes": false,
+    "protected_datasets_unchanged": true
+  },
+  "image_generation": {
+    "mode": "built-in ImageGen",
+    "explicitly_authorised_workers": 3,
+    "new_families": 14,
+    "approved_reused_families": 5,
+    "saved_assets": "output/evidrise-course-covers-20261203/manifest.json",
+    "prompt_set": "worker manifests in that directory",
+    "brand_prompt": "docs/design/evidrise-course-covers.md",
+    "source_uploads": false
+  },
+  "verification": {
+    "backend_feature_shared_tests": 64,
+    "backend_result": "PASS",
+    "frontend_build_typecheck": "PASS",
+    "focused_lint": "PASS",
+    "browser": {
+      "status": "pass",
+      "checks": [
+        {
+          "check": "48 real references; four consistent counters; test rows/facets excluded; 44 local overrides plus four kept originals accessible; filtered counters"
+        },
+        {
+          "check": "actual local catalogue API, upcoming filter, four exact original cover files",
+          "catalogue_total": 48,
+          "upcoming_total": 25
+        },
+        {
+          "check": "Module Builder card, original cover, diagonal edge and catalogue metadata only"
+        },
+        {
+          "check": "catalogue mobile layout and upcoming category navigation"
+        },
+        {
+          "check": "actual compact Source summary plus controlled media-first learner-preview layout; no transcript above player"
+        },
+        {
+          "check": "controlled learner API: course headers only, one week, pagination, selected content/resource only, cancelled stale request, locked content not fetched",
+          "body_calls": [
+            "activity-0",
+            "activity-2",
+            "activity-3"
+          ],
+          "asset_calls": [
+            "resource-a",
+            "resource-b",
+            "resource-a"
+          ],
+          "week_calls": [
+            "week-1",
+            "week-1",
+            "week-2"
+          ],
+          "cancelled": 1
+        },
+        {
+          "check": "learner mobile layout"
+        }
+      ],
+      "browser_errors": [],
+      "application_writes": [],
+      "source_writes": false,
+      "validation_scope": "Actual local catalogue/compact Source summary/static originals; controlled API responses for UI request/cancellation tests. Backend ACL and week API separately exercised by Django tests."
+    },
+    "source_database_writes": false,
+    "schema_dependency_env_changes": false,
+    "teams_checks": "NOT REQUIRED; no Teams code changes",
+    "live_teams": "NOT RUN"
+  },
+  "release_boundary": "Six code/test/generated-contract files plus this evidence; pre-existing local Bunny model work is excluded",
+  "file_hashes": [
+    {
+      "path": "backend/apps/catalog/lms_catalogue_rules.py",
+      "sha256": "aa7bb126cb52343ff6394d4f00cda214fa3e798ae25f987bf8a40c1c9df3c18e"
+    },
+    {
+      "path": "backend/apps/catalog/lms_timing.py",
+      "sha256": "b89c1aa979e5f58eb030a97254769b4765a3bf4b71c9514a2ee3dea3abf5f554"
+    },
+    {
+      "path": "backend/apps/platform/console/lms_catalogue.py",
+      "sha256": "ada8b36301ef044d1540627e2ea55b27c6796e90aa5c16cbb62388b17903dc68"
+    },
+    {
+      "path": "backend/apps/catalog/tests/test_lms_catalogue_flow.py",
+      "sha256": "b27e132eedc295ad3991e20429c95772eb3423a9ffb19d1aedafc8ca19f6fe7f"
+    },
+    {
+      "path": "frontend/src/pages/console/LmsCatalogue.tsx",
+      "sha256": "aff3094734bd4c2255772b9c87a3a4b1db854bb414cccb8e8f3172e7f3de88bb"
+    },
+    {
+      "path": "frontend/src/api/schema.d.ts",
+      "sha256": "6a304f0b048e41bf1258023dfeabe91a1690c440f7aa604793712e6b2f732d95"
+    }
+  ]
+}

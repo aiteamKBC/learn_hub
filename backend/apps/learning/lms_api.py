@@ -3,10 +3,11 @@
 from datetime import datetime
 from uuid import UUID
 
-from ninja import Schema
+from ninja import Field, Schema
 from redis.exceptions import RedisError
 
 from apps.catalog.lms_source import SourceError
+from apps.catalog.schemas import InstructorBrief
 from core.errors import ServiceError
 
 from . import lms_services as service
@@ -27,15 +28,24 @@ class LmsWeekOut(Schema):
     title: str
     position: int
     components: list[LmsActivityOut]
+    component_count: int = 0
+    completed_count: int = 0
+
+
+class LmsPlayerWeekOut(Schema):
+    week: LmsWeekOut
+    next_cursor: str | None
 
 
 class LmsPlayerOut(Schema):
+    teaching_team: list[InstructorBrief] = Field(default_factory=list)
     id: UUID
     title: str
     version_id: UUID
     source_course_id: UUID
     weeks: list[LmsWeekOut]
     resume_component_id: str | None
+    resume_week_id: str | None = None
     completed_count: int
     component_count: int
     progress_pct: float
@@ -220,8 +230,12 @@ def register(router):
         return {"items": items, "next_cursor": str(page[99].pk) if len(page) > 100 else None}
 
     @router.get("/lms/{access_id}", response=LmsPlayerOut)
-    def lms_player(request, access_id: UUID):
-        return service.player(service.access_for(request.user, access_id))
+    def lms_player(request, access_id: UUID, summary: bool = False):
+        return service.player(service.access_for(request.user, access_id), summary=summary)
+
+    @router.get("/lms/{access_id}/weeks/{week_id}", response=LmsPlayerWeekOut)
+    def lms_player_week(request, access_id: UUID, week_id: str, cursor: str = ""):
+        return service.player_week(service.access_for(request.user, access_id), week_id, cursor)
 
     @router.get("/lms/{access_id}/components/{component_id}", response=LmsComponentOut)
     def lms_component(request, access_id: UUID, component_id: str):

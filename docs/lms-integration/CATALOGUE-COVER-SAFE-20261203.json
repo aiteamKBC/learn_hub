@@ -1,0 +1,147 @@
+{
+  "status": "validated_visual_correction",
+  "verified_at_utc": "2026-12-03T16:24:34.539234+00:00",
+  "problem": "Clipping a cover-filled image could cut course titles and brand lettering, especially in narrow cards.",
+  "change": "Preserve the complete foreground artwork with contain fitting, reserve a safe gutter outside it for the diagonal, and use a decorative backing behind spare space. Widen the image column and stack the full-width artwork below desktop widths. Retain lazy images and the image edit action.",
+  "scope": "Only admin catalogue CourseCover presentation; no data, query, source, learner, pricing or publication changes.",
+  "validation": {
+    "typescript_vite": "PASS",
+    "focused_lint": "PASS",
+    "browser": {
+      "base": "http://127.0.0.1:5187",
+      "status": "PASS",
+      "checks": [
+        {
+          "course": "Customer Journey Optimisation",
+          "geometry": {
+            "image": {
+              "width": 455.546875,
+              "height": 284.703125,
+              "x": 1111.453125,
+              "y": 738.65625
+            },
+            "frame": {
+              "width": 479.546875,
+              "height": 284.703125,
+              "x": 1087.453125,
+              "y": 738.65625
+            },
+            "fit": "contain",
+            "clip": "polygon(24px 0px, 100% 0px, 100% 100%, 0px 100%)",
+            "inset": "24px",
+            "natural": [
+              1585,
+              992
+            ]
+          },
+          "image_requests": 1
+        },
+        {
+          "course": "Marketing Strategy",
+          "geometry": {
+            "image": {
+              "width": 455.546875,
+              "height": 284.703125,
+              "x": 1111.453125,
+              "y": 738.65625
+            },
+            "frame": {
+              "width": 479.546875,
+              "height": 284.703125,
+              "x": 1087.453125,
+              "y": 738.65625
+            },
+            "fit": "contain",
+            "clip": "polygon(24px 0px, 100% 0px, 100% 100%, 0px 100%)",
+            "inset": "24px",
+            "natural": [
+              1585,
+              992
+            ]
+          },
+          "image_requests": 1
+        },
+        {
+          "course": "Risk Management",
+          "geometry": {
+            "image": {
+              "width": 455.546875,
+              "height": 284.703125,
+              "x": 1111.453125,
+              "y": 738.65625
+            },
+            "frame": {
+              "width": 479.546875,
+              "height": 284.703125,
+              "x": 1087.453125,
+              "y": 738.65625
+            },
+            "fit": "contain",
+            "clip": "polygon(24px 0px, 100% 0px, 100% 100%, 0px 100%)",
+            "inset": "24px",
+            "natural": [
+              1585,
+              992
+            ]
+          },
+          "image_requests": 1
+        },
+        {
+          "course": "Ray-Project Management",
+          "geometry": {
+            "image": {
+              "width": 455.546875,
+              "height": 284.703125,
+              "x": 1111.453125,
+              "y": 738.65625
+            },
+            "frame": {
+              "width": 479.546875,
+              "height": 284.703125,
+              "x": 1087.453125,
+              "y": 738.65625
+            },
+            "fit": "contain",
+            "clip": "polygon(24px 0px, 100% 0px, 100% 100%, 0px 100%)",
+            "inset": "24px",
+            "natural": [
+              1586,
+              992
+            ]
+          },
+          "image_requests": 1
+        },
+        {
+          "viewport": 1280,
+          "no_overflow": true,
+          "complete_cover_inside_safe_region": true
+        },
+        {
+          "viewport": 1024,
+          "no_overflow": true,
+          "complete_cover_inside_safe_region": true
+        },
+        {
+          "viewport": 900,
+          "no_overflow": true,
+          "complete_cover_inside_safe_region": true
+        },
+        {
+          "viewport": 768,
+          "no_overflow": true,
+          "complete_cover_inside_safe_region": true
+        },
+        {
+          "viewport": 390,
+          "no_overflow": true,
+          "complete_cover_inside_safe_region": true
+        }
+      ],
+      "errors": [],
+      "content_requests": 0,
+      "application_writes": 0
+    },
+    "teams_checks": "NOT REQUIRED"
+  },
+  "release_boundary": "One frontend file and this evidence; existing local Bunny WIP is excluded."
+}

@@ -1,5 +1,5 @@
 import { FileText, ListChecks, Plus, Save, Trash2, Video } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { toast } from '@/lib/toast'
 
 import { Button } from '@/components/ui/button'
@@ -15,6 +15,7 @@ import {
   useSetCourseInstalmentEligibility,
 } from '@/features/console/courses'
 import { money } from '@/lib/format'
+import { ConfirmDialog } from '@/features/console/ui'
 
 type StageDraft = { title: string; release_month: string; lecture_keys: string[]; instalment_numbers: number[] }
 
@@ -50,7 +51,7 @@ function inputToMinor(value: string, exponent: number): number | null {
   return Number.isSafeInteger(minor) && minor > 0 ? minor : null
 }
 
-export function CourseInstalments({ courseId }: { courseId: string }) {
+export function CourseInstalments({ courseId, courseStages, onDirty }: { courseId: string; courseStages?: { title: string; component_ids: string[] }[]; onDirty?: (dirty: boolean) => void }) {
   const plan = useCourseInstalmentPlan(courseId)
   const content = useCourseInstalmentContent(courseId)
   const currencies = useCurrencies()
@@ -64,12 +65,21 @@ export function CourseInstalments({ courseId }: { courseId: string }) {
   const [retryCount, setRetryCount] = useState('')
   const [retryInterval, setRetryInterval] = useState('')
   const [stages, setStages] = useState<StageDraft[]>([])
+  const [baseline, setBaseline] = useState('')
+  const [confirmImport, setConfirmImport] = useState(false)
+  const snapshot = JSON.stringify([enabled, currency, total, count, start, earlyRelease, retryCount, retryInterval, stages])
+  const dirty = !!baseline && snapshot !== baseline
+  const dirtyRef = useRef(false)
+  const snapshotRef = useRef(snapshot)
+  snapshotRef.current = snapshot
+  dirtyRef.current = dirty
+  useEffect(() => { onDirty?.(dirty); return () => onDirty?.(false) }, [dirty, onDirty])
   const [learnerSearch, setLearnerSearch] = useState('')
   const learners = useCourseInstalmentLearners(courseId, learnerSearch)
   const eligibility = useSetCourseInstalmentEligibility(courseId)
 
   useEffect(() => {
-    if (!plan.data) return
+    if (!plan.data || dirtyRef.current) return
     setEnabled(plan.data.enabled)
     setCurrency(plan.data.currency ?? 'GBP')
     const exponent = currencies.data?.find((item) => item.code === (plan.data.currency ?? 'GBP'))?.exponent ?? 2
@@ -81,6 +91,7 @@ export function CourseInstalments({ courseId }: { courseId: string }) {
     setRetryInterval(plan.data.retry_interval_days == null ? '' : String(plan.data.retry_interval_days))
     setStages(plan.data.stages.map((s) => ({ title: s.title, release_month: String(s.release_month),
       lecture_keys: s.lecture_keys, instalment_numbers: s.instalment_numbers })))
+    setBaseline(JSON.stringify([plan.data.enabled, plan.data.currency ?? 'GBP', plan.data.total_minor == null ? '' : minorToInput(plan.data.total_minor, exponent), plan.data.instalment_count == null ? '' : String(plan.data.instalment_count), plan.data.schedule_start ?? '', plan.data.early_release === 'scheduled' ? 'scheduled' : 'immediate', plan.data.retry_count == null ? '' : String(plan.data.retry_count), plan.data.retry_interval_days == null ? '' : String(plan.data.retry_interval_days), plan.data.stages.map(s => ({ title: s.title, release_month: String(s.release_month), lecture_keys: s.lecture_keys, instalment_numbers: s.instalment_numbers }))]))
   }, [plan.data, currencies.data])
 
   const toggleStageNumber = (index: number, number: number) => setStages((rows) => rows.map((row, i) =>
@@ -105,19 +116,28 @@ export function CourseInstalments({ courseId }: { courseId: string }) {
       retry_interval_days: retryInterval === '' ? null : Number(retryInterval),
       stages: stages.map((s) => ({ title: s.title, release_month: Number(s.release_month),
         lecture_keys: s.lecture_keys, instalment_numbers: s.instalment_numbers })),
-    }, { onSuccess: () => toast.success('A new instalment plan version was saved.'), onError: (error) => toast.error((error as Error).message) })
+    }, { onSuccess: () => { setBaseline(snapshot); dirtyRef.current = snapshotRef.current !== snapshot; toast.success('A new instalment plan version was saved.') }, onError: (error) => toast.error((error as Error).message) })
   }
 
   if (plan.isLoading || content.isLoading) return <p className="text-sm text-muted">Loading instalment settings…</p>
   if (plan.error || content.error) return <p role="alert" className="text-sm text-danger">Could not load the instalment setup.</p>
   const paymentCount = Math.max(0, Math.min(120, Number(count) || 0))
   const allCurrencies = currencies.data ?? []
+  const mapped = (courseStages ?? []).flatMap(stage => stage.component_ids)
+  const liveKeys = new Set(content.data?.map(lecture => lecture.lecture_key) ?? [])
+  const canImport = !!courseStages?.length && courseStages.length <= 120 && mapped.length === new Set(mapped).size && mapped.length === liveKeys.size && mapped.every(id => liveKeys.has(id))
+  const importStages = () => {
+    if (!canImport || !courseStages) return
+    setStages(courseStages.map((stage, index) => ({ title: stage.title, release_month: String(index + 1), lecture_keys: [...stage.component_ids], instalment_numbers: [index + 1] })))
+    setCount(String(courseStages.length)); setConfirmImport(false)
+  }
 
   return (
     <div className="grid gap-4">
+      {courseStages ? <Card className="grid gap-4 p-4 sm:p-5"><div><h3 className="text-lg font-semibold">Use published course stages</h3><p className="mt-2 text-muted">Copy published stages into a monthly payment plan. Review amounts and release dates before saving. Existing learners keep their original plan.</p></div><Button className="justify-self-start" variant="secondary" disabled={!canImport} onClick={() => stages.length ? setConfirmImport(true) : importStages()}>Use published course stages</Button>{!canImport ? <p className="text-sm text-muted">Publish your course stages first. Every visible activity must belong to exactly one stage, with no overlaps; up to 120 stages can be used.</p> : null}<ConfirmDialog open={confirmImport} onOpenChange={setConfirmImport} title="Replace this plan's stage draft?" body="Replace the content stage mapping and payment count in this form with the published course stages. The current saved plan is unchanged until you save a new version." confirmLabel="Replace stage draft" onConfirm={importStages} /></Card> : null}
       <Card className="grid gap-4 p-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div><h3 className="font-semibold">Fixed course instalments</h3><p className="mt-1 text-sm text-muted">A separate fixed total, divided evenly across monthly instalments. Payment collection and automatic retries will be connected by a later payment integration; this never creates a subscription.</p></div>
+          <div><h3 className="font-semibold">Fixed course instalments</h3><p className="mt-1 text-sm text-muted">Set a fixed total and monthly schedule. Automatic payment collection is not connected yet.</p></div>
           <label className="flex items-center gap-2 text-sm">Available to learners <Switch checked={enabled} onCheckedChange={setEnabled} /></label>
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
@@ -137,7 +157,7 @@ export function CourseInstalments({ courseId }: { courseId: string }) {
         {stages.map((stage, index) => (
           <section key={`stage-${index}`} className="grid gap-3 rounded-lg border border-border p-3">
             <div className="flex items-end gap-2"><div className="flex-1"><Field label={`Stage ${index + 1} · Rename stage`}>{(p) => <Input {...p} value={stage.title} onChange={(e) => setStages((rows) => rows.map((r, i) => i === index ? { ...r, title: e.target.value } : r))} placeholder={`e.g. Stage ${index + 1}: Foundations`} />}</Field></div><div className="w-28"><Field label="Release month">{(p) => <Input {...p} type="number" min="1" max="120" value={stage.release_month} onChange={(e) => setStages((rows) => rows.map((r, i) => i === index ? { ...r, release_month: e.target.value } : r))} />}</Field></div><Button variant="ghost" size="icon" aria-label={`Remove stage ${index + 1}`} onClick={() => setStages((rows) => rows.filter((_, i) => i !== index))}><Trash2 /></Button></div>
-            <div><p className="mb-2 text-xs font-medium">Lessons in this stage</p><div className="grid gap-1 sm:grid-cols-2">{content.data?.filter((lecture) => !stages.slice(0, index).some((earlier) => earlier.lecture_keys.includes(lecture.lecture_key))).map((lecture) => <label key={lecture.lecture_key} className="flex items-start gap-2 text-xs"><input type="checkbox" checked={stage.lecture_keys.includes(lecture.lecture_key)} onChange={() => toggleLecture(index, lecture.lecture_key)} className="mt-0.5 accent-primary" /><span className="flex min-w-0 items-center gap-1.5"><LessonKind kind={lecture.kind} /><span aria-hidden="true">·</span><span>{lecture.section} · {lecture.title}</span></span></label>)}</div></div>
+            <details className="rounded-xl border border-border p-3"><summary className="cursor-pointer font-medium">Stage content ({stage.lecture_keys.length} activities)</summary><div className="mt-4 grid gap-2 sm:grid-cols-2">{content.data?.filter((lecture) => !stages.slice(0, index).some((earlier) => earlier.lecture_keys.includes(lecture.lecture_key))).map((lecture) => <label key={lecture.lecture_key} className="flex min-h-11 items-start gap-3 rounded-lg bg-surface-2 p-3 text-sm"><input type="checkbox" checked={stage.lecture_keys.includes(lecture.lecture_key)} onChange={() => toggleLecture(index, lecture.lecture_key)} className="mt-0.5 accent-primary" /><span className="flex min-w-0 items-center gap-1.5"><LessonKind kind={lecture.kind} /><span aria-hidden="true">·</span><span>{lecture.section} · {lecture.title}</span></span></label>)}</div></details>
             <div><p className="mb-2 text-xs font-medium">Payments that unlock this stage</p><div className="flex flex-wrap gap-3">{Array.from({ length: paymentCount }, (_, n) => n + 1).map((number) => <label key={number} className="flex items-center gap-1.5 text-xs"><input type="checkbox" checked={stage.instalment_numbers.includes(number)} onChange={() => toggleStageNumber(index, number)} className="accent-primary" />Payment {number}</label>)}</div></div>
           </section>
         ))}

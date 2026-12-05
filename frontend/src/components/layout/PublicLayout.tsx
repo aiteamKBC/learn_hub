@@ -3,7 +3,6 @@ import { useEffect, useState } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
 
 import { AuthTabs } from '@/components/home/GetStarted'
-import { skipHeroIntro } from '@/components/home/HeroIntro'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogTrigger } from '@/components/ui/dialog'
 import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from '@/components/ui/menu'
@@ -43,9 +42,6 @@ export function PublicLayout() {
   // "My learning" is a learner feature: show it only for a plain learner — not platform
   // staff, not an instructor, and not someone who manages a company workspace.
   const isLearner = !!me && !me.is_staff && !me.is_instructor && !(me.memberships ?? []).some((m) => ['owner', 'admin', 'manager'].includes(m.role))
-  // company accounts only browse: no cart; a company learner has no plans to buy either
-  const company = !!me?.memberships?.length
-  const companyLearner = company && isLearner
   // Close the auth dialog whenever the route changes (e.g. after a successful log in).
   useEffect(() => setAuthOpen(false), [pathname])
   const [scrolled, setScrolled] = useState(false)
@@ -57,7 +53,7 @@ export function PublicLayout() {
       setActiveSection(null)
       return
     }
-    const ids = ['courses', 'sales']
+    const ids = ['courses', 'sales', 'instructors']
     const els = ids.map((id) => document.getElementById(id)).filter((el): el is HTMLElement => !!el)
     if (!els.length) return
     const visible = new Set<string>()
@@ -87,7 +83,6 @@ export function PublicLayout() {
   // On the home page, smooth-scroll to a section. From another page, navigate home
   // (client-side) and let HomePage scroll to the section on mount — no full reload.
   const goSection = (id: string) => {
-    skipHeroIntro() // a section link always wins over the intro clip
     if (isHome) {
       // scrollToAnchor keeps re-aiming as the async sections above load in, so we
       // always land on the right section (and bails out if the user scrolls).
@@ -140,15 +135,15 @@ export function PublicLayout() {
             <nav className="ml-4 hidden items-center gap-1 xl:flex" aria-label="Primary">
               <a href="/#courses" onClick={scrollToId('courses')} className={link({ isActive: activeSection === 'courses' })}>Courses</a>
               <NavLink to="/programmes" className={link}>Programmes</NavLink>
-              {companyLearner ? null : <NavLink to="/plans" className={link}>Plans</NavLink>}
+              <NavLink to="/plans" className={link}>Plans</NavLink>
               <a href="/#sales" onClick={scrollToId('sales')} className={link({ isActive: activeSection === 'sales' })}>Offers</a>
               <NavLink to="/instructors" className={link}>Instructors</NavLink>
-              <NavLink to="/co-instructors" className={link}>Co-instructors</NavLink>
+              <NavLink to="/co-instructors" className={link}>Coaches</NavLink>
               {isLearner ? <NavLink to="/learn" className={link}>My learning</NavLink> : null}
             </nav>
           )}
           </div>
-          <SearchBox className="hidden max-w-md flex-1 lg:block" overlay={overlay} />
+          <SearchBox className="hidden min-w-0 max-w-md flex-1 lg:block" overlay={overlay} />
           <div className="flex flex-1 items-center justify-end gap-1">
             <ActorSwitcher />
             {isLoading || preview.loading ? null : me ? (
@@ -169,17 +164,17 @@ export function PublicLayout() {
                 and these links are merged into the single three-line menu above. */}
             {!me ? <Menu>
               <MenuTrigger asChild>
-                <Button variant="ghost" size="icon" className="lg:hidden" aria-label="Menu">
+                <Button variant="ghost" size="icon" className="xl:hidden" aria-label="Menu">
                   <MenuIcon />
                 </Button>
               </MenuTrigger>
               <MenuContent className="min-w-52">
                 <MenuItem onSelect={() => goSection('courses')}>Courses</MenuItem>
                 <MenuItem onSelect={() => navigate('/programmes')}>Programmes</MenuItem>
-                {companyLearner ? null : <MenuItem onSelect={() => navigate('/plans')}>Plans</MenuItem>}
+                <MenuItem onSelect={() => navigate('/plans')}>Plans</MenuItem>
                 <MenuItem onSelect={() => goSection('sales')}>Offers</MenuItem>
                 <MenuItem onSelect={() => navigate('/instructors')}>Instructors</MenuItem>
-                <MenuItem onSelect={() => navigate('/co-instructors')}>Co-instructors</MenuItem>
+                <MenuItem onSelect={() => navigate('/co-instructors')}>Coaches</MenuItem>
                 {isLearner ? <MenuItem onSelect={() => navigate('/learn')}>My learning</MenuItem> : null}
                 <MenuSeparator />
                 <MenuItem onSelect={() => setSearchOpen(true)}>
@@ -209,7 +204,7 @@ export function PublicLayout() {
             </div>
           </div>
           {[
-            { title: 'Learn', items: [['Courses', '/courses'], ['Plans', '/plans'], ['Membership', '/plans'], ['My learning', '/learn'], ['Instructors', '/instructors'], ['Co-instructors', '/co-instructors']] },
+            { title: 'Learn', items: [['Courses', '/courses'], ['Plans', '/plans'], ['Membership', '/plans'], ['My learning', '/learn'], ['Instructors', '/instructors'], ['Coaches', '/co-instructors']] },
             { title: 'Company', items: [['About LearnHub', '/about'], ['For teams', '/plans'], ['Careers', '/careers'], ['Press', '/press']] },
             { title: 'Support', items: [['Help centre', '/help'], ['Contact', '/contact'], ['Accessibility', '/accessibility'], ['Terms of service', '/terms']] },
           ].map(({ title, items }) => (

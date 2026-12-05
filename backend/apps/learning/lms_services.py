@@ -2,6 +2,7 @@
 
 import hashlib
 import time
+from collections import defaultdict
 from copy import deepcopy
 from datetime import datetime, timedelta
 from decimal import Decimal
@@ -383,7 +384,7 @@ def authorised_media(user, access, component_id, asset):
     return result
 
 
-def player(access):
+def player(access, *, summary=False, refresh_progress=True):
     from .lms_achievement import hours
     from .lms_sale_access import selection
 
@@ -392,16 +393,20 @@ def player(access):
     progress = {
         p.component_id: p for p in LmsProgress.objects.filter(access=access, revision=access.revision)
     }
+    by_week = defaultdict(list)
+    known_weeks = {week["id"] for week in payload["weeks"]}
+    for component in payload["components"]:
+        if component.get("local_hidden") or component["week_id"] not in known_weeks:
+            continue
+        try:
+            _check_local_removal(access, component)
+        except ServiceError:
+            continue
+        by_week[component["week_id"]].append(component)
     weeks = []
     for week in payload["weeks"]:
         children = []
-        for component in payload["components"]:
-            if component["week_id"] != week["id"] or component.get("local_hidden"):
-                continue
-            try:
-                _check_local_removal(access, component)
-            except ServiceError:
-                continue
+        for component in by_week[week["id"]]:
             p = progress.get(component["id"])
             children.append(
                 {
@@ -423,6 +428,8 @@ def player(access):
                 "title": html.plain(week["title"]),
                 "position": week["display_order"],
                 "components": children,
+                "component_count": len(children),
+                "completed_count": sum(c["completed"] for c in children),
             }
         )
     ordered = [item for week in weeks for item in week["components"]]
@@ -445,8 +452,17 @@ def player(access):
         )
     else:
         percentage = round(completed * 100 / len(ordered), 2) if ordered else 0
-    refresh_enrollment_progress(access, payload=payload, progress=progress)
+    if refresh_progress:
+        refresh_enrollment_progress(access, payload=payload, progress=progress)
+    resume_week = next(
+        (week["id"] for week in weeks if any(c["id"] == resume for c in week["components"])), None
+    )
+    if summary:
+        weeks = [{**week, "components": []} for week in weeks]
+    from apps.catalog.lms_course_setup import public_team
+
     return {
+        "teaching_team": public_team(access.source_course),
         "id": access.pk,
         "title": access.source_course.title or access.source_course.source_title,
         "version_id": access.revision_id,
@@ -454,11 +470,31 @@ def player(access):
         "course_slug": access.enrollment.course.slug if access.enrollment_id else None,
         "weeks": weeks,
         "resume_component_id": resume,
+        "resume_week_id": resume_week,
         "completed_count": completed,
         "component_count": len(ordered),
         "progress_pct": percentage,
         "has_delivery": bool(access.source_course.source_metadata.get("session_count"))
         or any(c["type"] in {"live_session", "recording_placeholder"} for c in payload["components"]),
+    }
+
+
+def player_week(access, week_id, cursor=""):
+    # Reuse the existing ownership, sold-selection and removal rules. Source
+    # outlines are cached metadata, not activity bodies or media grants.
+    state = player(access, refresh_progress=False)
+    week = next((item for item in state["weeks"] if item["id"] == week_id), None)
+    if week is None:
+        raise ServiceError("week_missing", "This week is unavailable in your course.", status=404)
+    items = week["components"]
+    if cursor:
+        position = next((i for i, item in enumerate(items) if item["id"] == cursor), None)
+        if position is None:
+            raise ServiceError("week_changed", "The week changed. Open it again.", status=409)
+        items = items[position + 1 :]
+    return {
+        "week": {**week, "components": items[:100]},
+        "next_cursor": items[99]["id"] if len(items) > 100 else None,
     }
 
 

@@ -16,6 +16,9 @@ import json
 from pathlib import Path
 
 from django.db import transaction
+from django.db.models import IntegerField, Q, Value
+from django.db.models.fields.json import KeyTextTransform
+from django.db.models.functions import Cast, Coalesce
 from django.http import HttpResponseRedirect
 from django.utils import timezone
 
@@ -40,22 +43,67 @@ def coach_photo_key(slug: str) -> str:
     return f"public/coaches/{slug}.webp"
 
 
-def _shown(section: str):
-    return InstructorProfile.objects.select_related("user").filter(
-        instructor_type=InstructorProfile.Type.IN_HOUSE,
-        status=InstructorProfile.Status.APPROVED,
-        user__is_active=True,
-        public_slug__isnull=False,
-        social_links__sections__contains=[section],
+def placement_query(placement):
+    key = "show_on_home" if placement == "home" else "show_in_directory"
+    return Q(**{f"social_links__{key}": True}) | (
+        Q(instructor_type="in_house", social_links__sections__contains=["faculty"])
+        & ~Q(social_links__has_key=key)
     )
+
+
+def _approved():
+    return InstructorProfile.objects.select_related("user").filter(
+        status="approved", user__is_active=True, user__anonymized_at__isnull=True, public_slug__isnull=False
+    )
+
+
+def _shown(section: str):
+    if section == "faculty":
+        return _approved().filter(placement_query("directory"))
+    return _approved().filter(instructor_type="in_house", social_links__sections__contains=[section])
+
+
+def publicly_accessible(profile):
+    from .api import _public
+    from .instructor_profiles import placements
+    from .models import CourseInstructor
+
+    return (
+        any(placements(profile)[key] for key in ["show_on_home", "show_in_directory"])
+        or (
+            profile.instructor_type == "in_house"
+            and "coaches" in (profile.social_links or {}).get("sections", [])
+        )
+        or CourseInstructor.objects.filter(
+            user=profile.user, is_visible=True, course_id__in=_public().values("id")
+        ).exists()
+    )
+
+
+def public_profile(slug):
+    from django.shortcuts import get_object_or_404
+
+    p = get_object_or_404(_approved(), public_slug=slug)
+    if not publicly_accessible(p):
+        raise ServiceError("not_found", "This instructor profile is unavailable.", status=404)
+    return p
 
 
 # ---------------------------------------------------------------- reads
 
 
-def public_faculty():
-    """Approved in-house instructors, in the order they were added."""
-    return list(_shown("faculty").order_by("created_at", "id")[:LIMIT])
+def public_faculty(*, home=False):
+    """Approved instructors in the staff-selected placement and display order."""
+    return list(
+        _approved()
+        .filter(placement_query("home" if home else "directory"))
+        .annotate(
+            display_order=Coalesce(
+                Cast(KeyTextTransform("home_order", "social_links"), IntegerField()), Value(0)
+            )
+        )
+        .order_by("display_order", "created_at", "id")[:LIMIT]
+    )
 
 
 def public_coaches():
@@ -70,8 +118,19 @@ def as_coach(p: InstructorProfile) -> dict:
         "slug": p.public_slug,
         "name": p.user.full_name,
         "role": COACH_ROLE,
-        "photo_url": COACH_PHOTO_ROUTE.format(slug=p.public_slug),
+        "photo_url": p.user.avatar_url,
     }
+
+
+def _public_link(value):
+    from .instructor_profiles import clean_url
+
+    if not isinstance(value, str):
+        return ""
+    try:
+        return clean_url(value)
+    except ServiceError:
+        return ""
 
 
 def as_card(p: InstructorProfile) -> dict:
@@ -83,16 +142,25 @@ def as_card(p: InstructorProfile) -> dict:
         "headline": p.headline,
         "bio": p.bio,
         "photo_url": p.user.avatar_url,
-        "linkedin_url": links.get("linkedin", ""),
+        "linkedin_url": _public_link(links.get("linkedin", "")),
+        "website_url": _public_link(p.website_url),
         "expertise": list(p.expertise or []),
     }
 
 
-def photo_redirect(slug: str):
-    shown = (
-        _shown("faculty").filter(public_slug=slug, user__avatar_url=PHOTO_ROUTE.format(slug=slug)).exists()
+def photo_redirect(slug: str, *, preview=False):
+    rows = (
+        InstructorProfile.objects.select_related("user").filter(user__anonymized_at__isnull=True)
+        if preview
+        else _approved()
     )
-    return _signed_redirect(shown, photo_key(slug))
+    p = rows.filter(public_slug=slug, user__avatar_url=PHOTO_ROUTE.format(slug=slug)).first()
+    public = bool(p and p.status == "approved" and p.user.is_active and publicly_accessible(p))
+    response = _signed_redirect(bool(public or (preview and p)), photo_key(slug))
+    if not public:
+        response["Cache-Control"] = "private, no-store"
+        response["Vary"] = "Cookie"
+    return response
 
 
 def coach_photo_redirect(slug: str):
@@ -144,7 +212,7 @@ def copy_photo(slug: str, source_url: str) -> bool:
 
 @transaction.atomic
 def upsert(entry: dict, *, has_photo: bool) -> tuple[InstructorProfile, bool]:
-    """Create or refresh one faculty member. Only adds rows or fills our own fields."""
+    """Create or enrich a faculty member without replacing local profile decisions."""
     slug = entry["slug"]
     email = f"{slug}@{EMAIL_DOMAIN}"
     user = User.objects.filter(email=email).first()
@@ -152,23 +220,30 @@ def upsert(entry: dict, *, has_photo: bool) -> tuple[InstructorProfile, bool]:
     if created:
         user = User(email=email, full_name=entry["name"])
         user.set_unusable_password()
-    user.full_name = entry["name"]
-    if has_photo:
+    if not user.full_name:
+        user.full_name = entry["name"]
+    if has_photo and not user.avatar_url:
         user.avatar_url = PHOTO_ROUTE.format(slug=slug)
     user.save()
 
-    profile = InstructorProfile.objects.filter(user=user).first() or InstructorProfile(user=user)
+    profile = InstructorProfile.objects.filter(user=user).first()
     if InstructorProfile.objects.filter(public_slug=slug).exclude(user=user).exists():
         raise ServiceError("slug_taken", f"Another instructor already uses the slug {slug}.")
-    profile.instructor_type = InstructorProfile.Type.IN_HOUSE
-    profile.status = InstructorProfile.Status.APPROVED
-    profile.approved_at = profile.approved_at or timezone.now()
+    if profile is None:
+        profile = InstructorProfile(
+            user=user,
+            instructor_type=InstructorProfile.Type.IN_HOUSE,
+            status=InstructorProfile.Status.APPROVED,
+            approved_at=timezone.now(),
+        )
+    if profile.public_slug and profile.public_slug != slug:
+        raise ServiceError("slug_changed", "This instructor already has a different public identity.")
     profile.public_slug = slug
-    profile.headline = entry["headline"][:160]
-    profile.bio = entry["bio"]
-    profile.expertise = entry.get("expertise", [])
+    profile.headline = profile.headline or entry["headline"][:160]
+    profile.bio = profile.bio or entry["bio"]
+    profile.expertise = profile.expertise or entry.get("expertise", [])
     profile.social_links = _with_section(
-        {**(profile.social_links or {}), "linkedin": entry["linkedin"]}, "faculty"
+        {"linkedin": entry["linkedin"], **(profile.social_links or {})}, "faculty"
     )
     profile.save()
     return profile, created

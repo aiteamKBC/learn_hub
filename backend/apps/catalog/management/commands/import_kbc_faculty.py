@@ -1,6 +1,7 @@
 """Add the KBC faculty (bios, LinkedIn, photos) as approved in-house instructors.
 
-Safe to run again: it only creates missing rows and refreshes the faculty's own fields.
+Safe to run again: creates missing rows and fills missing public profile fields.
+Existing local names, photos, profile details and approval decisions take precedence.
 Photos are copied from kentbusinesscollege.com into our Azure container.
 
     python manage.py import_kbc_faculty            # everything
@@ -13,7 +14,7 @@ from apps.catalog import faculty
 
 
 class Command(BaseCommand):
-    help = "Add or refresh the KBC faculty as public in-house instructors."
+    help = "Add KBC faculty and fill missing public profile fields without replacing local edits."
 
     def add_arguments(self, parser):
         parser.add_argument("--no-photos", action="store_true", help="Skip copying photos to Azure.")

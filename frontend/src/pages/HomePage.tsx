@@ -1,18 +1,16 @@
+import { coverImage } from '@/features/catalogue/coverImage'
 import { type Bundle, useBundles } from '@/features/corporate/api'
 import { BuyBundle } from '@/features/corporate/BasketDialog'
 import { useIsOrgAdmin } from '@/features/org/api'
 import { useMe } from '@/features/identity/auth'
 import { DeliveryTabs } from '@/features/catalog/DeliveryTabs'
-import { ArrowRight, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, Clock, GraduationCap, Package, PlayCircle, ShieldCheck, Star } from 'lucide-react'
+import { ArrowRight, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, Clock, Package, PlayCircle, Star } from 'lucide-react'
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react'
 
 import { Navigate, useLocation } from 'react-router-dom'
 
-// WebP copies of the PNG artwork (sources kept in assets/brand), two widths each
-import heroEagle from '@/assets/brand/opt/hero-eagle-leadership-1672.webp'
-import heroEagleSmall from '@/assets/brand/opt/hero-eagle-leadership-960.webp'
-import heroSectionMobile from '@/assets/brand/opt/section-dashboard-941.webp'
-import heroSectionMobileSmall from '@/assets/brand/opt/section-dashboard-520.webp'
+import heroEagle from '@/assets/brand/hero-eagle-leadership.png'
+import heroSectionMobile from '@/assets/brand/section-dashboard.png'
 import { BlurText } from '@/components/art/blur-text'
 import { HeroIntro } from '@/components/home/HeroIntro'
 import { CategoryCard } from '@/components/catalog/CategoryCard'
@@ -52,7 +50,7 @@ function SectionEyebrow({ children, className }: { children: ReactNode; classNam
 }
 
 /** Evidrise-style full-bleed hero. Custom LearnHub artwork supplied by the user. */
-const HERO_SRC = `${heroEagleSmall} 960w, ${heroEagle} 1672w`
+const HERO_SRC = heroEagle
 const TRANSPARENT_PIXEL = 'data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs='
 const NOTEWORTHY_BG =
   'https://readdy.ai/api/search-image?query=Abstract%20layered%20paper%20ridges%20in%20warm%20sand%20cream%20and%20soft%20clay%20tones%20flowing%20like%20rolling%20dunes%2C%20gentle%20side%20light%20creating%20calm%20shadows%2C%20minimal%20editorial%20art%20direction%20with%20airy%20negative%20space%20and%20smooth%20gradient%20transitions&width=1600&height=900&seq=newnoteworthy-bg-2026-c3&orientation=landscape'
@@ -65,11 +63,6 @@ function Hero() {
   // Enrolment total (sum of per-course student_count), labelled accurately — not a
   // unique-learner count. Hidden if the figure is unavailable.
   const enrolmentsLine = stats?.enrollments ? `${stats.enrollments.toLocaleString('en-GB')} enrolments · ` : ''
-  // employers (owner, admin, manager): straight to their company dashboard and training matrix
-  const memberships = useMe().data?.memberships ?? []
-  const employer = memberships.some((m) => ['owner', 'admin', 'manager'].includes(m.role))
-  // company learners: straight to the courses their company gave them
-  const companyLearner = !employer && memberships.length > 0
   useEffect(() => {
     const t = window.setTimeout(() => setReady(true), 80)
     return () => window.clearTimeout(t)
@@ -78,8 +71,8 @@ function Hero() {
     <section id="hero" aria-label="LearnHub" className="relative -mt-[calc(4rem+1px)] w-full overflow-hidden bg-[#1f262e] lg:h-[calc(100svh+1px)] lg:min-h-[600px]">
       {/* Desktop (lg+): full-bleed artwork with the copy overlaid to the left. */}
       <picture>
-        {/* A media source keeps phones from downloading the desktop artwork (WebP, 960 or 1672 wide). */}
-        <source media="(min-width: 1024px)" srcSet={HERO_SRC} sizes="100vw" type="image/webp" />
+        {/* A media source prevents phones from downloading the 2 MB desktop artwork. */}
+        <source media="(min-width: 1024px)" srcSet={HERO_SRC} />
         <img
           src={TRANSPARENT_PIXEL}
           width={1717}
@@ -119,19 +112,6 @@ function Hero() {
             <Button size="lg" className="min-w-[9.5rem] rounded-full border border-white/30 bg-white/10 text-white hover:bg-white/20" onClick={() => setVideoOpen(true)}>
               <PlayCircle className="size-4 text-primary" /> Watch video
             </Button>
-            {employer ? (
-              <Button size="lg" className="min-w-[9.5rem] rounded-full border border-white/30 bg-white/10 text-white hover:bg-white/20" asChild>
-                <Link to="/business">
-                  <ShieldCheck className="size-4 text-primary" /> My company dashboard
-                </Link>
-              </Button>
-            ) : companyLearner ? (
-              <Button size="lg" className="min-w-[9.5rem] rounded-full border border-white/30 bg-white/10 text-white hover:bg-white/20" asChild>
-                <Link to="/learn">
-                  <GraduationCap className="size-4 text-primary" /> My learning
-                </Link>
-              </Button>
-            ) : null}
           </div>
           <p className="mt-5 font-mono text-[9.5px] tracking-[0.2em] text-white/55 uppercase">{enrolmentsLine}CPD certificates · Compliance training for teams</p>
         </div>
@@ -159,19 +139,6 @@ function Hero() {
               <Button size="lg" className="w-full rounded-full border border-white/30 bg-white/10 text-white hover:bg-white/20" onClick={() => setVideoOpen(true)}>
                 <PlayCircle className="size-4 text-primary" /> Watch video
               </Button>
-              {employer ? (
-                <Button size="lg" className="w-full rounded-full border border-white/30 bg-white/10 text-white hover:bg-white/20" asChild>
-                  <Link to="/business">
-                    <ShieldCheck className="size-4 text-primary" /> My company dashboard
-                  </Link>
-                </Button>
-              ) : companyLearner ? (
-                <Button size="lg" className="w-full rounded-full border border-white/30 bg-white/10 text-white hover:bg-white/20" asChild>
-                  <Link to="/learn">
-                    <GraduationCap className="size-4 text-primary" /> My learning
-                  </Link>
-                </Button>
-              ) : null}
             </div>
           </div>
         </div>
@@ -182,8 +149,8 @@ function Hero() {
             in the dark headroom above the eagle, so the bird/laptop stay fully opaque. */}
         <div className="relative mt-1 w-full overflow-hidden aspect-[941/905] [mask-image:linear-gradient(to_bottom,transparent_0,#000_24px)] [-webkit-mask-image:linear-gradient(to_bottom,transparent_0,#000_24px)]">
           <picture>
-            {/* Desktop receives only the tiny fallback instead of the phone artwork (WebP, 520 or 941 wide). */}
-            <source media="(max-width: 1023px)" srcSet={`${heroSectionMobileSmall} 520w, ${heroSectionMobile} 941w`} sizes="100vw" type="image/webp" />
+            {/* Desktop receives only the tiny fallback instead of this 1.5 MB phone image. */}
+            <source media="(max-width: 1023px)" srcSet={heroSectionMobile} />
             <img
               src={TRANSPARENT_PIXEL}
               width={941}
@@ -292,7 +259,7 @@ function CategoryCarousel({ items }: { items: Category[] }) {
           onClick={() => goTo(page - 1)}
           disabled={page === 0}
           aria-label="Previous categories"
-          className="absolute top-1/2 left-0 z-10 hidden size-10 -translate-y-1/2 items-center justify-center rounded-full border border-border bg-surface text-text shadow-md transition-lift duration-200 hover:border-primary/40 hover:text-primary disabled:pointer-events-none disabled:opacity-40 sm:flex"
+          className="absolute top-1/2 left-0 z-10 hidden size-10 -translate-y-1/2 items-center justify-center rounded-full border border-border bg-surface text-text shadow-md transition-all duration-200 hover:border-primary/40 hover:text-primary disabled:pointer-events-none disabled:opacity-40 sm:flex"
         >
           <ChevronLeft className="size-5" />
         </button>
@@ -301,7 +268,7 @@ function CategoryCarousel({ items }: { items: Category[] }) {
           onClick={() => goTo(page + 1)}
           disabled={page >= pages - 1}
           aria-label="Next categories"
-          className="absolute top-1/2 right-0 z-10 hidden size-10 -translate-y-1/2 items-center justify-center rounded-full border border-border bg-surface text-text shadow-md transition-lift duration-200 hover:border-primary/40 hover:text-primary disabled:pointer-events-none disabled:opacity-40 sm:flex"
+          className="absolute top-1/2 right-0 z-10 hidden size-10 -translate-y-1/2 items-center justify-center rounded-full border border-border bg-surface text-text shadow-md transition-all duration-200 hover:border-primary/40 hover:text-primary disabled:pointer-events-none disabled:opacity-40 sm:flex"
         >
           <ChevronRight className="size-5" />
         </button>
@@ -337,7 +304,7 @@ function CategoryCarousel({ items }: { items: Category[] }) {
               aria-current={i === page}
               className="group grid place-items-center p-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             >
-              <span className={cn('h-2 rounded-full transition-[width,background-color] duration-(--motion-slow) ease-(--motion-ease-out)', i === page ? 'w-6 bg-primary' : 'w-2 bg-primary/25 group-hover:bg-primary/50')} />
+              <span className={cn('h-2 rounded-full transition-all duration-300 ease-out', i === page ? 'w-6 bg-primary' : 'w-2 bg-primary/25 group-hover:bg-primary/50')} />
             </button>
           ))}
         </div>
@@ -524,7 +491,7 @@ function Membership() {
   if (company) return null
   return (
     <section id="membership" className="relative scroll-mt-20 overflow-hidden text-white">
-      <img src={FEATURED_PHOTOS[5]} alt="" aria-hidden loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover opacity-40" />
+      <img src={FEATURED_PHOTOS[5]} alt="" aria-hidden className="absolute inset-0 h-full w-full object-cover opacity-40" />
       <div aria-hidden className="absolute inset-0" />
       <div className="relative mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-16 lg:py-20">
         <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
@@ -569,7 +536,7 @@ function Membership() {
 
         <div className="mt-10 grid gap-5 lg:grid-cols-3">
           {tiers.map((t) => (
-            <article key={t.name} className={cn('relative flex flex-col rounded-2xl p-6 shadow-lg transition-lift hover:-translate-y-0.5 hover:shadow-xl motion-reduce:transition-none motion-reduce:hover:translate-y-0', t.featured ? 'bg-[#2a333c] ring-1 ring-primary/50 hover:ring-primary/70' : 'border border-border bg-surface text-text')}>
+            <article key={t.name} className={cn('relative flex flex-col rounded-2xl p-6 shadow-lg transition-all duration-300 ease-out hover:-translate-y-0.5 hover:shadow-xl motion-reduce:transition-none motion-reduce:hover:translate-y-0', t.featured ? 'bg-[#2a333c] ring-1 ring-primary/50 hover:ring-primary/70' : 'border border-border bg-surface text-text')}>
               {t.badge ? <span className="absolute top-5 right-5 rounded-full bg-primary px-2.5 py-1 font-mono text-[10px] tracking-[0.1em] text-on-primary uppercase">{t.badge}</span> : null}
               <h3 className={cn('text-base font-semibold', t.featured ? 'text-white' : 'text-text')}>{t.name}</h3>
               <p className={cn('mt-1 text-sm', t.featured ? 'text-white/60' : 'text-muted')}>{t.tagline}</p>
@@ -737,7 +704,7 @@ function Coverflow({
 
       {/* Controls: arrows + position dots. */}
       <div className="mt-6 flex items-center justify-center gap-4">
-        <button type="button" onClick={() => go(-1)} aria-label={`Previous ${itemNoun}`} className="flex size-10 items-center justify-center rounded-full border border-border bg-surface text-text shadow-sm transition-lift duration-200 hover:border-primary/40 hover:text-primary active:scale-95 motion-reduce:transition-none">
+        <button type="button" onClick={() => go(-1)} aria-label={`Previous ${itemNoun}`} className="flex size-10 items-center justify-center rounded-full border border-border bg-surface text-text shadow-sm transition-all duration-200 hover:border-primary/40 hover:text-primary active:scale-95 motion-reduce:transition-none">
           <ChevronLeft className="size-5" />
         </button>
         <div className="flex items-center gap-2">
@@ -748,11 +715,11 @@ function Coverflow({
               onClick={() => setActive(i)}
               aria-label={`Show ${s.label}`}
               aria-current={i === active}
-              className={cn('h-2 rounded-full transition-[width,background-color] duration-(--motion-slow) ease-(--motion-ease-out) motion-reduce:transition-none', i === active ? 'w-6 bg-primary' : 'w-2 bg-border hover:bg-primary/40')}
+              className={cn('h-2 rounded-full transition-all duration-300 motion-reduce:transition-none', i === active ? 'w-6 bg-primary' : 'w-2 bg-border hover:bg-primary/40')}
             />
           ))}
         </div>
-        <button type="button" onClick={() => go(1)} aria-label={`Next ${itemNoun}`} className="flex size-10 items-center justify-center rounded-full border border-border bg-surface text-text shadow-sm transition-lift duration-200 hover:border-primary/40 hover:text-primary active:scale-95 motion-reduce:transition-none">
+        <button type="button" onClick={() => go(1)} aria-label={`Next ${itemNoun}`} className="flex size-10 items-center justify-center rounded-full border border-border bg-surface text-text shadow-sm transition-all duration-200 hover:border-primary/40 hover:text-primary active:scale-95 motion-reduce:transition-none">
           <ChevronRight className="size-5" />
         </button>
       </div>
@@ -763,9 +730,8 @@ function Coverflow({
   )
 }
 
-/** The KBC faculty (the same records as /instructors): every instructor, then a link to the page. */
 function Instructors() {
-  const faculty = useFaculty()
+  const faculty = useFaculty('home')
   if (faculty.isLoading) {
     return (
       <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3" aria-busy="true" aria-label="Loading instructors">
@@ -940,10 +906,10 @@ function FeaturedCourseCard({ course }: { course: CourseCardData }) {
   const [broken, setBroken] = useState(false)
   if (course.catalogue_only) return <InformationCourseCard course={course} />
   return (
-    <Link to={`/courses/${course.slug}`} className="group flex flex-col overflow-hidden rounded-2xl border border-border bg-surface shadow-sm transition-lift hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-lg motion-reduce:transition-none motion-reduce:hover:translate-y-0">
+    <Link to={`/courses/${course.slug}`} className="group flex flex-col overflow-hidden rounded-2xl border border-border bg-surface shadow-sm transition-all duration-300 ease-out hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-lg motion-reduce:transition-none motion-reduce:hover:translate-y-0">
       <div className="aspect-[16/10] overflow-hidden bg-surface-2">
         {course.thumbnail_url && !broken ? (
-          <img src={course.thumbnail_url} alt="" loading="lazy" decoding="async" onError={() => setBroken(true)} className="h-full w-full object-cover object-center transition-transform duration-500 ease-out group-hover:scale-[1.03]" />
+          <img {...coverImage(course.thumbnail_url)} alt="" loading="lazy" decoding="async" onError={() => setBroken(true)} className="h-full w-full object-cover object-center transition-transform duration-500 ease-out group-hover:scale-[1.03]" />
         ) : (
           <CourseThumb src={null} title={course.title} category={course.category} className="!aspect-[16/10] h-full rounded-none transition-transform duration-500 ease-out group-hover:scale-[1.03]" />
         )}
@@ -1113,10 +1079,8 @@ export function HomePage() {
   const { settings, isLoading: settingsLoading } = usePublicSettings()
   const order = settings['home.section_order'].split(',')
   const hidden = new Set(settings['home.hidden_sections'].split(',').filter(Boolean))
-  const defaultOrder = ['hero', 'categories', 'courses', 'sales', 'new', 'why', 'membership', 'instructors']
+  const defaultOrder = ['hero', 'categories', 'courses', 'sales', 'new', 'why', 'instructors', 'membership']
   const safeOrder = order.length === defaultOrder.length && new Set(order).size === defaultOrder.length && order.every((id) => defaultOrder.includes(id)) ? order : defaultOrder
-  // Instructors always close the page, straight above the footer.
-  const pageOrder = [...safeOrder.filter((id) => id !== 'instructors'), 'instructors']
   const sectionBlocks: Record<string, ReactNode> = {
     hero: (
       <Hero />
@@ -1225,7 +1189,7 @@ export function HomePage() {
             <h2 className="mt-4 text-[clamp(30px,5vw,44px)] leading-[1.05] font-bold tracking-tight text-text">
               Taught by <span className="text-primary">experienced practitioners.</span>
             </h2>
-            <p className="mx-auto mt-4 max-w-md text-muted">Our tutors bring years of work in the field into every session.</p>
+            <p className="mx-auto mt-4 max-w-md text-muted">No career trainers. Every course is led by a practitioner still working in the field, reviewed by a second pair of eyes.</p>
           </div>
           <div className="mt-12">
             <Instructors />
@@ -1237,14 +1201,12 @@ export function HomePage() {
       <Membership />
     ),
   }
-  // hold a screen's height while the settings load, so the footer is not drawn at the top
-  // and then pushed down when the sections arrive (that was the home page's layout shift)
-  if (settingsLoading) return <div aria-busy="true" className="min-h-[100svh] bg-[#1f262e]" />
+  if (settingsLoading) return null
   if (settings['home.default_landing'] !== 'home') return <Navigate to={`/${settings['home.default_landing']}`} replace />
   return (
     <>
       <HeroIntro />
-      {pageOrder.filter((id) => id === 'hero' || !hidden.has(id)).map((id) => <Fragment key={id}>{sectionBlocks[id]}</Fragment>)}
+      {safeOrder.filter((id) => id === 'hero' || !hidden.has(id)).map((id) => <Fragment key={id}>{sectionBlocks[id]}</Fragment>)}
     </>
   )
 }

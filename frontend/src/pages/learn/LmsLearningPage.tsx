@@ -1,14 +1,19 @@
-import { ArrowDown, ArrowLeft, ArrowUp, BookOpen, CheckCircle2, ExternalLink, LockKeyhole, RefreshCw } from 'lucide-react'
+import { LearningDetails } from '@/components/learning/LearningTools'
+import { Avatar } from '@/components/ui/avatar'
+import { ArrowDown, ArrowLeft, ArrowUp, BookOpen, CheckCircle2, ChevronDown, ExternalLink, ListTree, LockKeyhole, PanelLeftClose, RefreshCw } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useParams, useSearchParams } from 'react-router-dom'
-import { Backdrop } from '@/components/art/backdrops'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { NativeSelect, Textarea } from '@/components/ui/input'
 import { EmptyState, ErrorState } from '@/components/ui/misc'
 import { Skeleton } from '@/components/ui/skeleton'
-import { type LmsQuestion, type LmsQuiz, useLmsActivity, useLmsAsset, useLmsAttempts, useLmsDocument, useLmsLibrary, useLmsPlayer, useLmsProgress, useLmsStartQuiz, useLmsSubmitQuiz } from '@/features/learning/lms'
+import { Dialog, DialogContent } from '@/components/ui/dialog'
+import { Logo } from '@/components/ui/logo'
+import { Progress } from '@/components/ui/progress'
+import { ActivityHeading, ActivityIcon, ActivityNavigation, CourseAudio, activityType, sectionTitle } from '@/components/learning/CourseWorkspace'
+import { cn } from '@/lib/cn'
+import { type LmsQuestion, type LmsQuiz, useLmsActivity, useLmsAsset, useLmsAttempts, useLmsDocument, useLmsLibrary, useLmsPlayer, useLmsPlayerWeek, useLmsProgress, useLmsStartQuiz, useLmsSubmitQuiz } from '@/features/learning/lms'
 import { Link } from '@/lib/router'
 import { toast } from '@/lib/toast'
 import { LmsYouTube } from './LmsYouTube'
@@ -33,7 +38,7 @@ function QuizImage({ access, component, asset, alt }: { access: string; componen
 
 export function Question({ question, value, change, access, component, preview = false }: { question: LmsQuestion; value: unknown; change: (value: unknown) => void; access: string; component: string; preview?: boolean }) {
   const answerIds = Array.isArray(value) ? value as (number | string)[] : []
-  return <fieldset className="grid gap-3 rounded-xl border border-border p-4"><legend className="max-w-full px-2 font-medium"><span className="prose max-w-none break-words dark:prose-invert" dangerouslySetInnerHTML={{ __html: question.text }} /></legend>{question.imageAssetId && !preview ? <QuizImage access={access} component={component} asset={question.imageAssetId} alt="Question diagram" /> : question.imageUrl ? <img src={question.imageUrl} alt="Question diagram" className="max-h-72 max-w-full object-contain" /> : null}
+  return <fieldset className="course-quiz-question grid gap-3 rounded-xl border border-border p-4"><legend className="max-w-full px-2 font-medium"><span className="prose max-w-none break-words dark:prose-invert" dangerouslySetInnerHTML={{ __html: question.text }} /></legend>{question.imageAssetId && !preview ? <QuizImage access={access} component={component} asset={question.imageAssetId} alt="Question diagram" /> : question.imageUrl ? <img src={question.imageUrl} alt="Question diagram" className="max-h-72 max-w-full object-contain" /> : null}
     {['single_choice', 'true_false', 'multiple_choice'].includes(question.type) ? question.answers.map(answer => <label key={answer.id} className="flex items-start gap-3 rounded-lg bg-surface-2 p-3 text-sm"><input className="mt-0.5" type={question.type === 'multiple_choice' ? 'checkbox' : 'radio'} name={`q-${question.id}`} checked={question.type === 'multiple_choice' ? answerIds.includes(answer.id) : value === answer.id} onChange={() => change(question.type === 'multiple_choice' ? answerIds.includes(answer.id) ? answerIds.filter(id => id !== answer.id) : [...answerIds, answer.id] : answer.id)} /><span className="prose max-w-none dark:prose-invert" dangerouslySetInnerHTML={{ __html: answer.text ?? '' }} /></label>)
       : ['matching', 'image_matching'].includes(question.type) ? question.answers.map(answer => <label key={answer.id} className="grid gap-2 text-sm sm:grid-cols-2 sm:items-center"><span>{answer.imageAssetId && !preview ? <QuizImage access={access} component={component} asset={answer.imageAssetId} alt={answer.label ?? 'Match this image'} /> : answer.imageUrl ? <img src={answer.imageUrl} alt={answer.label ?? 'Match this image'} className="max-h-32 max-w-full" /> : answer.label ?? answer.left}</span><NativeSelect aria-label={`Match ${answer.label ?? answer.left}`} value={String((value as Record<string, string> | undefined)?.[String(answer.id)] ?? '')} onChange={event => change({ ...(typeof value === 'object' && value ? value : {}), [String(answer.id)]: event.target.value })}><option value="">Choose a match</option>{question.rightOptions?.map((right, index) => <option key={`${right}-${index}`} value={right}>{right}</option>)}</NativeSelect></label>)
         : question.type === 'ordering' ? <div className="grid gap-2">{(answerIds.length ? answerIds : question.answers.map(answer => answer.id)).map((id, index, order) => <div key={id} className="flex items-center gap-2 rounded-lg bg-surface-2 p-3"><span className="min-w-0 flex-1 text-sm">{question.answers.find(answer => answer.id === id)?.text}</span>{([-1, 1] as const).map(direction => <Button key={direction} type="button" size="icon-sm" variant="ghost" aria-label={`Move item ${direction === -1 ? 'up' : 'down'}`} disabled={index + direction < 0 || index + direction >= order.length} onClick={() => { const moved = [...order]; [moved[index], moved[index + direction]] = [moved[index + direction], moved[index]]; change(moved) }}>{direction === -1 ? <ArrowUp /> : <ArrowDown />}</Button>)}</div>)}</div>
@@ -45,7 +50,7 @@ function Quiz({ access, component }: { access: string; component: string }) {
   const start = useLmsStartQuiz(access, component)
   const history = useLmsAttempts(access, component)
   const [quiz, setQuiz] = useState<LmsQuiz | null>(null)
-  return <div className="grid gap-4">{history.error ? <ErrorState message={history.error.message} onRetry={() => void history.refetch()} /> : null}{history.data?.items.filter(attempt => attempt.status === 'graded').map(attempt => <p key={attempt.id} className="rounded-lg bg-surface-2 p-3 text-sm">Attempt {attempt.attempt_no}: {String(attempt.result.grade_pct)}% · {attempt.result.timed_out ? 'Time limit ended' : attempt.result.passed ? 'Passed' : 'Not passed'}</p>)}{!quiz ? <Button loading={start.isPending} onClick={() => start.mutate(undefined, { onSuccess: setQuiz, onError: error => toast.error(error.message) })}>{history.data?.items.some(item => item.status === 'in_progress') ? 'Resume quiz' : 'Start quiz'}</Button> : <ActiveQuiz key={quiz.id} quiz={quiz} access={access} component={component} />}</div>
+  return <section className="grid gap-5">{history.error ? <ErrorState message={history.error.message} onRetry={() => void history.refetch()} /> : null}{!quiz ? <div className="grid justify-items-start gap-5 rounded-xl bg-surface-2 p-6 sm:p-8"><ActivityIcon kind="quiz" /><div><h3 className="text-xl font-semibold">Check your understanding</h3><p className="mt-2 max-w-xl text-sm leading-relaxed text-muted">Take your time to read each question. Your result will be saved to your learning record when you submit.</p></div><Button loading={start.isPending} onClick={() => start.mutate(undefined, { onSuccess: setQuiz, onError: error => toast.error(error.message) })}>{history.data?.items.some(item => item.status === 'in_progress') ? 'Resume quiz' : 'Start quiz'}</Button></div> : <ActiveQuiz key={quiz.id} quiz={quiz} access={access} component={component} />}{history.data?.items.some(attempt => attempt.status === 'graded') ? <LearningDetails title="Previous quiz results"><div className="grid gap-3">{history.data?.items.filter(attempt => attempt.status === 'graded').map(attempt => <p key={attempt.id} className="rounded-xl border border-border bg-surface-2 p-4 text-sm">Attempt {attempt.attempt_no}: {String(attempt.result.grade_pct)}% · {attempt.result.timed_out ? 'Time limit ended' : attempt.result.passed ? 'Passed' : 'Not passed'}</p>)}</div></LearningDetails> : null}</section>
 }
 
 function ActiveQuiz({ quiz, access, component }: { quiz: LmsQuiz; access: string; component: string }) {
@@ -55,6 +60,10 @@ function ActiveQuiz({ quiz, access, component }: { quiz: LmsQuiz; access: string
     try { const saved = sessionStorage.getItem(draftKey); if (saved) { const parsed: unknown = JSON.parse(saved); if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) return parsed as Record<string, unknown> } } catch { /* Storage may be unavailable in a private browser. */ }
     return Object.fromEntries(quiz.questions.filter(question => question.type === 'ordering').map(question => [String(question.id), question.answers.map(answer => answer.id)]))
   })
+  const [questionIndex, setQuestionIndex] = useState(0)
+  const [reviewing, setReviewing] = useState(false)
+  const questionHeading = useRef<HTMLHeadingElement>(null)
+  useEffect(() => { questionHeading.current?.focus() }, [questionIndex, reviewing])
   const remaining = () => Math.max(0, Math.ceil((new Date(quiz.started_at).getTime() + quiz.duration_seconds * 1000 - Date.now()) / 1000))
   const [seconds, setSeconds] = useState(remaining)
   const latest = useRef(answers)
@@ -62,6 +71,7 @@ function ActiveQuiz({ quiz, access, component }: { quiz: LmsQuiz; access: string
   const send = submit.mutate
   useEffect(() => { latest.current = answers; try { sessionStorage.setItem(draftKey, JSON.stringify(answers)) } catch { /* A full storage quota must not prevent submission. */ } }, [answers, draftKey])
   const finished = !!submit.data
+  const answeredCount = quiz.questions.filter(question => { const answer = answers[String(question.id)]; return Array.isArray(answer) ? answer.length > 0 : typeof answer === 'string' ? !!answer.trim() : answer != null && (typeof answer !== 'object' || Object.keys(answer).length > 0) }).length
   useEffect(() => {
     if (!quiz.duration_seconds || finished) return
     const update = () => { const left = Math.max(0, Math.ceil((new Date(quiz.started_at).getTime() + quiz.duration_seconds * 1000 - Date.now()) / 1000)); setSeconds(left); if (!left && !timed.current) { timed.current = true; send({ attempt: quiz.id, answers: latest.current }) } }
@@ -71,7 +81,19 @@ function ActiveQuiz({ quiz, access, component }: { quiz: LmsQuiz; access: string
   }, [quiz.duration_seconds, quiz.started_at, quiz.id, send, finished])
   useEffect(() => { if (submit.data) { try { sessionStorage.removeItem(draftKey) } catch { /* Storage is optional. */ } } }, [submit.data, draftKey])
   if (submit.data) return <Card className="p-5"><h3 className="font-semibold">Quiz submitted</h3><p className="mt-2 text-sm text-muted">Your result and this attempt have been saved.</p><p className="mt-3 text-lg font-semibold">{String(submit.data.result.grade_pct ?? '')}% · {submit.data.result.passed ? 'Passed' : 'Not passed'}</p></Card>
-  return <form className="grid gap-5" onSubmit={event => { event.preventDefault(); send({ attempt: quiz.id, answers }, { onError: error => toast.error(error.message) }) }}><p className="text-sm text-muted">Attempt {quiz.attempt_no}{quiz.duration_seconds ? ` · ${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')} remaining` : ''}</p>{submit.error ? <ErrorState message={submit.error.message} onRetry={() => send({ attempt: quiz.id, answers })} /> : null}{quiz.questions.map(question => <Question key={question.id} access={access} component={component} question={question} value={answers[String(question.id)]} change={value => setAnswers(previous => ({ ...previous, [String(question.id)]: value }))} />)}<Button type="submit" loading={submit.isPending}>Submit answers</Button></form>
+  const answered = (id: string | number) => { const value = answers[String(id)]; return Array.isArray(value) ? value.length > 0 : typeof value === 'string' ? !!value.trim() : value != null && (typeof value !== 'object' || Object.keys(value).length > 0) }
+  const question = quiz.questions[questionIndex]
+  const go = (index: number) => { setQuestionIndex(index); setReviewing(false) }
+  return <form className="course-quiz-flow grid gap-6" onSubmit={event => { event.preventDefault(); if (!reviewing) { setReviewing(true); return }; send({ attempt: quiz.id, answers }, { onError: error => toast.error(error.message) }) }}>
+    <div className="grid gap-3 rounded-xl bg-surface-2 p-5"><div className="flex flex-wrap items-center justify-between gap-2"><p className="text-muted">Attempt {quiz.attempt_no}{quiz.duration_seconds ? ` · ${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')} remaining` : ''}</p><span>{answeredCount} of {quiz.questions.length} answered</span></div><Progress value={quiz.questions.length ? answeredCount / quiz.questions.length * 100 : 0} label="Questions answered" /></div>
+    {submit.error ? <ErrorState message={submit.error.message} onRetry={() => send({ attempt: quiz.id, answers })} /> : null}
+    <h3 ref={questionHeading} tabIndex={-1} className="text-xl font-semibold">{reviewing ? 'Review your answers' : `Question ${questionIndex + 1} of ${quiz.questions.length}`}</h3>
+    {reviewing ? <><p>Check any question before submitting. You can return to your answers.</p><div className="grid gap-2">{quiz.questions.map((item, index) => <Button key={item.id} type="button" variant="secondary" className="h-auto min-h-12 justify-between whitespace-normal text-left" onClick={() => go(index)}>Question {index + 1}<span>{answered(item.id) ? 'Answered' : 'Not answered — review'}</span></Button>)}</div><Button type="submit" className="justify-self-start" loading={submit.isPending}>Submit answers</Button></> : <>
+      {question ? <Question key={question.id} access={access} component={component} question={question} value={answers[String(question.id)]} change={value => setAnswers(previous => ({ ...previous, [String(question.id)]: value }))} /> : null}
+      <div className="flex flex-wrap justify-between gap-3"><Button type="button" variant="secondary" disabled={questionIndex === 0} onClick={() => go(questionIndex - 1)}>Previous question</Button><Button type="button" onClick={() => questionIndex < quiz.questions.length - 1 ? go(questionIndex + 1) : setReviewing(true)}>{questionIndex < quiz.questions.length - 1 ? 'Next question' : 'Review answers'}</Button></div>
+      <LearningDetails title="Go to a question"><label className="grid gap-2">Choose a question<NativeSelect aria-label="Choose a question" value={questionIndex} onChange={event => go(Number(event.target.value))}>{quiz.questions.map((item, index) => <option key={item.id} value={index}>Question {index + 1} · {answered(item.id) ? 'Answered' : 'Not answered'}</option>)}</NativeSelect></label></LearningDetails>
+    </>}
+  </form>
 }
 
 function LearningDocument({ access, component, asset }: { access: string; component: string; asset: string }) {
@@ -81,7 +103,7 @@ function LearningDocument({ access, component, asset }: { access: string; compon
   return <iframe className="h-[65vh] min-h-80 w-full rounded-xl border border-border" title="Learning document preview" src={query.data.url} />
 }
 
-function Asset({ access, component, asset, position, refresh }: { access: string; component: string; asset: string; position: number; refresh: () => void }) {
+function Asset({ access, component, asset, position, refresh, title }: { access: string; component: string; asset: string; position: number; refresh: () => void; title: string }) {
   const query = useLmsAsset(access, component, asset)
   const save = useLmsProgress(access, component)
   const last = useRef(0)
@@ -102,31 +124,91 @@ function Asset({ access, component, asset, position, refresh }: { access: string
     : embedded ? <iframe className="h-[55vh] min-h-64 w-full rounded-xl border border-border" title="Learning media" src={embedded} allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowFullScreen />
       : query.data.kind === 'external_link' ? <p className="rounded-xl bg-surface-2 p-5 text-sm text-muted">Open this learning resource in a new tab. The provider may ask you to sign in.</p>
     : query.data.kind === 'video' ? <video className="aspect-video w-full rounded-xl bg-black" controls src={url} onLoadedMetadata={event => { event.currentTarget.currentTime = resume.current; update(event.currentTarget) }} onTimeUpdate={event => update(event.currentTarget)} onEnded={event => update(event.currentTarget, true)} />
-      : query.data.kind === 'podcast' ? <audio className="w-full" controls src={url} onLoadedMetadata={event => { event.currentTarget.currentTime = resume.current; update(event.currentTarget) }} onTimeUpdate={event => update(event.currentTarget)} onEnded={event => update(event.currentTarget, true)} />
+      : query.data.kind === 'podcast' ? <CourseAudio heading={title} refreshSource={() => void query.refetch()} src={url} onLoadedMetadata={event => { event.currentTarget.currentTime = resume.current; update(event.currentTarget) }} onTimeUpdate={event => update(event.currentTarget)} onEnded={event => update(event.currentTarget, true)} />
         : query.data.kind === 'image' ? <img src={url} alt="Activity material" className="max-h-[65vh] max-w-full rounded-xl object-contain" /> : ['powerpoint', 'document'].includes(query.data.kind) ? <LearningDocument access={access} component={component} asset={asset} />
           : <iframe className="h-[65vh] min-h-80 w-full rounded-xl border border-border" title="Learning resource" src={url} />}
-    <div className="flex flex-wrap gap-2"><Button variant="ghost" size="sm" onClick={() => { refresh(); void query.refetch() }}><RefreshCw /> Refresh file</Button><Button asChild variant="ghost" size="sm"><a href={url} target="_blank" rel="noopener noreferrer"><ExternalLink /> Open resource</a></Button></div>
+    <LearningDetails title="File options"><div className="flex flex-wrap gap-2"><Button variant="ghost" size="sm" onClick={() => { refresh(); void query.refetch() }}><RefreshCw /> Refresh file</Button><Button asChild variant="ghost" size="sm"><a href={url} target="_blank" rel="noopener noreferrer"><ExternalLink /> Open resource</a></Button></div></LearningDetails>
   </div>
 }
 
-function Activity({ access, component }: { access: string; component: string }) {
+function Activity({ access, component, context, required }: { access: string; component: string; context?: string; required?: boolean | null }) {
   const query = useLmsActivity(access, component)
   const save = useLmsProgress(access, component)
   const [response, setResponse] = useState('')
+  const [notice, setNotice] = useState('')
   const [assetId, setAssetId] = useState('')
   useEffect(() => { setResponse(query.data?.response ?? '') }, [query.data?.response])
   if (query.error) return <ErrorState message={query.error.message} onRetry={() => void query.refetch()} />
   if (!query.data) return <Skeleton className="h-96" />
   const activity = query.data
   const asset = activity.assets.find(item => item.id === assetId) ?? activity.assets[0]
-  return <article className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-5"><header><Badge>{activity.kind}</Badge><h1 className="mt-3 break-words text-2xl font-bold tracking-tight">{activity.title}</h1></header>{activity.assets.length > 1 ? <label className="grid gap-2 text-sm font-medium">Learning resource<NativeSelect value={asset?.id ?? ''} onChange={event => { setAssetId(event.target.value); void query.refetch() }}>{activity.assets.map((item, index) => <option key={item.id} value={item.id}>{item.kind === 'video' ? 'Video' : item.kind === 'podcast' ? 'Audio' : item.kind === 'powerpoint' ? 'Slides' : 'Reading file'} {index + 1}</option>)}</NativeSelect></label> : null}{asset ? <Asset key={asset.id} access={access} component={component} asset={asset.id} position={activity.position_sec} refresh={() => { setAssetId(''); void query.refetch() }} /> : null}{activity.body.trim() ? <div className="prose min-w-0 max-w-none overflow-x-auto break-words dark:prose-invert [&>div+div]:mt-5 [&_p+p]:mt-3 [&_h2]:mt-5 [&_h2]:font-semibold" dangerouslySetInnerHTML={{ __html: activity.body }} /> : null}{activity.kind === 'quiz' ? <Quiz access={access} component={component} /> : activity.kind === 'assignment' ? <LmsWork access={access} component={component} /> : activity.reflection_work_required ? null : <><label className="grid gap-2 text-sm font-medium">Your notes or reflection<Textarea value={response} maxLength={20000} onChange={event => setResponse(event.target.value)} /></label><div className="flex flex-wrap gap-3"><Button variant="secondary" loading={save.isPending} onClick={() => save.mutate({ position_sec: null, response, complete: false }, { onSuccess: () => toast.success('Saved'), onError: error => toast.error(error.message) })}>Save notes</Button>{["live_session", "recording_placeholder"].includes(activity.kind) ? <p className="self-center text-sm text-muted">{activity.completed ? "Completed" : "Use the sessions and recordings panel for this activity."}</p> : <Button disabled={activity.completed || save.isPending} onClick={() => save.mutate({ position_sec: null, response, complete: true }, { onSuccess: () => toast.success('Activity completed'), onError: error => toast.error(error.message) })}>{activity.completed ? <CheckCircle2 /> : null}{activity.completed ? 'Completed' : 'Complete activity'}</Button>}</div></>}{activity.reflection_work_required ? <LmsReflection access={access} component={component} /> : null}</article>
+  return <article className="course-learning-activity">
+    <ActivityHeading title={activity.title} kind={activity.reflection_work_required ? 'reflection' : activity.kind} context={context} required={required} completed={activity.completed} />
+    {activity.assets.length > 1 ? <label className="grid gap-2 text-sm font-medium">Learning resource<NativeSelect value={asset?.id ?? ''} onChange={event => setAssetId(event.target.value)}>{activity.assets.map((item, index) => <option key={item.id} value={item.id}>{item.kind === 'video' ? 'Video' : item.kind === 'podcast' ? 'Audio' : item.kind === 'powerpoint' ? 'Slides' : 'Reading file'} {index + 1}</option>)}</NativeSelect></label> : null}
+    {asset ? <div className="course-content-card"><Asset key={asset.id} access={access} component={component} asset={asset.id} title={activity.title} position={activity.position_sec} refresh={() => { setAssetId(''); void query.refetch() }} /></div> : null}
+    {activity.body.trim() ? <section aria-label="Activity material" className="course-content-card">{asset && ['video', 'podcast', 'audio', 'live_session', 'recording_placeholder'].includes(activity.kind) ? <LearningDetails title="Learning notes and transcript"><div className="course-reading min-w-0 overflow-x-auto" dangerouslySetInnerHTML={{ __html: activity.body }} /></LearningDetails> : <div className="course-reading min-w-0 overflow-x-auto" dangerouslySetInnerHTML={{ __html: activity.body }} />}</section> : null}
+    {activity.kind === 'quiz' ? <div className="course-content-card"><Quiz access={access} component={component} /></div> : activity.kind === 'assignment' ? <div className="course-content-card"><LmsWork access={access} component={component} /></div> : activity.reflection_work_required ? null : <section className="course-complete-panel">
+      <LearningDetails title={response ? 'Your notes' : 'Add personal notes (optional)'}><div className="course-notes"><label className="grid gap-3 font-semibold">Your notes<Textarea value={response} maxLength={20000} placeholder="Write what you learned and how you will apply it…" onChange={event => { setResponse(event.target.value); setNotice('') }} /></label><Button className="justify-self-start" variant="secondary" loading={save.isPending} onClick={() => save.mutate({ position_sec: null, response, complete: false }, { onSuccess: () => setNotice('Notes saved'), onError: error => toast.error(error.message) })}>Save notes</Button></div></LearningDetails>
+      <div className="course-complete-action">{['live_session', 'recording_placeholder'].includes(activity.kind) ? <p className="text-muted">{activity.completed ? 'Completed' : 'Use Sessions and recordings for this activity.'}</p> : <><p>{activity.completed ? 'You have completed this activity.' : 'Finished with this activity?'}</p><Button disabled={activity.completed || save.isPending} loading={save.isPending} onClick={() => save.mutate({ position_sec: null, response, complete: true }, { onSuccess: () => setNotice('Activity completed'), onError: error => toast.error(error.message) })}>{activity.completed ? <CheckCircle2 /> : null}{activity.completed ? 'Completed' : 'Complete activity'}</Button></>}</div>
+    </section>}
+    {notice ? <p role="status" className="course-save-notice">{notice}</p> : null}
+    {activity.reflection_work_required ? <LmsReflection access={access} component={component} /> : null}
+  </article>
 }
 
 export function LmsLearningPage() {
   const { accessId = '' } = useParams()
   const [params, setParams] = useSearchParams()
   const query = useLmsPlayer(accessId)
-  const selected = params.get('activity') ?? query.data?.resume_component_id ?? query.data?.weeks.flatMap(week => week.components)[0]?.id ?? ''
-  const locked = query.data?.weeks.flatMap(week => week.components).find(item => item.id === selected)?.locked ?? false
-  return <main className="relative isolate min-h-screen px-4 py-6 sm:px-8"><Backdrop variant="storyboard" /><div className="relative z-10 mx-auto max-w-7xl"><Button asChild variant="ghost"><Link to="/learn"><ArrowLeft /> My learning</Link></Button>{query.data ? <LmsAchievement access={accessId} /> : null}{query.data?.has_delivery ? <LmsDelivery access={accessId} component={selected} openByDefault={query.data.weeks.some(week => week.components.some(item => item.id === selected && ['live_session', 'recording_placeholder'].includes(item.kind)))} /> : null}{query.error ? <ErrorState message={query.error.message} onRetry={() => void query.refetch()} /> : !query.data ? <Skeleton className="mt-6 h-96" /> : <div className="mt-6 grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[280px_minmax(0,1fr)]"><aside className="grid max-h-[45dvh] gap-3 overflow-y-auto rounded-2xl border border-border bg-surface p-4 lg:sticky lg:top-6 lg:max-h-[calc(100dvh-9rem)]"><h2 className="mb-2 font-semibold">{query.data.title}</h2>{query.data.weeks.map(week => <details key={week.id} open className="border-t border-border pt-3"><summary className="cursor-pointer text-sm font-semibold">{week.title}</summary><nav aria-label={week.title} className="mt-2 grid gap-1">{week.components.map(item => <button type="button" key={item.id} aria-current={selected === item.id ? 'page' : undefined} className={`flex items-start gap-2 rounded-lg p-2 text-left text-sm transition-colors ${selected === item.id ? 'bg-primary-soft text-primary' : 'hover:bg-surface-2'}`} onClick={() => setParams({ activity: item.id })}>{item.locked ? <LockKeyhole className="mt-0.5 size-4 shrink-0" /> : item.completed ? <CheckCircle2 className="mt-0.5 size-4 shrink-0" /> : <BookOpen className="mt-0.5 size-4 shrink-0" />}<span>{item.title}{item.required != null ? <span className="mt-1 block text-[11px] font-medium text-muted">{item.required ? 'Required' : 'Optional'}</span> : null}</span></button>)}</nav></details>)}</aside><Card className="min-w-0 p-5 sm:p-7">{locked ? <div className="grid gap-4"><EmptyState icon={<LockKeyhole />} title="This activity is locked" body="Pay its course stage or choose a content offer to unlock this activity." />{query.data.course_slug ? <Button asChild variant="secondary"><Link to={`/courses/${query.data.course_slug}`}>View course access options</Link></Button> : null}<Button asChild variant="ghost"><Link to="/account/instalments">Your course payments</Link></Button></div> : selected ? <Activity key={selected} access={accessId} component={selected} /> : <EmptyState icon={<BookOpen />} title="No activities available" body="Your access is saved. Contact the course administrator for the learning content." />}</Card></div>}</div></main>
+  const [outlineOpen, setOutlineOpen] = useState(true)
+  const [drawer, setDrawer] = useState(false)
+  const weekId = params.get('week') ?? ''
+  const selected = params.get('activity') ?? ''
+  const week = useLmsPlayerWeek(accessId, query.data ? weekId : '')
+  const activities = week.data?.pages.flatMap(page => page.week.components) ?? []
+  const activity = activities.find(item => item.id === selected)
+  const chooseWeek = (id: string) => setParams(previous => {
+    const next = new URLSearchParams(previous)
+    if (weekId === id) next.delete('week'); else next.set('week', id)
+    next.delete('activity')
+    return next
+  }, { preventScrollReset: true })
+  const chooseActivity = (id: string, targetWeek = weekId) => setParams(previous => {
+    const next = new URLSearchParams(previous)
+    if (targetWeek) next.set('week', targetWeek)
+    next.set('activity', id)
+    return next
+  }, { preventScrollReset: true })
+  const section = query.data?.weeks.find(item => item.id === weekId)
+  const index = activities.findIndex(item => item.id === selected)
+  const previous = activities[index - 1]
+  const next = activities[index + 1]
+  const sectionIndex = query.data?.weeks.findIndex(item => item.id === weekId) ?? -1
+  const previousSection = query.data?.weeks[sectionIndex - 1]
+  const nextSection = query.data?.weeks[sectionIndex + 1]
+  const pick = (id: string) => { chooseActivity(id); setDrawer(false) }
+  const outline = <div className="course-outline" aria-label="Course contents">
+    <div className="course-outline-header"><div><h2><BookOpen />Course contents</h2><p>{query.data?.weeks.length} Sections · {query.data?.component_count} activities</p></div><Button variant="ghost" size="icon-sm" aria-label="Hide course contents" className="hidden min-[1100px]:inline-flex" onClick={() => setOutlineOpen(false)}><PanelLeftClose /></Button></div>
+    <div className="course-outline-scroll" data-lenis-prevent>{query.data?.weeks.map((item, number) => <section key={item.id} className="course-outline-section">
+      <button type="button" aria-expanded={weekId === item.id} className="course-section-trigger" onClick={() => chooseWeek(item.id)}><span className="course-section-number">{number + 1}</span><span className="course-section-text"><strong>{sectionTitle(item.title)}</strong><small>{item.completed_count} of {item.component_count} activities completed</small></span><ChevronDown /></button>
+      {weekId === item.id ? <div className="course-outline-activities">{week.error ? <ErrorState message={week.error.message} onRetry={() => void week.refetch()} /> : !week.data ? <Skeleton className="h-32" /> : <nav aria-label={sectionTitle(item.title)}>{activities.map(child => <button type="button" key={child.id} aria-current={selected === child.id ? 'page' : undefined} className="course-outline-activity" onClick={() => pick(child.id)}><ActivityIcon kind={child.kind} /><span><strong>{child.title}</strong><small>{activityType(child.kind).label}{child.required != null ? ` · ${child.required ? 'Required' : 'Optional'}` : ''}</small><small className={cn('course-outline-status', child.completed && 'is-complete')}>{child.locked ? <><LockKeyhole />Locked</> : child.completed ? <><CheckCircle2 />Completed</> : null}</small></span></button>)}</nav>}{week.hasNextPage ? <Button variant="ghost" loading={week.isFetchingNextPage} onClick={() => void week.fetchNextPage()}>More activities</Button> : null}</div> : null}
+    </section>)}</div>
+  </div>
+  return <div className="course-workspace calm-learning min-h-screen text-base leading-relaxed"><div>
+    <div className="course-brand-bar"><Link to="/learn" aria-label="My learning"><Logo /></Link><Link to="/learn" className="text-sm font-medium"><ArrowLeft className="size-4" />My Learning</Link></div>
+    {query.error ? <div className="course-body"><ErrorState message={query.error.message} onRetry={() => void query.refetch()} /></div> : !query.data ? <div className="course-body"><Skeleton className="h-24" /><Skeleton className="mt-6 h-[65vh]" /></div> : <>
+      <header className="course-topline"><div className="course-title"><h1>{query.data.title}</h1><p>{query.data.weeks.length} Sections · {query.data.component_count} activities</p></div><div className="course-progress"><div><span>Your progress</span><strong>{Math.round(query.data.progress_pct)}%</strong></div><Progress value={query.data.progress_pct} label="Course progress" className="h-2.5" /><p>{query.data.completed_count} of {query.data.component_count} activities completed</p></div></header>
+      <main className="course-body">{query.data.teaching_team?.length ? <details className="mb-5 rounded-xl border border-border bg-surface p-4"><summary className="cursor-pointer font-semibold">Your teaching team</summary><div className="mt-4 flex flex-wrap gap-5">{query.data.teaching_team.map(person => <div key={person.id} className="flex items-center gap-3"><Avatar name={person.name} src={person.avatar_url} /><div><p className="font-medium">{person.name}</p><p className="text-sm text-muted">{person.role === 'coach' ? 'Coach' : person.role === 'co_instructor' ? 'Assistant instructor' : person.role === 'lead_instructor' ? 'Lead instructor' : 'Instructor'}</p></div></div>)}</div></details> : null}<div className={cn('course-columns', !outlineOpen && 'is-outline-hidden')}>
+        {outlineOpen ? <aside>{outline}</aside> : null}
+        <div className="course-main"><div className="course-view-tools"><Button variant="ghost" className="hidden min-[1100px]:inline-flex" aria-pressed={!outlineOpen} onClick={() => setOutlineOpen(value => !value)}>{outlineOpen ? 'Focus on activity' : 'Show course contents'}</Button></div>
+          <Button variant="secondary" className="course-mobile-contents" onClick={() => { if (window.matchMedia('(min-width: 1100px)').matches) setOutlineOpen(true); else setDrawer(true) }}><ListTree />Course contents</Button>
+          {activity?.locked ? <div className="course-content-card grid gap-4"><EmptyState icon={<LockKeyhole />} title="This activity is locked" body="Pay its course stage or choose a content offer to unlock this activity." />{query.data.course_slug ? <Button asChild variant="secondary"><Link to={`/courses/${query.data.course_slug}`}>View course access options</Link></Button> : null}<Button asChild variant="ghost"><Link to="/account/instalments">Your course payments</Link></Button></div> : selected && weekId && !week.data ? week.error ? <ErrorState message={week.error.message} onRetry={() => void week.refetch()} /> : <Skeleton className="h-80" /> : selected ? <Activity key={selected} access={accessId} component={selected} context={section ? `${sectionTitle(section.title)}${index >= 0 ? ` · Activity ${index + 1} of ${section.component_count}` : ''}` : undefined} required={activity?.required} /> : <div className="course-content-card"><EmptyState icon={<BookOpen />} title={weekId ? 'Choose an activity' : 'Your next step starts here'} body="Open a section in Course contents to explore your learning activities." action={query.data.resume_component_id ? <Button onClick={() => chooseActivity(query.data!.resume_component_id!, query.data!.resume_week_id ?? '')}>Continue learning</Button> : <Button variant="secondary" onClick={() => { if (query.data?.weeks[0]) { chooseWeek(query.data.weeks[0].id); if (!window.matchMedia('(min-width: 1100px)').matches) setDrawer(true) } }}>Explore course contents</Button>} /></div>}
+          {query.data.has_delivery ? <LmsDelivery access={accessId} component={selected} openByDefault={!!activity && ['live_session', 'recording_placeholder'].includes(activity.kind)} /> : null}
+          {selected && index >= 0 ? <ActivityNavigation previous={previous?.title ?? (previousSection ? sectionTitle(previousSection.title) : undefined)} next={next?.title ?? (week.hasNextPage ? 'More activities in this section' : nextSection ? sectionTitle(nextSection.title) : undefined)} onPrevious={() => previous ? chooseActivity(previous.id) : previousSection && chooseWeek(previousSection.id)} onNext={() => next ? chooseActivity(next.id) : week.hasNextPage ? void week.fetchNextPage() : nextSection && chooseWeek(nextSection.id)} /> : null}
+          <LmsAchievement access={accessId} />
+        </div>
+      </div></main>
+      <Dialog open={drawer} onOpenChange={setDrawer}><DialogContent title="Course contents" side="left" className="course-outline-drawer w-[min(360px,92vw)]">{outline}</DialogContent></Dialog>
+    </>}
+  </div></div>
 }

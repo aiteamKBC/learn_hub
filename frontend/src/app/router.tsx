@@ -1,6 +1,5 @@
 import { Award, BookOpen, Building2, ClipboardCheck, CreditCard, DollarSign, FileBarChart, LayoutDashboard, LifeBuoy, Megaphone, MessageSquare, Network, Radio, Settings, ShieldCheck, Star, Users, Wallet } from 'lucide-react'
-import { Suspense, type ReactNode } from 'react'
-import { lazy, setPrefetchRoutes } from '@/lib/prefetch'
+import { lazy, Suspense, type ReactNode } from 'react'
 import { createBrowserRouter, Navigate, Outlet, useLocation } from 'react-router-dom'
 
 import { BusinessLayout } from '@/components/layout/BusinessLayout'
@@ -47,6 +46,7 @@ const CartPage = named(() => import('@/pages/shop/CartPage'), 'CartPage')
 const CheckoutSuccessPage = named(() => import('@/pages/shop/CheckoutSuccessPage'), 'CheckoutSuccessPage')
 const CheckoutPayPage = named(() => import('@/pages/shop/CheckoutPayPage'), 'CheckoutPayPage')
 const PlansPage = named(() => import('@/pages/shop/PlansPage'), 'PlansPage')
+const InstructorProfilePage = named(() => import('@/pages/InstructorProfilePage'), 'InstructorProfilePage')
 const InstructorsPage = named(() => import('@/pages/InstructorsPage'), 'InstructorsPage')
 const CoInstructorsPage = named(() => import('@/pages/CoInstructorsPage'), 'CoInstructorsPage')
 const WishlistPage = named(() => import('@/pages/shop/WishlistPage'), 'WishlistPage')
@@ -55,9 +55,6 @@ const CourseInstalmentsPage = named(() => import('@/pages/shop/CourseInstalments
 const PlayerPage = named(() => import('@/pages/learn/PlayerPage'), 'PlayerPage')
 const LmsLearningPage = named(() => import('@/pages/learn/LmsLearningPage'), 'LmsLearningPage')
 const CertificatesPage = named(() => import('@/pages/learner/CertificatesPage'), 'CertificatesPage')
-const CoachingPage = named(() => import('@/pages/learner/CoachingPage'), 'CoachingPage')
-const CoachWorkspacePage = named(() => import('@/pages/learner/CoachWorkspacePage'), 'CoachWorkspacePage')
-const ConsoleCoachingPage = named(() => import('@/pages/console/CoachingPage'), 'ConsoleCoachingPage')
 const LearnerLiveSessionsPage = named(() => import('@/pages/learner/LiveSessionsPage'), 'LiveSessionsPage')
 const AchievementsPage = named(() => import('@/pages/learner/AchievementsPage'), 'AchievementsPage')
 const RequiredTrainingPage = named(() => import('@/pages/learner/RequiredTrainingPage'), 'RequiredTrainingPage')
@@ -262,6 +259,7 @@ export const router = createBrowserRouter([{ element: <SiteRoot />, children: [
       { path: '/cookies', element: page(<InfoPage />) },
       { path: '/plans', element: page(<PlansPage />) },
       { path: '/instructors', element: page(<InstructorsPage />) },
+      { path: '/instructors/:slug', element: page(<InstructorProfilePage />) },
       { path: '/co-instructors', element: page(<CoInstructorsPage />) },
       { path: '/verify', element: page(<VerifyPage />) },
       { path: '/verify/:code', element: page(<VerifyPage />) },
@@ -278,10 +276,6 @@ export const router = createBrowserRouter([{ element: <SiteRoot />, children: [
           { path: '/learn', element: page(<MyLearningPage />) },
           { path: '/learn/browse', element: page(<BrowseCoursesPage />) },
           { path: '/learn/live', element: page(<LearnerLiveSessionsPage />), handle: { art: 'storyboard' } },
-          { path: '/learn/coaching', element: page(<CoachingPage />), handle: { art: 'bubbles' } },
-          { path: '/learn/coaching/:planId', element: page(<CoachingPage />), handle: { art: 'bubbles' } },
-          { path: '/coach', element: page(<CoachWorkspacePage />), handle: { art: 'timetable' } },
-          { path: '/coach/:planId', element: page(<CoachWorkspacePage />), handle: { art: 'timetable' } },
           { path: '/learn/certificates', element: page(<CertificatesPage />), handle: { art: 'guilloche' } },
           { path: '/learn/achievements', element: page(<AchievementsPage />), handle: { art: 'honeycomb' } },
           { path: '/learn/required', element: page(<RequiredTrainingPage />), handle: { art: 'checklist' } },
@@ -404,7 +398,6 @@ export const router = createBrowserRouter([{ element: <SiteRoot />, children: [
       { path: 'approvals', element: page(<ConsoleApprovalsPage />), handle: { art: 'stamp' } },
       { path: 'reviews', element: page(<ConsoleReviewsPage />), handle: { art: 'bubbles' } },
       { path: 'communications', element: page(<ConsoleCommunicationsPage />), handle: { art: 'bubbles' } },
-      { path: 'coaching', element: page(<ConsoleCoachingPage />), handle: { art: 'bubbles' } },
       { path: 'certificates', element: page(<ConsoleCertificatesPage />), handle: { art: 'guilloche' } },
       { path: 'companies', element: page(<ConsoleCompaniesPage />), handle: { art: 'contours' } },
       { path: 'workforce', element: page(<ConsoleWorkforcePage />), handle: { art: 'orgchart' } },
@@ -421,5 +414,3 @@ export const router = createBrowserRouter([{ element: <SiteRoot />, children: [
   },
   { path: '*', element: <Outlet /> },
 ]}])
-
-setPrefetchRoutes(router.routes)

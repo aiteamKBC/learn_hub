@@ -1,0 +1,182 @@
+.lms-course-card {
+  container: lms-course-card / inline-size;
+}
+
+.lms-course-card-layout {
+  display: grid;
+  min-width: 0;
+  align-items: center;
+}
+
+.lms-course-cover {
+  order: -1;
+  width: 100%;
+  max-width: 36rem;
+  justify-self: center;
+}
+
+.lms-course-cover-image {
+  display: block;
+  width: 100%;
+  height: auto;
+  /* Keep the logo and title edge straight; bevel only the lower artwork corner. */
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 6% 100%, 0 92%);
+}
+
+.lms-course-metadata {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem 1rem;
+}
+
+.lms-course-metadata > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.lms-course-programme {
+  grid-column: 1 / -1;
+}
+
+@container lms-course-card (min-width: 38rem) {
+  .lms-course-metadata {
+    grid-template-columns: 1fr 1fr 1.4fr;
+  }
+}
+
+@container lms-course-card (min-width: 56rem) {
+  .lms-course-card-layout {
+    grid-template-columns: minmax(0, 1fr) minmax(20rem, 36%);
+  }
+
+  .lms-course-cover {
+    order: 0;
+    max-width: none;
+  }
+}
+
+.lms-review-workspace {
+  min-width: 0;
+  container: lms-review / inline-size;
+  overflow-wrap: anywhere;
+}
+
+/* Only an open course uses the wider review workspace; catalogue layouts stay intact. */
+main:has(> .lms-review-workspace) {
+  max-width: none;
+  padding-inline: clamp(1rem, 1.6vw, 1.5rem);
+}
+
+.lms-review-heading { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 1rem; }
+.lms-review-heading > .min-w-0 { flex-basis: 20rem; }
+.lms-review-status { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; margin-top: 0.5rem; font-size: 0.8rem; color: var(--text-muted); }
+.lms-review-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.lms-review-activity { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
+.lms-review-activity > * { min-width: 0; }
+.lms-review-activity-tabs { display: flex; overflow-x: auto; border-bottom: 1px solid var(--border); }
+.lms-review-activity-tabs > button { flex-shrink: 0; min-height: 3rem; padding: 0.75rem 1rem; border-bottom: 2px solid transparent; font-size: 0.9rem; font-weight: 600; color: var(--text-muted); }
+.lms-review-activity-tabs > button[aria-selected=true] { border-color: var(--primary); color: var(--text); }
+.lms-review-price-fields { display: grid; gap: 1.25rem; }
+.lms-review-price-fields > label { grid-template-rows: auto 1fr auto; align-content: end; }
+.lms-review-price-fields > label > :last-child { grid-row: 3; align-self: end; }
+.lms-preview-content > .prose { width: 100%; max-width: 76ch; margin-inline: auto; font-size: 1.05rem; line-height: 1.9; }
+.lms-review-workspace .course-outline-scroll { max-height: calc(100dvh - 20rem); }
+.lms-review-workspace .course-columns > aside { top: 5rem; }
+
+@media (min-width: 700px) {
+  .lms-review-price-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 699px) {
+  .lms-review-heading > .min-w-0 { flex-basis: 100%; }
+  .lms-review-actions { width: 100%; }
+  .lms-review-actions > button { flex: 1 1 auto; }
+  .lms-review-workspace > nav { overflow-x: auto; flex-wrap: nowrap; }
+  .lms-review-workspace > nav > button { flex-shrink: 0; }
+}
+
+.lms-review-display,
+.lms-review-layout {
+  display: grid;
+  min-width: 0;
+  gap: 1.25rem;
+  align-items: start;
+}
+
+.lms-review-display > *,
+.lms-review-layout > * {
+  min-width: 0;
+}
+
+.lms-review-week-list {
+  max-height: min(40dvh, 24rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+@container lms-review (min-width: 58rem) {
+  .lms-review-display {
+    grid-template-columns: minmax(0, 1fr) 20rem;
+  }
+
+  .lms-review-layout {
+    grid-template-columns: 17.5rem minmax(0, 1fr);
+  }
+
+  .lms-review-weeks {
+    position: sticky;
+    top: 5rem;
+  }
+
+  .lms-review-week-list {
+    max-height: calc(100dvh - 9rem);
+  }
+}
+
+/* Match the reference's compact activity header and keep tools out of the preview. */
+.lms-review-workspace .course-activity-heading > .course-type-icon { display: none; }
+.lms-review-workspace .course-activity-heading > .min-w-0 { display: flex; flex-direction: column; }
+.lms-review-workspace .course-activity-meta { order: -1; margin-top: 0; margin-bottom: .75rem; margin-left: 0; }
+.lms-review-workspace .course-activity-context { order: 1; margin: .5rem 0 0; }
+.lms-review-workspace .course-activity-heading h2 { font-size: clamp(1.2rem, 1.6vw, 1.6rem); }
+.lms-review-workspace .course-content-card { padding: clamp(1rem, 1.8vw, 1.75rem); gap: 1.25rem; }
+.lms-review-workspace .course-outline-scroll { max-height: calc(100dvh - 18rem); }
+
+/* Management stays separate from the current activity. */
+.lms-review-mobile-nav { display: none; }
+.lms-review-workspace .course-view-tools { margin-bottom: -.75rem; }
+.lms-review-workspace .course-activity-meta { order: 0; margin: .65rem 0 0; }
+.lms-review-workspace .course-activity-context { order: 0; margin: 0 0 .5rem; }
+.lms-review-workspace .course-activity-heading h2 { font-size: clamp(1.4rem, 1.8vw, 1.8rem); }
+.lms-review-workspace .course-content-card { gap: 1.75rem; }
+.lms-review-workspace .course-outline-filters { padding: 1rem; }
+.lms-review-workspace .course-outline-filters .learning-details { border: 0; }
+.lms-review-workspace .course-outline-filters summary { padding-inline: .25rem; color: var(--text-muted); }
+.lms-review-workspace .course-outline-filters .learning-details-body { padding: .5rem 0; }
+.lms-review-status { font-size: .9375rem; }
+.lms-review-actions { align-items: center; }
+.lms-review-management { gap: .25rem; }
+.lms-review-management > button { font-size: 1rem; }
+@media (max-width: 899px) {
+  .lms-review-mobile-nav { display: grid; gap: .5rem; font-weight: 600; }
+  .lms-review-workspace > .lms-review-management { display: none; }
+}
+
+.lms-activity-mobile-nav { display: none; }
+@media (max-width: 699px) {
+  .lms-activity-mobile-nav { display: grid; gap: .5rem; }
+  .lms-review-activity .lms-review-activity-tabs { display: none; }
+}
+@media (min-width: 1100px) {
+  .lg\:grid:has(.lms-review-workspace.is-focused) { grid-template-columns: minmax(0, 1fr); }
+  .lg\:grid:has(.lms-review-workspace.is-focused) > .hidden:has(> .vt-sidebar) { display: none; }
+  .lg\:fixed:has(+ .lg\:grid .lms-review-workspace.is-focused) { left: 0; }
+  .lms-review-workspace.is-focused { max-width: 82rem; margin-inline: auto; }
+}
+
+.lms-review-mobile-actions { display: none; }
+@media (max-width: 699px) {
+  .lms-review-desktop-actions { display: none; }
+  .lms-review-mobile-actions { display: block; width: 100%; }
+  .lms-review-mobile-actions .lms-review-actions { display: grid; }
+}

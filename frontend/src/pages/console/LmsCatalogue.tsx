@@ -1,4 +1,4 @@
-import { BookOpen, ChevronRight, Eye, EyeOff, RefreshCw, Users } from 'lucide-react'
+import { BookOpen, CalendarClock, CalendarDays, ChevronRight, Eye, EyeOff, Film, ImageOff, ImagePlus, RefreshCw, ShieldCheck, Users, Video } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { Badge } from '@/components/ui/badge'
@@ -14,27 +14,51 @@ import { useDebounced } from '@/features/org/ui'
 import { shortDate } from '@/lib/format'
 import { Link, useNavigate } from '@/lib/router'
 import { toast } from '@/lib/toast'
+import './LmsCourseLayout.css'
+import { coverImage } from '@/features/catalogue/coverImage'
 
 const STATUS: Record<string, string> = { review: 'Needs review', live: 'Live', mix: 'Live & recorded', future: 'Upcoming live', recorded: 'Recorded' }
+const STATUS_COLOUR: Record<string, string> = {
+  future: 'border-sky-300 bg-sky-50 text-sky-800 dark:border-sky-700 dark:bg-sky-950 dark:text-sky-200',
+  live: 'border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-700 dark:bg-emerald-950 dark:text-emerald-200',
+  mix: 'border-orange-300 bg-orange-50 text-orange-800 dark:border-orange-700 dark:bg-orange-950 dark:text-orange-200',
+  recorded: 'border-violet-300 bg-violet-50 text-violet-800 dark:border-violet-700 dark:bg-violet-950 dark:text-violet-200',
+}
+
+const DELIVERY_FILTERS = [
+  { value: '', countKey: 'all', label: 'All courses', icon: BookOpen },
+  { value: 'future', countKey: 'future', label: 'Upcoming live', icon: CalendarClock },
+  { value: 'mix', countKey: 'mix', label: 'Live & recorded', icon: Video },
+  { value: 'recorded', countKey: 'recorded', label: 'Recorded', icon: Film },
+] as const
+
+function CourseCover({ url, title }: { url: string; title: string }) {
+  const [failedUrl, setFailedUrl] = useState('')
+  const failed = url === failedUrl
+  return <div className="lms-course-cover">
+    {url && !failed ? <img {...coverImage(url)} alt={`${title} cover`} width={1586} height={992} className="lms-course-cover-image" loading="lazy" decoding="async" onError={() => setFailedUrl(url)} /> : <div className="flex aspect-[8/5] flex-col items-center justify-center gap-3 bg-surface-2 p-6 text-center text-muted"><ImageOff className="size-8" /><span>{url && failed ? 'Course image unavailable' : 'No course image'}</span></div>}
+  </div>
+}
 
 function CatalogueCard({ row, back }: { row: CatalogueRow; back: string }) {
   const publication = useLmsPublication(row.id)
   const archive = useLmsArchive(row.id)
   const navigate = useNavigate()
   const path = `/console/courses/lms/${row.id}?back=${encodeURIComponent(back)}`
-  return <Card className="overflow-hidden">
-    <div className="grid min-w-0 md:grid-cols-[minmax(0,1fr)_260px]">
-      <div className="min-w-0 p-5 sm:p-6">
-        <div className="mb-3 flex flex-wrap items-center gap-2"><Badge>Bunny verified</Badge><Badge>{row.archived || !row.source_present ? 'Archived' : STATUS[row.activity_status]}</Badge><span className="ml-auto flex items-center gap-2 text-sm text-muted">{row.is_public ? 'Shown' : 'Hidden'}<Switch aria-label={`Show ${row.title || row.source_title}`} checked={row.is_public} disabled={publication.isPending || row.archived || !row.source_present} onCheckedChange={on => on ? navigate(`${path}&section=display`) : publication.mutate({ visible: false }, { onSuccess: () => toast.success('Course hidden'), onError: error => toast.error(error.message) })} /></span></div>
-        <h2 className="text-xl font-semibold leading-snug"><Link className="hover:text-primary hover:underline" to={path}>{row.title || row.source_title}</Link></h2>
-        {row.assigned_tutor_name ? <p className="mt-2 font-medium">Instructor: {row.assigned_tutor_name}</p> : null}{row.description ? <p className="mt-3 line-clamp-2 leading-relaxed text-muted">{row.description}</p> : null}
-        <dl className="mt-5 flex flex-wrap gap-x-6 gap-y-3 text-base"><div><dt className="text-sm text-muted">Programme</dt><dd className="font-medium">{row.source_programme || 'Unassigned'}</dd></div>{row.source_cohort ? <div><dt className="text-sm text-muted">Cohort</dt><dd>{row.source_cohort}</dd></div> : null}{row.source_group ? <div><dt className="text-sm text-muted">Group</dt><dd>{row.source_group}</dd></div> : null}{row.tutor ? <div><dt className="text-sm text-muted">Tutor</dt><dd>{row.tutor}</dd></div> : null}</dl>
-        <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-muted"><span>{row.week_count} weeks</span><span>{row.component_count} activities</span><span>{row.bunny_video_count} Bunny videos</span><span className="flex items-center gap-2"><Users className="size-4" />{row.source_learners == null ? 'LMS learner count unavailable' : `${row.source_learners} LMS learners`} / {row.platform_learners} here</span></div>
-        {row.start_date || row.end_date ? <p className="mt-3 text-sm text-muted">{row.start_date ? shortDate(row.start_date) : 'Start not set'} – {row.end_date ? shortDate(row.end_date) : 'End not set'}</p> : null}
+  const title = row.title || row.source_title
+  const verified = row.bunny_collection_count > 0 && row.bunny_video_count > 0
+  return <Card className="lms-course-card overflow-hidden transition-colors hover:border-primary/40 focus-within:border-primary/50">
+    <div className="lms-course-card-layout">
+      <div className="min-w-0 p-4 [overflow-wrap:anywhere] sm:p-6">
+        <div className="flex flex-wrap items-center gap-2.5"><h2 className="mr-1 text-xl font-semibold leading-snug"><Link className="hover:text-primary hover:underline" to={path}>{title}</Link></h2><Badge tone="info" className="border border-info/30 px-2.5 py-1 text-[13px]">LMS</Badge><Badge className={`border px-2.5 py-1 text-[13px] ${STATUS_COLOUR[row.activity_status] ?? 'border-border'}`}>{row.archived || !row.source_present ? 'Archived' : STATUS[row.activity_status]}</Badge></div>
+        {row.description ? <p className="mt-3 line-clamp-2 leading-relaxed text-muted">{row.description}</p> : null}
+        <dl className="lms-course-metadata mt-4 text-base"><div className="lms-course-programme"><dt className="text-sm text-muted">Programme</dt><dd className="font-medium">{row.source_programme || 'Unassigned'}</dd></div>{row.source_cohort ? <div><dt className="text-sm text-muted">Cohort</dt><dd>{row.source_cohort}</dd></div> : null}{row.source_group ? <div><dt className="text-sm text-muted">Group</dt><dd>{row.source_group}</dd></div> : null}{row.assigned_tutor_name || row.tutor ? <div><dt className="text-sm text-muted">Instructor</dt><dd>{row.assigned_tutor_name || row.tutor}</dd></div> : null}</dl>
+        <div className="mt-4 flex flex-wrap items-center gap-2"><Badge className="border border-border px-3 py-1.5 text-sm"><strong>{row.week_count}</strong> weeks</Badge><Badge className="border border-border px-3 py-1.5 text-sm"><strong>{row.component_count}</strong> activities</Badge><Badge className="border border-violet-300 bg-violet-50 px-3 py-1.5 text-sm text-violet-800 dark:border-violet-700 dark:bg-violet-950 dark:text-violet-200"><Users />{row.source_learners == null ? 'LMS count unavailable' : `${row.source_learners} LMS learners`}</Badge><Badge tone="primary" className="border border-primary/25 px-3 py-1.5 text-sm"><Users />{row.platform_learners} LearnHub learners</Badge></div>
+        <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-muted">{row.start_date || row.end_date ? <p className="flex items-center gap-2"><CalendarDays className="size-4" />{row.start_date ? shortDate(row.start_date) : 'Start not set'} – {row.end_date ? shortDate(row.end_date) : 'End not set'}</p> : null}{verified ? <span className="flex items-center gap-1.5 text-success"><ShieldCheck className="size-4" />Bunny verified · {row.bunny_video_count} videos</span> : row.activity_status === 'future' ? <span>Recordings are optional before teaching starts</span> : null}</div>
       </div>
-      {row.image_url ? <img src={row.image_url} alt={`${row.title || row.source_title} cover`} className="order-first aspect-video h-full max-h-72 w-full bg-surface-2 object-contain md:order-none md:aspect-auto" loading="lazy" /> : <div className="hidden items-center justify-center gap-3 bg-surface-2 text-muted md:flex"><BookOpen className="size-8" /><span>No course image</span></div>}
+      <CourseCover url={row.image_url} title={title} />
     </div>
-    <div className="flex flex-wrap items-center gap-3 border-t border-border bg-surface-2/40 px-5 py-3 sm:px-6">{row.archived && row.source_present ? <Button variant="secondary" loading={archive.isPending} onClick={() => archive.mutate(false, { onSuccess: () => toast.success('Listing restored as hidden'), onError: error => toast.error(error.message) })}>Restore local listing</Button> : null}<Button asChild variant="secondary"><Link to={path}><BookOpen /> Open course <ChevronRight /></Link></Button><Button asChild variant="ghost"><Link to={`${path}&section=display`}>{row.is_public ? <Eye /> : <EyeOff />} Price and display</Link></Button></div>
+    <div className="flex flex-wrap items-center gap-3 border-t border-border bg-surface-2/40 px-4 py-3 sm:px-6">{row.archived && row.source_present ? <Button variant="secondary" loading={archive.isPending} onClick={() => archive.mutate(false, { onSuccess: () => toast.success('Listing restored as hidden'), onError: error => toast.error(error.message) })}>Restore local listing</Button> : null}<Button asChild><Link to={path}><BookOpen /> Open course <ChevronRight /></Link></Button><Button asChild variant="secondary"><Link to={`${path}&section=display`}>Pricing and display</Link></Button><Button asChild size="icon" variant="ghost"><Link to={`${path}&section=display`} aria-label={`Edit course image for ${title}`}><ImagePlus /></Link></Button><span className="ml-auto flex items-center gap-2 text-sm text-muted">{row.is_public ? <Eye className="size-4" /> : <EyeOff className="size-4" />}{row.is_public ? 'Shown' : 'Hidden'}<Switch aria-label={`Show ${title}`} checked={row.is_public} disabled={publication.isPending || row.archived || !row.source_present} onCheckedChange={on => on ? navigate(`${path}&section=display`) : publication.mutate({ visible: false }, { onSuccess: () => toast.success('Course hidden'), onError: error => toast.error(error.message) })} /></span></div>
   </Card>
 }
 
@@ -77,10 +101,14 @@ export function LmsCatalogue() {
       <details className="mt-4"><summary className="cursor-pointer py-2 font-medium text-primary">More filters</summary><div className="mt-3 grid gap-4 sm:grid-cols-2 xl:grid-cols-4"><Field label="Course title">{props => <NativeSelect {...props} value={filters.course} onChange={event => set('source-course', event.target.value)}><option value="">All courses</option>{facets.data?.courses.map(option => <option key={option.id} value={option.id}>{option.label}</option>)}</NativeSelect>}</Field><Field label="Tutor">{props => <NativeSelect {...props} value={filters.tutor} onChange={event => set('tutor', event.target.value)}><option value="">All tutors</option>{facets.data?.tutors.map(tutor => <option key={tutor}>{tutor}</option>)}</NativeSelect>}</Field><Field label="Visibility">{props => <NativeSelect {...props} value={filters.visibility} onChange={event => set('visibility', event.target.value)}><option value="">Shown and hidden</option><option value="shown">Shown to learners</option><option value="hidden">Hidden from learners</option><option value="archived">Archived references</option></NativeSelect>}</Field></div></details>
       {facets.error ? <ErrorState message={facets.error.message} onRetry={() => void facets.refetch()} /> : null}
     </Card>
-    <nav aria-label="Course delivery categories" className="flex flex-wrap gap-2">{[['', 'All courses'], ['future', 'Upcoming live'], ['mix', 'Live & recorded'], ['recorded', 'Recorded']].map(([value, label]) => <Button key={value} variant={filters.activity === value ? 'primary' : 'secondary'} aria-pressed={filters.activity === value} onClick={() => set('activity', value!)}>{label}</Button>)}{Object.values(filters).some(Boolean) ? <Button variant="ghost" onClick={() => { setSearch(''); setParams({ tab: 'lms-content' }, { replace: true }) }}>Reset filters</Button> : null}</nav>
-    <p className="text-sm text-muted">Only LMS courses with a verified Bunny collection containing videos. Source files and activities inside those courses stay together.</p>
+    <nav aria-label="Course delivery categories" className="grid grid-cols-2 gap-3 lg:grid-cols-4">{DELIVERY_FILTERS.map(({ value, countKey, label, icon: Icon }) => {
+      const count = query.data?.pages[0]?.counts?.[countKey]
+      const active = filters.activity === value
+      return <button type="button" key={countKey} aria-pressed={active} aria-label={`${label}${count == null ? '' : `, ${count} courses`}`} onClick={() => set('activity', value)} className={`flex min-h-24 items-start gap-3 rounded-2xl border p-4 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${active ? 'border-primary bg-primary-soft text-primary' : 'border-border bg-surface hover:border-primary/40'}`}><span className={`mt-0.5 rounded-xl p-2 ${active ? 'bg-surface/70' : 'bg-surface-2 text-muted'}`}><Icon className="size-5" /></span><span className="min-w-0"><span className="block text-sm font-medium sm:text-base">{label}</span><span className="mt-1 block text-3xl font-semibold tabular-nums">{count == null ? <span className="inline-block h-8 w-12 animate-pulse rounded bg-surface-2" aria-label="Loading count" /> : count.toLocaleString('en-GB')}</span></span></button>
+    })}</nav>
+    <div className="flex flex-wrap items-center justify-between gap-3"><p className="max-w-3xl text-sm text-muted">Upcoming courses can appear before recordings are available. Finished courses require verified Bunny recordings.</p>{Object.values(filters).some(Boolean) ? <Button variant="ghost" onClick={() => { setSearch(''); setParams({ tab: 'lms-content' }, { replace: true }) }}>Reset filters</Button> : null}</div>
     {query.data?.pages[0]?.qualification_error ? <p role="alert" className="rounded-xl bg-warning-soft p-4">Bunny verification could not finish. The last verified set is retained. Refresh to retry.</p> : null}
-    {query.error ? <ErrorState message={query.error.message} onRetry={() => void query.refetch()} /> : query.isPending ? <><Skeleton className="h-64" /><Skeleton className="h-64" /></> : rows.length ? <div className="grid gap-4">{rows.map(row => <CatalogueCard key={row.id} row={row} back={back} />)}</div> : <EmptyState icon={<BookOpen />} title="No courses match these filters" body="Try a different programme, group or course name." />}
+    {query.error ? <ErrorState message={query.error.message} onRetry={() => void query.refetch()} /> : query.isPending ? <><Skeleton className="h-64" /><Skeleton className="h-64" /></> : rows.length ? <div className="grid gap-4">{rows.map(row => <CatalogueCard key={row.id} row={row} back={back} />)}</div> : <EmptyState icon={<BookOpen />} title={filters.activity === 'recorded' ? 'No recorded courses match' : 'No courses match these filters'} body={filters.activity === 'recorded' ? 'A course moves here when its LMS end date arrives and its Bunny recordings are verified.' : 'Try a different programme, group or course name.'} />}
     {query.hasNextPage ? <Button variant="secondary" loading={query.isFetchingNextPage} onClick={() => void query.fetchNextPage()}>Load more courses</Button> : null}
     {query.data?.pages[0]?.refresh_failed ? <p role="status" className="text-sm text-muted">The last LMS refresh could not complete. Saved settings and learner records are retained.</p> : null}
     <p className="text-sm text-muted">{lastRefresh ? `Last LMS refresh: ${new Date(lastRefresh).toLocaleString('en-GB')}. ` : ''}Teaching dates use the LMS time zone: Europe/London.</p>

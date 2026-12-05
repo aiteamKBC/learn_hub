@@ -346,7 +346,7 @@ class BunnyAdminTests(SchemaTransactionTestCase):
             self.row.source_metadata = {**common, **fields}
             self.assertEqual(catalogue_row(self.row)["activity_status"], expected)
         self.row.source_metadata = {**common, "end_date": iso(-1), "unready_recording_count": 1}
-        self.assertEqual(catalogue_row(self.row)["activity_status"], "review")
+        self.assertEqual(catalogue_row(self.row)["activity_status"], "recorded")
 
     def test_delivery_only_returns_requested_component_and_safe_join_link(self):
         payload = {

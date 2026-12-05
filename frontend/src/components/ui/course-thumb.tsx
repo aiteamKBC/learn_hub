@@ -1,4 +1,5 @@
 import { cn } from '@/lib/cn'
+import { coverImage } from '@/features/catalogue/coverImage'
 
 const coverImages: Record<string, string> = {
   development: '/course-covers/default-development.png',
@@ -52,43 +53,22 @@ export function defaultCourseCover(category?: string | null, title?: string | nu
   return fallbackImage
 }
 
-/** The built-in covers come in three sizes of WebP (the PNG sources stay in public/). */
-const coverSet = (png: string) => {
-  const base = png.replace(/\.png$/, '')
-  return { src: `${base}-960.webp`, srcSet: `${base}-480.webp 480w, ${base}-960.webp 960w, ${base}-1600.webp 1600w` }
-}
-
-/**
- * A course cover. The space is reserved (16:9) before it loads, so nothing moves.
- *  - `priority`: the main image of the page (above the fold) loads at once and first;
- *    everything else waits until it is near the screen.
- *  - `sizes`: how wide it shows, so the browser picks the smallest built-in cover that
- *    is sharp enough (uploaded covers are served as they are: the CDN has no resizing set up).
- *  - A cover that fails to load is swapped once for the category cover (never a retry loop).
- */
-export function CourseThumb({ src, title, category, className, priority = false, sizes = '(min-width: 1024px) 360px, (min-width: 640px) 50vw, 100vw' }: { src?: string | null; title: string; category?: string | null; className?: string; priority?: boolean; sizes?: string }) {
-  const fallback = coverSet(defaultCourseCover(category, title))
-  const own = src || null
+export function CourseThumb({ src, title, category, className }: { src?: string | null; title: string; category?: string | null; className?: string }) {
+  const fallbackSrc = defaultCourseCover(category, title)
 
   return (
     <img
-      src={own ?? fallback.src}
-      srcSet={own ? undefined : fallback.srcSet}
-      sizes={own ? undefined : sizes}
-      width={1600}
-      height={900}
+      {...coverImage(src || fallbackSrc)}
       alt=""
-      loading={priority ? 'eager' : 'lazy'}
-      fetchPriority={priority ? 'high' : 'auto'}
+      loading="lazy"
       decoding="async"
-      className={cn('aspect-video h-auto w-full rounded-md bg-surface-subtle object-cover', className)}
+      className={cn('aspect-video w-full rounded-md bg-surface-subtle object-cover', className)}
       onError={(event) => {
+        event.currentTarget.removeAttribute('srcset')
         const image = event.currentTarget
         if (image.dataset.fallbackApplied === 'true') return
         image.dataset.fallbackApplied = 'true'
-        image.srcset = fallback.srcSet
-        image.sizes = sizes
-        image.src = fallback.src
+        image.src = fallbackSrc
       }}
     />
   )
