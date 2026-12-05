@@ -160,6 +160,31 @@ class WalletTestCase(SchemaTransactionTestCase):
         with self.assertRaises(InsufficientTokens):
             self._spend(1)
 
+    def test_simultaneous_spends_cannot_overdraw_wallet(self):
+        self._grant(100)
+        barrier = Barrier(2)
+
+        def spend_once():
+            try:
+                with tenant_context(staff=True):
+                    barrier.wait(timeout=10)
+                    try:
+                        wallet.spend_tokens(
+                            user=self.user, scope="lecture", target_id=uuid.uuid4(), tokens=80
+                        )
+                        return "spent"
+                    except InsufficientTokens:
+                        return "insufficient"
+            finally:
+                connections.close_all()
+
+        with ThreadPoolExecutor(max_workers=2) as executor:
+            outcomes = list(executor.map(lambda _: spend_once(), range(2)))
+        self.assertCountEqual(outcomes, ["spent", "insufficient"])
+        with tenant_context(staff=True):
+            self.assertEqual(wallet.get_balance(self.user), 20)
+            self.assertEqual(TokenSpend.objects.filter(user=self.user).count(), 1)
+
     # ---------------------------------------------------------------- admin adjust
     def test_admin_adjust_positive(self):
         with tenant_context(user_id=str(self.staff.id), staff=True):

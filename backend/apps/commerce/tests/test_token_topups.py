@@ -354,3 +354,50 @@ class TokenTopUpWebhookTest(SchemaTransactionTestCase):
                 body.attempt_id = uuid.uuid4()
                 token_api.topup_checkout(SimpleNamespace(user=self.user), body)
                 self.assertNotEqual(checkout.call_args.kwargs["idempotency_key"], first_key)
+
+    def test_checkout_to_paid_or_failed_webhook_with_mocked_payment_provider(self):
+        with tenant_context(staff=True):
+            Currency.objects.update_or_create(
+                code="GBP",
+                defaults={
+                    "name": "Pound sterling",
+                    "exponent": 2,
+                    "is_active": True,
+                    "stripe_supported": True,
+                },
+            )
+        self.client.force_login(self.user)
+        with patch.object(
+            token_api.gateway, "create_checkout_session", return_value={"url": "https://test.invalid"}
+        ) as checkout:
+            response = self.client.post(
+                "/api/v1/commerce/tokens/topup/checkout",
+                {
+                    "amount_minor": 1000,
+                    "currency": "GBP",
+                    "success_url": "http://localhost/success",
+                    "cancel_url": "http://localhost/cancel",
+                    "attempt_id": str(uuid.uuid4()),
+                },
+                content_type="application/json",
+            )
+        self.assertEqual(response.status_code, 200, response.content)
+        meta = checkout.call_args.kwargs["metadata"]
+        unpaid = {
+            "id": f"cs_test_{uuid.uuid4().hex}",
+            "payment_status": "unpaid",
+            "amount_total": 1000,
+            "currency": "gbp",
+            "metadata": meta,
+        }
+        with tenant_context(staff=True):
+            webhooks.dispatch({"type": "checkout.session.completed", "data": {"object": unpaid}})
+            webhooks.dispatch({"type": "checkout.session.async_payment_failed", "data": {"object": unpaid}})
+            self.assertEqual(wallet.get_balance(self.user), 0)
+            paid = {**unpaid, "id": f"cs_test_{uuid.uuid4().hex}", "payment_status": "paid"}
+            event = {"type": "checkout.session.async_payment_succeeded", "data": {"object": paid}}
+            webhooks.dispatch(event)
+            webhooks.dispatch(event)
+            self.assertEqual(wallet.get_balance(self.user), 100)
+            self.assertEqual(TokenGrant.objects.filter(user=self.user).count(), 1)
+            self.assertEqual(TokenGrant.objects.get(user=self.user).purchase_quote["amount_minor"], 1000)
