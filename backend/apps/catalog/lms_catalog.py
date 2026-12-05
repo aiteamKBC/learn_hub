@@ -107,6 +107,10 @@ def purchase_bindings(courses, *, user=None):
                 )
         from apps.learning.lms_delivery import scope_for
 
+        from .access_duration import for_course
+
+        duration = for_course(by_id[row.course_id])
+
         result[row.course_id] = {
             "lms_source_course_id": row.pk,
             "lms_source_revision_id": row.published_revision_id,
@@ -115,6 +119,7 @@ def purchase_bindings(courses, *, user=None):
                 "approved": True,
                 "delivery_kind": row.delivery_kind,
                 "access_days": by_id[row.course_id].access_days,
+                **({"access_duration": duration} if duration else {}),
             },
         }
         if user is not None:

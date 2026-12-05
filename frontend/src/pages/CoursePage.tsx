@@ -18,6 +18,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { useCategories, useCourse, useCourses, usePreview, useRelatedCourses } from '@/features/catalog/api'
 import { CourseCard, CourseCardSkeleton } from '@/features/catalog/CourseCard'
 import { useAddToCart, useCheckout, useCourseInstalmentOffer, usePlanEnroll, useStartCourseInstalments } from '@/features/commerce/api'
+import { useCoachingOffer } from '@/features/commerce/coaching'
 import { WishlistHeart } from '@/features/commerce/WishlistHeart'
 import { useAccess } from '@/features/b2c/api'
 import { UnlockButton } from '@/features/b2c/UnlockButton'
@@ -216,6 +217,8 @@ function BuyBox({ course }: { course: Detail }) {
   const location = useLocation()
   const { code } = useCurrency()
   const v = course.viewer
+  const coaching = useCoachingOffer(course.id, !v.enrollment_id && !v.is_instructor)
+  const [includeCoaching, setIncludeCoaching] = useState(false)
   const needLogin = () => navigate(`/login?next=${encodeURIComponent(location.pathname)}`)
   const addToCart = useAddToCart()
   const checkout = useCheckout()
@@ -234,7 +237,7 @@ function BuyBox({ course }: { course: Detail }) {
     [Clock, 'Duration', duration(course.total_duration_sec)],
     [BarChart3, 'Level', levelLabel(course.level)],
     [Laptop, 'Delivery', course.delivery.includes('mix') ? 'Live and self-paced' : course.delivery.includes('live') ? 'Live online' : 'Online (self-paced)'],
-    [Globe, 'Access', course.access_days ? `${course.access_days} days` : 'No expiry'],
+    [Globe, 'Access', course.access_duration ? `${course.access_duration.count} ${course.access_duration.unit}` : course.access_days ? `${course.access_days} days` : 'No expiry'],
     [Languages, 'Language', 'English'],
   ]
   if (course.cpd_hours) highlights.push([Award, 'Certificate', `${course.cpd_hours} CPD hours`])
@@ -242,15 +245,15 @@ function BuyBox({ course }: { course: Detail }) {
   // Buying with cash unlocks the whole course, and replay is free for as long as access
   // lasts. `access_days` is admin-configured; none set means no expiry.
   const accessLine = course.access_days
-    ? `Full course · rewatch for ${course.access_days} days`
+    ? `Full course · rewatch for ${course.access_duration ? `${course.access_duration.count} ${course.access_duration.unit}` : `${course.access_days} days`}`
     : 'Full course · rewatch any time, no expiry'
 
   const fail = (e: unknown) => toast.error((e as Error).message)
-  const add = () => addToCart.mutate(course.id, { onSuccess: () => authAlert({ kind: 'cart', title: 'Added to your cart', text: course.title, autoClose: 3500, action: { label: 'View cart', onClick: () => navigate('/cart') } }), onError: fail })
+  const add = () => addToCart.mutate(coaching.data?.available ? { courseId: course.id, includeCoaching } : course.id, { onSuccess: () => authAlert({ kind: 'cart', title: 'Added to your cart', text: course.title, autoClose: 3500, action: { label: 'View cart', onClick: () => navigate('/cart') } }), onError: fail })
   // "Buy now" and free courses skip the cart: one course straight to checkout
   const buyNow = () =>
     checkout.mutate(
-      { courseIds: [course.id], currency: course.price?.currency ?? code ?? 'GBP' },
+      { courseIds: [course.id], currency: course.price?.currency ?? code ?? 'GBP', coaching: coaching.data?.available ? { [course.id]: includeCoaching } : {} },
       {
         // free courses need no payment: straight into the player
         onSuccess: (r) =>
@@ -273,6 +276,8 @@ function BuyBox({ course }: { course: Detail }) {
   return (
     <Card className="overflow-hidden rounded-2xl shadow-[0_10px_35px_rgba(31,38,46,0.09)]">
       <div className="p-5 sm:p-6">
+        {coaching.error ? <ErrorState message={coaching.error.message} onRetry={() => void coaching.refetch()} /> : null}
+        {coaching.data?.available ? <fieldset className="mb-5 grid gap-3"><legend className="mb-2 font-semibold">Choose your course option</legend>{[false, true].map(value => <label key={String(value)} className="flex min-h-12 items-center gap-3 rounded-xl border border-border p-3"><input type="radio" name="course-coaching" checked={includeCoaching === value} onChange={() => setIncludeCoaching(value)} /><span className="min-w-0 flex-1">{value ? 'Course + Coach' : 'Course only'}</span><strong>{money((value ? coaching.data.with_minor : coaching.data.without_minor) ?? 0, coaching.data.currency, coaching.data.exponent)}</strong></label>)}</fieldset> : null}
         {v.enrollment_id ? (
           <>
             <p className="text-lg font-bold">You're enrolled</p>
@@ -307,25 +312,26 @@ function BuyBox({ course }: { course: Detail }) {
         ) : free ? (
           <>
             <p className="text-[28px] font-bold tracking-tight">Free</p>
-            <Button size="lg" className="mt-4 h-12 w-full text-base" loading={checkout.isPending} onClick={() => (me ? buyNow() : needLogin())}>
+            <Button size="lg" className="mt-4 h-12 w-full text-base" loading={checkout.isPending} disabled={coaching.isPending || !!coaching.error} onClick={() => (me ? buyNow() : needLogin())}>
               <PlayCircle /> Enrol for free
             </Button>
           </>
         ) : course.price ? (
           <>
-            <Price price={course.price} className="text-[28px] [&>span:first-child]:text-[28px] [&>span:first-child]:font-bold" />
+            {coaching.data?.available ? <p className="text-[28px] font-bold">{money((includeCoaching ? coaching.data.with_minor : coaching.data.without_minor) ?? 0, coaching.data.currency, coaching.data.exponent)}</p> : <Price price={course.price} className="text-[28px] [&>span:first-child]:text-[28px] [&>span:first-child]:font-bold" />}
             <div className="mt-4">
-              <Button size="lg" className="h-12 w-full bg-primary text-base text-on-primary hover:bg-primary/90" loading={addToCart.isPending} onClick={() => (me ? (v.in_cart ? navigate('/cart') : add()) : needLogin())}>
+              <Button size="lg" className="h-12 w-full bg-primary text-base text-on-primary hover:bg-primary/90" disabled={coaching.isPending || !!coaching.error} loading={addToCart.isPending} onClick={() => (me ? (v.in_cart ? navigate('/cart') : add()) : needLogin())}>
                 <ShoppingCart /> {v.in_cart ? 'Go to cart' : 'Add to cart'}
               </Button>
             </div>
-            <Button size="lg" variant="secondary" className="mt-3 h-12 w-full border-primary text-base text-primary hover:bg-primary-soft" onClick={() => (me ? navigate(`/checkout/pay/${course.slug}`) : needLogin())}>
+            <Button size="lg" variant="secondary" className="mt-3 h-12 w-full border-primary text-base text-primary hover:bg-primary-soft" disabled={coaching.isPending || !!coaching.error} onClick={() => (me ? navigate(`/checkout/pay/${course.slug}${coaching.data?.available ? `?coaching=${includeCoaching ? '1' : '0'}` : ''}`) : needLogin())}>
               <Zap /> Buy now
             </Button>
             <p className="mt-3 text-center text-xs text-muted">{accessLine} · refunds reviewed by our team</p>
             {tokenCoursePrice ? (
               <div className="mt-4 border-t border-border pt-4">
                 <p className="mb-2 text-xs font-medium text-muted">Or unlock the whole course with tokens</p>
+                {coaching.data?.available ? <p className="mb-3 text-sm text-muted">Tokens unlock course content. Add coaching separately from My Learning.</p> : null}
                 <UnlockButton scope="course" targetId={course.id} tokenPrice={tokenCoursePrice} title={course.title} size="lg" className="w-full" onUnlocked={() => navigate(`/learn/${course.slug}`)} />
               </div>
             ) : null}
@@ -344,6 +350,7 @@ function BuyBox({ course }: { course: Detail }) {
         {instalmentOffer.data?.enabled && (!alreadyHasAccess || instalmentOffer.data.existing_learner_allowed) && (!v.enrollment_id || instalmentOffer.data.existing_learner_allowed) ? (
           <div className="mt-4 rounded-lg border border-border bg-surface-2/60 p-4">
             <p className="font-semibold">Pay in fixed monthly instalments</p>
+            {coaching.data?.available ? <p className="mt-2 text-sm text-muted">The instalment plan covers course content. Add coaching separately from My Learning.</p> : null}
             <p className="mt-1 text-sm text-muted">{instalmentOffer.data.instalment_count} payments totalling {money(instalmentOffer.data.total_minor, instalmentOffer.data.currency, instalmentOffer.data.exponent)}. This is a fixed course purchase, not a subscription.</p>
             <ol className="mt-3 grid gap-1 text-xs text-muted">
               {instalmentOffer.data.payments.map((payment) => (
@@ -494,7 +501,7 @@ export function CoursePage() {
             </section>
             <section id="instructors" aria-labelledby="instructors-title" className="min-w-0 scroll-mt-24 rounded-2xl border border-border bg-surface p-5 shadow-sm">
               <div className="flex items-center gap-3"><span className="flex size-9 items-center justify-center rounded-full bg-primary-soft text-primary"><Users className="size-5" /></span><h2 id="instructors-title" className="text-lg font-bold tracking-tight">Instructor{c.instructor_profiles.length > 1 ? 's' : ''}</h2></div>
-              {c.instructor_profiles.length ? <div className="mt-4 grid gap-4">{c.instructor_profiles.map((instructor) => <div key={instructor.id} className="flex items-start gap-3"><Avatar name={instructor.name} src={instructor.avatar_url} size="md" /><div className="min-w-0 flex-1"><p className="break-words text-base font-semibold text-primary">{instructor.slug ? <Link to={`/instructors/${instructor.slug}`} className="hover:underline">{instructor.name}</Link> : instructor.name}</p>{instructor.bio ? <p className="mt-2 line-clamp-4 whitespace-pre-line text-base leading-relaxed text-text">{instructor.bio}</p> : null}<p className="text-xs text-muted">{instructor.role === 'lead_instructor' ? 'Lead instructor' : instructor.role === 'co_instructor' ? 'Assistant instructor' : instructor.role === 'coach' ? 'Coach' : 'Course instructor'}{instructor.headline ? ` · ${instructor.headline}` : ''}</p></div></div>)}</div> : <p className="mt-4 text-sm text-muted">Instructor information is not available yet.</p>}
+              {c.instructor_profiles.length ? <div className="mt-4 grid gap-4">{c.instructor_profiles.map((instructor) => <div key={instructor.id} className="flex items-start gap-3"><Avatar name={instructor.name} src={instructor.avatar_url} size="md" /><div className="min-w-0 flex-1"><p className="break-words text-base font-semibold text-primary">{instructor.slug ? <Link to={`/instructors/${instructor.slug}`} className="hover:underline">{instructor.name}</Link> : instructor.name}</p>{instructor.bio ? <p className="mt-2 line-clamp-4 whitespace-pre-line text-base leading-relaxed text-text">{instructor.bio}</p> : null}<p className="text-xs text-muted">{instructor.role === 'lead_instructor' ? 'Lead instructor' : instructor.role === 'co_instructor' ? 'Coach' : instructor.role === 'coach' ? 'Coach' : 'Course instructor'}{instructor.headline ? ` · ${instructor.headline}` : ''}</p></div></div>)}</div> : <p className="mt-4 text-sm text-muted">Instructor information is not available yet.</p>}
             </section>
           </div>
 

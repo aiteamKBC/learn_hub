@@ -124,13 +124,13 @@ class TokenStageReviewTests(SchemaTransactionTestCase):
         self.assertEqual([p["token_price"] for p in response.json()["items"]], [600, 400])
         self.assertNotIn("review_estimates", self.row.mapping_info)
 
-    def test_required_coach_is_not_satisfied_by_an_assistant_and_optional_coach_does_not_block(self):
+    def test_required_coach_accepts_legacy_role_and_optional_coach_does_not_block(self):
         teacher = User.objects.create_user("stages-coach@example.test", "x", full_name="Stage Coach")
         InstructorProfile.objects.create(user=teacher, status="approved")
         p = deepcopy(lms_review.workspace(self.row)["data"]["presentation"])
         p["setup"].update(
             coach_required=True,
-            team=[{"user_id": str(teacher.pk), "role": "co_instructor", "can_edit": False}],
+            team=[],
         )
         state = self.save(presentation=p)
         url = f"/api/v1/console/lms-sources/{self.row.pk}/review/readiness"
@@ -141,11 +141,22 @@ class TokenStageReviewTests(SchemaTransactionTestCase):
         with self.assertRaises(ServiceError) as error:
             self.publish(state)
         self.assertEqual(error.exception.code, "teaching_team_incomplete")
-        p["setup"]["team"][0]["role"] = "coach"
-        self.save(presentation=p)
+        p["setup"].update(
+            coach_included=True,
+            team=[
+                {
+                    "user_id": str(teacher.pk),
+                    "role": "co_instructor",
+                    "can_edit": False,
+                    "booking_url": "https://outlook.office.com/book/stages-coach@example.test/s/support",
+                }
+            ],
+        )
+        saved = self.save(presentation=p)
+        self.assertEqual(saved["data"]["presentation"]["setup"]["team"][0]["role"], "coach")
         with patch("apps.catalog.lms_readiness.review", return_value=([], None)):
             self.assertTrue(self.client.get(url).json()["ready"])
-        p["setup"].update(coach_required=False, team=[])
+        p["setup"].update(coach_required=False, coach_included=False, team=[])
         self.save(presentation=p)
         with patch("apps.catalog.lms_readiness.review", return_value=([], None)):
             self.assertTrue(self.client.get(url).json()["ready"])

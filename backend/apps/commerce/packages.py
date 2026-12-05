@@ -247,7 +247,6 @@ def create_package_checkout(
 @transaction.atomic
 def fulfil_package(*, session_id: str, user_id: UUID, package_id: UUID, course_id_strs: list[str]):
     """Called by the webhook after payment; grant access and a usable learning enrolment."""
-    from datetime import timedelta
 
     from apps.catalog.models import Course
     from apps.identity.models import User
@@ -286,7 +285,9 @@ def fulfil_package(*, session_id: str, user_id: UUID, package_id: UUID, course_i
         course = Course.objects.filter(pk=cid, live_version__isnull=False).first()
         if course is None:
             continue
-        expiry = now + timedelta(days=course.access_days) if course.access_days else None
+        from apps.catalog.access_duration import course_expiry
+
+        expiry = course_expiry(course, now)
         if not existing:
             ContentEntitlement.objects.create(
                 user=user,

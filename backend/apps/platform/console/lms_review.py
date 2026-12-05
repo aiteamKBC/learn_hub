@@ -22,6 +22,14 @@ class ConsoleTeachingMember(Schema):
     user_id: UUID
     role: Literal["co_instructor", "coach"]
     can_edit: bool = False
+    show_to_learners: bool = True
+    booking_url: str = Field("", max_length=2048)
+    source_email: str = Field("", max_length=320)
+
+
+class ConsoleAccessDuration(Schema):
+    unit: Literal["days", "months", "years"]
+    count: StrictInt = Field(..., ge=1, le=3650)
 
 
 class ConsoleCourseSetup(Schema):
@@ -30,7 +38,9 @@ class ConsoleCourseSetup(Schema):
     language: str = "en"
     outcomes: list[str] = Field(default_factory=list, max_length=20)
     access_days: StrictInt | None = Field(None, ge=1, le=3650)
+    access_duration: ConsoleAccessDuration | None = None
     coach_required: bool = False
+    coach_included: bool | None = None
     team: list[ConsoleTeachingMember] = Field(default_factory=list, max_length=20)
 
 
@@ -95,6 +105,7 @@ class ConsoleCourseCashPricing(Schema):
     currency_prices: list[ConsoleCourseCurrencyPrice] = Field(default_factory=list, max_length=100)
     regional_prices: list[ConsoleCourseRegionalPrice] = Field(default_factory=list, max_length=250)
     offer: ConsoleCourseCashOffer | None = None
+    coaching_extra_minor: StrictInt | None = Field(None, ge=1, le=1000000000)
 
 
 class ConsoleReviewData(Schema):
@@ -406,6 +417,48 @@ class ConsoleCoursePricingOptions(Schema):
     regional_enabled: bool
     initial: ConsoleCourseCashPricing
     offer_redeemed: int
+
+
+class ConsoleLmsDefaultFact(Schema):
+    field: str
+    origin: str
+
+
+class ConsoleLmsDefaultPerson(Schema):
+    role: str
+    name: str
+    matched_user_id: UUID | None
+
+
+class ConsoleLmsDefaultValues(Schema):
+    presentation: ConsoleReviewPresentation
+    cash_price: str
+    cash_price_minor: int | None
+    pricing: ConsoleCourseCashPricing | None
+
+
+class ConsoleLmsDefaultsOut(Schema):
+    data: ConsoleLmsDefaultValues
+    fields: list[str]
+    facts: list[ConsoleLmsDefaultFact]
+    staff: list[ConsoleLmsDefaultPerson]
+    programme_level: str
+    missing: list[str]
+
+
+@router.get("/lms-sources/{source_id}/review/defaults", response=ConsoleLmsDefaultsOut)
+def lms_review_defaults(request, source_id: UUID):
+    from apps.catalog.lms_defaults import proposals
+
+    staff(request)
+    row = service.listing(source_id)
+    payload = service.outline(row)
+    current = service.current_data(row, payload, [])
+    saved = (row.mapping_info.get("review_workspace") or {}).get("data")
+    # No curriculum arrays, fingerprints or price-offer scans are needed for
+    # source suggestions. Preserve reviewed team members when suggesting a coach.
+    data = saved if saved and saved["presentation"].get("setup") else current
+    return proposals(row, data, payload)
 
 
 @router.get("/lms-sources/{source_id}/review/pricing-options", response=ConsoleCoursePricingOptions)

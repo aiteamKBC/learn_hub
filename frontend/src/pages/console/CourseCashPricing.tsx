@@ -7,6 +7,7 @@ import { ErrorState } from '@/components/ui/misc'
 import { type ReviewData, type ReviewWorkspace, useCoursePricingOptions } from '@/features/console/lms-review'
 import { COUNTRIES } from '@/lib/countries'
 import { Link } from '@/lib/router'
+import { money } from '@/lib/format'
 
 type Pricing = components['schemas']['ConsoleCourseCashPricing']
 type Currency = components['schemas']['ConsoleCoursePriceCurrency']
@@ -59,9 +60,11 @@ export function CourseCashPricing({ workspace, data, change }: Props) {
   const [regionalOn, setRegionalOn] = useState(!!regional.length)
   const available = currencies.filter(c => c.rate_available && c.code !== pricing.currency && !extra.some(p => p.currency === c.code))
   const free = data.cash_price === 'free'
+  const setup = data.presentation.setup
+  const coached = setup?.coach_included ?? (setup?.coach_required || setup?.team?.some(m => m.role === 'coach'))
   const update = (patch: Partial<Pricing>) => {
     const next = { ...pricing, ...patch }
-    change({ ...data, cash_price: 'manual', cash_price_minor: next.currency === 'GBP' ? next.amount_minor : null, pricing: next })
+    change({ ...data, cash_price: 'manual', cash_price_minor: next.currency === 'GBP' && next.amount_minor != null ? next.amount_minor + (next.coaching_extra_minor ?? 0) : null, pricing: next })
   }
   const offer = pricing.offer
   const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone
@@ -71,7 +74,8 @@ export function CourseCashPricing({ workspace, data, change }: Props) {
     {options.isPending ? <p role="status">Loading available currencies…</p> : null}
     {options.error ? <ErrorState message={options.error.message} onRetry={() => void options.refetch()} /> : null}
     {!free && options.data ? <>
-      <div className="grid gap-5 sm:grid-cols-2"><Field label="Price currency">{() => <CurrencySelect label="Price currency" value={pricing.currency} currencies={currencies} onChange={currency => update({ currency, amount_minor: null, currency_prices: extra.filter(p => p.currency !== currency) })} />}</Field><Field label="Whole course price">{() => <MoneyInput key={pricing.currency} label="Whole course price" value={pricing.amount_minor} exponent={exponent(pricing.currency)} onChange={amount_minor => update({ amount_minor })} />}</Field></div>
+      <div className="grid gap-5 sm:grid-cols-2"><Field label="Price currency">{() => <CurrencySelect label="Price currency" value={pricing.currency} currencies={currencies} onChange={currency => update({ currency, amount_minor: null, coaching_extra_minor: null, currency_prices: extra.filter(p => p.currency !== currency) })} />}</Field><Field label="Whole course price">{() => <MoneyInput key={pricing.currency} label="Whole course price" value={pricing.amount_minor} exponent={exponent(pricing.currency)} onChange={amount_minor => update({ amount_minor })} />}</Field></div>
+      <section className="grid gap-4 border-t border-border pt-5"><h3 className="font-semibold">Coaching price</h3>{coached ? <><label className="flex min-h-11 items-center gap-3"><input type="checkbox" checked={pricing.coaching_extra_minor != null} onChange={event => update({ coaching_extra_minor: event.target.checked ? 0 : null })} />Charge extra for coaching</label>{pricing.coaching_extra_minor != null ? <><Field label={`Additional coaching charge (${pricing.currency})`}>{() => <MoneyInput label={`Additional coaching charge (${pricing.currency})`} value={pricing.coaching_extra_minor} exponent={exponent(pricing.currency)} onChange={coaching_extra_minor => update({ coaching_extra_minor: coaching_extra_minor ?? 0 })} />}</Field><p className="rounded-xl bg-surface-2 p-4">Course {money(pricing.amount_minor ?? 0, pricing.currency, exponent(pricing.currency))} + coaching {money(pricing.coaching_extra_minor, pricing.currency, exponent(pricing.currency))} = <strong>{money((pricing.amount_minor ?? 0) + pricing.coaching_extra_minor, pricing.currency, exponent(pricing.currency))} total</strong></p><p className="text-sm text-muted">Other explicit currency and country prices below are final amounts including coaching. Review them when changing this charge. Token prices are set separately.</p></> : <p className="text-sm text-muted">Coaching is included at no additional cash charge.</p>}</> : <p className="text-sm text-muted">Turn on coaching in Teaching team to choose whether it is included in the course price or carries an additional charge.</p>}</section>
       <p className="text-sm text-muted">Other enabled checkout currencies use the platform exchange rate unless you set a price below. <Link to="/console/pricing" className="text-primary underline">Manage currencies and exchange rates</Link></p>
       <section className="grid gap-4 border-t border-border pt-5">
         <label className="flex min-h-11 items-center gap-3 font-medium"><input type="checkbox" checked={otherOn || !!extra.length} onChange={event => { setOtherOn(event.target.checked); if (!event.target.checked) update({ currency_prices: [] }) }} /><span>Set prices in other currencies <span className="ml-1 inline-block whitespace-nowrap text-sm font-normal text-muted">Optional</span></span></label>

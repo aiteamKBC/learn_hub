@@ -29,6 +29,7 @@ from core.errors import ServiceError
 from core.money import request_currency
 
 from . import lms_catalog, media, programmes, recordings, selectors
+from .access_duration import for_course as course_access_duration
 from .cache import cached
 from .models import Course, CourseInstructor, Lecture, RecordingSource
 from .programme_api import router as programme_router
@@ -560,6 +561,7 @@ def course_detail(request, slug: str, currency: str | None = None):
         "full_course_token_price": derived_token_price,
         "token_pricing_mode": course.token_pricing_mode, "in_subscription": course.in_subscription,
         "access_days": course.access_days,
+        "access_duration": course_access_duration(course),
         "outline": outline,
         "programmes": [{"slug":item.path.slug,"title":item.path.title} for item in memberships],
         "outcomes": course.outcomes,

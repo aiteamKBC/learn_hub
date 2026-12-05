@@ -14,7 +14,8 @@ import { useCheckout, useCheckoutIntent } from '@/features/commerce/api'
 import { useMe } from '@/features/identity/auth'
 import { useCurrency } from '@/lib/currency'
 import { duration, money } from '@/lib/format'
-import { useParams } from 'react-router-dom'
+import { useParams, useSearchParams } from 'react-router-dom'
+import { useCoachingOffer } from '@/features/commerce/coaching'
 
 import { useNavigate } from '@/lib/router'
 import { getStripe, preloadStripe, type StripeElement, type StripeElements, type StripeInstance } from '@/lib/stripe'
@@ -55,7 +56,7 @@ function appearance() {
 
 /** The payment side: creates the order + PaymentIntent, mounts the Stripe Payment Element, and
  * confirms. The card is entered in Stripe's own iframes and never reaches our server. */
-function PaymentPanel({ course }: { course: Detail }) {
+function PaymentPanel({ course, coaching }: { course: Detail; coaching?: Record<string, boolean> }) {
   const { data: me } = useMe()
   const { code } = useCurrency()
   const navigate = useNavigate()
@@ -93,7 +94,7 @@ function PaymentPanel({ course }: { course: Detail }) {
       try {
         // Reuse the intent across StrictMode effect replay, but let the active
         // effect mount the elements after the previous effect has cleaned up.
-        intentRequest.current ??= intentMut.mutateAsync({ courseIds: [course.id], currency })
+        intentRequest.current ??= intentMut.mutateAsync({ courseIds: [course.id], currency, coaching })
         const res = await intentRequest.current
         if (cancelled) return
         setOrderId(res.order_id)
@@ -205,7 +206,7 @@ function PaymentPanel({ course }: { course: Detail }) {
   // Fall back to Stripe's hosted page when the browser key isn't set up (keeps checkout working).
   const continueHosted = () =>
     hostedCheckout.mutate(
-      { courseIds: [course.id], currency },
+      { courseIds: [course.id], currency, coaching },
       {
         onSuccess: (r) => (r.checkout_url ? window.location.assign(r.checkout_url) : navigate(`/checkout/success?order=${r.order_id}`)),
         onError: (e) => toast.error((e as Error).message),
@@ -342,7 +343,7 @@ function Summary({ course }: { course: Detail }) {
         <h3 id="included" className="text-sm font-semibold tracking-tight">What's included</h3>
         <ul className="mt-3 grid gap-2.5 text-sm">
           {[
-            course.access_days ? `${course.access_days} days of full course access` : 'Full course access, no expiry',
+            course.access_duration ? `${course.access_duration.count} ${course.access_duration.unit} of full course access` : course.access_days ? `${course.access_days} days of full course access` : 'Full course access, no expiry',
             course.cpd_hours ? `Certificate · ${course.cpd_hours} CPD hours` : 'Certificate of completion',
             'Learn on web and mobile',
             'Future course updates (when available)',
@@ -383,7 +384,11 @@ function Summary({ course }: { course: Detail }) {
  * the right. Reached from "Buy now" on a paid course. */
 export function CheckoutPayPage() {
   const { slug = '' } = useParams()
-  const { data: course, isLoading, error, refetch } = useCourse(slug)
+  const { data: original, isLoading, error, refetch } = useCourse(slug)
+  const [params] = useSearchParams(), includeCoaching = params.get('coaching') === '1'
+  const offer = useCoachingOffer(original?.id ?? '')
+  const chosenPrice = includeCoaching ? offer.data?.with_minor : offer.data?.without_minor
+  const course = original && original.price && offer.data?.available ? { ...original, price: { ...original.price, list_minor: chosenPrice ?? original.price.list_minor, sale_minor: null } } : original
   const navigate = useNavigate()
   // This action is explicitly "Back to course", so make its destination deterministic.
   // Browser history may point at the login redirect (or another page entirely), especially
@@ -399,13 +404,13 @@ export function CheckoutPayPage() {
           <ArrowLeft className="mr-1 size-4" /> Back to course
         </Button>
 
-        {isLoading ? (
+        {isLoading || original && offer.isPending ? (
           <div className="mt-2 grid animate-pulse gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(520px,1.08fr)]">
             <Skeleton className="h-96 rounded-xl" />
             <Skeleton className="h-96 rounded-xl" />
           </div>
-        ) : error || !course ? (
-          <ErrorState message={(error as Error)?.message} onRetry={() => void refetch()} />
+        ) : error || offer.error || !course ? (
+          <ErrorState message={(error as Error)?.message ?? offer.error?.message} onRetry={() => { void refetch(); void offer.refetch() }} />
         ) : !course.price ? (
           <ErrorState message="This course isn't sold on its own." onRetry={() => navigate(`/courses/${slug}`)} />
         ) : (
@@ -414,10 +419,11 @@ export function CheckoutPayPage() {
               Complete your <span className="text-primary">purchase</span>
             </h1>
             <p className="mt-2 text-base text-muted sm:text-lg">Get full access to the course and start learning today.</p>
+            {offer.data?.available ? <p className="mt-3 font-medium">{includeCoaching ? 'Course + Coach' : 'Course only'} · <button type="button" className="text-primary underline" onClick={goBack}>Change course option</button></p> : null}
             <div className="mt-8 grid animate-reveal items-start gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(520px,1.08fr)] lg:gap-10">
               <Summary course={course} />
               <Card className="rounded-3xl p-6 shadow-lg sm:p-8 lg:sticky lg:top-24 lg:p-9">
-                <PaymentPanel key={`${course.id}:${course.price.currency}`} course={course} />
+                <PaymentPanel key={`${course.id}:${course.price.currency}:${includeCoaching}`} course={course} coaching={offer.data?.available ? { [course.id]: includeCoaching } : undefined} />
               </Card>
             </div>
           </>

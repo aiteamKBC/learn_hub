@@ -3,9 +3,10 @@ import { CourseDetailsFields } from './LmsCoursePreparation'
 import { CourseCashPricing } from './CourseCashPricing'
 import { CourseTokenAllocation } from './CourseTokenAllocation'
 import { CourseStages } from './CourseStages'
+import { LmsSourceDefaults } from './LmsSourceDefaults'
+import { CoursePlacementFields } from './CoursePlacementFields'
 import { useLmsTutors, type ReviewData, type ReviewWorkspace } from '@/features/console/lms-review'
-import { useConsoleCategories, useConsoleCourse, useConsoleCourses } from '@/features/console/courses'
-import { useConsoleProgrammes } from '@/features/catalogue/api'
+import { useConsoleCourse, useConsoleCourses } from '@/features/console/courses'
 import { RichText } from '@/pages/studio/builder/curriculum/RichText'
 import { CoverField } from '@/features/catalogue/CoverField'
 import { Card } from '@/components/ui/card'
@@ -20,15 +21,13 @@ import { ChevronDown } from 'lucide-react'
 type Props = { workspace: ReviewWorkspace; data: ReviewData; change: (data: ReviewData) => void; onEditing?: (value: boolean) => void; onInstalments?: () => void }
 
 export function ReviewDisplay({ workspace, data, change }: Props) {
-  const [search, setSearch] = useState('')
+  const [search, setSearch] = useState(() => data.presentation.title || workspace.source.source_title)
   const tutors = useLmsTutors()
-  const categories = useConsoleCategories()
-  const programmes = useConsoleProgrammes()
   const courses = useConsoleCourses({ tab: 'all', q: search })
   const course = useConsoleCourse(data.presentation.course_id ?? '')
   const p = data.presentation
   const update = (patch: Partial<ReviewData['presentation']>) => change({ ...data, presentation: { ...p, ...patch } })
-  return <div className="lms-review-display">
+  return <div className="grid gap-5"><LmsSourceDefaults workspace={workspace} data={data} change={change} /><div className="lms-review-display">
     <Card className="grid gap-6 p-5 sm:p-7"><div><h2 className="text-xl font-semibold">What learners see</h2><p className="mt-2 text-muted">Review the title, image and where this course appears.</p></div>
       <Field label="Assigned instructor / tutor">{props => <NativeSelect {...props} value={p.tutor_id ?? ''} onChange={event => update({ tutor_id: event.target.value || null })}><option value="">Use the source lecturer information</option>{tutors.data?.map(item => <option key={item.id} value={item.id}>{item.name}{item.headline ? ` / ${item.headline}` : ''}</option>)}</NativeSelect>}</Field>
       <p className="text-sm text-muted">Choose an approved instructor account. Its public name, photo and profile are used when this course is published.</p>
@@ -36,14 +35,14 @@ export function ReviewDisplay({ workspace, data, change }: Props) {
       <Field label="Short caption">{props => <Textarea {...props} value={p.caption} maxLength={240} onChange={event => update({ caption: event.target.value })} />}</Field>
       <Field label="Course overview">{props => <RichText id={props.id} label="Course overview" value={p.overview} onChange={overview => update({ overview })} />}</Field>
       <CourseDetailsFields workspace={workspace} data={data} change={change} />
-      <div className="grid gap-4 sm:grid-cols-2"><Field label="Category on our platform">{props => <NativeSelect {...props} value={p.category_id ?? ''} onChange={event => update({ category_id: event.target.value || null })}><option value="">Choose a category</option>{categories.data?.filter(item => item.is_active).map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</NativeSelect>}</Field><Field label="Programme on our platform">{props => <NativeSelect {...props} value={p.programme_id ?? ''} onChange={event => update({ programme_id: event.target.value || null })}><option value="">Standalone course</option>{programmes.data?.items.map(item => <option key={item.id} value={item.id}>{item.title}</option>)}</NativeSelect>}</Field></div>
+      <CoursePlacementFields value={p} change={update} />
       <label className="flex min-h-12 items-center gap-3 rounded-xl bg-primary-soft p-4"><Checkbox checked={p.featured} onCheckedChange={value => update({ featured: value === true })} /><span className="font-medium">Feature this course on the home page</span></label>
       <Field label="Display order (lower numbers first)">{props => <Input {...props} type="number" min={0} max={100000} value={p.sort_order} onChange={event => update({ sort_order: Number(event.target.value) })} />}</Field>
       <details className="rounded-xl border border-border p-4"><summary className="cursor-pointer font-medium">Course mapping and lecturer</summary><div className="mt-5 grid gap-4"><Field label="Find a catalogue course">{props => <Input {...props} value={search} onChange={event => setSearch(event.target.value)} placeholder="Search course titles" />}</Field><Field label="Catalogue course">{props => <NativeSelect {...props} value={p.course_id ?? ''} onChange={event => update({ course_id: event.target.value || null })}><option value="">Choose a course</option>{p.course_id ? <option value={p.course_id}>{course.data?.title ?? 'Current course mapping'}</option> : null}{courses.data?.pages.flatMap(page => page.items).filter(item => item.id !== p.course_id).map(item => <option key={item.id} value={item.id}>{item.title}</option>)}</NativeSelect>}</Field>{courses.hasNextPage ? <Button variant="ghost" onClick={() => void courses.fetchNextPage()}>Load more courses</Button> : null}<Field label="Lecturer">{props => <Input {...props} value={p.lecturer_name} maxLength={160} onChange={event => update({ lecturer_name: event.target.value })} />}</Field><Field label="Group or edition label">{props => <Input {...props} value={p.group_label} maxLength={160} onChange={event => update({ group_label: event.target.value })} />}</Field></div></details>
-      {categories.error || programmes.error || tutors.error ? <ErrorState message={(categories.error || programmes.error || tutors.error)!.message} /> : null}
+      {tutors.error ? <ErrorState message={tutors.error.message} /> : null}
     </Card>
     <Card className="grid content-start gap-4 p-5"><CoverField previewUrl={p.image_url === workspace.current.presentation.image_url ? workspace.source.image_url : undefined} value={p.image_url} onChange={image_url => update({ image_url })} /><div className="border-t border-border pt-5"><h3 className="text-lg font-semibold">{p.title || 'Course title'}</h3><p className="mt-2 leading-relaxed text-muted">{p.caption}</p><p className="mt-4 text-sm text-muted">{p.featured ? 'Home page and course catalogue' : 'Course catalogue'} · Hidden until published</p></div></Card>
-  </div>
+  </div></div>
 }
 
 export function ReviewPricing({ workspace, data, change, onEditing, onInstalments }: Props) {

@@ -1633,3 +1633,132 @@ then imports stages and saves a disabled instalment plan without a provider call
 Desktop/tablet/390/320px and dark mode pass with no browser errors. No production
 course, price, teaching, financial or learner data is changed by rollout. Exact CI,
 runtime file checks, live read-only acceptance and 32 protected signatures follow.
+
+## LMS source defaults and optional coaching ? local implementation, 5 December 2026
+
+Available LMS-authored title, cover, lecturer, descriptions, outcomes, delivery group
+and explicit sale price now seed an unpublished review draft. A unique approved
+profile matching the source lecturer/coach is linked in the draft only; ambiguous
+or absent profiles require review. Missing authored information is not invented,
+and programme qualification level is kept separate from experience level.
+Existing saved drafts and published presentation are preserved. Staff can review
+source suggestions and select individual fields to replace. Importing a coach
+preserves current assistant instructors, including unsaved selections.
+
+Teaching team separates course coaching inclusion, coach visibility and editing
+permission. Pricing supports an optional positive coaching charge in the primary
+currency, with a base + coaching = total preview. The single published course
+price includes this amount exactly once; turning coaching off clears the charge.
+Explicit currency/country overrides remain final inclusive totals, and token prices
+remain separately configured. Draft saves do not create prices or teaching links.
+
+Source LMS_v2 has an additive, read-only catalogue extension for the module/group
+coach and selected authored description/outcome fields. It excludes staff contacts,
+private notes and learner data. No schema migration or source business write is
+required. This source extension is local and still requires publication approval
+under E:/LMS_v2/AGENTS.md, section 2, before live coach/details can arrive.
+
+Validation: LearnHub isolated PostgreSQL suite 74 PASS; the final defaults suite
+8 PASS (including one new source-price/unlinked-coach case); final compact,
+staff-only defaults endpoint regression 1 PASS. Source hermetic export suites
+24 PASS. Build/typecheck, lint (existing warnings), Ruff, diff checks and no-pending-
+migration check PASS. Built frontend with the real isolated local API passed
+source defaults, assistant preservation, selective import/cancel, reload, hidden
+coach, optional surcharge, local publish and removal of surcharge at 1440, 768,
+390 and 320px plus dark mode; no browser errors. A bounded Source SQL read verified
+module/group coach fallback with read-only transactions and no Source app startup.
+Teams checks NOT REQUIRED (no Teams file/meeting behavior changed); live Teams NOT
+RUN. No production course, pricing, learner or teaching data was changed.
+
+Local LearnHub changes were copied into E:/learn_hub with per-file baseline checks,
+backups and the Git index/unrelated work preserved. No commit/push/merge/deploy for
+this implementation has been performed. Validation receipts and screenshots are
+in tmp/lms-default-drafts-20261205; runtime credentials/fixtures stay untracked.
+
+
+## Course settings and optional Coach purchase ? local implementation, 5 December 2026
+
+Course setup supports days, calendar months and calendar years, plus Lifetime.
+The chosen unit/count is saved in the reviewed setup; the existing access_days
+field remains compatible with native editors. New Source cash receipts pin the
+period and derive expiry at payment; existing enrollment expiry is not rewritten.
+Token full-course grants, package fulfillment and Source instalment access use
+the calendar helper while retaining existing purchased expiry instants/scopes.
+
+Category and Programme selectors create shared records in inline dialogs, then
+select the new ID for the current draft. Programmes start as drafts and retain
+normal publication rules; Standalone course remains available. All programme
+selector pages are read, including beyond the first 100 records. Shared category
+and programme services normalize names and lock each canonical name within the
+write transaction; duplicate create/rename requests are rejected. Catalogue/Home
+cache invalidation is retained. Course-mapping search starts with the course title;
+search edits do not change the title or selected mapping.
+
+Coach is the support role alongside the main instructor. Legacy co_instructor
+values remain accepted and are normalized when reviewed; public labels say Coach.
+Source defaults prefer a unique approved profile matching staff email, otherwise a
+unique normalized full name. The read-only LMS export adds the module tutor email
+and source-assigned Coach's published work contact/coaching booking link. Admins
+review the booking link and choose public visibility/editing permission separately.
+A booking link is required before publishing an explicitly coached course.
+
+Cash shoppers choose Course only or Course + Coach. Server pricing, promotions,
+explicit currency/country totals, cart persistence and both embedded/hosted
+checkout agree. A paid receipt pins the selected coaching entitlement. My Learning
+releases booking links only to the receipt owner with active course access. Existing
+learners can buy a separate coaching upgrade at the configured extra charge (or
+add it free when no extra charge is configured). The upgrade reuses signed-payment
+fulfillment and refund handling, never re-enrolls, extends expiry or resets progress;
+refunding an upgrade removes coaching without revoking course access. Pending
+upgrade checkouts are resumed to avoid duplicate charges. Booking opens the existing
+college/Microsoft booking page; no meeting or Graph synchronization is created here.
+Token/instalment content purchases explain that coaching can be added separately.
+
+Validation: broad 111-case regression run passed 109, with two older coached-course
+fixtures then updated to supply the booking link now required by this feature.
+Final acceptance 18 PASS covers settings, duplicate concurrency, expiry/history,
+prices/currencies/promotions, payment verification, repeated settlement, upgrades
+and refunds. Final source-identity 7 PASS; hermetic Source export 25 PASS.
+Additional stale cash-tier/promotion guards 2 PASS prevent a native price change
+from silently making paid coaching free; affected sales require review instead.
+Build/typecheck, lint (existing warnings), Ruff and scoped migration check PASS.
+Built browser/real isolated API acceptance passes at 1440/768/390/320px and dark:
+inline create/duplicate error/save/reload, search isolation, source coaching contact,
+local reviewed publish, both purchase choices, separate upgrade and gated booking.
+Payments were simulated at the provider boundary; no real charge, refund, booking,
+Teams/Graph operation or production business-data change occurred. Teams suites
+NOT REQUIRED (no trigger-list file edited); live Teams NOT RUN.
+
+One nullable CartItem field is in commerce.0016_cart_coaching_choice, applied only
+in the verified local workspace_review database. The current root branch also has
+pre-existing catalog migration drift for Bunny models: catalog/models.py is unchanged
+from HEAD and no unrelated Bunny migration was generated or included. The global
+migration check therefore remains outstanding for that existing branch difference;
+verify the reviewed main release state before deployment. Local .env and Git index
+are preserved. Nothing from this implementation was committed, pushed, merged or
+deployed. Source publication still follows LMS_v2/AGENTS.md section 2.
+Evidence: tmp/course-access-coach-20261205/validation.json and ui-result.json;
+runtime cookies/fixtures stay untracked. Earlier source-default implementation and
+its validation remain in the previous section and task directory.
+
+## Combined release preparation ? 5 December 2026
+
+Source defaults, course access periods, inline category/programme creation and optional Coach packages/upgrade are collected from the validated local work on a clean main baseline. The tokens-first proposal and research are included for review and teammate handoff; the new pricing model is not implemented in this release. Unrelated Bunny collection WIP and another active Source LMS calendar-week session are excluded pending completion. Final release checks and deployment receipt follow.
+
+## Combined Learning Hub release validation ? 5 December 2026
+
+PR #62 combines the completed course setup/defaults and optional Coach purchase
+work with the researched tokens-first proposal and teammate handoff. Final new
+feature tests: 20 PASS. Shared regressions: 206 executed, 183 PASS and 23 errors
+reproduced identically on unchanged main (20 native fixture/publication errors,
+three missing fakeredis test prerequisites); no new errors among these cases. A
+separate native publication failure also reproduces on unchanged main. No passing
+full-suite claim is made. Build/typecheck, lint, Ruff, formatting and global
+migration check PASS. Updater checks: 12 PASS, two platform skips; home recovery:
+7 PASS. Isolated built-UI flows at 1440/768/390/320px and dark PASS, no real payment
+or booking. Production database target/full backup/restore manifest verified for
+the sole nullable CartItem.include_coaching migration. Source LMS changes and
+tokens-first implementation remain outside this release. Validation artifact:
+docs/lms-integration/COURSE-SETUP-RELEASE-VALIDATION-20261205.json. Final main,
+deployment, runtime hashes and protected-data results are recorded in PR #62 and
+the private/local deployment receipt.
