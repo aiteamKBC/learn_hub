@@ -1,5 +1,5 @@
 import { InstructorProfiles } from './InstructorProfiles'
-import { BookOpen, BookPlus, Check, Coins, Download, GraduationCap, Inbox, MailPlus, MoreHorizontal, Pause, Pencil, Play, Search, Send, ShieldCheck, Trash2, Wallet, X } from 'lucide-react'
+import { BookOpen, BookPlus, Check, Coins, Download, GraduationCap, Inbox, MailPlus, MoreHorizontal, Pause, Pencil, Play, Search, Send, ShieldCheck, Trash2, Users, Wallet, X } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from '@/lib/toast'
 
@@ -22,6 +22,7 @@ import {
   fetchInstructorsExport,
   type InstructorDetail,
   type InstructorFilters,
+  type InstructorKind,
   type InstructorPermissions,
   type InstructorRow,
   saveCsv,
@@ -44,6 +45,7 @@ import {
   useSetPermissions,
   useSuspendInstructor,
 } from '@/features/console/people'
+import { useAssignCoach, useCoachingQueue } from '@/features/coaching/api'
 import { PersonCell, personStatus } from '@/features/console/people-ui'
 import { METHOD_NAME, REQUEST_STATUS } from '@/features/console/payouts'
 import { ConfirmDialog, DetailSheet, gbp, InfoRow, LoadMore, StatusPill, useParam, useTabParam } from '@/features/console/ui'
@@ -297,7 +299,63 @@ function CourseAssignmentDialog({ instructorId, item, open, onOpenChange }: { in
   )
 }
 
-function InstructorCourses({ d }: { d: InstructorDetail }) {
+/** Co-instructors: the learners of one course who bought coaching; the admin picks who this
+ * coach looks after (Console > Coaching does the same from the queue). */
+function CourseLearnersDialog({ coach, course, onClose }: { coach: InstructorDetail; course: InstructorCourse | null; onClose: () => void }) {
+  const q = useCoachingQueue('all', course?.id)
+  const assign = useAssignCoach()
+  const rows = q.data?.pages.flatMap((p) => p.items) ?? []
+  return (
+    <Dialog open={!!course} onOpenChange={(o) => !o && onClose()}>
+      <DialogContent title={`Learners on ${course?.title ?? 'this course'}`} description={`Choose the learners ${coach.name} coaches. Only learners who bought coaching for this course are listed.`} className="max-w-2xl">
+        {q.error ? (
+          <ErrorState message={(q.error as Error).message} onRetry={() => void q.refetch()} />
+        ) : q.isLoading ? (
+          <Skeleton className="h-40" />
+        ) : rows.length === 0 ? (
+          <EmptyState icon={<Users />} title="No coaching learners yet" body="Learners appear here once they buy coaching with this course." className="py-6" />
+        ) : (
+          <ul className="stagger grid gap-2">
+            {rows.map((p) => {
+              const mine = p.coach?.id === coach.user_id
+              const ended = p.status === 'ended'
+              return (
+                <li key={p.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border p-3 text-sm">
+                  <div className="min-w-0">
+                    <p className="truncate font-medium">{p.learner.name}</p>
+                    <p className="text-xs text-muted">
+                      {p.company ? `${p.company} · ` : ''}
+                      {p.coach ? `Coach: ${p.coach.name}` : 'Waiting for a coach'} · {p.sessions_used}/{p.sessions_total} sessions
+                    </p>
+                  </div>
+                  {mine ? (
+                    <Badge tone="success">Coached by {coach.name}</Badge>
+                  ) : ended ? (
+                    <Badge tone="neutral">Ended</Badge>
+                  ) : (
+                    <Button
+                      size="sm"
+                      variant={p.coach ? 'secondary' : 'primary'}
+                      loading={assign.isPending && assign.variables?.planId === p.id}
+                      loadingText="Assigning…"
+                      onClick={() => assign.mutate({ planId: p.id, coachId: coach.user_id }, { onSuccess: () => toast.success(`${p.learner.name} is now coached by ${coach.name}`), onError: (e) => toast.error((e as Error).message) })}
+                    >
+                      {p.coach ? 'Move to this coach' : 'Assign to this coach'}
+                    </Button>
+                  )}
+                </li>
+              )
+            })}
+          </ul>
+        )}
+        {rows.length ? <LoadMore shown={rows.length} noun="learners" hasMore={!!q.hasNextPage} loading={q.isFetchingNextPage} onMore={() => void q.fetchNextPage()} /> : null}
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+function InstructorCourses({ d, kind }: { d: InstructorDetail; kind?: InstructorKind }) {
+  const [learnersOf, setLearnersOf] = useState<InstructorCourse | null>(null)
   const remove = useRemoveInstructorCourse()
   const [dialog, setDialog] = useState<{ open: boolean; item: InstructorCourse | null }>({ open: false, item: null })
   const [removing, setRemoving] = useState<InstructorCourse | null>(null)
@@ -324,12 +382,14 @@ function InstructorCourses({ d }: { d: InstructorDetail }) {
               </div>
               <div className="mt-3 flex flex-wrap gap-2">
                 <Button size="sm" variant="secondary" onClick={() => setDialog({ open: true, item: course })}><Pencil /> Edit assignment</Button>
+                {kind === 'coaches' ? <Button size="sm" onClick={() => setLearnersOf(course)}><Users /> Choose learners</Button> : null}
                 <Button size="sm" variant="ghost" onClick={() => setRemoving(course)}><Trash2 /> Remove</Button>
               </div>
             </li>
           ))}
         </ul>
       )}
+      {kind === 'coaches' ? <CourseLearnersDialog coach={d} course={learnersOf} onClose={() => setLearnersOf(null)} /> : null}
       <CourseAssignmentDialog instructorId={d.user_id} item={dialog.item} open={dialog.open} onOpenChange={(open) => setDialog((current) => ({ ...current, open }))} />
       <ConfirmDialog
         open={!!removing}
@@ -344,7 +404,7 @@ function InstructorCourses({ d }: { d: InstructorDetail }) {
   )
 }
 
-function InstructorPanel({ id, onAction }: { id: string; onAction: (p: Pending) => void }) {
+function InstructorPanel({ id, onAction, kind }: { id: string; onAction: (p: Pending) => void; kind?: InstructorKind }) {
   const q = useInstructor(id)
   const d = q.data
   const [tab, setTab] = useState('overview')
@@ -391,7 +451,7 @@ function InstructorPanel({ id, onAction }: { id: string; onAction: (p: Pending) 
           ) : null}
         </TabsContent>
         <TabsContent value="courses">
-          <InstructorCourses d={d} />
+          <InstructorCourses d={d} kind={kind} />
         </TabsContent>
         <TabsContent value="permissions">
           <PermissionsForm key={JSON.stringify(d.permissions)} d={d} />
@@ -627,7 +687,16 @@ function Invitations({ onInvite }: { onInvite: () => void }) {
 const TABS = ['all', 'applications', 'invitations'] as const
 const INSTRUCTOR_FILTERS = { q: { kind: 'text' }, status: { kind: 'text', max: 40 }, permission: { kind: 'text', max: 40 } } satisfies Schema
 
-function InstructorAccountsPage() {
+const KIND_TEXT: Record<InstructorKind, { title: string; description: string }> = {
+  '': { title: 'Instructor management', description: 'Manage instructors, their permissions, courses, commission rates and payouts.' },
+  faculty: { title: 'Instructors', description: 'KBC teaching staff. Assign each one to the courses they teach.' },
+  coaches: { title: 'Co-instructors', description: 'KBC skills coaches. Assign a coach to a course, then choose the learners they coach.' },
+  marketplace: { title: 'Marketplace instructors', description: 'Outside instructors who applied to teach: applications, invitations, permissions and payouts.' },
+}
+
+function InstructorAccountsPage({ kind = '' }: { kind?: InstructorKind }) {
+  // applications and invitations are how outside instructors join
+  const joins = kind === '' || kind === 'marketplace'
   const [tab, setTab] = useTabParam(TABS, 'all')
   const [userId, setUserId] = useParam('user', { panel: true })
   const [qText, setQText, qUrl] = useUrlSearch('q')
@@ -637,7 +706,7 @@ function InstructorAccountsPage() {
   const permission = permissionParam as InstructorFilters['permission']
   const { reset: clearFilters } = useUrlState(INSTRUCTOR_FILTERS)
   const setPermission = (v: InstructorFilters['permission']) => setPermissionParam(v ?? '')
-  const filters: InstructorFilters = { q, status, permission }
+  const filters: InstructorFilters = { q, status, permission, kind }
   const list = useInstructors(filters)
   const apps = useApplications()
   const invitesQ = usePendingInvites()
@@ -668,7 +737,7 @@ function InstructorAccountsPage() {
 
   return (
     <>
-      <PageHeader title="Instructor management" description="Manage instructors, their permissions, courses, commission rates and payouts." />
+      <PageHeader title={KIND_TEXT[kind].title} description={KIND_TEXT[kind].description} />
       <div className="grid gap-6">
         <Kpis />
         <Card>
@@ -676,8 +745,9 @@ function InstructorAccountsPage() {
             <div className="px-5 pt-3">
               <TabsList aria-label="Instructor lists">
                 <TabsTrigger value="all">
-                  <GraduationCap /> All instructors
+                  <GraduationCap /> {kind === 'coaches' ? 'All coaches' : 'All instructors'}
                 </TabsTrigger>
+                {joins ? (<>
                 <TabsTrigger value="applications">
                   <Inbox /> Applications
                   {apps.data?.length ? <Badge tone="warning">{apps.data.length}</Badge> : null}
@@ -686,6 +756,7 @@ function InstructorAccountsPage() {
                   <MailPlus /> Invitations
                   {invitesQ.data?.length ? <Badge tone="neutral">{invitesQ.data.length}</Badge> : null}
                 </TabsTrigger>
+                </>) : null}
               </TabsList>
             </div>
             <TabsContent value="all" className="pt-0">
@@ -823,7 +894,7 @@ function InstructorAccountsPage() {
         </Card>
       </div>
       <DetailSheet open={!!userId} onOpenChange={(o) => !o && setUserId('')} title="Instructor details">
-        {userId ? <InstructorPanel id={userId} onAction={setPending} /> : null}
+        {userId ? <InstructorPanel id={userId} onAction={setPending} kind={kind} /> : null}
       </DetailSheet>
       <InviteDialog open={inviting} onOpenChange={setInviting} />
       <ConfirmDialog
@@ -861,10 +932,10 @@ function InstructorAccountsPage() {
 }
 
 
-export function ConsoleInstructorsPage() {
+export function ConsoleInstructorsPage({ kind = '' }: { kind?: InstructorKind }) {
   const [view, setView] = useParam('view')
   const [legacyTab] = useParam('tab')
   const [legacyUser] = useParam('user')
   const accounts = view === 'accounts' || (!view && !!(legacyTab || legacyUser))
-  return <div className="grid min-w-0 gap-6"><nav aria-label="Instructor management views" className="flex flex-wrap gap-2"><Button variant={!accounts ? 'primary' : 'secondary'} onClick={() => setView('profiles')}>Profiles & public display</Button><Button variant={accounts ? 'primary' : 'secondary'} onClick={() => setView('accounts')}>Accounts & permissions</Button></nav>{accounts ? <InstructorAccountsPage /> : <InstructorProfiles />}</div>
+  return <div className="grid min-w-0 gap-6"><nav aria-label="Instructor management views" className="flex flex-wrap gap-2"><Button variant={!accounts ? 'primary' : 'secondary'} onClick={() => setView('profiles')}>Profiles & public display</Button><Button variant={accounts ? 'primary' : 'secondary'} onClick={() => setView('accounts')}>Accounts & permissions</Button></nav>{accounts ? <InstructorAccountsPage kind={kind} /> : <InstructorProfiles />}</div>
 }

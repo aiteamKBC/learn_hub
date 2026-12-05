@@ -21,6 +21,7 @@ export function SignupPage() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [confirm, setConfirm] = useState('')
+  const [linkedin, setLinkedin] = useState('')
   const [mismatch, setMismatch] = useState(false)
   const [sent, setSent] = useState(false)
   const err = signup.error instanceof AuthError ? signup.error : null
@@ -31,7 +32,7 @@ export function SignupPage() {
     e.preventDefault()
     if (signup.isPending) return
     if (password !== confirm) return setMismatch(true)
-    signup.mutate({ email, password }, { onSuccess: (r) => (r === 'verify-email' ? setSent(true) : navigate(next, { replace: true })) })
+    signup.mutate({ email, password, linkedin_url: linkedin.trim() || undefined }, { onSuccess: (r) => (r === 'verify-email' ? setSent(true) : navigate(next, { replace: true })) })
   }
 
   if (sent) {
@@ -98,6 +99,9 @@ export function SignupPage() {
         </div>
         <Field label="Confirm password" error={mismatch ? "The passwords don't match." : undefined}>
           {(p) => <PasswordInput {...p} autoComplete="new-password" required value={confirm} onChange={(e) => (setConfirm(e.target.value), setMismatch(false))} />}
+        </Field>
+        <Field label="LinkedIn profile (optional)" hint="For example linkedin.com/in/your-name. You can add it later." error={err?.fields.linkedin_url}>
+          {(p) => <Input {...p} type="url" inputMode="url" autoComplete="url" placeholder="linkedin.com/in/your-name" value={linkedin} onChange={(e) => setLinkedin(e.target.value)} />}
         </Field>
         <Button type="submit" size="lg" loading={signup.isPending} loadingText="Creating account…" className="w-full">
           Create account

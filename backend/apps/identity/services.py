@@ -28,6 +28,7 @@ def anonymize(*, user: User) -> None:
     user.email = f"deleted-{user.id.hex}@deleted.invalid"
     user.full_name = "Deleted user"
     user.avatar_url = ""
+    user.linkedin_url = ""
     user.is_active = False
     user.anonymized_at = timezone.now()
     user.set_unusable_password()
@@ -39,3 +40,29 @@ def set_active(*, user: User, active: bool) -> None:
     if user.is_staff and not active:
         raise ServiceError("staff", "Remove staff rights before suspending this account.")
     User.objects.filter(pk=user.pk).update(is_active=active)
+
+
+LINKEDIN_HOSTS = ("linkedin.com", "www.linkedin.com")
+
+
+def clean_linkedin(raw: str | None) -> str:
+    """A LinkedIn profile link, tidied to https://www.linkedin.com/in/<handle>.
+    '' clears it. Anything that is not a personal profile link is refused."""
+    import re
+    from urllib.parse import urlsplit
+
+    from core import html
+
+    text = html.plain(raw or "", 300).strip()
+    if not text:
+        return ""
+    if "://" not in text:
+        text = "https://" + text
+    parts = urlsplit(text)
+    host = (parts.hostname or "").lower()
+    if host.endswith(".linkedin.com") and host not in LINKEDIN_HOSTS:
+        host = "www.linkedin.com"  # e.g. uk.linkedin.com
+    match = re.fullmatch(r"/in/([A-Za-z0-9\-_%.]{3,100})/?", parts.path or "")
+    if parts.scheme not in ("http", "https") or host not in LINKEDIN_HOSTS or not match:
+        raise ServiceError("bad_linkedin", "Enter a LinkedIn profile link, like linkedin.com/in/your-name.")
+    return f"https://www.linkedin.com/in/{match.group(1)}"

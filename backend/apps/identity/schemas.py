@@ -24,6 +24,7 @@ class MeOut(Schema):
     preferred_currency: str
     phone: str
     country: str  # ISO 3166-1 alpha-2 or ''
+    linkedin_url: str = ""
     is_instructor: bool
     instructor_status: str  # none | pending | approved | suspended | rejected
     memberships: list[MembershipOut]
@@ -35,6 +36,7 @@ class MePatchIn(Schema):
     preferred_currency: str | None = Field(None, max_length=3)
     phone: str | None = Field(None, max_length=20)
     country: str | None = Field(None, max_length=2)
+    linkedin_url: str | None = Field(None, max_length=300)
 
 
 class OkOut(Schema):

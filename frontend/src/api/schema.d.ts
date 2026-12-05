@@ -313,6 +313,26 @@ export interface paths {
         patch: operations["apps_org_api_rename_job_role"];
         trace?: never;
     };
+    "/api/v1/org/people/views": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * People Views
+         * @description How many people each quick view (tab) holds, with the other filters applied.
+         */
+        get: operations["apps_org_api_people_views"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/org/people": {
         parameters: {
             query?: never;
@@ -1522,6 +1542,212 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/learning/coaching": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My Coaching */
+        get: operations["apps_learning_coaching_api_my_coaching"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learning/coaching/offer/{course_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Coaching Offer */
+        get: operations["apps_learning_coaching_api_coaching_offer"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learning/coaching/offer/{course_id}/checkout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Coaching Checkout */
+        post: operations["apps_learning_coaching_api_coaching_checkout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learning/coaching/{plan_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Coaching Plan */
+        get: operations["apps_learning_coaching_api_coaching_plan"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learning/coaching/{plan_id}/bookings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Coaching Book */
+        post: operations["apps_learning_coaching_api_coaching_book"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learning/coaching/bookings/{booking_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Coaching Cancel */
+        post: operations["apps_learning_coaching_api_coaching_cancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learning/coaching/{plan_id}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Coaching Thread */
+        get: operations["apps_learning_coaching_api_coaching_thread"];
+        put?: never;
+        /** Coaching Send */
+        post: operations["apps_learning_coaching_api_coaching_send"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learning/coach/learners": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Coach Learners */
+        get: operations["apps_learning_coaching_api_coach_learners"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learning/coach/learners/{plan_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Coach Learner */
+        get: operations["apps_learning_coaching_api_coach_learner"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learning/coach/learners/{plan_id}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Coach Thread */
+        get: operations["apps_learning_coaching_api_coach_thread"];
+        put?: never;
+        /** Coach Send */
+        post: operations["apps_learning_coaching_api_coach_send"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learning/coach/bookings/{booking_id}/done": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Coach Done */
+        post: operations["apps_learning_coaching_api_coach_done"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learning/coach/slots": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Coach Slots */
+        get: operations["apps_learning_coaching_api_coach_slots"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/learning/my/courses": {
         parameters: {
             query?: never;
@@ -1536,6 +1762,27 @@ export interface paths {
          *     most recently used comes first).
          */
         get: operations["apps_learning_api_my_courses"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learning/my/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My Profile
+         * @description The learner's own profile: each course with how it is delivered (live or recorded)
+         *     and how they got it (money, tokens, company...), plus the headline numbers.
+         */
+        get: operations["apps_learning_api_my_profile"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1804,6 +2051,26 @@ export interface paths {
         get: operations["apps_learning_api_my_certificates"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learning/certificates/{certificate_id}/renew": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Renew Certificate
+         * @description Retake the course to renew a personal certificate (opens a fresh enrolment).
+         */
+        post: operations["apps_learning_api_renew_certificate"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2161,6 +2428,26 @@ export interface paths {
         put?: never;
         /** Add To Cart */
         post: operations["apps_commerce_api_add_to_cart"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/commerce/cart/{course_id}/coaching": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Cart Coaching
+         * @description C1: tick or untick "Add a coach" on a cart line.
+         */
+        put: operations["apps_commerce_api_set_cart_coaching"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -3605,7 +3892,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Live Checkout */
+        /**
+         * Live Checkout
+         * @description ``coached_seats`` (C1): how many of the seats include a coach.
+         */
         post: operations["apps_corporate_api_live_checkout"];
         delete?: never;
         options?: never;
@@ -4005,6 +4295,198 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/corporate/live/my-certificates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My Live Certificates
+         * @description The signed-in employee's own live certificates (any company).
+         */
+        get: operations["apps_corporate_api_my_live_certificates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/corporate/live/certificates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Company Live Certificates
+         * @description Company view: every employee's live certificates.
+         */
+        get: operations["apps_corporate_api_company_live_certificates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/corporate/live/certificates/verify/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Verify Live Certificate
+         * @description Public: check a live certificate is genuine by its code (no personal details beyond
+         *     the printed name).
+         */
+        get: operations["apps_corporate_api_verify_live_certificate"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/corporate/live/courses/{slug}/intakes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Personal Live Offer
+         * @description Public: the live intakes an individual can join on this course page.
+         */
+        get: operations["apps_corporate_api_personal_live_offer"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/corporate/live/intakes/{cohort_id}/book": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Personal Live Book
+         * @description ``with_coaching`` (C1): add a personal coach to this live place.
+         */
+        post: operations["apps_corporate_api_personal_live_book"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/corporate/my/personal-live": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My Personal Live
+         * @description The signed-in learner's own live places (not through a company).
+         */
+        get: operations["apps_corporate_api_my_personal_live"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/corporate/my/personal-live/instalments/{instalment_id}/pay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Pay Personal Live Instalment */
+        post: operations["apps_corporate_api_pay_personal_live_instalment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/corporate/coaching": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Coaching Pools
+         * @description Coached places the company bought, per course, and who has a coach.
+         */
+        get: operations["apps_corporate_api_coaching_pools"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/corporate/coaching/{course_id}/give": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Coaching Give */
+        post: operations["apps_corporate_api_coaching_give"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/corporate/coaching/{course_id}/checkout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Coaching Buy Places */
+        post: operations["apps_corporate_api_coaching_buy_places"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/hcm/me/profile": {
         parameters: {
             query?: never;
@@ -4259,6 +4741,146 @@ export interface paths {
         post?: never;
         /** Delete Training Plan Item */
         delete: operations["apps_hcm_api_delete_training_plan_item"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hcm/me/quarters": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My Quarters
+         * @description Own quarter rollups, newest first (keyset on year + quarter).
+         */
+        get: operations["apps_hcm_api_my_quarters"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hcm/me/activity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My Activity
+         * @description Own learning activity sessions, newest first, optionally within a date range.
+         */
+        get: operations["apps_hcm_api_my_activity"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hcm/people/{member_id}/cpd": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Member Cpd
+         * @description A person's CPD log for HR review (verified and unverified).
+         */
+        get: operations["apps_hcm_api_member_cpd"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hcm/people/{member_id}/cpd/{entry_id}/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Verify Member Cpd
+         * @description HR and company admins confirm a CPD entry. A second call changes nothing.
+         */
+        post: operations["apps_hcm_api_verify_member_cpd"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hcm/people/{member_id}/qualifications/{mq_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove Member Qualification */
+        delete: operations["apps_hcm_api_remove_member_qualification"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hcm/wellbeing/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Wellbeing Summary
+         * @description This quarter's wellbeing for the caller's whole area: the company for HR, admins
+         *     and executives, or all the units a manager covers. Aggregate only. There is no
+         *     narrower filter, so two overlapping summaries can't be compared to single someone out.
+         */
+        get: operations["apps_hcm_api_wellbeing_summary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hcm/people/{member_id}/wellbeing/aggregate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Member Wellbeing Aggregate
+         * @description Wellbeing of this person's department (their primary unit and below), for HR or a
+         *     manager who covers them. Aggregate only.
+         */
+        get: operations["apps_hcm_api_member_wellbeing_aggregate"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -5996,7 +6618,8 @@ export interface paths {
         };
         /**
          * Students
-         * @description Personal learners only: company learners' progress belongs to their company.
+         * @description Everyone learning this course, personal and company learners alike, with how they
+         *     take it (live or recorded) and their live attendance. Never the learner's email.
          */
         get: operations["apps_catalog_studio_students"];
         put?: never;
@@ -6747,6 +7370,113 @@ export interface paths {
         get: operations["apps_platform_console_certificates_certificate_pdf"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/coaching/offers/{course_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Coaching Offer */
+        get: operations["apps_platform_console_coaching_coaching_offer"];
+        /** Save Coaching Offer */
+        put: operations["apps_platform_console_coaching_save_coaching_offer"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/coaching/plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Coaching Queue */
+        get: operations["apps_platform_console_coaching_coaching_queue"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/coaching/plans/{plan_id}/assign": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Coaching Assign */
+        post: operations["apps_platform_console_coaching_coaching_assign"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/coaching/coaches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Coaching Coaches
+         * @description Approved coaches: the KBC coaching team first, then anyone else approved.
+         */
+        get: operations["apps_platform_console_coaching_coaching_coaches"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/coaching/slots": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Coaching Slots */
+        get: operations["apps_platform_console_coaching_coaching_slots"];
+        put?: never;
+        /** Coaching Add Slot */
+        post: operations["apps_platform_console_coaching_coaching_add_slot"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/coaching/slots/{slot_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Coaching Cancel Slot */
+        post: operations["apps_platform_console_coaching_coaching_cancel_slot"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7632,41 +8362,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/console/corporate/bundles": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List Bundles */
-        get: operations["apps_platform_console_corporate_bundles_list_bundles"];
-        put?: never;
-        /** Create Bundle */
-        post: operations["apps_platform_console_corporate_bundles_create_bundle"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/console/corporate/bundles/{bundle_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /** Update Bundle */
-        put: operations["apps_platform_console_corporate_bundles_update_bundle"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/console/corporate/cancellations": {
         parameters: {
             query?: never;
@@ -7982,6 +8677,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/console/corporate/cohorts/{cohort_id}/lessons": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Cohort Lessons
+         * @description The course's recorded lessons, to link to sessions for late joiners.
+         */
+        get: operations["apps_platform_console_corporate_live_cohort_lessons"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/corporate/sessions/{session_id}/lessons": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set Session Lessons */
+        put: operations["apps_platform_console_corporate_live_set_session_lessons"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/console/corporate/sessions/{session_id}": {
         parameters: {
             query?: never;
@@ -8097,6 +8829,26 @@ export interface paths {
         /** Put Live Terms */
         put: operations["apps_platform_console_corporate_live_terms_put_live_terms"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/corporate/live-certificates/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Run Live Certificates
+         * @description Issue the live part and final certificates that are due now (also runs daily).
+         */
+        post: operations["apps_platform_console_corporate_live_terms_run_live_certificates"];
         delete?: never;
         options?: never;
         head?: never;
@@ -10541,6 +11293,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/console/people/students/views": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Student Views
+         * @description How many students each quick view (tab) holds, for the current search.
+         */
+        get: operations["apps_platform_console_people_student_views"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/console/people/students/export": {
         parameters: {
             query?: never;
@@ -12366,6 +13138,11 @@ export interface components {
             phone: string;
             /** Country */
             country: string;
+            /**
+             * Linkedin Url
+             * @default
+             */
+            linkedin_url: string;
             /** Is Instructor */
             is_instructor: boolean;
             /** Instructor Status */
@@ -12409,6 +13186,8 @@ export interface components {
             phone?: string | null;
             /** Country */
             country?: string | null;
+            /** Linkedin Url */
+            linkedin_url?: string | null;
         };
         /**
          * TotpQrOut
@@ -12596,6 +13375,20 @@ export interface components {
              * @default
              */
             code: string;
+        };
+        /**
+         * PeopleViewsOut
+         * @description Counts behind the quick views on Business > People.
+         */
+        PeopleViewsOut: {
+            /** All */
+            all: number;
+            /** Live */
+            live: number;
+            /** Overdue */
+            overdue: number;
+            /** Learning */
+            learning: number;
         };
         /** PersonPage */
         PersonPage: {
@@ -14677,6 +15470,303 @@ export interface components {
             /** Expires At */
             expires_at: string;
         };
+        /** CoachingCourseRef */
+        CoachingCourseRef: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Title */
+            title: string;
+            /** Slug */
+            slug: string;
+        };
+        /** CoachingPersonRef */
+        CoachingPersonRef: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Photo Url
+             * @default
+             */
+            photo_url: string;
+        };
+        /** CoachingPlanListOut */
+        CoachingPlanListOut: {
+            /** Items */
+            items: components["schemas"]["CoachingPlanSummaryOut"][];
+        };
+        /** CoachingPlanSummaryOut */
+        CoachingPlanSummaryOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            course: components["schemas"]["CoachingCourseRef"];
+            coach?: components["schemas"]["CoachingPersonRef"] | null;
+            /** Status */
+            status: string;
+            /** Sessions Total */
+            sessions_total: number;
+            /** Sessions Left */
+            sessions_left: number;
+            /**
+             * Company
+             * @default
+             */
+            company: string;
+        };
+        /**
+         * CoachingOfferOut
+         * @description What the course page shows about adding a coach.
+         */
+        CoachingOfferOut: {
+            /** Available */
+            available: boolean;
+            /**
+             * Price Gbp Minor
+             * @default 0
+             */
+            price_gbp_minor: number;
+            /**
+             * Sessions
+             * @default 0
+             */
+            sessions: number;
+            /** Plan Id */
+            plan_id?: string | null;
+            /**
+             * Can Buy
+             * @default false
+             */
+            can_buy: boolean;
+        };
+        /** CoachingCheckoutOut */
+        CoachingCheckoutOut: {
+            /** Checkout Url */
+            checkout_url: string;
+        };
+        /** CoachingBookingOut */
+        CoachingBookingOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Starts At
+             * Format: date-time
+             */
+            starts_at: string;
+            /**
+             * Ends At
+             * Format: date-time
+             */
+            ends_at: string;
+            /** Status */
+            status: string;
+            /**
+             * Join Url
+             * @default
+             */
+            join_url: string;
+            /**
+             * Can Cancel
+             * @default false
+             */
+            can_cancel: boolean;
+            /**
+             * Late Cancel
+             * @default false
+             */
+            late_cancel: boolean;
+        };
+        /** CoachingPlanDetailOut */
+        CoachingPlanDetailOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            course: components["schemas"]["CoachingCourseRef"];
+            coach?: components["schemas"]["CoachingPersonRef"] | null;
+            /** Status */
+            status: string;
+            /** Sessions Total */
+            sessions_total: number;
+            /** Sessions Left */
+            sessions_left: number;
+            /**
+             * Company
+             * @default
+             */
+            company: string;
+            /** Upcoming */
+            upcoming: components["schemas"]["CoachingBookingOut"][];
+            /** Past */
+            past: components["schemas"]["CoachingBookingOut"][];
+            /** Open Slots */
+            open_slots: components["schemas"]["CoachingSlotOut"][];
+        };
+        /** CoachingSlotOut */
+        CoachingSlotOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Starts At
+             * Format: date-time
+             */
+            starts_at: string;
+            /**
+             * Ends At
+             * Format: date-time
+             */
+            ends_at: string;
+        };
+        /** CoachingBookIn */
+        CoachingBookIn: {
+            /**
+             * Slot Id
+             * Format: uuid
+             */
+            slot_id: string;
+        };
+        /** CoachingDoneOut */
+        CoachingDoneOut: {
+            /** Ok */
+            ok: boolean;
+        };
+        /** CoachingMessageOut */
+        CoachingMessageOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            author: components["schemas"]["CoachingPersonRef"];
+            /** Mine */
+            mine: boolean;
+            /** Body */
+            body: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** CoachingThreadOut */
+        CoachingThreadOut: {
+            /** Items */
+            items: components["schemas"]["CoachingMessageOut"][];
+        };
+        /** CoachingMessageIn */
+        CoachingMessageIn: {
+            /** Body */
+            body: string;
+        };
+        /** CoachingLearnerListOut */
+        CoachingLearnerListOut: {
+            /** Is Coach */
+            is_coach: boolean;
+            /** Items */
+            items: components["schemas"]["CoachingLearnerOut"][];
+        };
+        /** CoachingLearnerOut */
+        CoachingLearnerOut: {
+            /**
+             * Plan Id
+             * Format: uuid
+             */
+            plan_id: string;
+            learner: components["schemas"]["CoachingPersonRef"];
+            /**
+             * Learner Linkedin Url
+             * @default
+             */
+            learner_linkedin_url: string;
+            course: components["schemas"]["CoachingCourseRef"];
+            /** Status */
+            status: string;
+            /** Progress Pct */
+            progress_pct: number;
+            /** Last Active At */
+            last_active_at?: string | null;
+            /** Sessions Used */
+            sessions_used: number;
+            /** Sessions Total */
+            sessions_total: number;
+            /** Next Session At */
+            next_session_at?: string | null;
+        };
+        /** CoachingLearnerDetailOut */
+        CoachingLearnerDetailOut: {
+            /**
+             * Plan Id
+             * Format: uuid
+             */
+            plan_id: string;
+            learner: components["schemas"]["CoachingPersonRef"];
+            /**
+             * Learner Linkedin Url
+             * @default
+             */
+            learner_linkedin_url: string;
+            course: components["schemas"]["CoachingCourseRef"];
+            /** Status */
+            status: string;
+            /** Progress Pct */
+            progress_pct: number;
+            /** Last Active At */
+            last_active_at?: string | null;
+            /** Sessions Used */
+            sessions_used: number;
+            /** Sessions Total */
+            sessions_total: number;
+            /** Next Session At */
+            next_session_at?: string | null;
+            /** Upcoming */
+            upcoming: components["schemas"]["CoachingBookingOut"][];
+            /** Past */
+            past: components["schemas"]["CoachingBookingOut"][];
+        };
+        /** CoachingCoachSlotOut */
+        CoachingCoachSlotOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Starts At
+             * Format: date-time
+             */
+            starts_at: string;
+            /**
+             * Ends At
+             * Format: date-time
+             */
+            ends_at: string;
+            /**
+             * Booked By
+             * @default
+             */
+            booked_by: string;
+        };
+        /** CoachingCoachSlotsOut */
+        CoachingCoachSlotsOut: {
+            /** Items */
+            items: components["schemas"]["CoachingCoachSlotOut"][];
+        };
         /** MyCourse */
         MyCourse: {
             /**
@@ -14727,6 +15817,96 @@ export interface components {
             items: components["schemas"]["MyCourse"][];
             /** Next Cursor */
             next_cursor: string | null;
+        };
+        /** MyProfileOut */
+        MyProfileOut: {
+            /** Full Name */
+            full_name: string;
+            /** Email */
+            email: string;
+            /** Avatar Url */
+            avatar_url: string;
+            /** Linkedin Url */
+            linkedin_url: string;
+            /**
+             * Joined At
+             * Format: date-time
+             */
+            joined_at: string;
+            stats: components["schemas"]["ProfileStatsOut"];
+            /** Courses */
+            courses: components["schemas"]["ProfileCourseOut"][];
+        };
+        /** ProfileCourseOut */
+        ProfileCourseOut: {
+            /**
+             * Enrollment Id
+             * Format: uuid
+             */
+            enrollment_id: string;
+            /**
+             * Course Id
+             * Format: uuid
+             */
+            course_id: string;
+            /** Slug */
+            slug: string;
+            /** Title */
+            title: string;
+            /** Thumbnail Url */
+            thumbnail_url: string;
+            /** Delivery */
+            delivery: string;
+            /** Paid With */
+            paid_with: string;
+            /** Org Name */
+            org_name?: string | null;
+            /** Status */
+            status: string;
+            /** Progress Pct */
+            progress_pct: number;
+            /**
+             * Enrolled At
+             * Format: date-time
+             */
+            enrolled_at: string;
+            /** Access Expires At */
+            access_expires_at?: string | null;
+            /** Certificate Id */
+            certificate_id?: string | null;
+            /**
+             * Sessions Attended
+             * @default 0
+             */
+            sessions_attended: number;
+            /**
+             * Sessions Held
+             * @default 0
+             */
+            sessions_held: number;
+        };
+        /** ProfileStatsOut */
+        ProfileStatsOut: {
+            /** Courses */
+            courses: number;
+            /** Live */
+            live: number;
+            /** Recorded */
+            recorded: number;
+            /** Completed */
+            completed: number;
+            /** Certificates */
+            certificates: number;
+            /** Paid Money */
+            paid_money: number;
+            /** Paid Tokens */
+            paid_tokens: number;
+            /** From Company */
+            from_company: number;
+            /** Tokens Balance */
+            tokens_balance: number;
+            /** Tokens Spent */
+            tokens_spent: number;
         };
         /**
          * LearnerCourseLiveSessionOut
@@ -15322,6 +16502,33 @@ export interface components {
             issued_at: string;
             /** Org Id */
             org_id: string | null;
+            /** Expires At */
+            expires_at?: string | null;
+            /**
+             * Can Renew
+             * @default false
+             */
+            can_renew: boolean;
+            /**
+             * Renewing
+             * @default false
+             */
+            renewing: boolean;
+        };
+        /** CertificateRenewOut */
+        CertificateRenewOut: {
+            /**
+             * Enrollment Id
+             * Format: uuid
+             */
+            enrollment_id: string;
+            /**
+             * Course Id
+             * Format: uuid
+             */
+            course_id: string;
+            /** Course Slug */
+            course_slug: string;
         };
         /**
          * VerifyOut
@@ -15546,6 +16753,16 @@ export interface components {
             courses: components["schemas"]["PersonCourseOut"][];
             /** Certificates */
             certificates: components["schemas"]["PersonCertificateOut"][];
+            /**
+             * Linkedin Url
+             * @default
+             */
+            linkedin_url: string;
+            /**
+             * Coaching
+             * @default []
+             */
+            coaching: components["schemas"]["PersonCoachingOut"][];
         };
         /** NamedRef */
         NamedRef: {
@@ -15574,6 +16791,17 @@ export interface components {
             /** Code */
             code: string;
         };
+        /** PersonCoachingOut */
+        PersonCoachingOut: {
+            /** Course Title */
+            course_title: string;
+            /** Status */
+            status: string;
+            /** Coach */
+            coach: string | null;
+            /** Sessions Total */
+            sessions_total: number;
+        };
         /** PersonCourseOut */
         PersonCourseOut: {
             /**
@@ -15594,6 +16822,21 @@ export interface components {
             enrolled_at: string;
             /** Completed At */
             completed_at: string | null;
+            /**
+             * Delivery
+             * @default recorded
+             */
+            delivery: string;
+            /**
+             * Sessions Attended
+             * @default 0
+             */
+            sessions_attended: number;
+            /**
+             * Sessions Held
+             * @default 0
+             */
+            sessions_held: number;
         };
         /** PersonExemptionOut */
         PersonExemptionOut: {
@@ -15940,6 +17183,19 @@ export interface components {
             list_minor: number;
             /** Price Minor */
             price_minor: number;
+            coaching?: components["schemas"]["CartLineCoaching"] | null;
+        };
+        /**
+         * CartLineCoaching
+         * @description C1: the coach add-on offered on a cart line (price in the cart currency).
+         */
+        CartLineCoaching: {
+            /** Selected */
+            selected: boolean;
+            /** Price Minor */
+            price_minor: number;
+            /** Sessions */
+            sessions: number;
         };
         /** CartOut */
         CartOut: {
@@ -15955,6 +17211,11 @@ export interface components {
             discount_minor: number;
             /** Total Minor */
             total_minor: number;
+            /**
+             * Coaching Minor
+             * @default 0
+             */
+            coaching_minor: number;
             /** Coupon */
             coupon?: string | null;
             /** Coupon Error */
@@ -15969,6 +17230,11 @@ export interface components {
              * Format: uuid
              */
             course_id: string;
+        };
+        /** CartCoachingIn */
+        CartCoachingIn: {
+            /** Selected */
+            selected: boolean;
         };
         /** CartCountOut */
         CartCountOut: {
@@ -17365,6 +18631,10 @@ export interface components {
              * @default GBP
              */
             currency: string;
+            /** Coaching Price Gbp Minor */
+            coaching_price_gbp_minor?: number | null;
+            /** Coaching Sessions */
+            coaching_sessions?: number | null;
         };
         /** CorporateCheckoutOut */
         CorporateCheckoutOut: {
@@ -17399,6 +18669,11 @@ export interface components {
              * @default manual
              */
             employees_source: string;
+            /**
+             * Coached Seats
+             * @default 0
+             */
+            coached_seats: number;
         };
         /** BundleCourseOut */
         BundleCourseOut: {
@@ -17453,6 +18728,51 @@ export interface components {
             quantity: number;
             /** Employees */
             employees?: components["schemas"]["CheckoutEmployeeIn"][];
+            /**
+             * Coached Seats
+             * @default 0
+             */
+            coached_seats: number;
+        };
+        /**
+         * LiveIntakeChoiceOut
+         * @description An intake a company can pick: upcoming, or running and not past its middle.
+         */
+        LiveIntakeChoiceOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Title */
+            title: string;
+            /**
+             * Starts On
+             * Format: date
+             */
+            starts_on: string;
+            /** Ends On */
+            ends_on?: string | null;
+            /** Running */
+            running: boolean;
+            /** Joins Close On */
+            joins_close_on?: string | null;
+            /** Sessions Held */
+            sessions_held: number;
+            /**
+             * Sessions Total
+             * @default 0
+             */
+            sessions_total: number;
+            /** Places Left */
+            places_left: number;
+            /**
+             * Pay Now Minor
+             * @default 0
+             */
+            pay_now_minor: number;
+            /** Delivery Mode */
+            delivery_mode: string;
         };
         /** LiveOfferOut */
         LiveOfferOut: {
@@ -17479,6 +18799,16 @@ export interface components {
              * @default
              */
             next_intake_title: string;
+            /**
+             * Next Intake Running
+             * @default false
+             */
+            next_intake_running: boolean;
+            /**
+             * Intakes
+             * @default []
+             */
+            intakes: components["schemas"]["LiveIntakeChoiceOut"][];
         };
         /** LivePlanPartOut */
         LivePlanPartOut: {
@@ -17503,6 +18833,13 @@ export interface components {
              * @default manual
              */
             employees_source: string;
+            /** Cohort Id */
+            cohort_id?: string | null;
+            /**
+             * Coached Seats
+             * @default 0
+             */
+            coached_seats: number;
         };
         /** LiveSeatBookingOut */
         LiveSeatBookingOut: {
@@ -17788,6 +19125,11 @@ export interface components {
             id: string;
             /** Cohort Id */
             cohort_id: string;
+            /**
+             * Course Id
+             * @default
+             */
+            course_id: string;
             /** Course Title */
             course_title: string;
             /** Approved Seats */
@@ -18077,6 +19419,31 @@ export interface components {
             /** User Id */
             user_id: string;
         };
+        /** MyLiveCatchUpLessonOut */
+        MyLiveCatchUpLessonOut: {
+            /** Key */
+            key: string;
+            /** Title */
+            title: string;
+            /** Completed */
+            completed: boolean;
+        };
+        /**
+         * MyLiveCatchUpOut
+         * @description A session held before the employee joined, and the recorded lessons that cover it.
+         */
+        MyLiveCatchUpOut: {
+            /** Sequence */
+            sequence: number;
+            /** Title */
+            title: string;
+            /** Scheduled At */
+            scheduled_at: string;
+            /** Lessons */
+            lessons: components["schemas"]["MyLiveCatchUpLessonOut"][];
+            /** Caught Up */
+            caught_up: boolean;
+        };
         /** MyLiveCohortOut */
         MyLiveCohortOut: {
             /** Cohort Id */
@@ -18105,6 +19472,11 @@ export interface components {
             more_sessions_hidden: boolean;
             /** Paid Until */
             paid_until?: string | null;
+            /**
+             * Catch Up
+             * @default []
+             */
+            catch_up: components["schemas"]["MyLiveCatchUpOut"][];
         };
         /** MyLiveSessionOut */
         MyLiveSessionOut: {
@@ -18285,6 +19657,232 @@ export interface components {
              * @default manual
              */
             employees_source: string;
+        };
+        /** LiveCertificateOut */
+        LiveCertificateOut: {
+            /** Id */
+            id: string;
+            /** Kind */
+            kind: string;
+            /** Part No */
+            part_no: number;
+            /** Months From */
+            months_from: number;
+            /** Months To */
+            months_to: number;
+            /** Sessions */
+            sessions: number;
+            /** Attended */
+            attended: number;
+            /** Recipient Name */
+            recipient_name: string;
+            /** Course Title */
+            course_title: string;
+            /** Verification Code */
+            verification_code: string;
+            /**
+             * Issued At
+             * Format: date-time
+             */
+            issued_at: string;
+            /** Employee Email */
+            employee_email?: string | null;
+        };
+        /** LiveCertificateVerifyOut */
+        LiveCertificateVerifyOut: {
+            /** Kind */
+            kind: string;
+            /** Part No */
+            part_no: number;
+            /** Months From */
+            months_from: number;
+            /** Months To */
+            months_to: number;
+            /** Recipient Name */
+            recipient_name: string;
+            /** Course Title */
+            course_title: string;
+            /**
+             * Issued At
+             * Format: date-time
+             */
+            issued_at: string;
+        };
+        /** PersonalLiveIntakeOut */
+        PersonalLiveIntakeOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Title */
+            title: string;
+            /**
+             * Starts On
+             * Format: date
+             */
+            starts_on: string;
+            /** Ends On */
+            ends_on?: string | null;
+            /** Running */
+            running: boolean;
+            /** Joins Close On */
+            joins_close_on?: string | null;
+            /** Sessions Held */
+            sessions_held: number;
+            /** Places Left */
+            places_left: number;
+            /** Pay Now Minor */
+            pay_now_minor: number;
+            /** Delivery Mode */
+            delivery_mode: string;
+        };
+        /** PersonalLiveOfferOut */
+        PersonalLiveOfferOut: {
+            /** Available */
+            available: boolean;
+            plan?: components["schemas"]["PersonalLivePlanOut"] | null;
+            /** Intakes */
+            intakes: components["schemas"]["PersonalLiveIntakeOut"][];
+            /** My Seat Cohort Id */
+            my_seat_cohort_id?: string | null;
+        };
+        /** PersonalLivePlanOut */
+        PersonalLivePlanOut: {
+            /** Programme Months */
+            programme_months: number;
+            /** Deposit Months */
+            deposit_months: number;
+            /** Deposit Minor */
+            deposit_minor: number;
+            /** Instalments */
+            instalments: components["schemas"]["PersonalLivePlanPartOut"][];
+            /** Seat Price Minor */
+            seat_price_minor: number;
+        };
+        /** PersonalLivePlanPartOut */
+        PersonalLivePlanPartOut: {
+            /** Months */
+            months: number;
+            /** Amount Minor */
+            amount_minor: number;
+        };
+        /** PersonalLiveCheckoutOut */
+        PersonalLiveCheckoutOut: {
+            /** Checkout Url */
+            checkout_url: string;
+        };
+        /** PersonalLiveInstalmentOut */
+        PersonalLiveInstalmentOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Sequence */
+            sequence: number;
+            /** Amount Minor */
+            amount_minor: number;
+            /**
+             * Due At
+             * Format: date-time
+             */
+            due_at: string;
+            /** Covers Months */
+            covers_months: number;
+            /** Status */
+            status: string;
+            /** Paid At */
+            paid_at?: string | null;
+        };
+        /** PersonalLiveSeatOut */
+        PersonalLiveSeatOut: {
+            /**
+             * Seat Id
+             * Format: uuid
+             */
+            seat_id: string;
+            /**
+             * Cohort Id
+             * Format: uuid
+             */
+            cohort_id: string;
+            /** Course Title */
+            course_title: string;
+            /** Course Slug */
+            course_slug: string;
+            /** Delivery Mode */
+            delivery_mode: string;
+            /** Starts On */
+            starts_on?: string | null;
+            /** Ends On */
+            ends_on?: string | null;
+            /** Paid Until */
+            paid_until?: string | null;
+            /** Sessions */
+            sessions: components["schemas"]["MyLiveSessionOut"][];
+            /** More Sessions Hidden */
+            more_sessions_hidden: boolean;
+            /** Instalments */
+            instalments: components["schemas"]["PersonalLiveInstalmentOut"][];
+            /** Catch Up */
+            catch_up: components["schemas"]["MyLiveCatchUpOut"][];
+        };
+        /** CoachingPoolListOut */
+        CoachingPoolListOut: {
+            /** Items */
+            items: components["schemas"]["CoachingPoolOut"][];
+        };
+        /** CoachingPoolOut */
+        CoachingPoolOut: {
+            course: components["schemas"]["CoachingCourseRef"];
+            /** Price Gbp Minor */
+            price_gbp_minor: number;
+            /** Sessions */
+            sessions: number;
+            /** Total */
+            total: number;
+            /** Given */
+            given: number;
+            /** Left */
+            left: number;
+            /** People */
+            people: components["schemas"]["CoachingPoolPersonOut"][];
+        };
+        /** CoachingPoolPersonOut */
+        CoachingPoolPersonOut: {
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+            /** Name */
+            name: string;
+            /** Email */
+            email: string;
+            /**
+             * Plan Status
+             * @default
+             */
+            plan_status: string;
+            /**
+             * Coach Name
+             * @default
+             */
+            coach_name: string;
+        };
+        /** CoachingGiveIn */
+        CoachingGiveIn: {
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+        };
+        /** CoachingBuyPlacesIn */
+        CoachingBuyPlacesIn: {
+            /** Quantity */
+            quantity: number;
         };
         /** ProfileOut */
         ProfileOut: {
@@ -18689,6 +20287,119 @@ export interface components {
              * @default true
              */
             ok: boolean;
+        };
+        /** MemberQuarterOut */
+        MemberQuarterOut: {
+            /** Year */
+            year: number;
+            /** Quarter */
+            quarter: number;
+            /** Hours Worked */
+            hours_worked: string | null;
+            /** Wellbeing Score */
+            wellbeing_score: string | null;
+            /** Kpi Score */
+            kpi_score: string | null;
+            /** Competence Score */
+            competence_score: string | null;
+        };
+        /** MemberQuarterPage */
+        MemberQuarterPage: {
+            /** Items */
+            items: components["schemas"]["MemberQuarterOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /** MemberActivityOut */
+        MemberActivityOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Category */
+            category: string;
+            /** Course Title */
+            course_title: string | null;
+            /** Lecture Title */
+            lecture_title: string | null;
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /**
+             * Ended At
+             * Format: date-time
+             */
+            ended_at: string;
+            /** Seconds */
+            seconds: number;
+            /** Mode */
+            mode: string;
+        };
+        /** MemberActivityPage */
+        MemberActivityPage: {
+            /** Items */
+            items: components["schemas"]["MemberActivityOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /** CpdReviewOut */
+        CpdReviewOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Kind */
+            kind: string;
+            /** Title */
+            title: string;
+            /** Provider */
+            provider: string;
+            /**
+             * Completed On
+             * Format: date
+             */
+            completed_on: string;
+            /** Hours */
+            hours: string;
+            /** Verified */
+            verified: boolean;
+            /** Verified At */
+            verified_at: string | null;
+            /** Verified By Name */
+            verified_by_name: string | null;
+        };
+        /** WellbeingBandCount */
+        WellbeingBandCount: {
+            /** Band */
+            band: string;
+            /** Count */
+            count: number;
+        };
+        /**
+         * WellbeingSummaryOut
+         * @description Aggregate only. `mean` and `bands` stay empty below `min_respondents`.
+         */
+        WellbeingSummaryOut: {
+            /** Scope */
+            scope: string;
+            /** Year */
+            year: number;
+            /** Quarter */
+            quarter: number;
+            /** Respondents */
+            respondents: number;
+            /** Min Respondents */
+            min_respondents: number;
+            /** Enough Responses */
+            enough_responses: boolean;
+            /** Mean */
+            mean: string | null;
+            /** Bands */
+            bands: components["schemas"]["WellbeingBandCount"][];
         };
         /** FwCompetencyOut */
         FwCompetencyOut: {
@@ -21079,6 +22790,28 @@ export interface components {
             enrolled_at: string;
             /** Last Accessed At */
             last_accessed_at?: string | null;
+            /**
+             * Linkedin Url
+             * @default
+             */
+            linkedin_url: string;
+            /** Company */
+            company?: string | null;
+            /**
+             * Delivery
+             * @default recorded
+             */
+            delivery: string;
+            /**
+             * Sessions Attended
+             * @default 0
+             */
+            sessions_attended: number;
+            /**
+             * Sessions Held
+             * @default 0
+             */
+            sessions_held: number;
         };
         /** StudioQuestionInboxOut */
         StudioQuestionInboxOut: {
@@ -21626,6 +23359,22 @@ export interface components {
             /** Ok */
             ok: boolean;
         };
+        /**
+         * ConsoleReviewCompanyOut
+         * @description How the course is sold to companies (set by the admin, not the instructor).
+         */
+        ConsoleReviewCompanyOut: {
+            /** Published */
+            published: boolean;
+            /** Recorded */
+            recorded: boolean;
+            /** Live */
+            live: boolean;
+            /** Seat Price Minor */
+            seat_price_minor?: number | null;
+            /** Live Seat Minor */
+            live_seat_minor?: number | null;
+        };
         /** ConsoleReviewCourseOut */
         ConsoleReviewCourseOut: {
             /**
@@ -21839,6 +23588,7 @@ export interface components {
              * @default []
              */
             history: components["schemas"]["ConsoleReviewHistoryOut"][];
+            company?: components["schemas"]["ConsoleReviewCompanyOut"] | null;
         };
         /** ConsoleStatusOut */
         ConsoleStatusOut: {
@@ -22217,6 +23967,151 @@ export interface components {
         ConsoleCertExpiryIn: {
             /** Expires At */
             expires_at?: string | null;
+        };
+        /** CoachingOfferAdminOut */
+        CoachingOfferAdminOut: {
+            /**
+             * Course Id
+             * Format: uuid
+             */
+            course_id: string;
+            /** Enabled */
+            enabled: boolean;
+            /** Price Gbp Minor */
+            price_gbp_minor?: number | null;
+            /** Sessions */
+            sessions?: number | null;
+        };
+        /** CoachingOfferAdminIn */
+        CoachingOfferAdminIn: {
+            /** Enabled */
+            enabled: boolean;
+            /** Price Gbp Minor */
+            price_gbp_minor: number;
+            /** Sessions */
+            sessions: number;
+        };
+        /** CoachingQueueItemOut */
+        CoachingQueueItemOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            learner: components["schemas"]["CoachingPersonRef"];
+            /** Learner Email */
+            learner_email: string;
+            course: components["schemas"]["CoachingCourseRef"];
+            coach?: components["schemas"]["CoachingPersonRef"] | null;
+            /** Status */
+            status: string;
+            /** Source */
+            source: string;
+            /**
+             * Company
+             * @default
+             */
+            company: string;
+            /** Sessions Total */
+            sessions_total: number;
+            /** Sessions Used */
+            sessions_used: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** CoachingQueueOut */
+        CoachingQueueOut: {
+            /** Items */
+            items: components["schemas"]["CoachingQueueItemOut"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+        };
+        /** CoachingAssignIn */
+        CoachingAssignIn: {
+            /**
+             * Coach Id
+             * Format: uuid
+             */
+            coach_id: string;
+        };
+        /** CoachingCoachChoiceOut */
+        CoachingCoachChoiceOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Photo Url
+             * @default
+             */
+            photo_url: string;
+            /** Learners */
+            learners: number;
+        };
+        /** CoachingCoachChoicesOut */
+        CoachingCoachChoicesOut: {
+            /** Items */
+            items: components["schemas"]["CoachingCoachChoiceOut"][];
+        };
+        /** CoachingAdminSlotOut */
+        CoachingAdminSlotOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            coach: components["schemas"]["CoachingPersonRef"];
+            /**
+             * Starts At
+             * Format: date-time
+             */
+            starts_at: string;
+            /**
+             * Ends At
+             * Format: date-time
+             */
+            ends_at: string;
+            /** Join Url */
+            join_url: string;
+            /**
+             * Booked By
+             * @default
+             */
+            booked_by: string;
+        };
+        /** CoachingAdminSlotsOut */
+        CoachingAdminSlotsOut: {
+            /** Items */
+            items: components["schemas"]["CoachingAdminSlotOut"][];
+        };
+        /** CoachingSlotIn */
+        CoachingSlotIn: {
+            /**
+             * Coach Id
+             * Format: uuid
+             */
+            coach_id: string;
+            /**
+             * Starts At
+             * Format: date-time
+             */
+            starts_at: string;
+            /**
+             * Ends At
+             * Format: date-time
+             */
+            ends_at: string;
+            /**
+             * Join Url
+             * @default
+             */
+            join_url: string;
         };
         /** ConsoleFeeOut */
         ConsoleFeeOut: {
@@ -23463,55 +25358,6 @@ export interface components {
             /** Url */
             url: string;
         };
-        /** ConsoleBundleCourseOut */
-        ConsoleBundleCourseOut: {
-            /** Course Id */
-            course_id: string;
-            /** Title */
-            title: string;
-            /** Slug */
-            slug: string;
-            /** Seats On Sale */
-            seats_on_sale: boolean;
-            /** Normal Price Minor */
-            normal_price_minor?: number | null;
-        };
-        /** ConsoleBundleOut */
-        ConsoleBundleOut: {
-            /** Id */
-            id: string;
-            /** Title */
-            title: string;
-            /** Description */
-            description: string;
-            /** Seat Price Minor */
-            seat_price_minor: number;
-            /** Is Active */
-            is_active: boolean;
-            /** Currency */
-            currency: string;
-            /** Courses */
-            courses: components["schemas"]["ConsoleBundleCourseOut"][];
-        };
-        /** ConsoleBundleIn */
-        ConsoleBundleIn: {
-            /** Title */
-            title: string;
-            /**
-             * Description
-             * @default
-             */
-            description: string;
-            /** Seat Price Minor */
-            seat_price_minor: number;
-            /**
-             * Is Active
-             * @default true
-             */
-            is_active: boolean;
-            /** Course Ids */
-            course_ids: string[];
-        };
         /** ConsoleCancellationOut */
         ConsoleCancellationOut: {
             /**
@@ -23930,6 +25776,11 @@ export interface components {
             actual_start?: string | null;
             /** Actual End */
             actual_end?: string | null;
+            /**
+             * Lesson Keys
+             * @default []
+             */
+            lesson_keys: string[];
         };
         /** ConsoleSessionIn */
         ConsoleSessionIn: {
@@ -23954,6 +25805,32 @@ export interface components {
              * @default
              */
             location: string;
+        };
+        /** ConsoleCohortLessonOut */
+        ConsoleCohortLessonOut: {
+            /**
+             * Key
+             * Format: uuid
+             */
+            key: string;
+            /** Title */
+            title: string;
+            /** Section */
+            section: string;
+            /** Kind */
+            kind: string;
+            /** Duration Sec */
+            duration_sec: number;
+        };
+        /** ConsoleSessionLessonsOut */
+        ConsoleSessionLessonsOut: {
+            /** Lesson Keys */
+            lesson_keys: string[];
+        };
+        /** ConsoleSessionLessonsIn */
+        ConsoleSessionLessonsIn: {
+            /** Lecture Keys */
+            lecture_keys?: string[];
         };
         /** ConsoleSessionPatch */
         ConsoleSessionPatch: {
@@ -24065,6 +25942,11 @@ export interface components {
             /** Private Price Minor */
             private_price_minor?: number | null;
             /**
+             * Certificate Attendance Pct
+             * @default 80
+             */
+            certificate_attendance_pct: number;
+            /**
              * Intakes
              * @default []
              */
@@ -24089,6 +25971,11 @@ export interface components {
             instalments?: components["schemas"]["LiveTermsPartIn"][];
             /** Private Price Minor */
             private_price_minor?: number | null;
+            /**
+             * Certificate Attendance Pct
+             * @default 80
+             */
+            certificate_attendance_pct: number;
         };
         /** LiveTermsPartIn */
         LiveTermsPartIn: {
@@ -24096,6 +25983,13 @@ export interface components {
             months: number;
             /** Amount Minor */
             amount_minor: number;
+        };
+        /** LiveCertificatesRunOut */
+        LiveCertificatesRunOut: {
+            /** Parts */
+            parts: number;
+            /** Finals */
+            finals: number;
         };
         /** LiveRemindersOut */
         LiveRemindersOut: {
@@ -27361,13 +29255,12 @@ export interface components {
             slug: string;
             /** Description */
             description: string;
-            /**
-             * Price Tier Id
-             * Format: uuid
-             */
-            price_tier_id: string;
+            /** Price Tier Id */
+            price_tier_id?: string | null;
             /** Price Gbp Minor */
-            price_gbp_minor: number;
+            price_gbp_minor?: number | null;
+            /** Seat Price Minor */
+            seat_price_minor?: number | null;
             /** Courses Cash Total Minor */
             courses_cash_total_minor: number;
             /** Is Active */
@@ -27386,11 +29279,10 @@ export interface components {
              * @default
              */
             description: string;
-            /**
-             * Price Tier Id
-             * Format: uuid
-             */
-            price_tier_id: string;
+            /** Price Tier Id */
+            price_tier_id?: string | null;
+            /** Seat Price Minor */
+            seat_price_minor?: number | null;
             /** Course Ids */
             course_ids?: string[];
         };
@@ -27402,6 +29294,12 @@ export interface components {
             description?: string | null;
             /** Price Tier Id */
             price_tier_id?: string | null;
+            /** Clear Personal Price */
+            clear_personal_price?: boolean | null;
+            /** Seat Price Minor */
+            seat_price_minor?: number | null;
+            /** Clear Seat Price */
+            clear_seat_price?: boolean | null;
             /** Is Active */
             is_active?: boolean | null;
             /** Course Ids */
@@ -27893,6 +29791,26 @@ export interface components {
             last_login: string | null;
             /** Is Instructor */
             is_instructor: boolean;
+            /**
+             * Linkedin Url
+             * @default
+             */
+            linkedin_url: string;
+        };
+        /** ConsoleStudentViewsOut */
+        ConsoleStudentViewsOut: {
+            /** All */
+            all: number;
+            /** Live */
+            live: number;
+            /** Recorded */
+            recorded: number;
+            /** Company */
+            company: number;
+            /** Needs Coach */
+            needs_coach: number;
+            /** Inactive */
+            inactive: number;
         };
         /** ConsoleCourseOptionOut */
         ConsoleCourseOptionOut: {
@@ -27938,6 +29856,24 @@ export interface components {
             /** Url */
             url: string;
         };
+        /** ConsoleStudentCoachingOut */
+        ConsoleStudentCoachingOut: {
+            /**
+             * Plan Id
+             * Format: uuid
+             */
+            plan_id: string;
+            /** Course */
+            course: string;
+            /** Status */
+            status: string;
+            /** Coach */
+            coach: string | null;
+            /** Sessions Total */
+            sessions_total: number;
+            /** Company */
+            company: string | null;
+        };
         /** ConsoleStudentDetailOut */
         ConsoleStudentDetailOut: {
             /**
@@ -27982,6 +29918,14 @@ export interface components {
             enrolment_list: components["schemas"]["ConsoleStudentEnrolmentOut"][];
             /** Activity */
             activity: components["schemas"]["ConsoleActivityOut"][];
+            /**
+             * Linkedin Url
+             * @default
+             */
+            linkedin_url: string;
+            learns: components["schemas"]["ConsoleStudentLearnsOut"];
+            /** Coaching */
+            coaching: components["schemas"]["ConsoleStudentCoachingOut"][];
         };
         /** ConsoleStudentEnrolmentOut */
         ConsoleStudentEnrolmentOut: {
@@ -28016,6 +29960,33 @@ export interface components {
             completed_at: string | null;
             /** Certificate Code */
             certificate_code: string | null;
+            /**
+             * Delivery
+             * @default recorded
+             */
+            delivery: string;
+            /**
+             * Paid With
+             * @default other
+             */
+            paid_with: string;
+        };
+        /** ConsoleStudentLearnsOut */
+        ConsoleStudentLearnsOut: {
+            /** Live */
+            live: number;
+            /** Recorded */
+            recorded: number;
+            /** Paid Money */
+            paid_money: number;
+            /** Paid Tokens */
+            paid_tokens: number;
+            /** From Company */
+            from_company: number;
+            /** Tokens Balance */
+            tokens_balance: number;
+            /** Tokens Spent */
+            tokens_spent: number;
         };
         /** ConsoleInstructorKpisOut */
         ConsoleInstructorKpisOut: {
@@ -31115,6 +33086,31 @@ export interface operations {
             };
         };
     };
+    apps_org_api_people_views: {
+        parameters: {
+            query?: {
+                q?: string | null;
+                unit_id?: string | null;
+                job_role_id?: string | null;
+                role?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PeopleViewsOut"];
+                };
+            };
+        };
+    };
     apps_org_api_people: {
         parameters: {
             query?: {
@@ -31125,6 +33121,7 @@ export interface operations {
                 direct?: boolean;
                 cursor?: string | null;
                 limit?: number;
+                view?: string;
             };
             header?: never;
             path?: never;
@@ -32918,6 +34915,320 @@ export interface operations {
             };
         };
     };
+    apps_learning_coaching_api_my_coaching: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CoachingPlanListOut"];
+                };
+            };
+        };
+    };
+    apps_learning_coaching_api_coaching_offer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                course_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CoachingOfferOut"];
+                };
+            };
+        };
+    };
+    apps_learning_coaching_api_coaching_checkout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                course_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CoachingCheckoutOut"];
+                };
+            };
+        };
+    };
+    apps_learning_coaching_api_coaching_plan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CoachingPlanDetailOut"];
+                };
+            };
+        };
+    };
+    apps_learning_coaching_api_coaching_book: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CoachingBookIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CoachingPlanDetailOut"];
+                };
+            };
+        };
+    };
+    apps_learning_coaching_api_coaching_cancel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                booking_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CoachingDoneOut"];
+                };
+            };
+        };
+    };
+    apps_learning_coaching_api_coaching_thread: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CoachingThreadOut"];
+                };
+            };
+        };
+    };
+    apps_learning_coaching_api_coaching_send: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CoachingMessageIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CoachingMessageOut"];
+                };
+            };
+        };
+    };
+    apps_learning_coaching_api_coach_learners: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CoachingLearnerListOut"];
+                };
+            };
+        };
+    };
+    apps_learning_coaching_api_coach_learner: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CoachingLearnerDetailOut"];
+                };
+            };
+        };
+    };
+    apps_learning_coaching_api_coach_thread: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CoachingThreadOut"];
+                };
+            };
+        };
+    };
+    apps_learning_coaching_api_coach_send: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CoachingMessageIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CoachingMessageOut"];
+                };
+            };
+        };
+    };
+    apps_learning_coaching_api_coach_done: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                booking_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CoachingDoneOut"];
+                };
+            };
+        };
+    };
+    apps_learning_coaching_api_coach_slots: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CoachingCoachSlotsOut"];
+                };
+            };
+        };
+    };
     apps_learning_api_my_courses: {
         parameters: {
             query?: {
@@ -32939,6 +35250,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MyCoursePage"];
+                };
+            };
+        };
+    };
+    apps_learning_api_my_profile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyProfileOut"];
                 };
             };
         };
@@ -33320,6 +35651,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CertificateOut"][];
+                };
+            };
+        };
+    };
+    apps_learning_api_renew_certificate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                certificate_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CertificateRenewOut"];
                 };
             };
         };
@@ -33837,6 +36190,32 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["CourseRef"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OkOut"];
+                };
+            };
+        };
+    };
+    apps_commerce_api_set_cart_coaching: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                course_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CartCoachingIn"];
             };
         };
         responses: {
@@ -35861,7 +38240,9 @@ export interface operations {
     };
     apps_corporate_api_live_checkout: {
         parameters: {
-            query?: never;
+            query?: {
+                coached_seats?: number;
+            };
             header?: never;
             path: {
                 cc_id: string;
@@ -36486,6 +38867,228 @@ export interface operations {
             };
         };
     };
+    apps_corporate_api_my_live_certificates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LiveCertificateOut"][];
+                };
+            };
+        };
+    };
+    apps_corporate_api_company_live_certificates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LiveCertificateOut"][];
+                };
+            };
+        };
+    };
+    apps_corporate_api_verify_live_certificate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LiveCertificateVerifyOut"];
+                };
+            };
+        };
+    };
+    apps_corporate_api_personal_live_offer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonalLiveOfferOut"];
+                };
+            };
+        };
+    };
+    apps_corporate_api_personal_live_book: {
+        parameters: {
+            query?: {
+                with_coaching?: boolean;
+            };
+            header?: never;
+            path: {
+                cohort_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonalLiveCheckoutOut"];
+                };
+            };
+        };
+    };
+    apps_corporate_api_my_personal_live: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonalLiveSeatOut"][];
+                };
+            };
+        };
+    };
+    apps_corporate_api_pay_personal_live_instalment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                instalment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonalLiveCheckoutOut"];
+                };
+            };
+        };
+    };
+    apps_corporate_api_coaching_pools: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CoachingPoolListOut"];
+                };
+            };
+        };
+    };
+    apps_corporate_api_coaching_give: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                course_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CoachingGiveIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CoachingDoneOut"];
+                };
+            };
+        };
+    };
+    apps_corporate_api_coaching_buy_places: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                course_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CoachingBuyPlacesIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CoachingCheckoutOut"];
+                };
+            };
+        };
+    };
     apps_hcm_api_my_profile: {
         parameters: {
             query?: never;
@@ -36970,6 +39573,164 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HcmOk"];
+                };
+            };
+        };
+    };
+    apps_hcm_api_my_quarters: {
+        parameters: {
+            query?: {
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MemberQuarterPage"];
+                };
+            };
+        };
+    };
+    apps_hcm_api_my_activity: {
+        parameters: {
+            query?: {
+                start?: string | null;
+                end?: string | null;
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MemberActivityPage"];
+                };
+            };
+        };
+    };
+    apps_hcm_api_member_cpd: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                member_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CpdReviewOut"][];
+                };
+            };
+        };
+    };
+    apps_hcm_api_verify_member_cpd: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                member_id: string;
+                entry_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CpdReviewOut"];
+                };
+            };
+        };
+    };
+    apps_hcm_api_remove_member_qualification: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                member_id: string;
+                mq_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HcmOk"];
+                };
+            };
+        };
+    };
+    apps_hcm_api_wellbeing_summary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WellbeingSummaryOut"];
+                };
+            };
+        };
+    };
+    apps_hcm_api_member_wellbeing_aggregate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                member_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WellbeingSummaryOut"];
                 };
             };
         };
@@ -40943,6 +43704,195 @@ export interface operations {
             };
         };
     };
+    apps_platform_console_coaching_coaching_offer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                course_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CoachingOfferAdminOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_coaching_save_coaching_offer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                course_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CoachingOfferAdminIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CoachingOfferAdminOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_coaching_coaching_queue: {
+        parameters: {
+            query?: {
+                status?: string;
+                cursor?: string | null;
+                limit?: number;
+                course_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CoachingQueueOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_coaching_coaching_assign: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CoachingAssignIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CoachingDoneOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_coaching_coaching_coaches: {
+        parameters: {
+            query?: {
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CoachingCoachChoicesOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_coaching_coaching_slots: {
+        parameters: {
+            query: {
+                coach_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CoachingAdminSlotsOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_coaching_coaching_add_slot: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CoachingSlotIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CoachingDoneOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_coaching_coaching_cancel_slot: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slot_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CoachingDoneOut"];
+                };
+            };
+        };
+    };
     apps_platform_console_commissions_platform_fee: {
         parameters: {
             query?: never;
@@ -42261,76 +45211,6 @@ export interface operations {
             };
         };
     };
-    apps_platform_console_corporate_bundles_list_bundles: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ConsoleBundleOut"][];
-                };
-            };
-        };
-    };
-    apps_platform_console_corporate_bundles_create_bundle: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ConsoleBundleIn"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ConsoleIdOut"];
-                };
-            };
-        };
-    };
-    apps_platform_console_corporate_bundles_update_bundle: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                bundle_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ConsoleBundleIn"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ConsoleIdOut"];
-                };
-            };
-        };
-    };
     apps_platform_console_corporate_cancellations_list_cancellations: {
         parameters: {
             query?: {
@@ -42851,6 +45731,54 @@ export interface operations {
             };
         };
     };
+    apps_platform_console_corporate_live_cohort_lessons: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cohort_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleCohortLessonOut"][];
+                };
+            };
+        };
+    };
+    apps_platform_console_corporate_live_set_session_lessons: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsoleSessionLessonsIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleSessionLessonsOut"];
+                };
+            };
+        };
+    };
     apps_platform_console_corporate_live_cancel_session: {
         parameters: {
             query?: never;
@@ -43059,6 +45987,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ConsoleOkOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_corporate_live_terms_run_live_certificates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LiveCertificatesRunOut"];
                 };
             };
         };
@@ -46880,6 +49828,11 @@ export interface operations {
                 enrolment?: "" | "none" | "any" | "active" | "completed";
                 cursor?: string | null;
                 limit?: number;
+                learns?: "" | "live" | "recorded" | "company" | "needs_coach" | "inactive" | "tokens" | "coaching";
+                paid?: "" | "card" | "tokens" | "company" | "subscription";
+                extra?: "" | "coach" | "certificate";
+                live_from?: string | null;
+                live_to?: string | null;
             };
             header?: never;
             path?: never;
@@ -46922,12 +49875,39 @@ export interface operations {
             };
         };
     };
+    apps_platform_console_people_student_views: {
+        parameters: {
+            query?: {
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleStudentViewsOut"];
+                };
+            };
+        };
+    };
     apps_platform_console_people_export_students: {
         parameters: {
             query?: {
                 q?: string;
                 status?: "" | "active" | "suspended" | "deleted";
                 enrolment?: "" | "none" | "any" | "active" | "completed";
+                learns?: "" | "live" | "recorded" | "company" | "needs_coach" | "inactive" | "tokens" | "coaching";
+                paid?: "" | "card" | "tokens" | "company" | "subscription";
+                extra?: "" | "coach" | "certificate";
+                live_from?: string | null;
+                live_to?: string | null;
             };
             header?: never;
             path?: never;
@@ -47157,6 +50137,7 @@ export interface operations {
                 permission?: "" | "publish_without_review" | "no_coupons" | "drm" | "course_limit" | "custom";
                 cursor?: string | null;
                 limit?: number;
+                kind?: "" | "faculty" | "coaches" | "marketplace";
             };
             header?: never;
             path?: never;
@@ -47181,6 +50162,7 @@ export interface operations {
                 q?: string;
                 status?: string;
                 permission?: "" | "publish_without_review" | "no_coupons" | "drm" | "course_limit" | "custom";
+                kind?: "" | "faculty" | "coaches" | "marketplace";
             };
             header?: never;
             path?: never;

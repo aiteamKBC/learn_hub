@@ -276,3 +276,12 @@ class AuditOut(Schema):
 class AuditPage(Schema):
     items: list[AuditOut]
     next_cursor: str | None
+
+
+class PeopleViewsOut(Schema):
+    """Counts behind the quick views on Business > People."""
+
+    all: int
+    live: int
+    overdue: int
+    learning: int

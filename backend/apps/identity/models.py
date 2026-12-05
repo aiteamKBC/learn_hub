@@ -41,6 +41,7 @@ class User(BaseModel, AbstractBaseUser, PermissionsMixin):
     preferred_currency = models.CharField(max_length=3, blank=True)  # ISO 4217, '' = auto
     phone = models.CharField(max_length=20, blank=True)  # collected at checkout review
     country = models.CharField(max_length=2, blank=True)  # ISO 3166-1 alpha-2
+    linkedin_url = models.CharField(max_length=200, blank=True)  # tidied by services.clean_linkedin
     is_active = models.BooleanField(default=True)
     is_staff = models.BooleanField(default=False)  # platform staff (console)
     stripe_customer_id = models.CharField(max_length=64, blank=True)

@@ -903,15 +903,63 @@ def deactivate_coupon(request, coupon_id: str):
 # ---------------------------------------------------------------- students, inbox & grading
 @router.get("/courses/{course_id}/students", response=list[StudioStudentOut])
 def students(request, course_id: str, limit: int = 200):
-    """Personal learners only: company learners' progress belongs to their company."""
+    """Everyone learning this course, personal and company learners alike, with how they
+    take it (live or recorded) and their live attendance. Never the learner's email."""
     c = editable(request, course_id)
     with _instructor_view(request):
         rows = list(
-            Enrollment.objects.filter(course=c, org__isnull=True, status__in=["active", "completed"])
-            .select_related("user").order_by("-enrolled_at")[: max(1, min(limit, 500))]
+            Enrollment.objects.filter(course=c, status__in=["active", "completed"])
+            .select_related("user", "org").order_by("-enrolled_at")[: max(1, min(limit, 500))]
         )  # fmt: skip
+        live = _live_places(c.id)
         return [{"name": e.user.full_name, "progress_pct": float(e.progress_pct), "status": e.status,
-                 "enrolled_at": e.enrolled_at, "last_accessed_at": e.last_accessed_at} for e in rows]  # fmt: skip
+                 "enrolled_at": e.enrolled_at, "last_accessed_at": e.last_accessed_at,
+                 "linkedin_url": e.user.linkedin_url, "company": e.org.name if e.org_id and e.org else None,
+                 "delivery": "live" if e.user_id in live else "recorded",
+                 "sessions_attended": live.get(e.user_id, (0, 0))[0],
+                 "sessions_held": live.get(e.user_id, (0, 0))[1]} for e in rows]  # fmt: skip
+
+
+def _live_places(course_id) -> dict:
+    """{user id: (sessions attended, sessions held)} for everyone with a live place on the
+    course, personal or through a company. Call inside _instructor_view."""
+    from django.db.models import Count
+
+    from apps.corporate.models import LiveAttendee, PersonalLiveSeat, Session, SessionAttendance
+
+    places = list(
+        PersonalLiveSeat.objects.filter(course_id=course_id, status="active").values_list(
+            "user_id", "cohort_id"
+        )
+    )
+    places += list(
+        LiveAttendee.objects.filter(cohort__course_id=course_id, status="active").values_list(
+            "user_id", "cohort_id"
+        )
+    )
+    if not places:
+        return {}
+    cohorts = {cohort for _, cohort in places}
+    held = dict(
+        Session.objects.filter(cohort_id__in=cohorts, status="completed")
+        .values("cohort_id")
+        .annotate(n=Count("id"))
+        .values_list("cohort_id", "n")
+    )
+    attended = {
+        (u, cohort): n
+        for u, cohort, n in SessionAttendance.objects.filter(
+            session__cohort_id__in=cohorts, session__status="completed"
+        )
+        .values("user_id", "session__cohort_id")
+        .annotate(n=Count("session_id", distinct=True))
+        .values_list("user_id", "session__cohort_id", "n")
+    }
+    out: dict = {}
+    for user_id, cohort_id in places:
+        a, h = out.get(user_id, (0, 0))
+        out[user_id] = (a + attended.get((user_id, cohort_id), 0), h + held.get(cohort_id, 0))
+    return out
 
 
 @router.get("/questions", response=list[StudioQuestionInboxOut])

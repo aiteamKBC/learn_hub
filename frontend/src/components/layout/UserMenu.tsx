@@ -1,4 +1,4 @@
-import { Building2, Check, GraduationCap, LayoutDashboard, LogOut, PenTool, Shield, User } from 'lucide-react'
+import { Building2, Check, GraduationCap, LayoutDashboard, LogOut, PenTool, Shield, User, UserRound } from 'lucide-react'
 
 import { toast } from '@/lib/toast'
 
@@ -42,6 +42,11 @@ export function UserMenu({ onDark, compact = false }: { onDark?: boolean; compac
         <MenuItem asChild>
           <Link to="/learn">
             <GraduationCap /> My learning
+          </Link>
+        </MenuItem>
+        <MenuItem asChild>
+          <Link to="/profile">
+            <UserRound /> My profile
           </Link>
         </MenuItem>
         <MenuSeparator />

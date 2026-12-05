@@ -17,6 +17,7 @@ import {
   useTopUpCheckout,
 } from '@/features/b2c/api'
 import { useMe, useUpdateMe } from '@/features/identity/auth'
+import { LinkedInIcon } from '@/features/profile/linkedin'
 import { count, money } from '@/lib/format'
 import { COUNTRIES } from '@/lib/countries'
 
@@ -116,6 +117,7 @@ function BuyerForm({ item }: { item: ReviewItem }) {
   const [email, setEmail] = useState('')
   const [phone, setPhone] = useState('')
   const [countryCode, setCountryCode] = useState('')
+  const [linkedin, setLinkedin] = useState('')
   const [submitting, setSubmitting] = useState(false)
 
   if (me && init !== me.id) {
@@ -128,7 +130,9 @@ function BuyerForm({ item }: { item: ReviewItem }) {
   const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
   const phoneValid = phone.trim().length >= 6
   const countryValid = countryCode.length === 2
-  const canSubmit = emailValid && phoneValid && countryValid && !submitting &&
+  const askLinkedin = !!me && !me.linkedin_url
+  const linkedinValid = !linkedin.trim() || /(^|\.|\/)linkedin\.com\/in\/[^/?#\s]{3,}/i.test(linkedin.trim())
+  const canSubmit = emailValid && phoneValid && countryValid && linkedinValid && !submitting &&
     (item.kind !== 'subscription' || (!!subQuote.data && !subQuote.isFetching && !subQuote.error))
 
   /** Remember pre-checkout balance so the result page can detect when tokens land. */
@@ -144,7 +148,7 @@ function BuyerForm({ item }: { item: ReviewItem }) {
 
     try {
       // 1. Save phone + country to profile (fire and forget — these are for CRM, not gating)
-      await updateMe.mutateAsync({ phone: phone.trim(), country: countryCode })
+      await updateMe.mutateAsync({ phone: phone.trim(), country: countryCode, ...(askLinkedin && linkedin.trim() ? { linkedin_url: linkedin.trim() } : {}) })
     } catch {
       // Profile save is best-effort; don't block checkout
     }
@@ -255,6 +259,25 @@ function BuyerForm({ item }: { item: ReviewItem }) {
             ))}
           </NativeSelect>
         </label>
+
+        {askLinkedin ? (
+          <label className="block">
+            <span className="flex items-center gap-1.5 text-sm font-medium">
+              <LinkedInIcon className="size-3.5" /> LinkedIn profile <span className="font-normal text-muted">(optional)</span>
+            </span>
+            <Input
+              type="url"
+              inputMode="url"
+              value={linkedin}
+              onChange={(e) => setLinkedin(e.target.value)}
+              placeholder="linkedin.com/in/your-name"
+              className="mt-1"
+              aria-label="LinkedIn profile (optional)"
+              aria-invalid={!linkedinValid || undefined}
+            />
+            {!linkedinValid ? <p className="mt-1 text-xs text-danger">Enter a LinkedIn profile link, like linkedin.com/in/your-name.</p> : <p className="mt-1 text-xs text-muted">Lets you add your certificate to LinkedIn later.</p>}
+          </label>
+        ) : null}
 
         {item.kind === 'subscription' ? (
           <div className="space-y-2 border-t border-border pt-4">

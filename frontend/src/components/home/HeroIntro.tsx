@@ -16,12 +16,20 @@ export const SKIP_INTRO_EVENT = 'learnhub:skip-intro'
 export const skipHeroIntro = () => window.dispatchEvent(new Event(SKIP_INTRO_EVENT))
 
 /** Play before the public homepage on every visit or refresh, unless motion is reduced. */
+// Once per page load: a refresh plays it again, but clicking the logo (client-side
+// navigation back to /) goes straight to the homepage.
+let playedThisLoad = false
+
 export function HeroIntro() {
   const videoRef = useRef<HTMLVideoElement>(null)
   const closeTimer = useRef<number | undefined>(undefined)
   const closingRef = useRef(false)
   // A link to a section (/#sales, /#courses...) means the visitor wants that section, not the clip.
-  const [active, setActive] = useState(() => !reducedMotion() && window.location.hash.length <= 1)
+  const [active, setActive] = useState(() => {
+    const play = !playedThisLoad && !reducedMotion() && window.location.hash.length <= 1
+    playedThisLoad = true
+    return play
+  })
   const [closing, setClosing] = useState(false)
   const [ready, setReady] = useState(false)
   const [remaining, setRemaining] = useState<number | null>(null)

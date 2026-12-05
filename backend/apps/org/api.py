@@ -67,6 +67,7 @@ from .schemas import (
     OrgResponsibilitiesIn,
     OrgResponsibilitiesOut,
     OrgRoleCapabilitiesOut,
+    PeopleViewsOut,
     PersonPage,
     PersonRowsOut,
     UnitIn,
@@ -279,9 +280,42 @@ def archive_job_role(request, role_id: str):
 
 
 # ---------------------------------------------------------------- people
+PEOPLE_VIEWS = ("live", "overdue", "learning")
+
+
+def _people_view_q(org_id) -> dict:
+    """Quick views on the company's people: only what the company itself paid for or set."""
+    from django.db.models import Exists, OuterRef
+
+    from apps.compliance.models import MemberStatus
+    from apps.corporate.models import LiveAttendee
+
+    return {
+        "live": Exists(LiveAttendee.objects.filter(
+            user=OuterRef("user_id"), cohort_company__org_id=org_id, status="active")),
+        "overdue": Exists(MemberStatus.objects.filter(member=OuterRef("pk"), status__in=["overdue", "expired"])),
+        "learning": Exists(Enrollment.objects.filter(user=OuterRef("user_id"), org_id=org_id, status="active")),
+    }  # fmt: skip
+
+
+@router.get("/people/views", response=PeopleViewsOut)
+def people_views(request, q: str | None = None, unit_id: str | None = None, job_role_id: str | None = None,
+                 role: str | None = None):  # fmt: skip
+    """How many people each quick view (tab) holds, with the other filters applied."""
+    from apps.compliance.selectors import scoped_members
+
+    scope = _people_scope(request)
+    qs = scoped_members(scope, unit=_unit_or_404(scope, unit_id), q=q, job_role_id=job_role_id)
+    if role:
+        qs = qs.filter(role=role)
+    views = _people_view_q(scope.org_id)
+    return qs.aggregate(all=Count("id"), **{k: Count("id", filter=views[k]) for k in PEOPLE_VIEWS})
+
+
 @router.get("/people", response=PersonPage)
 def people(request, q: str | None = None, unit_id: str | None = None, job_role_id: str | None = None,
-           role: str | None = None, direct: bool = False, cursor: str | None = None, limit: int = 50):  # fmt: skip
+           role: str | None = None, direct: bool = False, cursor: str | None = None, limit: int = 50,
+           view: str = ""):  # fmt: skip
     """People in scope with their compliance counts: 4 queries for any page size.
     With a unit: everyone in it and in the teams inside it; with direct=true only the
     people placed in that exact unit."""
@@ -295,6 +329,10 @@ def people(request, q: str | None = None, unit_id: str | None = None, job_role_i
         qs = qs.filter(unit_links__unit=unit)
     if role:
         qs = qs.filter(role=role)
+    if view:
+        if view not in PEOPLE_VIEWS:
+            raise ServiceError("bad_view", "Unknown view.", status=422)
+        qs = qs.filter(_people_view_q(scope.org_id)[view])
     qs = after_name(qs.order_by("user__full_name", "id"), keyset.decode(cursor, 2))  # alphabetical
     rows = list(qs[: limit + 1])
     page = rows[:limit]

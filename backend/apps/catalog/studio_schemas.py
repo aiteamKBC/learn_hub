@@ -305,6 +305,11 @@ class StudioStudentOut(Schema):
     status: str
     enrolled_at: datetime
     last_accessed_at: datetime | None = None
+    linkedin_url: str = ""
+    company: str | None = None  # set when a company pays for their place
+    delivery: str = "recorded"  # live | recorded
+    sessions_attended: int = 0
+    sessions_held: int = 0
 
 
 class StudioQuestionInboxOut(Schema):

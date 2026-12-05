@@ -303,7 +303,7 @@ export async function recoveryCodes(regenerate = false): Promise<string[]> {
 export function useSignup() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: async (v: { email: string; password: string }) => {
+    mutationFn: async (v: { email: string; password: string; linkedin_url?: string }) => {
       const r = await call('POST', '/auth/signup', v)
       if (r.status === 200) return 'signed-in'
       if (r.status === 401 && r.data?.flows?.some((f) => f.id === 'verify_email')) return 'verify-email'
@@ -430,7 +430,7 @@ export function useChangePassword() {
 export function useUpdateMe() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (body: { full_name?: string | null; timezone?: string | null; preferred_currency?: string | null; phone?: string | null; country?: string | null }) =>
+    mutationFn: (body: { full_name?: string | null; timezone?: string | null; preferred_currency?: string | null; phone?: string | null; country?: string | null; linkedin_url?: string | null }) =>
       unwrap(api.PATCH('/api/v1/identity/me', { body })),
     onSuccess: (me) => qc.setQueryData(['me'], me),
   })

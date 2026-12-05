@@ -35,6 +35,7 @@ from .schemas import (
     LearnerCourseLiveSessionOut,
     LectureContent,
     MyCoursePage,
+    MyProfileOut,
     NoteIn,
     NoteOut,
     NotePatchIn,
@@ -209,6 +210,15 @@ def my_courses(
     ]  # fmt: skip
     nxt = keyset.encode(page[-1].seen.isoformat(), page[-1].id) if len(rows) > limit else None
     return {"items": items, "next_cursor": nxt}
+
+
+@router.get("/my/profile", response=MyProfileOut)
+def my_profile(request):
+    """The learner's own profile: each course with how it is delivered (live or recorded)
+    and how they got it (money, tokens, company...), plus the headline numbers."""
+    from .profile import my_profile as build
+
+    return build(request.user)
 
 
 @router.get("/my/live-sessions", response=list[LearnerCourseLiveSessionOut])

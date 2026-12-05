@@ -1,4 +1,4 @@
-import { Bell, Building2, Check, Coins, GraduationCap, LayoutDashboard, LogOut, Menu as MenuIcon, Moon, PenTool, Search, Settings, Shield, ShoppingCart, Sun, User } from 'lucide-react'
+import { Bell, Building2, MessagesSquare, UserRoundCheck, Check, Coins, GraduationCap, LayoutDashboard, LogOut, Menu as MenuIcon, Moon, PenTool, Search, Settings, Shield, ShoppingCart, Sun, User, UserRound } from 'lucide-react'
 
 import { Avatar } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
@@ -7,6 +7,7 @@ import { useCartCount, useCurrencies } from '@/features/commerce/api'
 import { useUnreadCount } from '@/features/engagement/api'
 import { useLogout, useMe } from '@/features/identity/auth'
 import { useWorkspace } from '@/features/identity/workspace'
+import { useCoachLearners } from '@/features/coaching/api'
 import { cn } from '@/lib/cn'
 import { useCurrency } from '@/lib/currency'
 import { Link, useNavigate } from '@/lib/router'
@@ -22,6 +23,8 @@ type Props = {
 /** All signed-in header controls live behind one three-line menu. This keeps every navbar
  * calm while preserving currency, theme, cart, notifications, workspaces and account routes. */
 export function AuthenticatedHeaderMenu({ onDark, marketplaceLinks = false, onSearch }: Props) {
+  // only coaches see the coach workspace link (cheap, cached for a minute)
+  const coach = useCoachLearners()
   const { data: me } = useMe()
   const { data: cart } = useCartCount()
   const unread = useUnreadCount()
@@ -120,7 +123,18 @@ export function AuthenticatedHeaderMenu({ onDark, marketplaceLinks = false, onSe
           <Link to="/learn"><GraduationCap /> My learning</Link>
         </MenuItem>
         <MenuItem asChild>
-          <Link to="/account"><Settings /> Profile & settings</Link>
+          <Link to="/learn/coaching"><MessagesSquare /> My coaching</Link>
+        </MenuItem>
+        {coach.data?.is_coach ? (
+          <MenuItem asChild>
+            <Link to="/coach"><UserRoundCheck /> Coach workspace</Link>
+          </MenuItem>
+        ) : null}
+        <MenuItem asChild>
+          <Link to="/profile"><UserRound /> My profile</Link>
+        </MenuItem>
+        <MenuItem asChild>
+          <Link to="/account"><Settings /> Settings</Link>
         </MenuItem>
 
         {manages.length ? (

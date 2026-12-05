@@ -19,7 +19,7 @@ export function CourseRow({ course, aside, actions, showPrice = true, showWishli
   return (
     <div className="flex flex-col gap-4 rounded-lg border border-border bg-surface p-3 shadow-sm transition-shadow hover:shadow sm:flex-row">
       <Link to={`/courses/${course.slug}`} className="shrink-0 sm:w-56" tabIndex={-1} aria-hidden>
-        <CourseThumb src={course.thumbnail_url} title={course.title} category={course.category} sizes="(min-width: 640px) 240px, 100vw" />
+        <CourseThumb src={course.thumbnail_url} title={course.title} category={course.category} />
       </Link>
       <div className="flex min-w-0 flex-1 flex-col gap-1 sm:py-1">
         <Link to={`/courses/${course.slug}`} className="w-fit text-base leading-snug font-semibold tracking-tight hover:text-primary">

@@ -188,3 +188,48 @@ class PersonalLiveTest(renewals.LiveRenewalTest):
             plans = list(CoachingPlan.objects.filter(user=self.me, course=self.course))
         self.assertEqual(len(plans), 1)
         self.assertEqual((plans[0].status, plans[0].sessions_total), ("awaiting_coach", 4))
+
+    @patch(STRIPE)
+    def test_profile_shows_live_place_paid_by_card(self, stripe):
+        stripe.return_value = {"id": "cs_p", "url": "https://stripe.example/c"}
+        self.client.force_login(self.me)
+        self.client.post(f"/api/v1/corporate/live/intakes/{self.cohort.id}/book")
+        with tenant_context(staff=True):
+            seat = PersonalLiveSeat.objects.get(user=self.me)
+        dispatch(_event("personal_live_deposit", {"id": str(seat.id)}))
+        r = self.client.get("/api/v1/learning/my/profile")
+        self.assertEqual(r.status_code, 200, r.content)
+        body = r.json()
+        row = next(c for c in body["courses"] if c["course_id"] == str(self.course.id))
+        self.assertEqual((row["delivery"], row["paid_with"]), ("live", "money"))
+        self.assertEqual((body["stats"]["live"], body["stats"]["paid_money"]), (1, 1))
+
+    @patch(STRIPE)
+    def test_console_filters_students_by_live_intake_dates(self, stripe):
+        from datetime import date
+
+        stripe.return_value = {"id": "cs_d", "url": "https://stripe.example/c"}
+        self.client.force_login(self.me)
+        self.client.post(f"/api/v1/corporate/live/intakes/{self.cohort.id}/book")
+        with tenant_context(staff=True):
+            seat = PersonalLiveSeat.objects.get(user=self.me)
+        dispatch(_event("personal_live_deposit", {"id": str(seat.id)}))
+        with tenant_context(staff=True):
+            LiveCohort.objects.filter(pk=self.cohort.pk).update(
+                scheduled_start=date(2026, 1, 10), scheduled_end=date(2026, 7, 10)
+            )
+        self.client.force_login(self.staff)
+
+        def ids(query):
+            r = self.client.get(f"/api/v1/console/people/students?{query}")
+            self.assertEqual(r.status_code, 200, r.content)
+            return [row["id"] for row in r.json()["items"]]
+
+        me = str(self.me.id)
+        self.assertIn(me, ids("live_from=2026-03-01&live_to=2026-04-01"))  # inside the intake
+        self.assertIn(me, ids("live_from=2025-12-01&live_to=2026-01-10"))  # touches the first day
+        self.assertIn(me, ids("live_from=2026-07-01"))  # open end
+        self.assertNotIn(me, ids("live_from=2026-08-01&live_to=2026-09-01"))  # after it ended
+        self.assertNotIn(me, ids("live_to=2025-12-31"))  # before it began
+        r = self.client.get("/api/v1/console/people/students?live_from=2026-05-01&live_to=2026-04-01")
+        self.assertEqual(r.status_code, 422)

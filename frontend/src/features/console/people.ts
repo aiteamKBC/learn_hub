@@ -7,8 +7,9 @@ import type { components } from '@/api/schema'
 
 const clean = <T extends Record<string, unknown>>(o: T) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== '' && v !== undefined)) as Partial<T>
 
-export type StudentFilters = { q?: string; status?: '' | 'active' | 'suspended' | 'deleted'; enrolment?: '' | 'none' | 'any' | 'active' | 'completed' }
-export type InstructorFilters = { q?: string; status?: string; permission?: '' | 'publish_without_review' | 'no_coupons' | 'drm' | 'course_limit' | 'custom' }
+export type StudentFilters = { q?: string; status?: '' | 'active' | 'suspended' | 'deleted'; enrolment?: '' | 'none' | 'any' | 'active' | 'completed'; learns?: '' | 'live' | 'recorded' | 'company' | 'needs_coach' | 'inactive' | 'tokens' | 'coaching'; paid?: '' | 'card' | 'tokens' | 'company' | 'subscription'; extra?: '' | 'coach' | 'certificate'; live_from?: string; live_to?: string }
+export type InstructorKind = '' | 'faculty' | 'coaches' | 'marketplace'
+export type InstructorFilters = { q?: string; status?: string; permission?: '' | 'publish_without_review' | 'no_coupons' | 'drm' | 'course_limit' | 'custom'; kind?: InstructorKind }
 
 const fetchStudents = (f: StudentFilters, cursor?: string) => unwrap(api.GET('/api/v1/console/people/students', { params: { query: { ...clean(f), cursor, limit: 25 } } }))
 export type StudentRow = Awaited<ReturnType<typeof fetchStudents>>['items'][number]
@@ -29,6 +30,11 @@ const page = { initialPageParam: undefined as string | undefined, getNextPagePar
 
 export function useStudentKpis() {
   return useQuery({ queryKey: ['console', 'people', 'students', 'kpis'], queryFn: () => unwrap(api.GET('/api/v1/console/people/students/kpis')) })
+}
+
+/** How many students each quick view (tab) holds, for the current search. */
+export function useStudentViews(q: string) {
+  return useQuery({ queryKey: ['console', 'people', 'students', 'views', q], queryFn: () => unwrap(api.GET('/api/v1/console/people/students/views', { params: { query: q ? { q } : {} } })), placeholderData: keepPreviousData })
 }
 
 export function useStudents(f: StudentFilters) {

@@ -237,7 +237,23 @@ class StudioApiTest(SchemaTransactionTestCase):
             learning.submit_assignment(enrollment=e, assignment=a, text_body="<p>done</p>")
         queue = self.call("get", "/grading").json()
         self.assertEqual(len(queue["submissions"]), 1)
-        self.assertEqual(self.call("get", f"/courses/{course.id}/students").json()[0]["name"], "Sara Ahmed")
+        with tenant_context(staff=True):
+            User.objects.filter(pk=self.sara.pk).update(linkedin_url="https://www.linkedin.com/in/sara")
+        student = self.call("get", f"/courses/{course.id}/students").json()[0]
+        self.assertEqual(
+            (student["name"], student["linkedin_url"]), ("Sara Ahmed", "https://www.linkedin.com/in/sara")
+        )
+        self.assertNotIn("email", student)  # instructors see the name and LinkedIn, never the email
+        acme = org_services.create_organization(name="Acme", slug="acme-studio", owner=self.omar)
+        with tenant_context(staff=True):
+            Enrollment.objects.create(user=self.omar, course=course, source="organization", org=acme,
+                                      enrolled_at=timezone.now())  # fmt: skip
+        everyone = {r["name"]: r for r in self.call("get", f"/courses/{course.id}/students").json()}
+        self.assertEqual(everyone["Omar"]["company"], "Acme")  # company learners are listed too
+        self.assertEqual(
+            (everyone["Sara Ahmed"]["company"], everyone["Sara Ahmed"]["delivery"]), (None, "recorded")
+        )
+        self.assertNotIn("email", everyone["Omar"])
         other = User.objects.create_user("ana@learnhub.example.com", "x")
         self.as_(other)
         self.assertEqual(self.call("get", "/grading").json()["submissions"], [])  # nothing of Tom's

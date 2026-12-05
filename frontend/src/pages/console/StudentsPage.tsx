@@ -1,7 +1,8 @@
-import { Activity, Award, BookOpen, BookPlus, CalendarDays, Download, MoreHorizontal, Pause, Pencil, Play, Search, Trash2, TrendingUp, UserPlus, Users } from 'lucide-react'
+import { Activity, Award, BookOpen, BookPlus, Building2, CalendarDays, Download, Moon, MoreHorizontal, Pause, Pencil, Play, PlayCircle, Radio, Search, SlidersHorizontal, Trash2, TrendingUp, UserPlus, UserRound, Users } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from '@/lib/toast'
 
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Dialog, DialogContent } from '@/components/ui/dialog'
@@ -9,10 +10,12 @@ import { Field, Input, NativeSelect } from '@/components/ui/input'
 import { Menu, MenuContent, MenuItem, MenuTrigger } from '@/components/ui/menu'
 import { EmptyState, ErrorState, PageHeader, StatCard } from '@/components/ui/misc'
 import { Progress } from '@/components/ui/progress'
+import { type ActiveFilter, ActiveFilters, ChipGroup, type QuickView, QuickViews } from '@/components/ui/quick-views'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Table, Td, Th, Tr } from '@/components/ui/table'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { day, SearchBox, Toolbar } from '@/features/console/money-ui'
+import { shortDate } from '@/lib/format'
 import {
   fetchStudentsExport,
   type StudentDetail,
@@ -28,11 +31,13 @@ import {
   useStudentCourseOptions,
   useStudentKpis,
   useStudents,
+  useStudentViews,
   useSuspendAccount,
   useUpdateStudentEnrolment,
 } from '@/features/console/people'
 import { PersonCell, ProgressCell, personStatus } from '@/features/console/people-ui'
 import { ConfirmDialog, DetailSheet, InfoRow, KpiCard, LoadMore, StatusPill, useParam } from '@/features/console/ui'
+import { LinkedInIcon } from '@/features/profile/linkedin'
 import { Link } from '@/lib/router'
 import { type Schema, useUrlSearch, useUrlState } from '@/lib/url-state'
 
@@ -258,6 +263,9 @@ function Kpis() {
 }
 
 // ---------------------------------------------------------------- detail panel
+const PAID_LABEL: Record<string, string> = { money: 'Paid', tokens: 'Tokens', company: 'Company', subscription: 'Unlimited plan', free: 'Free', gift: 'Given by staff' }
+const PAID_TONE: Record<string, 'success' | 'warning' | 'info' | 'primary' | 'neutral'> = { money: 'success', tokens: 'warning', company: 'info', subscription: 'primary' }
+const COACH_STATUS: Record<string, string> = { awaiting_coach: 'Waiting for a coach', active: 'Active', ended: 'Ended' }
 function StudentPanel({ id, onAction }: { id: string; onAction: (p: Pending) => void }) {
   const q = useStudent(id)
   const s = q.data
@@ -271,6 +279,11 @@ function StudentPanel({ id, onAction }: { id: string; onAction: (p: Pending) => 
     <div className="animate-reveal grid gap-5">
       <div className="flex items-center gap-3">
         <PersonCell name={s.name} email={s.email} />
+        {s.linkedin_url ? (
+          <a href={s.linkedin_url} target="_blank" rel="noopener noreferrer" aria-label={`${s.name}'s LinkedIn profile (opens in a new tab)`} className="rounded-md p-1.5 text-[#0A66C2] transition-colors hover:bg-surface-2 dark:text-[#70B5F9]">
+            <LinkedInIcon className="size-5" />
+          </a>
+        ) : null}
         <span className="ml-auto">
           <StatusPill status={s.status} label={personStatus(s.status)} />
         </span>
@@ -280,6 +293,7 @@ function StudentPanel({ id, onAction }: { id: string; onAction: (p: Pending) => 
           <TabsTrigger value="overview">Overview</TabsTrigger>
           <TabsTrigger value="enrolments">Enrolments</TabsTrigger>
           <TabsTrigger value="progress">Progress</TabsTrigger>
+          <TabsTrigger value="coaching">Coaching</TabsTrigger>
           <TabsTrigger value="activity">Activity</TabsTrigger>
         </TabsList>
         <TabsContent value="overview">
@@ -289,6 +303,22 @@ function StudentPanel({ id, onAction }: { id: string; onAction: (p: Pending) => 
           <InfoRow label="Completed">{s.completed}</InfoRow>
           <InfoRow label="Average progress">{s.avg_progress}%</InfoRow>
           <InfoRow label="Certificates earned">{s.certificates}</InfoRow>
+          <InfoRow label="Live / recorded">{s.learns.live} live · {s.learns.recorded} recorded</InfoRow>
+          <InfoRow label="How they got their courses">
+            {s.learns.paid_money} paid · {s.learns.paid_tokens} with tokens · {s.learns.from_company} from a company
+          </InfoRow>
+          <InfoRow label="Tokens">
+            {s.learns.tokens_balance} left · {s.learns.tokens_spent} spent
+          </InfoRow>
+          <InfoRow label="LinkedIn">
+            {s.linkedin_url ? (
+              <a href={s.linkedin_url} target="_blank" rel="noopener noreferrer" className="break-all text-primary hover:underline">
+                {s.linkedin_url.replace('https://www.', '')}
+              </a>
+            ) : (
+              <span className="text-muted">Not added</span>
+            )}
+          </InfoRow>
           <InfoRow label="Orders">
             {s.orders ? (
               <Link to={`/console/sales?tab=orders&user=${s.id}`} className="text-primary hover:underline">
@@ -327,6 +357,31 @@ function StudentPanel({ id, onAction }: { id: string; onAction: (p: Pending) => 
                     <span className="text-xs text-muted tabular">{Math.round(e.progress_pct)}%</span>
                   </div>
                   <Progress value={e.progress_pct} tone={e.status === 'completed' ? 'success' : 'primary'} label={`${e.course}: ${Math.round(e.progress_pct)}%`} />
+                </li>
+              ))}
+            </ul>
+          )}
+        </TabsContent>
+        <TabsContent value="coaching">
+          {s.coaching.length === 0 ? (
+            <EmptyState icon={<UserRound />} title="No coaching" body="Coaching bought with a course, on its own or given by a company shows here." className="py-6" />
+          ) : (
+            <ul className="stagger grid gap-2">
+              {s.coaching.map((c) => (
+                <li key={c.plan_id} className="rounded-lg border border-border p-3 text-sm">
+                  <div className="flex items-start justify-between gap-3">
+                    <span className="min-w-0 truncate font-medium">{c.course}</span>
+                    <StatusPill status={c.status === 'awaiting_coach' ? 'pending' : c.status} label={COACH_STATUS[c.status] ?? c.status} />
+                  </div>
+                  <p className="mt-1 text-xs text-muted">
+                    {c.coach ? `Coach: ${c.coach}` : 'No coach yet'} · {c.sessions_total} {c.sessions_total === 1 ? 'session' : 'sessions'}
+                    {c.company ? ` · ${c.company}` : ''}
+                  </p>
+                  {c.status === 'awaiting_coach' ? (
+                    <Link to="/console/coaching" className="mt-2 inline-block text-xs font-medium text-primary hover:underline">
+                      Assign a coach
+                    </Link>
+                  ) : null}
                 </li>
               ))}
             </ul>
@@ -403,6 +458,10 @@ function EnrolmentList({ s, onAdd, onEdit, onRemove }: { s: StudentDetail; onAdd
             </Link>
             <StatusPill status={e.status} />
           </div>
+          <div className="mt-1.5 flex flex-wrap gap-1.5">
+            <Badge tone={e.delivery === 'live' ? 'danger' : 'neutral'}>{e.delivery === 'live' ? 'Live' : 'Recorded'}</Badge>
+            <Badge tone={PAID_TONE[e.paid_with] ?? 'neutral'}>{PAID_LABEL[e.paid_with] ?? 'Other'}</Badge>
+          </div>
           <p className="mt-1 text-xs text-muted">
             {e.source}
             {e.company ? ` · ${e.company}` : ''} · enrolled {day(e.enrolled_at)}
@@ -460,7 +519,52 @@ const STUDENT_FILTERS = {
   q: { kind: 'text' },
   status: { kind: 'choice', options: ['', 'active', 'suspended', 'deleted'] as const, default: '' },
   enrolment: { kind: 'choice', options: ['', 'any', 'active', 'completed', 'none'] as const, default: '' },
+  learns: { kind: 'choice', options: ['', 'live', 'recorded', 'company', 'needs_coach', 'inactive', 'tokens', 'coaching'] as const, default: '' },
+  paid: { kind: 'choice', options: ['', 'card', 'tokens', 'company', 'subscription'] as const, default: '' },
+  extra: { kind: 'choice', options: ['', 'coach', 'certificate'] as const, default: '' },
+  live_from: { kind: 'text' },
+  live_to: { kind: 'text' },
 } satisfies Schema
+
+const STATUS_OPTIONS = [{ value: 'active', label: 'Active' }, { value: 'suspended', label: 'Suspended' }, { value: 'deleted', label: 'Deleted' }] as const
+const ENROLMENT_OPTIONS = [{ value: 'active', label: 'Learning now' }, { value: 'completed', label: 'Completed a course' }, { value: 'any', label: 'Enrolled in something' }, { value: 'none', label: 'Not enrolled' }] as const
+const PAID_OPTIONS = [{ value: 'card', label: 'Card' }, { value: 'tokens', label: 'Tokens' }, { value: 'company', label: 'Company' }, { value: 'subscription', label: 'Unlimited plan' }] as const
+const EXTRA_OPTIONS = [{ value: 'coach', label: 'Has a coach' }, { value: 'certificate', label: 'Has a certificate' }] as const
+const VIEW_LABEL: Record<string, string> = { live: 'Live', recorded: 'Recorded', company: 'Companies', needs_coach: 'Needs a coach', inactive: 'Inactive 30 days', tokens: 'Unlocked with tokens', coaching: 'Has a coach' }
+const labelOf = (opts: readonly { value: string; label: string }[], v: string) => opts.find((o) => o.value === v)?.label ?? v
+
+/** Account, learning, payment and extra filters, grouped as chips. */
+function FiltersDialog({ open, onOpenChange, f, setF, onClear }: { open: boolean; onOpenChange: (o: boolean) => void; f: Required<Pick<StudentFilters, 'status' | 'enrolment' | 'paid' | 'extra' | 'live_from' | 'live_to'>>; setF: (p: Partial<StudentFilters>) => void; onClear: () => void }) {
+  const badRange = !!(f.live_from && f.live_to && f.live_from > f.live_to)
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent title="Filter students" description="Combine as many as you like. The list updates straight away.">
+        <div className="grid gap-5">
+          <ChipGroup legend="Account" options={[...STATUS_OPTIONS]} value={f.status} onChange={(v) => setF({ status: v })} />
+          <ChipGroup legend="Learning" options={[...ENROLMENT_OPTIONS]} value={f.enrolment} onChange={(v) => setF({ enrolment: v })} />
+          <ChipGroup legend="Paid with" options={[...PAID_OPTIONS]} value={f.paid} onChange={(v) => setF({ paid: v })} />
+          <ChipGroup legend="Extras" options={[...EXTRA_OPTIONS]} value={f.extra} onChange={(v) => setF({ extra: v })} />
+          <fieldset>
+            <legend className="mb-1 text-xs font-semibold tracking-wide text-muted uppercase">Live intake dates</legend>
+            <p className="mb-2 text-xs text-muted">Students in a live intake that runs at any point between these dates.</p>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Field label="Start date">
+                {(p) => <Input {...p} type="date" value={f.live_from} max={f.live_to || undefined} onChange={(e) => setF({ live_from: e.target.value })} />}
+              </Field>
+              <Field label="End date" error={badRange ? 'The end date must be on or after the start date.' : undefined}>
+                {(p) => <Input {...p} type="date" value={f.live_to} min={f.live_from || undefined} onChange={(e) => setF({ live_to: e.target.value })} />}
+              </Field>
+            </div>
+          </fieldset>
+          <div className="flex justify-between gap-2 border-t border-border pt-4">
+            <Button variant="ghost" onClick={onClear}>Clear filters</Button>
+            <Button onClick={() => onOpenChange(false)}>Show students</Button>
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
+  )
+}
 
 export function ConsoleStudentsPage() {
   const [userId, setUserId] = useParam('user', { panel: true })
@@ -471,13 +575,44 @@ export function ConsoleStudentsPage() {
   const enrolment = f.enrolment as StudentFilters['enrolment']
   const setStatus = (v: StudentFilters['status']) => setF({ status: v ?? '' })
   const setEnrolment = (v: StudentFilters['enrolment']) => setF({ enrolment: v ?? '' })
-  const filters: StudentFilters = { q, status, enrolment }
+  const learns = f.learns as StudentFilters['learns']
+  const paid = f.paid as StudentFilters['paid']
+  const extra = f.extra as StudentFilters['extra']
+  const liveFrom = f.live_from
+  const liveTo = f.live_to
+  // a half-typed or back-to-front range is not sent: the panel shows the problem instead
+  const rangeOk = !(liveFrom && liveTo && liveFrom > liveTo)
+  const filters: StudentFilters = { q, status, enrolment, learns, paid, extra, live_from: rangeOk ? liveFrom : '', live_to: rangeOk ? liveTo : '' }
+  const views = useStudentViews(q)
+  const [filtersOpen, setFiltersOpen] = useState(false)
+  const panelCount = [status, enrolment, paid, extra, liveFrom || liveTo].filter(Boolean).length
+  const clearPanel = () => setF({ status: '', enrolment: '', paid: '', extra: '', live_from: '', live_to: '' })
+  const active: ActiveFilter[] = [
+    status ? { key: 'status', label: labelOf(STATUS_OPTIONS, status), onRemove: () => setStatus('') } : null,
+    enrolment ? { key: 'enrolment', label: labelOf(ENROLMENT_OPTIONS, enrolment), onRemove: () => setEnrolment('') } : null,
+    paid ? { key: 'paid', label: `Paid with ${labelOf(PAID_OPTIONS, paid).toLowerCase()}`, onRemove: () => setF({ paid: '' }) } : null,
+    extra ? { key: 'extra', label: labelOf(EXTRA_OPTIONS, extra), onRemove: () => setF({ extra: '' }) } : null,
+    liveFrom || liveTo
+      ? { key: 'live-dates', label: `Live intake ${liveFrom ? shortDate(liveFrom) : 'any time'} – ${liveTo ? shortDate(liveTo) : 'any time'}`, onRemove: () => setF({ live_from: '', live_to: '' }) }
+      : null,
+  ].filter((x): x is ActiveFilter => !!x)
+  const v = views.data
+  const tabs: QuickView<NonNullable<StudentFilters['learns']>>[] = [
+    { key: '', label: 'All', count: v?.all },
+    { key: 'live', label: 'Live', count: v?.live, icon: <Radio /> },
+    { key: 'recorded', label: 'Recorded', count: v?.recorded, icon: <PlayCircle /> },
+    { key: 'company', label: 'Companies', count: v?.company, icon: <Building2 /> },
+    { key: 'needs_coach', label: 'Needs a coach', count: v?.needs_coach, icon: <UserRound /> },
+    { key: 'inactive', label: 'Inactive 30 days', count: v?.inactive, icon: <Moon /> },
+  ]
+  // an older link (?learns=tokens / coaching) keeps working and shows as its own tab
+  if (learns && !tabs.some((t) => t.key === learns)) tabs.push({ key: learns, label: VIEW_LABEL[learns] ?? learns })
   const list = useStudents(filters)
   const rows = list.data?.pages.flatMap((p) => p.items) ?? []
   const [pending, setPending] = useState<Pending>(null)
   const [adding, setAdding] = useState(false)
   const [exporting, setExporting] = useState(false)
-  const filtered = !!(q || status || enrolment)
+  const filtered = !!(q || status || enrolment || learns || paid || extra || liveFrom || liveTo)
 
   async function exportCsv() {
     setExporting(true)
@@ -485,8 +620,8 @@ export function ConsoleStudentsPage() {
       const all = await fetchStudentsExport(filters)
       saveCsv(
         'students.csv',
-        ['Name', 'Email', 'Status', 'Enrolments', 'Average progress %', 'Joined', 'Last signed in', 'Also an instructor'],
-        all.map((r) => [r.name, r.email, personStatus(r.status), r.enrolments, r.avg_progress, r.joined.slice(0, 10), r.last_login?.slice(0, 10) ?? '', r.is_instructor ? 'Yes' : 'No']),
+        ['Name', 'Email', 'Status', 'Enrolments', 'Average progress %', 'Joined', 'Last signed in', 'Also an instructor', 'LinkedIn'],
+        all.map((r) => [r.name, r.email, personStatus(r.status), r.enrolments, r.avg_progress, r.joined.slice(0, 10), r.last_login?.slice(0, 10) ?? '', r.is_instructor ? 'Yes' : 'No', r.linkedin_url ?? '']),
       )
     } catch (e) {
       toast.error((e as Error).message)
@@ -503,24 +638,20 @@ export function ConsoleStudentsPage() {
         <Card>
           <Toolbar>
             <SearchBox value={qText} onChange={setQText} label="Search students" placeholder="Search students by name or email" className="sm:max-w-xs" />
-            <NativeSelect aria-label="Filter by status" value={status} onChange={(e) => setStatus(e.target.value as StudentFilters['status'])} className="w-auto">
-              <option value="">All statuses</option>
-              <option value="active">Active</option>
-              <option value="suspended">Suspended</option>
-              <option value="deleted">Deleted</option>
-            </NativeSelect>
-            <NativeSelect aria-label="Filter by enrolments" value={enrolment} onChange={(e) => setEnrolment(e.target.value as StudentFilters['enrolment'])} className="w-auto">
-              <option value="">All enrolments</option>
-              <option value="any">Enrolled in something</option>
-              <option value="active">Learning now</option>
-              <option value="completed">Completed a course</option>
-              <option value="none">Not enrolled</option>
-            </NativeSelect>
+            <Button variant="secondary" onClick={() => setFiltersOpen(true)} aria-haspopup="dialog">
+              <SlidersHorizontal /> Filters
+              {panelCount ? <span className="rounded-full bg-primary px-1.5 text-xs text-primary-fg tabular">{panelCount}</span> : null}
+            </Button>
             <div className="flex flex-wrap gap-2 sm:ml-auto">
               <Button onClick={() => setAdding(true)}><UserPlus /> Add student</Button>
               <Button variant="secondary" loading={exporting} loadingText="Exporting…" onClick={() => void exportCsv()}>{exporting ? null : <Download />} Export</Button>
             </div>
           </Toolbar>
+          <div className="grid grid-cols-1 gap-3 border-b border-border px-4 pb-3">
+            <QuickViews label="Quick views" views={tabs} value={learns ?? ''} onChange={(k) => setF({ learns: k })} />
+            <ActiveFilters filters={active} onClear={clearPanel} />
+          </div>
+          <FiltersDialog open={filtersOpen} onOpenChange={setFiltersOpen} f={{ status: status ?? '', enrolment: enrolment ?? '', paid: paid ?? '', extra: extra ?? '', live_from: liveFrom, live_to: liveTo }} setF={setF} onClear={clearPanel} />
           {list.error ? (
             <ErrorState message={(list.error as Error).message} onRetry={() => void list.refetch()} />
           ) : list.isLoading ? (

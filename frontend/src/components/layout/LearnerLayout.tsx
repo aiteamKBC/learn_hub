@@ -1,4 +1,4 @@
-import { Award, Bell, MessagesSquare, BookOpen, ClipboardCheck, Coins, Compass, Crown, Heart, HeartPulse, LifeBuoy, Package, PenTool, ReceiptText, ScrollText, Settings, Sparkles, Trophy, type LucideIcon, UserRound, Video } from 'lucide-react'
+import { BookOpen, ChevronDown, ClipboardCheck, Compass, HeartPulse, LifeBuoy, Settings, Sparkles, Trophy, type LucideIcon, UserRound, Video, Wallet } from 'lucide-react'
 import { useState } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
 
@@ -6,6 +6,8 @@ import { DashboardBackdrop } from '@/components/art/dashboard-backdrop'
 import { Logo } from '@/components/ui/logo'
 import { useMe } from '@/features/identity/auth'
 import { useWorkspace } from '@/features/identity/workspace'
+import { useQuery } from '@tanstack/react-query'
+import { api, unwrap } from '@/api/client'
 import { cn } from '@/lib/cn'
 import { Link, NavLink } from '@/lib/router'
 import { useScrollMemory } from '@/lib/scroll-restoration'
@@ -21,55 +23,46 @@ type LearnerNavItem = {
   end?: boolean
   company?: boolean
   personal?: boolean
+  /** a small count next to the label */
+  badge?: 'live'
 }
 
 type LearnerNavSection = { label: string; items: LearnerNavItem[] }
 
+// Merged pages (hubs) hold the former separate links as sections: see app/learner-hubs.tsx.
 const sections: LearnerNavSection[] = [
   {
-    label: 'Main learning',
+    label: 'Learning',
     items: [
       { to: '/learn', label: 'My learning', Icon: BookOpen, end: true },
       { to: '/learn/browse', label: 'Browse courses', Icon: Compass },
-      { to: '/learn/required', label: 'Training plans', Icon: ClipboardCheck, company: true },
-      { to: '/learn/live', label: 'Live sessions', Icon: Video },
-      { to: '/learn/coaching', label: 'My coaching', Icon: MessagesSquare },
-      { to: '/learn/certificates', label: 'Certificates', Icon: Award },
+      { to: '/learn/live', label: 'Live & coaching', Icon: Video, badge: 'live' },
       { to: '/learn/achievements', label: 'Achievements', Icon: Trophy },
     ],
   },
   {
-    label: 'Professional development',
+    label: 'Growth',
     items: [
-      { to: '/teach', label: 'Teach on LearnHub', Icon: PenTool, end: true },
-      { to: '/learn/hr-profile', label: 'My HR profile', Icon: UserRound, company: true },
+      { to: '/learn/skills', label: 'Skills', Icon: Sparkles, company: true },
+      { to: '/learn/reviews', label: 'Reviews & policies', Icon: ClipboardCheck, company: true },
       { to: '/learn/wellbeing', label: 'Wellbeing', Icon: HeartPulse, company: true },
-      { to: '/learn/cpd', label: 'CPD log', Icon: Award, company: true },
-      { to: '/learn/competence', label: 'My competence', Icon: Sparkles, company: true },
-      { to: '/learn/practise-ksbs', label: 'Practise your KSBs', Icon: Sparkles, company: true },
-      { to: '/learn/reviews', label: 'My reviews', Icon: ClipboardCheck, company: true },
-      { to: '/learn/policies', label: 'My policies', Icon: ScrollText, company: true },
     ],
   },
   {
-    label: 'Store & payments',
+    label: 'Me',
     items: [
-      { to: '/wishlist', label: 'Wishlist', Icon: Heart, personal: true },
-      { to: '/account/orders', label: 'Purchase history', Icon: ReceiptText, personal: true },
-      { to: '/subscription', label: 'Unlimited plan', Icon: Crown, personal: true },
-      { to: '/packages', label: 'Packages', Icon: Package, personal: true },
-      { to: '/wallet', label: 'Token wallet', Icon: Coins, personal: true },
-    ],
-  },
-  {
-    label: 'Account & support',
-    items: [
-      { to: '/notifications', label: 'Notifications', Icon: Bell },
-      { to: '/support', label: 'Help & support', Icon: LifeBuoy },
+      { to: '/profile', label: 'My profile', Icon: UserRound },
+      { to: '/billing', label: 'Wallet & billing', Icon: Wallet, personal: true },
       { to: '/account', label: 'Settings', Icon: Settings, end: true },
+      { to: '/support', label: 'Help & support', Icon: LifeBuoy },
     ],
   },
 ]
+
+/** Pages that belong to a sidebar entry without being its address (a coaching thread
+ * belongs to "Live & coaching"), so the entry stays highlighted and its group open. */
+const OWNED_BY: Record<string, string> = { '/learn/coaching': '/learn/live', '/wallet': '/billing', '/packages': '/learn/browse', '/account/instalments': '/billing' }
+const ownerOf = (path: string) => Object.entries(OWNED_BY).find(([prefix]) => path === prefix || path.startsWith(prefix + '/'))?.[1]
 
 /** The learner's own area, inside the public header: the desktop sidebar follows
  * the same full-height navy treatment as the admin and business dashboards.
@@ -85,6 +78,7 @@ export function LearnerLayout() {
   const { data: me } = useMe()
   const hidePersonal = inCompanyMode || !!me?.memberships.length
   const [slot, setSlot] = useState<HTMLDivElement | null>(null)
+  const [closed, setClosed] = useState<Set<string>>(() => new Set())
   const { pathname } = useLocation()
   const visibleSections = sections
     .map((section) => ({
@@ -96,18 +90,40 @@ export function LearnerLayout() {
       }),
     }))
     .filter((section) => section.items.length)
-  const links = (dark = false) => visibleSections.map((section) => (
+  const owner = ownerOf(pathname)
+  const isHere = (item: LearnerNavItem) =>
+    owner === item.to || (item.end ? pathname === item.to : pathname === item.to || pathname.startsWith(item.to + '/'))
+  // same cache entry as useMyLiveSessions(), fetched here without pulling the learning API module into the main bundle
+  const live = useQuery({ queryKey: ['my-live-sessions'], queryFn: () => unwrap(api.GET('/api/v1/learning/my/live-sessions')) })
+  const upcoming = live.data?.filter((x) => x.is_upcoming).length ?? 0
+  const badgeOf = (item: LearnerNavItem) => (item.badge === 'live' && upcoming ? upcoming : 0)
+  const links = (dark = false) => visibleSections.map((section) => {
+    // the group holding the current page always stays open
+    const open = !closed.has(section.label) || section.items.some(isHere)
+    const id = `nav-${dark ? 'd' : 'm'}-${section.label.toLowerCase()}`
+    return (
     <div key={section.label} className="mt-4 first:mt-2">
-      <p className={cn('px-3 pb-1 text-[10px] font-medium tracking-wider uppercase', dark ? 'text-nav-text-muted' : 'text-subtle')}>
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls={id}
+        onClick={() => setClosed((prev) => { const next = new Set(prev); if (next.has(section.label)) next.delete(section.label); else next.add(section.label); return next })}
+        className={cn('flex w-full items-center justify-between rounded px-3 pb-1 text-[10px] font-medium tracking-wider uppercase transition-colors', dark ? 'text-nav-text-muted hover:text-white' : 'text-subtle hover:text-text')}
+      >
         {section.label}
-      </p>
-      <div className="grid gap-0.5">
-        {section.items.map(({ to, label, Icon, end }) => (
+        <ChevronDown className={cn('size-3.5 transition-transform duration-200 motion-reduce:transition-none', !open && '-rotate-90')} aria-hidden />
+      </button>
+      <div id={id} hidden={!open} className="grid gap-0.5">
+        {section.items.map((item) => {
+          const { to, label, Icon, end } = item
+          const n = badgeOf(item)
+          return (
           <NavLink
             key={to}
             to={to}
             end={end}
-            className={({ isActive }) =>
+            aria-current={owner === to ? 'page' : undefined}
+            className={({ isActive: active }) => { const isActive = active || owner === to; return (
               dark
                 ? cn(
                     'relative flex h-10 items-center gap-2.5 rounded-md px-3 text-[13px] font-medium transition-colors',
@@ -119,15 +135,22 @@ export function LearnerLayout() {
                     'flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-medium transition-colors',
                     isActive ? 'bg-primary-soft text-primary-soft-text' : 'text-muted hover:bg-surface-2 hover:text-text',
                   )
-            }
+            ) }}
           >
             <Icon className={cn('shrink-0', dark ? 'size-[17px]' : 'size-[18px]')} strokeWidth={dark ? 1.9 : 2} aria-hidden />
             <span className="truncate">{label}</span>
+            {n ? (
+              <span className={cn('ml-auto rounded-full px-1.5 text-[11px] font-semibold tabular', dark ? 'bg-white/12 text-white' : 'bg-primary-soft text-primary-soft-text')} aria-label={`${n} upcoming`}>
+                {n}
+              </span>
+            ) : null}
           </NavLink>
-        ))}
+          )
+        })}
       </div>
     </div>
-  ))
+    )
+  })
   return (
     <div className="relative isolate min-h-[calc(100dvh-4rem)] lg:ml-[272px]">
       {/* Fixed to the viewport so the warm artwork sits behind the frosted header too,

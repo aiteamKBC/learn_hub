@@ -96,6 +96,7 @@ class CoachingDoneOut(Schema):
 class CoachingLearnerOut(Schema):
     plan_id: UUID
     learner: CoachingPersonRef
+    learner_linkedin_url: str = ""
     course: CoachingCourseRef
     status: str
     progress_pct: float

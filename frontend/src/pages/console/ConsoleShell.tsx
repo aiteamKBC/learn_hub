@@ -1,10 +1,9 @@
-import { Award, BadgePercent, ShieldCheck, BarChart3, BookOpen, Building2, ClipboardList, Coins, CreditCard, GraduationCap, History, LayoutDashboard, MessageSquare, MessagesSquare, Package as PackageIcon, Percent, Receipt, Settings, Stamp, Star, Tags, Users, Wallet, WalletCards, BriefcaseBusiness } from 'lucide-react'
+import { ShieldCheck, BarChart3, BookOpen, Building2, CalendarDays, GraduationCap, LayoutDashboard, MessageSquare, MessagesSquare, Receipt, Settings, Stamp, Tags, Undo2, Users, Wallet, WalletCards } from 'lucide-react'
 
 import { ApiError } from '@/api/client'
 import { Backdrop } from '@/components/art/backdrops'
 import { MarketplaceNav } from '@/components/layout/MarketplaceNav'
 import { type NavSection, WorkspaceLayout } from '@/components/layout/WorkspaceLayout'
-import { corporateConsoleNav } from '@/features/corporate/routes'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Link } from '@/lib/router'
@@ -13,9 +12,9 @@ import { useNavCounts } from '@/features/console/api'
 type CountKey = 'approvals' | 'tickets_open' | 'reports_open' | 'payout_requests'
 
 /** A live count in the sidebar (hidden at zero). */
-function NavCount({ k, label }: { k: CountKey; label: string }) {
+function NavCount({ k, label }: { k: CountKey[]; label: string }) {
   const { data } = useNavCounts()
-  const n = data?.[k] ?? 0
+  const n = k.reduce((sum, key) => sum + (data?.[key] ?? 0), 0)
   if (!n) return null
   return (
     <span className="ml-auto inline-flex min-w-5 animate-pop-in items-center justify-center rounded-full bg-primary px-1.5 text-[11px] font-semibold text-on-primary tabular" aria-label={`${n} ${label}`}>
@@ -24,61 +23,47 @@ function NavCount({ k, label }: { k: CountKey; label: string }) {
   )
 }
 
-// Order of mockups 15/26 (brief, Navigation). Currencies live inside Pricing, notification
-// templates inside Communications.
+// Merged pages (hubs) hold the former separate links as sections: see app/console-hubs.tsx.
+// Currencies live inside Pricing, notification templates inside Communications.
 const consoleNav: NavSection[] = [
   {
+    items: [{ to: '/console', label: 'Dashboard', Icon: LayoutDashboard, end: true }],
+  },
+  {
+    title: 'Learning',
     items: [
-      { to: '/console', label: 'Dashboard', Icon: LayoutDashboard, end: true },
       { to: '/console/courses', label: 'Courses', Icon: BookOpen },
-      { to: '/console/catalogue', label: 'Programmes & modules', Icon: GraduationCap },
       { to: '/console/instructors', label: 'Instructors', Icon: GraduationCap },
       { to: '/console/students', label: 'Students', Icon: Users },
-      { to: '/console/enrolments', label: 'Enrolments', Icon: ClipboardList },
       { to: '/console/coaching', label: 'Coaching', Icon: MessagesSquare },
+      { to: '/console/quality', label: 'Quality', Icon: Stamp, badge: <NavCount k={['approvals', 'reports_open']} label="items waiting for approval or review" /> },
     ],
   },
   {
     title: 'Money',
     items: [
-      { to: '/console/sales', label: 'Sales & orders', Icon: Receipt },
-      { to: '/console/subscriptions', label: 'Subscriptions', Icon: CreditCard },
-      { to: '/console/pricing', label: 'Pricing', Icon: Tags },
-      { to: '/console/promotions', label: 'Promotions', Icon: BadgePercent },
-      { to: '/console/commissions', label: 'Commissions', Icon: Percent },
-      { to: '/console/course-payments', label: 'Course payments', Icon: CreditCard },
-      { to: '/console/payouts', label: 'Payouts', Icon: Wallet, badge: <NavCount k="payout_requests" label="payout requests waiting" /> },
+      { to: '/console/sales', label: 'Sales', Icon: Receipt },
+      { to: '/console/pricing', label: 'Pricing & offers', Icon: Tags },
+      { to: '/console/wallets', label: 'Token wallets', Icon: WalletCards },
+      { to: '/console/payouts', label: 'Instructor pay', Icon: Wallet, badge: <NavCount k={['payout_requests']} label="payout requests waiting" /> },
       { to: '/console/reports', label: 'Reports', Icon: BarChart3 },
     ],
   },
   {
-    title: 'Monetization',
+    title: 'Companies',
     items: [
-      { to: '/console/token-pricing', label: 'Token pricing', Icon: Coins },
-      { to: '/console/wallets', label: 'Token wallets', Icon: WalletCards },
-      { to: '/console/packages', label: 'Packages', Icon: PackageIcon },
-    ],
-  },
-  {
-    title: 'Quality',
-    items: [
-      { to: '/console/approvals', label: 'Approvals', Icon: Stamp, badge: <NavCount k="approvals" label="items waiting for approval" /> },
-      { to: '/console/reviews', label: 'Reviews', Icon: Star, badge: <NavCount k="reports_open" label="open reports" /> },
-      { to: '/console/communications', label: 'Communications', Icon: MessageSquare, badge: <NavCount k="tickets_open" label="open tickets" /> },
-      { to: '/console/certificates', label: 'Certificates', Icon: Award },
+      { to: '/console/companies', label: 'Companies', Icon: Building2 },
+      { to: '/console/corporate', label: 'Company training', Icon: CalendarDays, end: true },
+      { to: '/console/corporate/cases', label: 'Refunds and departures', Icon: Undo2 },
     ],
   },
   {
     title: 'Platform',
     items: [
-      { to: '/console/companies', label: 'Companies', Icon: Building2 },
-      { to: '/console/workforce', label: 'Workforce', Icon: BriefcaseBusiness },
-      { to: '/console/home-layout', label: 'Home layout', Icon: LayoutDashboard },
-      { to: '/console/settings', label: 'Settings', Icon: Settings },
-      { to: '/console/audit', label: 'Audit log', Icon: History },
+      { to: '/console/communications', label: 'Communications', Icon: MessageSquare, badge: <NavCount k={['tickets_open']} label="open tickets" /> },
+      { to: '/console/settings', label: 'Site & settings', Icon: Settings },
     ],
   },
-  ...corporateConsoleNav,
 ]
 
 /** The admin console frame: navy sidebar (drawer on phones), circuit artwork by default,

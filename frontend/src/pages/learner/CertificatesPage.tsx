@@ -12,6 +12,8 @@ import { useMe } from '@/features/identity/auth'
 import { type Certificate, type MyCourse, certificatePdfUrl, useMyCertificates, useMyCourses, useRenewCertificate } from '@/features/learning/api'
 import { shortDate } from '@/lib/format'
 import { Link, useNavigate } from '@/lib/router'
+import { usePublicSettings } from '@/features/platform/api'
+import { addCertificateToLinkedIn, LinkedInIcon } from '@/features/profile/linkedin'
 
 const verifyUrl = (code: string) => `${location.origin}/verify/${code}`
 
@@ -46,6 +48,8 @@ function RenewButton({ c }: { c: Certificate }) {
 }
 
 function CertificateCard({ c }: { c: Certificate }) {
+  const { settings } = usePublicSettings()
+  const issuer = settings['general.platform_name'] || 'LearnHub'
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(verifyUrl(c.verification_code))
@@ -93,6 +97,11 @@ function CertificateCard({ c }: { c: Certificate }) {
         </Button>
         <Button size="sm" variant="secondary" onClick={() => void copy()}>
           <Copy /> Copy link
+        </Button>
+        <Button size="sm" variant="secondary" asChild>
+          <a href={addCertificateToLinkedIn(c, issuer)} target="_blank" rel="noopener noreferrer" aria-label={`Add ${c.course_title} to LinkedIn (opens in a new tab)`}>
+            <LinkedInIcon className="size-4 text-[#0A66C2] dark:text-[#70B5F9]" /> Add to LinkedIn
+          </a>
         </Button>
         <RenewButton c={c} />
         <Button size="sm" variant="ghost" asChild className="ml-auto">

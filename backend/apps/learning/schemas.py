@@ -335,3 +335,44 @@ class VerifyOut(Schema):
     is_revoked: bool
     expires_at: datetime | None = None
     is_expired: bool = False
+
+
+class ProfileStatsOut(Schema):
+    courses: int
+    live: int
+    recorded: int
+    completed: int
+    certificates: int
+    paid_money: int
+    paid_tokens: int
+    from_company: int
+    tokens_balance: int
+    tokens_spent: int
+
+
+class ProfileCourseOut(Schema):
+    enrollment_id: UUID
+    course_id: UUID
+    slug: str
+    title: str
+    thumbnail_url: str
+    delivery: str  # live | recorded
+    paid_with: str  # money | tokens | company | subscription | free | gift | other
+    org_name: str | None = None
+    status: str
+    progress_pct: float
+    enrolled_at: datetime
+    access_expires_at: datetime | None = None
+    certificate_id: UUID | None = None
+    sessions_attended: int = 0  # live only: sessions held so far that they joined
+    sessions_held: int = 0
+
+
+class MyProfileOut(Schema):
+    full_name: str
+    email: str
+    avatar_url: str
+    linkedin_url: str
+    joined_at: datetime
+    stats: ProfileStatsOut
+    courses: list[ProfileCourseOut]

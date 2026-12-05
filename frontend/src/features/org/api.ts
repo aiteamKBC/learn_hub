@@ -1,4 +1,4 @@
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 
 import { api, unwrap } from '@/api/client'
 import type { components } from '@/api/schema'
@@ -117,14 +117,24 @@ export function useAssignableRoles() {
 }
 
 // ---------------------------------------------------------------- people
-export type PeopleFilters = { q?: string; unit_id?: string; job_role_id?: string; role?: string; direct?: boolean }
+export type PeopleView = '' | 'learning' | 'live' | 'overdue'
+export type PeopleFilters = { q?: string; unit_id?: string; job_role_id?: string; role?: string; direct?: boolean; view?: PeopleView }
 const fetchPeople = (f: PeopleFilters, cursor?: string, limit = 50) =>
-  unwrap(api.GET('/api/v1/org/people', { params: { query: { q: f.q || undefined, unit_id: f.unit_id || undefined, job_role_id: f.job_role_id || undefined, role: f.role || undefined, direct: f.unit_id && f.direct ? true : undefined, cursor, limit } } }))
+  unwrap(api.GET('/api/v1/org/people', { params: { query: { q: f.q || undefined, unit_id: f.unit_id || undefined, job_role_id: f.job_role_id || undefined, role: f.role || undefined, direct: f.unit_id && f.direct ? true : undefined, view: f.view || undefined, cursor, limit } } }))
 export type Person = Awaited<ReturnType<typeof fetchPeople>>['items'][number]
+
+/** How many people each quick view (tab) on Business > People holds, with the other filters applied. */
+export function usePeopleViews(f: PeopleFilters) {
+  return useQuery({
+    queryKey: ['org', 'people', 'views', currentOrgId(), f.q ?? '', f.unit_id ?? '', f.job_role_id ?? '', f.role ?? ''],
+    queryFn: () => unwrap(api.GET('/api/v1/org/people/views', { params: { query: { q: f.q || undefined, unit_id: f.unit_id || undefined, job_role_id: f.job_role_id || undefined, role: f.role || undefined } } })),
+    placeholderData: keepPreviousData,
+  })
+}
 
 export function usePeople(f: PeopleFilters) {
   return useInfiniteQuery({
-    queryKey: ['org', 'people', currentOrgId(), f.q ?? '', f.unit_id ?? '', f.job_role_id ?? '', f.role ?? '', !!f.direct],
+    queryKey: ['org', 'people', currentOrgId(), f.q ?? '', f.unit_id ?? '', f.job_role_id ?? '', f.role ?? '', !!f.direct, f.view ?? ''],
     queryFn: ({ pageParam }) => fetchPeople(f, pageParam),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (last) => last.next_cursor ?? undefined,

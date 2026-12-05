@@ -42,7 +42,7 @@ def _me(user) -> dict:
     return {
         "id": user.id, "email": user.email, "full_name": user.full_name, "avatar_url": user.avatar_url,
         "timezone": user.timezone, "is_staff": user.is_staff, "preferred_currency": user.preferred_currency,
-        "phone": user.phone, "country": user.country,
+        "phone": user.phone, "country": user.country, "linkedin_url": user.linkedin_url,
         # only approved instructors may use the studio; the rest see "apply" or "pending"
         "is_instructor": _instructor_status(user) == "approved",
         "instructor_status": _instructor_status(user),
@@ -86,7 +86,13 @@ def update_me(request, body: MePatchIn):
         if cc and len(cc) != 2:
             raise ServiceError("bad_country", "Use a two-letter country code (e.g. GB, US, EG).")
         user.country = cc
-    user.save(update_fields=["full_name", "timezone", "preferred_currency", "phone", "country"])
+    if body.linkedin_url is not None:
+        from .services import clean_linkedin
+
+        user.linkedin_url = clean_linkedin(body.linkedin_url)
+    user.save(
+        update_fields=["full_name", "timezone", "preferred_currency", "phone", "country", "linkedin_url"]
+    )
     return _me(user)
 
 

@@ -11,6 +11,7 @@ import { Progress } from '@/components/ui/progress'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { type CoachingBooking, type CoachLearner, useCoachLearner, useCoachLearners, useCoachMessages, useCoachSlots, useMarkSessionDone, useSendCoachMessage } from '@/features/coaching/api'
 import { BookingStatusPill, byDay, ListSkeleton, MessageThread, PlanStatusPill, sendWith, sessionTime, timeOnly } from '@/features/coaching/ui'
+import { LinkedInIcon } from '@/features/profile/linkedin'
 import { relativeDate } from '@/lib/format'
 import { Link } from '@/lib/router'
 import { toast } from '@/lib/toast'
@@ -128,7 +129,14 @@ function LearnerDetail({ planId }: { planId: string }) {
         <Avatar name={l.learner.name} src={l.learner.photo_url || undefined} size="lg" />
         <div className="min-w-0 flex-1">
           <h1 className="text-xl font-semibold">{l.learner.name}</h1>
-          <p className="text-sm text-muted">{l.course.title}</p>
+          <p className="flex flex-wrap items-center gap-x-3 text-sm text-muted">
+            <span>{l.course.title}</span>
+            {l.learner_linkedin_url ? (
+              <a href={l.learner_linkedin_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-[#0A66C2] hover:underline dark:text-[#70B5F9]" aria-label={`${l.learner.name} on LinkedIn (opens in a new tab)`}>
+                <LinkedInIcon className="size-3.5" /> LinkedIn
+              </a>
+            ) : null}
+          </p>
         </div>
         <PlanStatusPill status={l.status} />
         <div className="w-full">

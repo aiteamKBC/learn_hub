@@ -122,6 +122,7 @@ def _learner_row(p: CoachingPlan, enrol: dict, next_at: dict) -> dict:
     return {
         "plan_id": p.id,
         "learner": person(p.user),
+        "learner_linkedin_url": p.user.linkedin_url,
         "course": _course(p.course),
         "status": p.status,
         "progress_pct": float(e["progress_pct"]) if e else 0.0,

@@ -47,22 +47,23 @@ function Profile() {
   const [name, setName] = useState(me?.full_name ?? '')
   const [tz, setTz] = useState(me?.timezone || 'UTC')
   const [cur, setCur] = useState(me?.preferred_currency ?? '')
+  const [linkedin, setLinkedin] = useState(me?.linkedin_url ?? '')
   const all = useMemo(() => {
     const list = zones()
     const current = me?.timezone || 'UTC'
     return list.includes(current) ? list : [current, ...list] // "UTC" is not in every browser's list
   }, [me?.timezone])
   useEffect(() => {
-    if (me) (setName(me.full_name), setTz(me.timezone || 'UTC'), setCur(me.preferred_currency))
+    if (me) (setName(me.full_name), setTz(me.timezone || 'UTC'), setCur(me.preferred_currency), setLinkedin(me.linkedin_url ?? ''))
   }, [me])
   if (!me) return null
-  const dirty = name.trim() !== me.full_name || tz !== (me.timezone || 'UTC') || cur !== me.preferred_currency
+  const dirty = name.trim() !== me.full_name || tz !== (me.timezone || 'UTC') || cur !== me.preferred_currency || linkedin.trim() !== (me.linkedin_url ?? '')
 
   const save = (e: FormEvent) => {
     e.preventDefault()
     if (update.isPending) return
     update.mutate(
-      { full_name: name.trim(), timezone: tz },
+      { full_name: name.trim(), timezone: tz, linkedin_url: linkedin.trim() },
       {
         onSuccess: async () => {
           if (cur && cur !== me.preferred_currency) await setCurrency(cur)
@@ -87,6 +88,9 @@ function Profile() {
           </div>
           <Field label="Full name" hint="As it should appear on certificates.">
             {(f) => <Input {...f} value={name} onChange={(e) => setName(e.target.value)} maxLength={200} required autoComplete="name" />}
+          </Field>
+          <Field label="LinkedIn profile (optional)" hint="Shown to your instructors, coaches and, if you learn through work, your company.">
+            {(f) => <Input {...f} type="url" inputMode="url" placeholder="linkedin.com/in/your-name" value={linkedin} onChange={(e) => setLinkedin(e.target.value)} maxLength={300} autoComplete="url" />}
           </Field>
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Time zone" hint="Deadlines and live sessions are shown in it.">

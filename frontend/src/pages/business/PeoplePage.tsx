@@ -1,4 +1,4 @@
-import { AlertOctagon, ChevronRight, History, MailPlus, Search, ShieldCheck, UserCog, Users } from 'lucide-react'
+import { AlertOctagon, BookOpen, ChevronRight, History, MailPlus, Radio, Search, ShieldCheck, UserCog, Users } from 'lucide-react'
 import { useMemo, useState } from 'react'
 
 import { Avatar } from '@/components/ui/avatar'
@@ -11,7 +11,8 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Table, Td, Th, Tr } from '@/components/ui/table'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useDashboard } from '@/features/compliance/api'
-import { type Person, ROLE_LABEL, unitLabel, useInvites, useIsOrgAdmin, useJobRoles, usePeople, useUnits } from '@/features/org/api'
+import { type PeopleView, type Person, ROLE_LABEL, unitLabel, useInvites, useIsOrgAdmin, useJobRoles, usePeople, usePeopleViews, useUnits } from '@/features/org/api'
+import { QuickViews } from '@/components/ui/quick-views'
 import { BulkBar, type Picked } from '@/features/org/bulk'
 import { InviteForm, InviteList } from '@/features/org/invites'
 import { ComplianceMiniBar, RoleBadge } from '@/features/org/ui'
@@ -93,10 +94,12 @@ export function PeoplePage() {
     job_role: { kind: 'text' },
     role: { kind: 'choice', options: ['', 'learner', 'manager', 'admin', 'owner'] as const, default: '' },
     direct: { kind: 'bool' },
+    view: { kind: 'choice', options: ['', 'learning', 'live', 'overdue'] as const, default: '' },
   })
   const [q, setQ, urlQ] = useUrlSearch()
   const tab = url.tab === 'invites' && admin ? 'invites' : 'people'
-  const filters = { q: urlQ, unit_id: url.unit, job_role_id: url.job_role, role: url.role, direct: url.direct }
+  const filters = { q: urlQ, unit_id: url.unit, job_role_id: url.job_role, role: url.role, direct: url.direct, view: url.view as PeopleView }
+  const views = usePeopleViews(filters)
   const [inviting, setInviting] = useState(false)
   const [history, setHistory] = useState(false)
   const { data: pendingInvites } = useInvites(admin)
@@ -113,7 +116,7 @@ export function PeoplePage() {
   const { data: roles } = useJobRoles()
   const people = usePeople(filters)
   const rows = people.data?.pages.flatMap((p) => p.items) ?? []
-  const filtered = !!(filters.q || filters.unit_id || filters.job_role_id || filters.role)
+  const filtered = !!(filters.q || filters.unit_id || filters.job_role_id || filters.role || filters.view)
   const shownSelected = rows.filter((p) => selected.has(p.member_id)).length
   const allShown = rows.length > 0 && shownSelected === rows.length
   const selectShown = (on: boolean) =>
@@ -192,6 +195,18 @@ export function PeoplePage() {
                 </option>
               ))}
             </NativeSelect>
+            <QuickViews
+              className="sm:col-span-2 lg:col-span-4"
+              label="Quick views"
+              value={filters.view}
+              onChange={(k) => setUrl({ view: k })}
+              views={[
+                { key: '', label: 'All', count: views.data?.all },
+                { key: 'learning', label: 'Learning now', count: views.data?.learning, icon: <BookOpen /> },
+                { key: 'live', label: 'Live', count: views.data?.live, icon: <Radio /> },
+                { key: 'overdue', label: 'Overdue', count: views.data?.overdue, icon: <AlertOctagon /> },
+              ]}
+            />
             {filters.unit_id ? (
               <label className="flex items-center gap-2 text-sm text-muted sm:col-span-2 lg:col-span-4">
                 <input type="checkbox" className="size-4 accent-[var(--color-primary)]" checked={filters.direct} onChange={(e) => set('direct', e.target.checked ? '1' : '')} />

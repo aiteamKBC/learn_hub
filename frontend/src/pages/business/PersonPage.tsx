@@ -1,4 +1,4 @@
-import { Award, BookOpen, Mail, ShieldCheck, Trash2, UserX } from 'lucide-react'
+import { Award, BookOpen, Mail, Radio, ShieldCheck, Trash2, UserRound, UserX } from 'lucide-react'
 import { type FormEvent, useEffect, useMemo, useState } from 'react'
 import { useLocation, useParams, useSearchParams } from 'react-router-dom'
 import { BackLink } from '@/components/ui/back-link'
@@ -20,6 +20,7 @@ import { useMe } from '@/features/identity/auth'
 import { useWorkspace } from '@/features/identity/workspace'
 import { type MemberPatch, type OrgResponsibility, ROLE_LABEL, useAssignableRoles, useIsOrgAdmin, useJobRoles, usePersonResponsibilities, useRemovePerson, useRoleCapabilities, useSetPersonResponsibilities, useUnits, useUpdatePerson } from '@/features/org/api'
 import { CheckList, RoleBadge, SavedTick, UnitPicker } from '@/features/org/ui'
+import { LinkedInIcon } from '@/features/profile/linkedin'
 import { shortDate } from '@/lib/format'
 import { Link, useNavigate } from '@/lib/router'
 
@@ -241,12 +242,20 @@ function Training({ person, focus }: { person: PersonData; focus?: string }) {
                   return (
                     <li key={`${c.course_title}-${i}`}>
                       <div className="mb-1.5 flex items-baseline justify-between gap-3 text-sm">
-                        <span className="min-w-0 truncate font-medium">{c.course_title}</span>
+                        <span className="flex min-w-0 items-center gap-2">
+                          <span className="min-w-0 truncate font-medium">{c.course_title}</span>
+                          {c.delivery === 'live' ? (
+                            <Badge tone="danger">
+                              <Radio className="size-3" /> Live
+                            </Badge>
+                          ) : null}
+                        </span>
                         <Badge tone={s.tone}>{s.label}</Badge>
                       </div>
                       <Progress value={c.progress_pct} tone={c.status === 'completed' ? 'success' : 'primary'} label={`${c.course_title}: ${Math.round(c.progress_pct)}% done`} />
                       <p className="mt-1 text-xs text-muted">
                         {Math.round(c.progress_pct)}% · {c.completed_at ? `finished ${shortDate(c.completed_at)}` : `started ${shortDate(c.enrolled_at)}`}
+                        {c.delivery === 'live' ? ` · attended ${c.sessions_attended} of ${c.sessions_held} ${c.sessions_held === 1 ? 'session' : 'sessions'}` : ''}
                       </p>
                     </li>
                   )
@@ -280,6 +289,31 @@ function Training({ person, focus }: { person: PersonData; focus?: string }) {
             )}
           </CardBody>
         </Card>
+        {person.coaching?.length ? (
+          <Card className="lg:col-span-2">
+            <CardHeader title="Coaching" description="Coach places the company gave them" />
+            <CardBody>
+              <ul className="stagger grid gap-2 sm:grid-cols-2">
+                {person.coaching.map((c, i) => (
+                  <li key={`${c.course_title}-${i}`} className="flex items-center gap-3 rounded-md border border-border p-3">
+                    <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-primary-soft-text">
+                      <UserRound className="size-[18px]" />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-medium">{c.course_title}</p>
+                      <p className="text-xs text-muted">
+                        {c.coach ? `Coach: ${c.coach}` : 'Waiting for LearnHub to assign a coach'} · {c.sessions_total} {c.sessions_total === 1 ? 'session' : 'sessions'}
+                      </p>
+                    </div>
+                    <Badge tone={c.status === 'active' ? 'success' : c.status === 'ended' ? 'neutral' : 'warning'}>
+                      {c.status === 'active' ? 'Active' : c.status === 'ended' ? 'Ended' : 'Waiting'}
+                    </Badge>
+                  </li>
+                ))}
+              </ul>
+            </CardBody>
+          </Card>
+        ) : null}
       </div>
     </div>
   )
@@ -383,6 +417,11 @@ export function PersonPage() {
                 <span className="inline-flex min-w-0 items-center gap-1.5">
                   <Mail className="size-3.5 shrink-0" /> <span className="truncate">{person.email}</span>
                 </span>
+                {person.linkedin_url ? (
+                  <a href={person.linkedin_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-[#0A66C2] hover:underline dark:text-[#70B5F9]" aria-label={`${person.name || person.email} on LinkedIn (opens in a new tab)`}>
+                    <LinkedInIcon className="size-3.5" /> LinkedIn
+                  </a>
+                ) : null}
                 {person.job_title ? <span>{person.job_title}</span> : null}
                 {person.units[0] ? <span>{person.units[0].name}</span> : null}
               </span>

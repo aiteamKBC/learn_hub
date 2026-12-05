@@ -230,6 +230,28 @@ class ConsolePeopleTest(SchemaTransactionTestCase):
         self.as_(self.tom)
         self.assertEqual(self.get(f"/studio/courses/{self.course.id}").status_code, 200)
 
+    def test_instructor_list_splits_faculty_coaches_and_marketplace(self):
+        doc, coach = (
+            User.objects.create_user("doc@x.test", "x", full_name="Dr Doc"),
+            User.objects.create_user("coach@x.test", "x", full_name="Cara Coach"),
+        )
+        InstructorProfile.objects.create(
+            user=doc, status="approved", instructor_type="in_house", social_links={"sections": ["faculty"]}
+        )
+        InstructorProfile.objects.create(
+            user=coach, status="approved", instructor_type="in_house", social_links={"sections": ["coaches"]}
+        )
+        self.as_(self.staff)
+
+        def names(kind):
+            return {r["name"] for r in self.get(f"/console/people/instructors?kind={kind}").json()["items"]}
+
+        self.assertEqual(names("faculty"), {"Dr Doc"})
+        self.assertEqual(names("coaches"), {"Cara Coach"})
+        self.assertEqual(names("marketplace"), {self.tom.full_name})
+        self.assertEqual(len(names("")), 3)
+        self.assertEqual(self.get("/console/people/instructors?kind=nope").status_code, 422)
+
     def test_staff_can_edit_instructor_identity_and_course_assignment(self):
         self.as_(self.staff)
         edited = self.send(
@@ -333,3 +355,61 @@ class ConsolePeopleTest(SchemaTransactionTestCase):
         )  # accepted: no longer pending
         self.as_(self.sara)
         self.assertEqual(self.get("/console/people/instructors/invites").status_code, 403)
+
+    def test_detail_shows_delivery_payment_tokens_coaching_and_linkedin(self):
+        from apps.learning.coaching_models import CoachingPlan
+        from apps.platform.models import ContentEntitlement
+
+        sql = f.course(staff=self.staff, owner=self.tom, slug="sql", title="SQL")
+        now = timezone.now()
+        with tenant_context(staff=True):
+            self.sara.linkedin_url = "https://www.linkedin.com/in/sara"
+            self.sara.save(update_fields=["linkedin_url"])
+            Enrollment.objects.create(user=self.sara, course=self.course, source="purchase", enrolled_at=now)
+            Enrollment.objects.create(user=self.sara, course=sql, source="purchase", enrolled_at=now)
+            ContentEntitlement.objects.create(
+                user=self.sara,
+                scope="course",
+                target_id=sql.id,
+                source="full_course_token_unlock",
+                granted_at=now,
+            )
+            CoachingPlan.objects.create(
+                user=self.sara, course=self.course, sessions_total=4, source="coaching_order", coach=self.tom,
+                status="active",
+            )  # fmt: skip
+        self.as_(self.staff)
+        d = self.get(f"/console/people/students/{self.sara.id}").json()
+        self.assertEqual(d["linkedin_url"], "https://www.linkedin.com/in/sara")
+        got = {e["course"]: (e["delivery"], e["paid_with"]) for e in d["enrolment_list"]}
+        self.assertEqual(got, {"Python": ("recorded", "money"), "SQL": ("recorded", "tokens")})
+        self.assertEqual(
+            (d["learns"]["recorded"], d["learns"]["paid_money"], d["learns"]["paid_tokens"]), (2, 1, 1)
+        )
+        self.assertEqual(
+            [(c["course"], c["status"], c["coach"]) for c in d["coaching"]],
+            [("Python", "active", "Tom Teacher")],
+        )
+        rows = self.get("/console/people/students?learns=tokens").json()["items"]
+        self.assertEqual([r["id"] for r in rows], [str(self.sara.id)])
+        self.assertEqual(rows[0]["linkedin_url"], "https://www.linkedin.com/in/sara")
+        self.assertEqual([r["id"] for r in self.get("/console/people/students?learns=coaching").json()["items"]],
+                         [str(self.sara.id)])  # fmt: skip
+        self.assertEqual(self.get("/console/people/students?learns=live").json()["items"], [])
+        self.assertEqual(self.get("/console/people/students?learns=bogus").status_code, 422)
+        # quick views and their counts; filters combine
+        views = self.get("/console/people/students/views").json()
+        self.assertEqual(
+            (views["recorded"], views["live"], views["needs_coach"], views["company"]), (1, 0, 0, 0)
+        )
+        self.assertEqual(views["all"], 3)
+        self.assertEqual(views["inactive"], 3)  # nobody has signed in within 30 days in this test
+        ids = lambda path: [r["id"] for r in self.get(path).json()["items"]]  # noqa: E731
+        self.assertEqual(ids("/console/people/students?learns=recorded"), [str(self.sara.id)])
+        self.assertEqual(ids("/console/people/students?paid=tokens"), [str(self.sara.id)])
+        self.assertEqual(ids("/console/people/students?paid=card"), [str(self.sara.id)])  # Python by card
+        self.assertEqual(ids("/console/people/students?extra=coach&learns=recorded"), [str(self.sara.id)])
+        self.assertEqual(ids("/console/people/students?extra=certificate"), [])
+        self.assertEqual(self.get("/console/people/students?paid=bogus").status_code, 422)
+        self.as_(self.sara)
+        self.assertEqual(self.get(f"/console/people/students/{self.sara.id}").status_code, 403)

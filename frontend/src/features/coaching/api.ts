@@ -217,10 +217,11 @@ export function useSaveCoachingOffer(courseId: string) {
   })
 }
 
-export function useCoachingQueue(status: string) {
+/** The coaching queue; with `courseId`, only that course's learners (status 'all' for every plan). */
+export function useCoachingQueue(status: string, courseId?: string) {
   return useInfiniteQuery({
-    queryKey: ['coaching', 'console', 'plans', status],
-    queryFn: ({ pageParam }) => unwrap(api.GET('/api/v1/console/coaching/plans', { params: { query: { status, cursor: pageParam } } })),
+    queryKey: ['coaching', 'console', 'plans', status, courseId ?? ''],
+    queryFn: ({ pageParam }) => unwrap(api.GET('/api/v1/console/coaching/plans', { params: { query: { status, cursor: pageParam, ...(courseId ? { course_id: courseId } : {}) } } })),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (last) => last.next_cursor ?? undefined,
   })

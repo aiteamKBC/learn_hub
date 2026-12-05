@@ -457,7 +457,7 @@ export function CoursePage() {
         <div className="mt-6 grid min-w-0 grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,7fr)_minmax(320px,3fr)] lg:items-start xl:grid-cols-[minmax(0,7fr)_minmax(360px,3fr)] xl:gap-7">
           <section aria-labelledby="course-title" className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[400px_minmax(0,1fr)] xl:items-center xl:gap-7">
             <div className="relative isolate aspect-[1.84/1] overflow-hidden rounded-2xl bg-nav shadow-sm" style={{ viewTransitionName: 'course-cover' }}>
-              <CourseThumb src={c.thumbnail_url} title={c.title} category={c.category} className="absolute inset-0 size-full rounded-none" priority sizes="(min-width: 1280px) 400px, (min-width: 1024px) 60vw, 100vw" />
+              <CourseThumb src={c.thumbnail_url} title={c.title} category={c.category} className="absolute inset-0 size-full rounded-none" />
               {firstPreview ? (
                 <button type="button" onClick={() => setPreview({ key: firstPreview.key, title: firstPreview.title })} className="group absolute inset-0 flex items-center justify-center bg-black/5 text-white transition-colors hover:bg-black/20 focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-white" aria-label={`Preview ${firstPreview.title}`}>
                   <span className="flex size-16 items-center justify-center rounded-full bg-white text-primary shadow-lg transition-transform group-hover:scale-110"><PlayCircle className="size-8" /></span>

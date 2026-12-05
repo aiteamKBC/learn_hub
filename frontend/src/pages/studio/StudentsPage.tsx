@@ -11,6 +11,8 @@ import { EmptyState, ErrorState, PageHeader, StatCard } from '@/components/ui/mi
 import { Progress } from '@/components/ui/progress'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Table, Td, Th, Tr } from '@/components/ui/table'
+import { QuickViews } from '@/components/ui/quick-views'
+import { LinkedInIcon } from '@/features/profile/linkedin'
 import { useCourseStudents, useStudioCourses } from '@/features/studio/api'
 import { cn } from '@/lib/cn'
 import { relativeDate, shortDate } from '@/lib/format'
@@ -25,26 +27,31 @@ const SORTS: { key: Sort; label: string }[] = [
   { key: 'name', label: 'Name' },
 ]
 
+type View = '' | 'live' | 'recorded' | 'company' | 'completed'
+const VIEW_LABEL: Record<View, string> = { '': 'All', live: 'Live', recorded: 'Recorded', company: 'Companies', completed: 'Completed' }
+type StudioStudent = NonNullable<ReturnType<typeof useCourseStudents>['data']>[number]
+const inView = (s: StudioStudent, v: View) =>
+  v === '' || (v === 'company' ? !!s.company : v === 'completed' ? s.status === 'completed' : s.delivery === v)
+
 function Students({ courseId }: { courseId: string }) {
   const { data, isLoading, error, refetch } = useCourseStudents(courseId)
   const [q, setQ] = useUrlSearch('q')
   const { value: urlState, set } = useUrlState({
     sort: { kind: 'choice', options: SORTS.map((s) => s.key), default: 'recent' },
-    status: { kind: 'choice', options: ['', 'active', 'completed'], default: '' },
+    view: { kind: 'choice', options: ['', 'live', 'recorded', 'company', 'completed'], default: '' },
   })
   const sort = urlState.sort as Sort
-  const status = urlState.status
+  const view = urlState.view as View
   const setSort = (v: Sort) => set({ sort: v })
-  const setStatus = (v: string) => set({ status: v })
 
   const rows = useMemo(() => {
     const needle = q.trim().toLowerCase()
-    const list = (data ?? []).filter((s) => (!needle || s.name.toLowerCase().includes(needle)) && (!status || s.status === status))
+    const list = (data ?? []).filter((s) => (!needle || s.name.toLowerCase().includes(needle)) && inView(s, view))
     const t = (iso?: string | null) => (iso ? new Date(iso).getTime() : 0)
     return [...list].sort((a, b) =>
       sort === 'name' ? a.name.localeCompare(b.name) : sort === 'progress' ? b.progress_pct - a.progress_pct : sort === 'active' ? t(b.last_accessed_at) - t(a.last_accessed_at) : t(b.enrolled_at) - t(a.enrolled_at),
     )
-  }, [data, q, sort, status])
+  }, [data, q, sort, view])
 
   if (error && data === undefined) return <ErrorState message={(error as Error).message} onRetry={() => void refetch()} />
 
@@ -71,11 +78,6 @@ function Students({ courseId }: { courseId: string }) {
           <div className="min-w-0 flex-1 basis-56">
             <Input icon={<Search />} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search students" aria-label="Search students" />
           </div>
-          <NativeSelect value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Filter by status" className="w-auto">
-            <option value="">All statuses</option>
-            <option value="active">In progress</option>
-            <option value="completed">Completed</option>
-          </NativeSelect>
           <div className="flex items-center gap-2">
             <ArrowDownUp className="size-4 text-muted" aria-hidden />
             <NativeSelect value={sort} onChange={(e) => setSort(e.target.value as Sort)} aria-label="Sort students" className="w-auto">
@@ -87,6 +89,16 @@ function Students({ courseId }: { courseId: string }) {
             </NativeSelect>
           </div>
         </div>
+        {data?.length ? (
+          <div className="border-b border-border px-4 py-3">
+            <QuickViews
+              label="Quick views"
+              value={view}
+              onChange={(k) => set({ view: k })}
+              views={(['', 'live', 'recorded', 'company', 'completed'] as const).map((k) => ({ key: k, label: VIEW_LABEL[k], count: data.filter((s) => inView(s, k)).length }))}
+            />
+          </div>
+        ) : null}
         {isLoading || !data ? (
           <div className="grid gap-3 p-5">
             {Array.from({ length: 6 }, (_, i) => (
@@ -116,7 +128,18 @@ function Students({ courseId }: { courseId: string }) {
                       <div className="flex min-w-0 items-center gap-2.5">
                         <Avatar name={s.name} size="sm" />
                         <div className="min-w-0">
-                          <p className="max-w-[9rem] truncate font-medium sm:max-w-[16rem]">{s.name}</p>
+                          <p className="flex items-center gap-1.5">
+                            <span className="max-w-[9rem] truncate font-medium sm:max-w-[16rem]">{s.name}</span>
+                            {s.linkedin_url ? (
+                              <a href={s.linkedin_url} target="_blank" rel="noopener noreferrer" aria-label={`${s.name} on LinkedIn (opens in a new tab)`} className="shrink-0 rounded p-0.5 text-[#0A66C2] transition-colors hover:bg-surface-2 dark:text-[#70B5F9]">
+                                <LinkedInIcon className="size-4" />
+                              </a>
+                            ) : null}
+                          </p>
+                          <p className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-muted">
+                            {s.delivery === 'live' ? <Badge tone="danger">Live · {s.sessions_attended}/{s.sessions_held} sessions</Badge> : <Badge tone="neutral">Recorded</Badge>}
+                            {s.company ? <Badge tone="info">{s.company}</Badge> : null}
+                          </p>
                           <p className="text-xs text-muted lg:hidden">{s.last_accessed_at ? `Active ${relativeDate(s.last_accessed_at)}` : 'Not started'}</p>
                         </div>
                       </div>
@@ -146,7 +169,7 @@ function Students({ courseId }: { courseId: string }) {
         )}
         <p className="flex gap-2 border-t border-border p-4 text-[13px] text-muted">
           <Info className="mt-0.5 size-4 shrink-0" />
-          This list shows learners who enrolled themselves. Progress for learners whose company gave them the course is visible to that company, not here.
+          Everyone learning this course is listed, including people whose company gave them the course. Email addresses stay private.
         </p>
       </Card>
     </div>

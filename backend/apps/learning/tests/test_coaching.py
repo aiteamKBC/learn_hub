@@ -57,6 +57,15 @@ class CoachingTest(CommerceBase):
         with tenant_context(**self.STAFF):
             coaching.assign_coach(plan_id=plan.id, coach_id=(coach or self.coach).id, by=self.staff)
 
+    def test_console_queue_filters_by_course(self, session):
+        _, plan = self.buy_with_coach()
+        self.client.force_login(self.staff)
+        url = "/api/v1/console/coaching/plans?status=all&course_id="
+        ids = [r["id"] for r in self.client.get(url + str(self.python.id)).json()["items"]]
+        self.assertEqual(ids, [str(plan.id)])
+        other = "00000000-0000-0000-0000-000000000001"
+        self.assertEqual(self.client.get(url + other).json()["items"], [])
+
     # ------------------------------------------------------------ buying (B2C)
     def test_cart_charges_the_coach_on_top_and_creates_the_plan(self, session):
         with tenant_context(user_id=self.sara.id):
@@ -173,10 +182,13 @@ class CoachingTest(CommerceBase):
     def test_coach_sees_only_their_learners_and_can_message(self, _session):
         _, plan = self.buy_with_coach()
         self.assign(plan)
+        with tenant_context(**self.STAFF):
+            User.objects.filter(pk=plan.user_id).update(linkedin_url="https://www.linkedin.com/in/learner")
         with tenant_context(user_id=self.coach.id):
             rows = sel.coach_learners(self.coach)
             self.assertTrue(rows["is_coach"])
             self.assertEqual([r["plan_id"] for r in rows["items"]], [plan.id])
+            self.assertEqual(rows["items"][0]["learner_linkedin_url"], "https://www.linkedin.com/in/learner")
             p = coaching.coach_plan(coach=self.coach, plan_id=plan.id)
             coaching.send_message(plan=p, user=self.coach, body="<b>Hi</b> Sara")
         with tenant_context(user_id=self.coach2.id):

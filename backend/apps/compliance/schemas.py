@@ -173,6 +173,16 @@ class PersonCourseOut(Schema):
     progress_pct: float
     enrolled_at: datetime
     completed_at: datetime | None
+    delivery: str = "recorded"  # live | recorded
+    sessions_attended: int = 0
+    sessions_held: int = 0
+
+
+class PersonCoachingOut(Schema):
+    course_title: str
+    status: str  # awaiting_coach | active | ended
+    coach: str | None
+    sessions_total: int
 
 
 class PersonCertificateOut(Schema):
@@ -197,6 +207,8 @@ class CompliancePersonOut(Schema):
     exemptions: list[PersonExemptionOut]
     courses: list[PersonCourseOut]
     certificates: list[PersonCertificateOut]
+    linkedin_url: str = ""
+    coaching: list[PersonCoachingOut] = []
 
 
 class MyRequirement(Schema):

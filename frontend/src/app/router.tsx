@@ -19,22 +19,37 @@ import { HomePage } from '@/pages/HomePage'
 import { NotFoundPage } from '@/pages/StatusPages'
 
 import { PageSpinner, RequireAuth, RequireCompanyMember, RequireGuest, RequireManager, RequireRole } from './guards'
+import { Moved } from '@/components/layout/Hub'
 
 // Most pages are their own chunks. The home page stays eager so its intro video can
 // appear immediately on a direct visit or refresh without an intermediate loader.
+// company learner pages that now live inside a hub (learner-hubs.tsx)
+// console company pages that now live inside a hub (console-hubs.tsx)
+const MERGED_CORPORATE_PAGES = new Set(['corporate', 'corporate/live', 'corporate/seat-requests', 'corporate/reports'])
+
+const MERGED_COMPANY_PAGES = new Set(['/learn/hr-profile', '/learn/cpd', '/learn/competence', '/learn/practise-ksbs', '/learn/reviews', '/learn/policies'])
+
 const named = <K extends string>(load: () => Promise<Record<K, React.ComponentType>>, name: K) =>
   lazy(() => load().then((m) => ({ default: m[name] })))
+const CatalogueHub = named(() => import('./console-hubs'), 'CatalogueHub')
+const StudentsHub = named(() => import('./console-hubs'), 'StudentsHub')
+const InstructorsHub = named(() => import('./console-hubs'), 'InstructorsHub')
+const QualityHub = named(() => import('./console-hubs'), 'QualityHub')
+const SalesHub = named(() => import('./console-hubs'), 'SalesHub')
+const PricingHub = named(() => import('./console-hubs'), 'PricingHub')
+const InstructorPayHub = named(() => import('./console-hubs'), 'InstructorPayHub')
+const ReportsHub = named(() => import('./console-hubs'), 'ReportsHub')
+const CompaniesHub = named(() => import('./console-hubs'), 'CompaniesHub')
+const CompanyTrainingHub = named(() => import('./console-hubs'), 'CompanyTrainingHub')
+const SiteSettingsHub = named(() => import('./console-hubs'), 'SiteSettingsHub')
 const CoursesPage = named(() => import('@/pages/CoursesPage'), 'CoursesPage')
 const WorkspacesPage = named(() => import('@/pages/WorkspacesPage'), 'WorkspacesPage')
 const CategoryArchivePage = named(() => import('@/pages/console/CategoryArchivePage'), 'CategoryArchivePage')
 const ProgrammesPage = named(() => import('@/pages/CataloguePages'), 'ProgrammesPage')
 const ProgrammePage = named(() => import('@/pages/CataloguePages'), 'ProgrammePage')
 const CategoryPage = named(() => import('@/pages/CataloguePages'), 'CategoryPage')
-const ConsoleCataloguePage = named(() => import('@/pages/console/CataloguePage'), 'CataloguePage')
 // Same course browser, embedded in the learner workspace (keeps the sidebar, no Back button).
-const BrowseCoursesPage = lazy(() => import('@/pages/CoursesPage').then((m) => ({ default: () => <m.CoursesPage embedded /> })))
 const CoursePage = named(() => import('@/pages/CoursePage'), 'CoursePage')
-const MyLearningPage = named(() => import('@/pages/MyLearningPage'), 'MyLearningPage')
 const DesignPage = named(() => import('@/pages/DesignPage'), 'DesignPage')
 const InfoPage = named(() => import('@/pages/InfoPage'), 'InfoPage')
 const LoginPage = named(() => import('@/pages/auth/LoginPage'), 'LoginPage')
@@ -49,25 +64,19 @@ const PlansPage = named(() => import('@/pages/shop/PlansPage'), 'PlansPage')
 const InstructorProfilePage = named(() => import('@/pages/InstructorProfilePage'), 'InstructorProfilePage')
 const InstructorsPage = named(() => import('@/pages/InstructorsPage'), 'InstructorsPage')
 const CoInstructorsPage = named(() => import('@/pages/CoInstructorsPage'), 'CoInstructorsPage')
-const WishlistPage = named(() => import('@/pages/shop/WishlistPage'), 'WishlistPage')
-const OrdersPage = named(() => import('@/pages/shop/OrdersPage'), 'OrdersPage')
 const CourseInstalmentsPage = named(() => import('@/pages/shop/CourseInstalmentsPage'), 'CourseInstalmentsPage')
 const PlayerPage = named(() => import('@/pages/learn/PlayerPage'), 'PlayerPage')
 const LmsLearningPage = named(() => import('@/pages/learn/LmsLearningPage'), 'LmsLearningPage')
-const CertificatesPage = named(() => import('@/pages/learner/CertificatesPage'), 'CertificatesPage')
-const LearnerLiveSessionsPage = named(() => import('@/pages/learner/LiveSessionsPage'), 'LiveSessionsPage')
-const AchievementsPage = named(() => import('@/pages/learner/AchievementsPage'), 'AchievementsPage')
-const RequiredTrainingPage = named(() => import('@/pages/learner/RequiredTrainingPage'), 'RequiredTrainingPage')
+const CoachingPage = named(() => import('@/pages/learner/CoachingPage'), 'CoachingPage')
+const CoachWorkspacePage = named(() => import('@/pages/learner/CoachWorkspacePage'), 'CoachWorkspacePage')
+const ConsoleCoachingPage = named(() => import('@/pages/console/CoachingPage'), 'ConsoleCoachingPage')
 const NotificationsPage = named(() => import('@/pages/learner/NotificationsPage'), 'NotificationsPage')
 const AccountPage = named(() => import('@/pages/learner/AccountPage'), 'AccountPage')
 const SupportPage = named(() => import('@/pages/learner/SupportPages'), 'SupportPage')
 const TicketPage = named(() => import('@/pages/learner/SupportPages'), 'TicketPage')
 const VerifyPage = named(() => import('@/pages/VerifyPage'), 'VerifyPage')
-const WalletPage = named(() => import('@/pages/b2c/WalletPage'), 'WalletPage')
 const TokenBuyPage = named(() => import('@/pages/b2c/TokenBuyPage'), 'TokenBuyPage')
 const TokenResultPage = named(() => import('@/pages/b2c/TokenResultPage'), 'TokenResultPage')
-const SubscriptionPage = named(() => import('@/pages/b2c/SubscriptionPage'), 'SubscriptionPage')
-const PackagesPage = named(() => import('@/pages/b2c/PackagesPage'), 'PackagesPage')
 const PackageDetailPage = named(() => import('@/pages/b2c/PackageDetailPage'), 'PackageDetailPage')
 const CheckoutReviewPage = named(() => import('@/pages/b2c/CheckoutReviewPage'), 'CheckoutReviewPage')
 const ComplianceDashboard = named(() => import('@/pages/business/ComplianceDashboard'), 'ComplianceDashboard')
@@ -100,31 +109,19 @@ const StudioLiveSessionsPage = named(() => import('@/pages/studio/LiveSessionsPa
 const StudioCertificatesPage2 = named(() => import('@/pages/studio/CertificatesPage'), 'CertificatesPage')
 const ConsoleShell = named(() => import('@/pages/console/ConsoleShell'), 'ConsoleShell')
 const ConsoleDashboardPage = named(() => import('@/pages/console/DashboardPage'), 'ConsoleDashboardPage')
-const ConsoleCoursesPage = named(() => import('@/pages/console/CoursesPage'), 'ConsoleCoursesPage')
 const LmsCourseReviewPage = named(() => import('@/pages/console/LmsCourseReviewPage'), 'LmsCourseReviewPage')
-const ConsoleInstructorsPage = named(() => import('@/pages/console/InstructorsPage'), 'ConsoleInstructorsPage')
-const ConsoleStudentsPage = named(() => import('@/pages/console/StudentsPage'), 'ConsoleStudentsPage')
-const ConsoleEnrolmentsPage = named(() => import('@/pages/console/EnrolmentsPage'), 'ConsoleEnrolmentsPage')
-const ConsoleSalesPage = named(() => import('@/pages/console/SalesPage'), 'ConsoleSalesPage')
-const ConsoleSubscriptionsPage = named(() => import('@/pages/console/SubscriptionsPage'), 'ConsoleSubscriptionsPage')
-const ConsolePricingPage = named(() => import('@/pages/console/PricingPage'), 'ConsolePricingPage')
-const ConsolePromotionsPage = named(() => import('@/pages/console/PromotionsPage'), 'ConsolePromotionsPage')
-const ConsoleCommissionsPage = named(() => import('@/pages/console/CommissionsPage'), 'ConsoleCommissionsPage')
-const ConsolePayoutsPage = named(() => import('@/pages/console/PayoutsPage'), 'ConsolePayoutsPage')
-const ConsoleReportsPage = named(() => import('@/pages/console/ReportsPage'), 'ConsoleReportsPage')
-const ConsoleApprovalsPage = named(() => import('@/pages/console/ApprovalsPage'), 'ConsoleApprovalsPage')
-const ConsoleReviewsPage = named(() => import('@/pages/console/ReviewsPage'), 'ConsoleReviewsPage')
 const ConsoleCommunicationsPage = named(() => import('@/pages/console/CommunicationsPage'), 'ConsoleCommunicationsPage')
-const ConsoleCertificatesPage = named(() => import('@/pages/console/CertificatesPage'), 'ConsoleCertificatesPage')
-const ConsoleCompaniesPage = named(() => import('@/pages/console/CompaniesPage'), 'ConsoleCompaniesPage')
-const ConsoleWorkforcePage = named(() => import('@/pages/console/WorkforcePage'), 'WorkforcePage')
-const ConsoleSettingsPage = named(() => import('@/pages/console/SettingsPage'), 'ConsoleSettingsPage')
-const ConsoleAuditPage = named(() => import('@/pages/console/AuditPage'), 'ConsoleAuditPage')
-const ConsoleHomeLayoutPage = named(() => import('@/pages/console/HomeLayoutPage'), 'ConsoleHomeLayoutPage')
-const ConsoleCoursePaymentsPage = named(() => import('@/pages/console/CoursePaymentsPage'), 'ConsoleCoursePaymentsPage')
-const ConsoleTokenPricingPage = named(() => import('@/pages/console/b2c/TokenPricingPage'), 'TokenPricingPage')
 const ConsoleWalletsPage = named(() => import('@/pages/console/b2c/AdminWalletPage'), 'AdminWalletPage')
-const ConsolePackagesPage = named(() => import('@/pages/console/b2c/AdminPackagesPage'), 'AdminPackagesPage')
+
+// learner sidebar hubs: several existing pages as sections of one entry
+const LearningHub = named(() => import('./learner-hubs'), 'LearningHub')
+const BrowseHub = named(() => import('./learner-hubs'), 'BrowseHub')
+const LiveCoachingHub = named(() => import('./learner-hubs'), 'LiveCoachingHub')
+const AchievementsHub = named(() => import('./learner-hubs'), 'AchievementsHub')
+const ProfileHub = named(() => import('./learner-hubs'), 'ProfileHub')
+const BillingHub = named(() => import('./learner-hubs'), 'BillingHub')
+const SkillsHub = named(() => import('./learner-hubs'), 'SkillsHub')
+const ReviewsPoliciesHub = named(() => import('./learner-hubs'), 'ReviewsPoliciesHub')
 
 const page = (el: ReactNode) => <Suspense fallback={<PageSpinner />}>{el}</Suspense>
 
@@ -273,23 +270,30 @@ export const router = createBrowserRouter([{ element: <SiteRoot />, children: [
           </RequireAuth>
         ),
         children: [
-          { path: '/learn', element: page(<MyLearningPage />) },
-          { path: '/learn/browse', element: page(<BrowseCoursesPage />) },
-          { path: '/learn/live', element: page(<LearnerLiveSessionsPage />), handle: { art: 'storyboard' } },
-          { path: '/learn/certificates', element: page(<CertificatesPage />), handle: { art: 'guilloche' } },
-          { path: '/learn/achievements', element: page(<AchievementsPage />), handle: { art: 'honeycomb' } },
-          { path: '/learn/required', element: page(<RequiredTrainingPage />), handle: { art: 'checklist' } },
+          // one sidebar entry, several pages as sections (see learner-hubs.tsx); old addresses redirect
+          { path: '/learn', element: page(<LearningHub />) },
+          { path: '/learn/browse', element: page(<BrowseHub />) },
+          { path: '/learn/live', element: page(<LiveCoachingHub />), handle: { art: 'storyboard' } },
+          { path: '/learn/coaching', element: <Moved to="/learn/live" section="coaching" /> },
+          { path: '/learn/coaching/:planId', element: page(<CoachingPage />), handle: { art: 'bubbles' } },
+          { path: '/coach', element: page(<CoachWorkspacePage />), handle: { art: 'timetable' } },
+          { path: '/coach/:planId', element: page(<CoachWorkspacePage />), handle: { art: 'timetable' } },
+          { path: '/learn/certificates', element: <Moved to="/learn/achievements" section="certificates" /> },
+          { path: '/learn/achievements', element: page(<AchievementsHub />), handle: { art: 'guilloche' } },
+          { path: '/learn/required', element: <Moved to="/learn" section="plans" /> },
           { path: '/notifications', element: page(<NotificationsPage />), handle: { art: 'signal' } },
-          { path: '/wishlist', element: page(<WishlistPage />) },
-          { path: '/account/orders', element: page(<OrdersPage />), handle: { art: 'ribbons' } },
+          { path: '/billing', element: page(<BillingHub />), handle: { art: 'coins' } },
+          { path: '/wishlist', element: <Moved to="/billing" section="wishlist" /> },
+          { path: '/account/orders', element: <Moved to="/billing" section="orders" /> },
           { path: '/account/instalments', element: page(<CourseInstalmentsPage />), handle: { art: 'ribbons' } },
-          { path: '/wallet', element: page(<WalletPage />), handle: { art: 'coins' } },
+          { path: '/wallet', element: <Moved to="/billing" section="tokens" /> },
           { path: '/wallet/buy', element: page(<TokenBuyPage />), handle: { art: 'coins' } },
           { path: '/wallet/result', element: page(<TokenResultPage />), handle: { art: 'coins' } },
-          { path: '/subscription', element: page(<SubscriptionPage />), handle: { art: 'ribbons' } },
-          { path: '/packages', element: page(<PackagesPage />), handle: { art: 'ribbons' } },
+          { path: '/subscription', element: <Moved to="/billing" section="plan" /> },
+          { path: '/packages', element: <Moved to="/learn/browse" section="packages" /> },
           { path: '/packages/:slug', element: page(<PackageDetailPage />), handle: { art: 'ribbons' } },
           { path: '/checkout/review', element: page(<CheckoutReviewPage />), handle: { art: 'ribbons' } },
+          { path: '/profile', element: page(<ProfileHub />), handle: { art: 'constellation' } },
           { path: '/account', element: page(<AccountPage />), handle: { art: 'dials' } },
           { path: '/teach', element: page(<TeachPage />), handle: { art: 'blueprint' } },
           { path: '/teach/invite/:token', element: page(<InstructorInvitePage />), handle: { art: 'blueprint' } },
@@ -298,7 +302,19 @@ export const router = createBrowserRouter([{ element: <SiteRoot />, children: [
           ...corporateLearnerRoutes,
           {
             element: <RequireCompanyMember><Outlet /></RequireCompanyMember>,
-            children: [...hcmLearnerRoutes, ...frameworksLearnerRoutes, ...pmsLearnerRoutes, ...governanceLearnerRoutes],
+            children: [
+              // pages merged into hubs: their old addresses redirect to the right section
+              ...[...hcmLearnerRoutes, ...frameworksLearnerRoutes, ...pmsLearnerRoutes, ...governanceLearnerRoutes].filter(
+                (r) => !r.path || !MERGED_COMPANY_PAGES.has(r.path),
+              ),
+              { path: '/learn/skills', element: page(<SkillsHub />), handle: { art: 'constellation' } },
+              { path: '/learn/reviews', element: page(<ReviewsPoliciesHub />), handle: { art: 'ribbons' } },
+              { path: '/learn/competence', element: <Moved to="/learn/skills" section="competence" /> },
+              { path: '/learn/practise-ksbs', element: <Moved to="/learn/skills" section="ksbs" /> },
+              { path: '/learn/policies', element: <Moved to="/learn/reviews" section="policies" /> },
+              { path: '/learn/hr-profile', element: <Moved to="/profile" section="hr" /> },
+              { path: '/learn/cpd', element: <Moved to="/learn/achievements" section="cpd" /> },
+            ],
           },
         ],
       },
@@ -381,34 +397,41 @@ export const router = createBrowserRouter([{ element: <SiteRoot />, children: [
     ),
     children: [
       { index: true, element: page(<ConsoleDashboardPage />) },
-      { path: 'courses', element: page(<ConsoleCoursesPage />), handle: { art: 'mosaic' } },
+      { path: 'courses', element: <CatalogueHub />, handle: { art: 'mosaic' } },
       { path: 'courses/lms/:sourceId', element: page(<LmsCourseReviewPage />), handle: { art: 'mosaic' } },
       { path: 'categories/archive', element: page(<CategoryArchivePage />), handle: { art: 'mosaic' } },
-      { path: 'catalogue', element: page(<ConsoleCataloguePage />), handle: { art: 'mosaic' } },
-      { path: 'instructors', element: page(<ConsoleInstructorsPage />), handle: { art: 'orgchart' } },
-      { path: 'students', element: page(<ConsoleStudentsPage />), handle: { art: 'orgchart' } },
-      { path: 'enrolments', element: page(<ConsoleEnrolmentsPage />), handle: { art: 'orgchart' } },
-      { path: 'sales', element: page(<ConsoleSalesPage />), handle: { art: 'coins' } },
-      { path: 'subscriptions', element: page(<ConsoleSubscriptionsPage />), handle: { art: 'coins' } },
-      { path: 'pricing', element: page(<ConsolePricingPage />), handle: { art: 'coins' } },
-      { path: 'promotions', element: page(<ConsolePromotionsPage />), handle: { art: 'coins' } },
-      { path: 'commissions', element: page(<ConsoleCommissionsPage />), handle: { art: 'coins' } },
-      { path: 'payouts', element: page(<ConsolePayoutsPage />), handle: { art: 'coins' } },
-      { path: 'reports', element: page(<ConsoleReportsPage />), handle: { art: 'chartgrid' } },
-      { path: 'approvals', element: page(<ConsoleApprovalsPage />), handle: { art: 'stamp' } },
-      { path: 'reviews', element: page(<ConsoleReviewsPage />), handle: { art: 'bubbles' } },
+      { path: 'catalogue', element: <Moved to="/console/courses" section="programmes" /> },
+      { path: 'instructors', element: <InstructorsHub />, handle: { art: 'orgchart' } },
+      { path: 'students', element: <StudentsHub />, handle: { art: 'orgchart' } },
+      { path: 'enrolments', element: <Moved to="/console/students" section="enrolments" /> },
+      { path: 'sales', element: <SalesHub />, handle: { art: 'coins' } },
+      { path: 'subscriptions', element: <Moved to="/console/sales" section="subscriptions" /> },
+      { path: 'pricing', element: <PricingHub />, handle: { art: 'coins' } },
+      { path: 'promotions', element: <Moved to="/console/pricing" section="promotions" /> },
+      { path: 'commissions', element: <Moved to="/console/payouts" section="commissions" /> },
+      { path: 'payouts', element: <InstructorPayHub />, handle: { art: 'coins' } },
+      { path: 'reports', element: <ReportsHub />, handle: { art: 'chartgrid' } },
+      { path: 'quality', element: <QualityHub />, handle: { art: 'stamp' } },
+      { path: 'approvals', element: <Moved to="/console/quality" section="approvals" /> },
+      { path: 'reviews', element: <Moved to="/console/quality" section="reviews" /> },
       { path: 'communications', element: page(<ConsoleCommunicationsPage />), handle: { art: 'bubbles' } },
-      { path: 'certificates', element: page(<ConsoleCertificatesPage />), handle: { art: 'guilloche' } },
-      { path: 'companies', element: page(<ConsoleCompaniesPage />), handle: { art: 'contours' } },
-      { path: 'workforce', element: page(<ConsoleWorkforcePage />), handle: { art: 'orgchart' } },
-      { path: 'home-layout', element: page(<ConsoleHomeLayoutPage />), handle: { art: 'mosaic' } },
-      { path: 'course-payments', element: page(<ConsoleCoursePaymentsPage />), handle: { art: 'coins' } },
-      { path: 'settings', element: page(<ConsoleSettingsPage />), handle: { art: 'dials' } },
-      { path: 'audit', element: page(<ConsoleAuditPage />) },
-      ...corporateConsoleRoutes,
-      { path: 'token-pricing', element: page(<ConsoleTokenPricingPage />), handle: { art: 'coins' } },
+      { path: 'coaching', element: page(<ConsoleCoachingPage />), handle: { art: 'bubbles' } },
+      { path: 'certificates', element: <Moved to="/console/quality" section="certificates" /> },
+      { path: 'companies', element: <CompaniesHub />, handle: { art: 'contours' } },
+      { path: 'workforce', element: <Moved to="/console/companies" section="workforce" /> },
+      { path: 'home-layout', element: <Moved to="/console/settings" section="home-layout" /> },
+      { path: 'course-payments', element: <Moved to="/console/sales" section="course-payments" /> },
+      { path: 'settings', element: <SiteSettingsHub />, handle: { art: 'dials' } },
+      { path: 'audit', element: <Moved to="/console/settings" section="audit" /> },
+      // company pages merged into console hubs (console-hubs.tsx); their old addresses redirect
+      ...corporateConsoleRoutes.filter((r) => !r.path || !MERGED_CORPORATE_PAGES.has(r.path)),
+      { path: 'corporate', element: <CompanyTrainingHub />, handle: { art: 'seats' } },
+      { path: 'corporate/live', element: <Moved to="/console/corporate" section="live" /> },
+      { path: 'corporate/seat-requests', element: <Moved to="/console/companies" section="invitations" /> },
+      { path: 'corporate/reports', element: <Moved to="/console/reports" section="companies" /> },
+      { path: 'token-pricing', element: <Moved to="/console/pricing" section="tokens" /> },
       { path: 'wallets', element: page(<ConsoleWalletsPage />), handle: { art: 'coins' } },
-      { path: 'packages', element: page(<ConsolePackagesPage />), handle: { art: 'ribbons' } },
+      { path: 'packages', element: <Moved to="/console/pricing" section="packages" /> },
       { path: '*', element: <NotFoundPage /> },
     ],
   },

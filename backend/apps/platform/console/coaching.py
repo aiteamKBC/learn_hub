@@ -57,9 +57,17 @@ def save_coaching_offer(request, course_id: UUID, body: CoachingOfferAdminIn):
 
 
 @router.get("/coaching/plans", response=CoachingQueueOut)
-def coaching_queue(request, status: str = "awaiting_coach", cursor: str | None = None, limit: int = 30):
+def coaching_queue(
+    request,
+    status: str = "awaiting_coach",
+    cursor: str | None = None,
+    limit: int = 30,
+    course_id: UUID | None = None,
+):
     staff(request)
     rows = CoachingPlan.objects.select_related("user", "course", "coach").order_by("-id")
+    if course_id:  # one course's learners (Instructors > Co-instructors)
+        rows = rows.filter(course_id=course_id)
     if status in CoachingPlan.Status.values:
         rows = rows.filter(status=status)
     if cursor:

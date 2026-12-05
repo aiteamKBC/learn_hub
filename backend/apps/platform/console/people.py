@@ -1,6 +1,6 @@
 """Console > Students and Instructors (mockup 05)."""
 
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from decimal import Decimal
 from typing import Literal
 from uuid import UUID
@@ -290,6 +290,11 @@ def reactivate_account(request, user_id: UUID):
 # ---------------------------------------------------------------- students
 StudentStatus = Literal["", "active", "suspended", "deleted"]
 EnrolmentFilter = Literal["", "none", "any", "active", "completed"]
+# quick views (tabs); "tokens" and "coaching" stay for links made before the tabs
+LearnsFilter = Literal["", "live", "recorded", "company", "needs_coach", "inactive", "tokens", "coaching"]
+PaidFilter = Literal["", "card", "tokens", "company", "subscription"]
+ExtraFilter = Literal["", "coach", "certificate"]
+INACTIVE_DAYS = 30
 
 
 class ConsoleStudentKpisOut(Schema):
@@ -309,6 +314,7 @@ class ConsoleStudentRowOut(Schema):
     joined: datetime
     last_login: datetime | None
     is_instructor: bool
+    linkedin_url: str = ""
 
 
 class ConsoleStudentPageOut(Schema):
@@ -330,7 +336,72 @@ def _status(u) -> str:
     return "deleted" if u.anonymized_at else "active" if u.is_active else "suspended"
 
 
-def _students(q: str, status: str, enrolment: str):
+def _views_q():
+    """Subqueries shared by the quick views, the filters and the counts."""
+    from apps.corporate.models import LiveAttendee, PersonalLiveSeat
+    from apps.learning.coaching_models import CoachingPlan
+    from apps.learning.models import Certificate, Enrollment
+    from apps.platform.models import ContentEntitlement
+
+    learning = Enrollment.objects.filter(user=OuterRef("pk"), status__in=["active", "completed"])
+    live = Exists(PersonalLiveSeat.objects.filter(user=OuterRef("pk"), status="active")) | Exists(
+        LiveAttendee.objects.filter(user=OuterRef("pk"), status="active")
+    )
+    tokens = Exists(ContentEntitlement.objects.filter(
+        user=OuterRef("pk"), scope="course", source="full_course_token_unlock", revoked_at__isnull=True))  # fmt: skip
+    plans = CoachingPlan.objects.filter(user=OuterRef("pk"))
+    cutoff = timezone.now() - timedelta(days=INACTIVE_DAYS)
+    return {
+        "live": live,
+        "recorded": Exists(learning) & ~live,
+        "company": Exists(learning.filter(source="organization")),
+        "needs_coach": Exists(plans.filter(status="awaiting_coach")),
+        "inactive": Q(anonymized_at__isnull=True) & (Q(last_login__lt=cutoff) | Q(last_login__isnull=True)),
+        "tokens": tokens,
+        "coaching": Exists(plans.exclude(status="ended")),
+        # Paid with
+        # a bought course that was not unlocked with tokens, or a personal live place
+        "card": Exists(
+            learning.filter(source__in=["purchase", "instalment", "lms_partial"]).exclude(
+                Exists(
+                    ContentEntitlement.objects.filter(
+                        user=OuterRef("user"),
+                        target_id=OuterRef("course_id"),
+                        scope="course",
+                        source="full_course_token_unlock",
+                        revoked_at__isnull=True,
+                    )
+                )
+            )
+        )
+        | Exists(PersonalLiveSeat.objects.filter(user=OuterRef("pk"), status="active")),
+        "subscription": Exists(learning.filter(source="subscription")),
+        "certificate": Exists(Certificate.objects.filter(user=OuterRef("pk"), revoked_at__isnull=True)),
+    }
+
+
+def _live_dates_q(live_from: date | None, live_to: date | None):
+    """Students with a live place (personal or through a company) in an intake that runs at
+    some point between the two dates. Either date may be left out; an intake without a
+    start or end date counts as open on that side."""
+    from apps.corporate.models import LiveAttendee, PersonalLiveSeat
+
+    if live_from and live_to and live_from > live_to:
+        raise ServiceError("bad_dates", "The start date must be on or before the end date.", status=422)
+    overlap = Q()
+    if live_to:
+        overlap &= Q(cohort__scheduled_start__lte=live_to) | Q(cohort__scheduled_start__isnull=True)
+    if live_from:
+        overlap &= Q(cohort__scheduled_end__gte=live_from) | Q(cohort__scheduled_end__isnull=True)
+    return Exists(PersonalLiveSeat.objects.filter(overlap, user=OuterRef("pk"), status="active")) | Exists(
+        LiveAttendee.objects.filter(overlap, user=OuterRef("pk"), status="active")
+    )
+
+
+def _students(
+    q: str, status: str, enrolment: str, learns: str = "", paid: str = "", extra: str = "",
+    live_from: date | None = None, live_to: date | None = None,
+):  # fmt: skip
     from apps.learning.models import Enrollment
 
     qs = User.objects.filter(is_staff=False)
@@ -350,6 +421,12 @@ def _students(q: str, status: str, enrolment: str):
         qs = qs.filter(Exists(mine))
     elif enrolment in ("active", "completed"):
         qs = qs.filter(Exists(mine.filter(status=enrolment)))
+    if live_from or live_to:
+        qs = qs.filter(_live_dates_q(live_from, live_to))
+    views = _views_q() if (learns or paid or extra) else {}
+    for key in (learns, paid, "coaching" if extra == "coach" else extra):
+        if key:
+            qs = qs.filter(views[key])
     return qs
 
 
@@ -367,7 +444,8 @@ def _student_rows(users: list[User]) -> list[dict]:
     return [{"id": u.id, "name": u.full_name, "email": u.email, "status": _status(u),
              "enrolments": stats.get(u.id, {}).get("n", 0),
              "avg_progress": round(float(stats.get(u.id, {}).get("avg") or 0), 1),
-             "joined": u.created_at, "last_login": u.last_login, "is_instructor": u.id in teaching}
+             "joined": u.created_at, "last_login": u.last_login, "is_instructor": u.id in teaching,
+             "linkedin_url": u.linkedin_url}
             for u in users]  # fmt: skip
 
 
@@ -411,11 +489,12 @@ def create_student(request, body: ConsoleStudentCreateIn):
 @router.get("/people/students", response=ConsoleStudentPageOut)
 def students(
     request, q: str = "", status: StudentStatus = "", enrolment: EnrolmentFilter = "",
-    cursor: str | None = None, limit: int = 25,
+    cursor: str | None = None, limit: int = 25, learns: LearnsFilter = "", paid: PaidFilter = "",
+    extra: ExtraFilter = "", live_from: date | None = None, live_to: date | None = None,
 ):  # fmt: skip
     staff(request)
     limit = clamp(limit)
-    qs = _students(q, status, enrolment)
+    qs = _students(q, status, enrolment, learns, paid, extra, live_from, live_to)
     after = keyset.decode(cursor, 1)
     if after:
         qs = qs.filter(id__lt=after[0])
@@ -427,14 +506,52 @@ def students(
     }
 
 
+class ConsoleStudentViewsOut(Schema):
+    all: int
+    live: int
+    recorded: int
+    company: int
+    needs_coach: int
+    inactive: int
+
+
+@router.get("/people/students/views", response=ConsoleStudentViewsOut)
+def student_views(request, q: str = ""):
+    """How many students each quick view (tab) holds, for the current search."""
+    staff(request)
+    views = _views_q()
+    qs = _students(q, "", "")
+    return qs.aggregate(
+        all=Count("id"),
+        **{
+            key: Count("id", filter=views[key])
+            for key in ("live", "recorded", "company", "needs_coach", "inactive")
+        },
+    )
+
+
 @router.get("/people/students/export", response=list[ConsoleStudentRowOut])
-def export_students(request, q: str = "", status: StudentStatus = "", enrolment: EnrolmentFilter = ""):
+def export_students(
+    request,
+    q: str = "",
+    status: StudentStatus = "",
+    enrolment: EnrolmentFilter = "",
+    learns: LearnsFilter = "",
+    paid: PaidFilter = "",
+    extra: ExtraFilter = "",
+    live_from: date | None = None,
+    live_to: date | None = None,
+):
     """Up to 5,000 rows with the current filters (the browser builds the CSV)."""
     staff(request)
     audit_request(
-        request, "people.export", "user", "students", {"q": q, "status": status, "enrolment": enrolment}
+        request, "people.export", "user", "students",
+        {"q": q, "status": status, "enrolment": enrolment, "learns": learns, "paid": paid, "extra": extra,
+         "live_from": str(live_from or ""), "live_to": str(live_to or "")},
+    )  # fmt: skip
+    return _student_rows(
+        list(_students(q, status, enrolment, learns, paid, extra, live_from, live_to).order_by("-id")[:5000])
     )
-    return _student_rows(list(_students(q, status, enrolment).order_by("-id")[:5000]))
 
 
 class ConsoleStudentEnrolmentOut(Schema):
@@ -449,6 +566,8 @@ class ConsoleStudentEnrolmentOut(Schema):
     last_accessed_at: datetime | None
     completed_at: datetime | None
     certificate_code: str | None
+    delivery: str = "recorded"  # live | recorded
+    paid_with: str = "other"  # money | tokens | company | subscription | free | gift | other
 
 
 class ConsoleActivityOut(Schema):
@@ -456,6 +575,25 @@ class ConsoleActivityOut(Schema):
     title: str
     at: datetime
     url: str
+
+
+class ConsoleStudentLearnsOut(Schema):
+    live: int
+    recorded: int
+    paid_money: int
+    paid_tokens: int
+    from_company: int
+    tokens_balance: int
+    tokens_spent: int
+
+
+class ConsoleStudentCoachingOut(Schema):
+    plan_id: UUID
+    course: str
+    status: str  # awaiting_coach | active | ended
+    coach: str | None
+    sessions_total: int
+    company: str | None
 
 
 class ConsoleStudentDetailOut(Schema):
@@ -477,6 +615,9 @@ class ConsoleStudentDetailOut(Schema):
     companies: list[str]
     enrolment_list: list[ConsoleStudentEnrolmentOut]
     activity: list[ConsoleActivityOut]
+    linkedin_url: str = ""
+    learns: ConsoleStudentLearnsOut
+    coaching: list[ConsoleStudentCoachingOut]
 
 
 class ConsoleCourseOptionOut(Schema):
@@ -593,6 +734,17 @@ def student_detail(request, user_id: UUID):
         + [{"kind": "order", "title": f"Order {o.status.replace('_', ' ')}", "at": o.paid_at or o.created_at,
             "url": f"/console/sales?order={o.id}"} for o in orders]
     )  # fmt: skip
+    from apps.learning.coaching_models import CoachingPlan
+    from apps.learning.profile import classify, token_totals
+
+    kinds = classify(u, enrols)
+    current = [kinds[e.id] for e in live]
+    tokens = token_totals(u)
+    plans = list(
+        CoachingPlan.objects.filter(user=u)
+        .select_related("course", "coach", "org")
+        .order_by("-created_at")[:20]
+    )
     if u.last_login:
         activity.append({"kind": "login", "title": "Signed in", "at": u.last_login, "url": ""})
     activity.sort(key=lambda a: a["at"], reverse=True)
@@ -611,13 +763,30 @@ def student_detail(request, user_id: UUID):
             "source": e.get_source_display(), "status": e.status, "progress_pct": float(e.progress_pct),
             "enrolled_at": e.enrolled_at, "last_accessed_at": e.last_accessed_at, "completed_at": e.completed_at,
             "certificate_code": getattr(getattr(e, "certificate", None), "verification_code", None),
+            "delivery": kinds[e.id][0], "paid_with": kinds[e.id][1],
         } for e in enrols],
         "activity": activity[:30],
+        "linkedin_url": u.linkedin_url,
+        "learns": {
+            "live": sum(1 for d, _ in current if d == "live"), "recorded": sum(1 for d, _ in current if d == "recorded"),
+            "paid_money": sum(1 for _, p in current if p == "money"),
+            "paid_tokens": sum(1 for _, p in current if p == "tokens"),
+            "from_company": sum(1 for _, p in current if p == "company"),
+            "tokens_balance": tokens["balance"], "tokens_spent": tokens["spent"],
+        },
+        "coaching": [{
+            "plan_id": c.id, "course": c.course.title, "status": c.status,
+            "coach": (c.coach.full_name or c.coach.email) if c.coach else None,
+            "sessions_total": c.sessions_total, "company": c.org.name if c.org_id and c.org else None,
+        } for c in plans],
     }  # fmt: skip
 
 
 # ---------------------------------------------------------------- instructors
 PermissionFilter = Literal["", "publish_without_review", "no_coupons", "drm", "course_limit", "custom"]
+# faculty: KBC teaching staff (in-house, not coach-only); coaches: the KBC coaching team
+# (co-instructors); marketplace: outside instructors who applied to teach
+InstructorKind = Literal["", "faculty", "coaches", "marketplace"]
 
 
 class ConsoleInstructorKpisOut(Schema):
@@ -648,8 +817,16 @@ class ConsoleInstructorPageOut(Schema):
     next_cursor: str | None
 
 
-def _instructors(q: str, status: str, permission: str):
+def _instructors(q: str, status: str, permission: str, kind: str = ""):
     qs = InstructorProfile.objects.select_related("user").filter(user__anonymized_at__isnull=True)
+    in_house = Q(instructor_type=InstructorProfile.Type.IN_HOUSE)
+    coach = Q(social_links__sections__contains=["coaches"])
+    if kind == "faculty":
+        qs = qs.filter(in_house & (Q(social_links__sections__contains=["faculty"]) | ~coach))
+    elif kind == "coaches":
+        qs = qs.filter(coach)
+    elif kind == "marketplace":
+        qs = qs.exclude(in_house)
     if status:
         qs = qs.filter(status=status)
     q = q.strip()[:100]
@@ -781,11 +958,11 @@ def cancel_invite(request, invite_id: UUID):
 @router.get("/people/instructors", response=ConsoleInstructorPageOut)
 def instructor_list(
     request, q: str = "", status: str = "", permission: PermissionFilter = "", cursor: str | None = None,
-    limit: int = 25,
+    limit: int = 25, kind: InstructorKind = "",
 ):  # fmt: skip
     staff(request)
     limit = clamp(limit)
-    qs = _instructors(q, status, permission)
+    qs = _instructors(q, status, permission, kind)
     after = keyset.decode(cursor, 1)
     if after:
         qs = qs.filter(id__lt=after[0])
@@ -798,12 +975,14 @@ def instructor_list(
 
 
 @router.get("/people/instructors/export", response=list[ConsoleInstructorRowOut])
-def export_instructors(request, q: str = "", status: str = "", permission: PermissionFilter = ""):
+def export_instructors(
+    request, q: str = "", status: str = "", permission: PermissionFilter = "", kind: InstructorKind = ""
+):
     staff(request)
     audit_request(
         request, "people.export", "user", "instructors", {"q": q, "status": status, "permission": permission}
     )
-    return _instructor_rows(list(_instructors(q, status, permission).order_by("-id")[:5000]))
+    return _instructor_rows(list(_instructors(q, status, permission, kind).order_by("-id")[:5000]))
 
 
 class ConsoleInstructorPermissionsOut(Schema):

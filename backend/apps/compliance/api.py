@@ -124,7 +124,17 @@ def person(request, member_id: str):
         scope = org_scope(request, OrgRole.MANAGER)
     p = selectors.person(scope, member_id)
     m = p["member"]
+    from apps.learning.coaching_models import CoachingPlan
     from apps.learning.models import Certificate, Enrollment
+    from apps.learning.profile import live_attendance
+
+    # only what the company paid for: its own enrolments, live places and coaching
+    attendance = live_attendance(m.user, org_id=scope.org_id)
+    plans = (
+        CoachingPlan.objects.filter(org_id=scope.org_id, user_id=m.user_id)
+        .select_related("course", "coach")
+        .order_by("-created_at")[:50]
+    )
 
     return {
         "member_id": m.id, "name": m.user.full_name, "email": m.user.email, "role": m.role, "job_title": m.job_title,
@@ -150,7 +160,10 @@ def person(request, member_id: str):
         ],
         "courses": [
             {"course_id": e.course_id, "course_title": e.course.title, "status": e.status, "progress_pct": float(e.progress_pct),
-             "enrolled_at": e.enrolled_at, "completed_at": e.completed_at}
+             "enrolled_at": e.enrolled_at, "completed_at": e.completed_at,
+             "delivery": "live" if e.course_id in attendance else "recorded",
+             "sessions_attended": attendance.get(e.course_id, (0, 0))[0],
+             "sessions_held": attendance.get(e.course_id, (0, 0))[1]}
             for e in Enrollment.objects.filter(org_id=scope.org_id, user_id=m.user_id).exclude(status="superseded")
             .select_related("course").order_by("-enrolled_at")[:200]
         ],
@@ -158,6 +171,12 @@ def person(request, member_id: str):
             {"id": c.id, "course_title": c.course_title, "issued_at": c.issued_at, "code": c.verification_code}
             for c in Certificate.objects.filter(org_id=scope.org_id, user_id=m.user_id, revoked_at__isnull=True)
             .order_by("-issued_at")[:200]
+        ],
+        "linkedin_url": m.user.linkedin_url,
+        "coaching": [
+            {"course_title": c.course.title, "status": c.status, "sessions_total": c.sessions_total,
+             "coach": (c.coach.full_name or "Your coach") if c.coach else None}
+            for c in plans
         ],
     }  # fmt: skip
 
