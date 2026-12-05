@@ -103,11 +103,11 @@ export function useTopUpLimits() {
 
 export function usePackCheckout() {
   return useMutation({
-    mutationFn: (v: { packId: string; successPath: string; cancelPath: string; customerEmail?: string }) =>
+    mutationFn: (v: { packId: string; successPath: string; cancelPath: string; customerEmail?: string; attemptId: string }) =>
       unwrap(
         api.POST('/api/v1/commerce/tokens/packs/{pack_id}/checkout', {
           params: { path: { pack_id: v.packId } },
-          body: { success_url: returnUrl(v.successPath), cancel_url: returnUrl(v.cancelPath), customer_email: v.customerEmail },
+          body: { success_url: returnUrl(v.successPath), cancel_url: returnUrl(v.cancelPath), customer_email: v.customerEmail, attempt_id: v.attemptId },
           headers: PERSONAL,
         }),
       ),
@@ -116,10 +116,10 @@ export function usePackCheckout() {
 
 export function useTopUpCheckout() {
   return useMutation({
-    mutationFn: (v: { amountMinor: number; currency: string; successPath: string; cancelPath: string; customerEmail?: string }) =>
+    mutationFn: (v: { amountMinor: number; currency: string; successPath: string; cancelPath: string; customerEmail?: string; attemptId: string }) =>
       unwrap(
         api.POST('/api/v1/commerce/tokens/topup/checkout', {
-          body: { amount_minor: v.amountMinor, currency: v.currency, success_url: returnUrl(v.successPath), cancel_url: returnUrl(v.cancelPath), customer_email: v.customerEmail },
+          body: { amount_minor: v.amountMinor, currency: v.currency, success_url: returnUrl(v.successPath), cancel_url: returnUrl(v.cancelPath), customer_email: v.customerEmail, attempt_id: v.attemptId },
           headers: PERSONAL,
         }),
       ),

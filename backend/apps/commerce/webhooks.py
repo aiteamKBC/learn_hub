@@ -428,6 +428,30 @@ def _fulfil_cash_package(session: dict, meta: dict) -> None:
 
 
 # ---------------------------------------------------------------- token top-ups
+def _token_purchase_quote(session: dict, meta: dict, token_amount: int):
+    """Validate and retain new checkout quotes; legacy sessions have no quote."""
+    if not session.get("id"):
+        raise ValueError("Token payment has no checkout session ID")
+    if meta.get("quote_version") != "1":
+        return None
+    if session.get("amount_total") != int(meta["stripe_amount"]):
+        raise ValueError("Token payment amount does not match its checkout quote")
+    if (session.get("currency") or "").upper() != meta["currency"].upper():
+        raise ValueError("Token payment currency does not match its checkout quote")
+    return {
+        "version": 1,
+        "amount_minor": int(meta["amount_minor"]),
+        "currency": meta["currency"].upper(),
+        "currency_exponent": int(meta["currency_exponent"]),
+        "gbp_minor": int(meta["gbp_minor"]),
+        "fx_rate": meta["fx_rate"],
+        "token_rate_id": meta.get("rate_id") or None,
+        "tokens_per_gbp_minor": meta.get("token_rate") or None,
+        "paid_tokens": token_amount,
+        "bonus_tokens": 0,
+    }
+
+
 def _fulfil_token_pack(session: dict, meta: dict) -> None:
     if session.get("payment_status") != "paid":
         return
@@ -445,11 +469,17 @@ def _fulfil_token_pack(session: dict, meta: dict) -> None:
     if token_amount <= 0:
         log.warning("token_pack: zero amount for session %s", session.get("id"))
         return
-    amount_total = session.get("amount_total") or 0
+    quote = _token_purchase_quote(session, meta, token_amount)
+    # A legacy non-GBP session has no trustworthy frozen GBP cost.
+    gbp_minor = (
+        quote["gbp_minor"]
+        if quote
+        else (session.get("amount_total") if (session.get("currency") or "").lower() == "gbp" else 0)
+    )
     from decimal import ROUND_HALF_UP, Decimal
 
-    if amount_total > 0 and token_amount > 0:
-        unit_cost = (Decimal(str(amount_total)) / Decimal(str(token_amount))).quantize(
+    if gbp_minor and token_amount > 0:
+        unit_cost = (Decimal(str(gbp_minor)) / Decimal(str(token_amount))).quantize(
             Decimal("0.0001"), rounding=ROUND_HALF_UP
         )
     else:
@@ -462,6 +492,7 @@ def _fulfil_token_pack(session: dict, meta: dict) -> None:
         source_ref=f"pack:{meta['id']}",
         stripe_session_id=session.get("id"),
         note=f"Pack: {pack.name}" if pack else "Token pack purchase",
+        purchase_quote=quote,
     )
 
 
@@ -480,6 +511,7 @@ def _fulfil_token_topup(session: dict, meta: dict) -> None:
     if token_amount <= 0:
         log.warning("token_topup: zero amount for session %s", session.get("id"))
         return
+    quote = _token_purchase_quote(session, meta, token_amount)
     gbp_minor = int(meta.get("gbp_minor", 0))
     from decimal import ROUND_HALF_UP, Decimal
 
@@ -497,4 +529,5 @@ def _fulfil_token_topup(session: dict, meta: dict) -> None:
         source_ref=f"topup:{meta.get('rate_id', '')}",
         stripe_session_id=session.get("id"),
         note=f"Top-up {meta.get('amount_minor', '')} {meta.get('currency', 'GBP')} minor",
+        purchase_quote=quote,
     )

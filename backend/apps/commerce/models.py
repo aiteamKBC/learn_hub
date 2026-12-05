@@ -837,6 +837,9 @@ class TokenGrant(BaseModel):
     source_ref = models.CharField(max_length=64, blank=True)
     stripe_session_id = models.CharField(max_length=128, null=True, blank=True, unique=True)
     note = models.CharField(max_length=300, blank=True)
+    # New paid grants retain their checkout quote. Legacy grants are left as
+    # unknown instead of reconstructing historical amounts from current rates.
+    purchase_quote = models.JSONField(null=True, blank=True)
 
     class Meta:
         db_table = table(SCHEMA, "token_grants")
@@ -871,6 +874,9 @@ class TokenSpend(BaseModel):
     target_id = models.UUIDField()
     tokens_total = models.PositiveIntegerField()
     weighted_unit_cost_gbp = models.DecimalField(max_digits=12, decimal_places=4, null=True, blank=True)
+    # Exact paid funding rounded once to GBP minor units; null preserves the
+    # historical calculation for spends recorded before this field existed.
+    funded_gbp_minor = models.PositiveIntegerField(null=True, blank=True)
     course_id = models.UUIDField(null=True, blank=True)
     instructor_id = models.UUIDField(null=True, blank=True)
     entitlement = models.ForeignKey(

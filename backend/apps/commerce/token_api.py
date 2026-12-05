@@ -5,7 +5,7 @@ Stripe checkout is server-authoritative: the client never sends amounts.
 """
 
 from decimal import ROUND_HALF_UP, Decimal
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from django.conf import settings
 from django.shortcuts import get_object_or_404
@@ -32,6 +32,14 @@ class TokenBalanceOut(Schema):
     expiring_within_7_days: int
 
 
+class TokenPurchaseQuoteOut(Schema):
+    amount_minor: int
+    currency: str
+    currency_exponent: int
+    paid_tokens: int
+    bonus_tokens: int
+
+
 class TokenGrantOut(Schema):
     id: UUID
     source: str
@@ -40,6 +48,7 @@ class TokenGrantOut(Schema):
     granted_at: str
     expires_at: str | None
     note: str
+    purchase_quote: TokenPurchaseQuoteOut | None = None
 
 
 class TokenLedgerOut(Schema):
@@ -99,6 +108,7 @@ def my_grants(request, limit: int = 50):
             "granted_at": g.granted_at.isoformat(),
             "expires_at": g.expires_at.isoformat() if g.expires_at else None,
             "note": g.note,
+            "purchase_quote": g.purchase_quote,
         }
         for g in grants
     ]
@@ -124,6 +134,23 @@ def my_ledger(request, limit: int = 50):
 
 
 # ---------------------------------------------------------------- packs
+def _cash_to_gbp_minor(amount_minor, currency, exponent):
+    """Convert currency minor units to GBP pence using the latest configured FX."""
+    from apps.commerce.models import FxRate
+
+    if currency == "GBP":
+        return amount_minor, Decimal("1")
+    fx = FxRate.objects.filter(currency_id=currency).order_by("-rate_date").first()
+    if fx is None or fx.rate <= 0:
+        raise ServiceError("no_fx", f"No exchange rate for {currency}.", status=400)
+    gbp_minor = int(
+        (Decimal(amount_minor) * Decimal(100) / (Decimal(10) ** exponent) / fx.rate).quantize(
+            Decimal("1"), rounding=ROUND_HALF_UP
+        )
+    )
+    return gbp_minor, fx.rate
+
+
 @router.get("/packs", response=list[TokenPackOut], auth=None)
 def list_packs(request, currency: str | None = None):
     cur = request_currency(request, currency)
@@ -154,6 +181,7 @@ class PackCheckoutIn(Schema):
     success_url: str = Field(..., min_length=1)
     cancel_url: str = Field(..., min_length=1)
     customer_email: str | None = None  # override for Stripe receipt email
+    attempt_id: UUID | None = None
 
 
 @router.post("/packs/{pack_id}/checkout", response=CheckoutUrlOut)
@@ -170,8 +198,9 @@ def pack_checkout(request, pack_id: UUID, body: PackCheckoutIn):
     # zero- and three-decimal currencies.
     exponent = cur["exponent"] if amount_row else 2
     stripe_amount = gateway.to_stripe_amount(amount, currency_code, exponent)
+    gbp_minor, fx_rate = _cash_to_gbp_minor(amount, currency_code, exponent)
 
-    idempotency_key = f"token_pack:{pack.id}:{request.user.id}:{pack.updated_at.timestamp():.0f}"
+    idempotency_key = f"token_pack_v2:{request.user.id}:{body.attempt_id or uuid4()}"
     session = gateway.create_checkout_session(
         mode="payment",
         line_items=[
@@ -189,6 +218,13 @@ def pack_checkout(request, pack_id: UUID, body: PackCheckoutIn):
             "id": str(pack.id),
             "user_id": str(request.user.id),
             "token_amount": str(pack.token_amount),
+            "quote_version": "1",
+            "amount_minor": str(amount),
+            "currency": currency_code,
+            "currency_exponent": str(exponent),
+            "stripe_amount": str(stripe_amount),
+            "gbp_minor": str(gbp_minor),
+            "fx_rate": str(fx_rate),
         },
         customer_email=body.customer_email or request.user.email,
         success_url=body.success_url,
@@ -313,6 +349,7 @@ class TopUpCheckoutIn(Schema):
     success_url: str = Field(..., min_length=1)
     cancel_url: str = Field(..., min_length=1)
     customer_email: str | None = None
+    attempt_id: UUID | None = None
 
 
 @router.post("/topup/checkout", response=CheckoutUrlOut)
@@ -331,17 +368,12 @@ def topup_checkout(request, body: TopUpCheckoutIn):
         raise ServiceError("no_rate", "No active token rate. Contact support.", status=503)
 
     from apps.commerce.models import Currency as CurrencyModel
-    from apps.commerce.models import FxRate
 
-    if code == "GBP":
-        gbp_minor = body.amount_minor
-    else:
-        fx = FxRate.objects.filter(currency_id=code).order_by("-rate_date").first()
-        if fx is None:
-            raise ServiceError("no_fx", f"No exchange rate for {code}.", status=400)
-        gbp_minor = int(
-            (Decimal(str(body.amount_minor)) / fx.rate).quantize(Decimal("1"), rounding=ROUND_HALF_UP)
-        )
+    cur_obj = CurrencyModel.objects.filter(code=code, is_active=True, stripe_supported=True).first()
+    if cur_obj is None:
+        raise ServiceError("unsupported_currency", "This currency is not available for top-ups.", status=400)
+
+    gbp_minor, fx_rate = _cash_to_gbp_minor(body.amount_minor, code, cur_obj.exponent)
 
     token_amount = int(
         (Decimal(str(gbp_minor)) * rate.tokens_per_gbp_minor).quantize(Decimal("1"), rounding=ROUND_HALF_UP)
@@ -349,13 +381,9 @@ def topup_checkout(request, body: TopUpCheckoutIn):
     if token_amount <= 0:
         raise ServiceError("topup_too_small", "Amount too small to yield any tokens.", status=400)
 
-    cur_obj = CurrencyModel.objects.filter(code=code).first()
-    exponent = cur_obj.exponent if cur_obj else 2
-    stripe_amount = gateway.to_stripe_amount(body.amount_minor, code, exponent)
+    stripe_amount = gateway.to_stripe_amount(body.amount_minor, code, cur_obj.exponent)
 
-    import time
-
-    idempotency_key = f"token_topup:{request.user.id}:{body.amount_minor}:{code}:{int(time.time()) // 60}"
+    idempotency_key = f"token_topup_v2:{request.user.id}:{body.attempt_id or uuid4()}"
     session = gateway.create_checkout_session(
         mode="payment",
         line_items=[
@@ -375,7 +403,12 @@ def topup_checkout(request, body: TopUpCheckoutIn):
             "amount_minor": str(body.amount_minor),
             "currency": code,
             "rate_id": str(rate.id),
+            "token_rate": str(rate.tokens_per_gbp_minor),
             "gbp_minor": str(gbp_minor),
+            "quote_version": "1",
+            "currency_exponent": str(cur_obj.exponent),
+            "stripe_amount": str(stripe_amount),
+            "fx_rate": str(fx_rate),
         },
         customer_email=body.customer_email or request.user.email,
         success_url=body.success_url,

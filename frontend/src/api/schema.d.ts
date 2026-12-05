@@ -16334,6 +16334,20 @@ export interface components {
             expires_at: string | null;
             /** Note */
             note: string;
+            purchase_quote?: components["schemas"]["TokenPurchaseQuoteOut"] | null;
+        };
+        /** TokenPurchaseQuoteOut */
+        TokenPurchaseQuoteOut: {
+            /** Amount Minor */
+            amount_minor: number;
+            /** Currency */
+            currency: string;
+            /** Currency Exponent */
+            currency_exponent: number;
+            /** Paid Tokens */
+            paid_tokens: number;
+            /** Bonus Tokens */
+            bonus_tokens: number;
         };
         /** TokenLedgerOut */
         TokenLedgerOut: {
@@ -16389,6 +16403,8 @@ export interface components {
             cancel_url: string;
             /** Customer Email */
             customer_email?: string | null;
+            /** Attempt Id */
+            attempt_id?: string | null;
         };
         /** UnlockOut */
         UnlockOut: {
@@ -16463,6 +16479,8 @@ export interface components {
             cancel_url: string;
             /** Customer Email */
             customer_email?: string | null;
+            /** Attempt Id */
+            attempt_id?: string | null;
         };
         /** CashPackageOut */
         CashPackageOut: {

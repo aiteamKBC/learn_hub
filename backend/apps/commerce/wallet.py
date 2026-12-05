@@ -24,6 +24,13 @@ class InsufficientTokens(Exception):
     pass
 
 
+def _lock_wallet_owner(user):
+    """Serialize balance-changing wallet operations for one learner."""
+    from apps.identity.models import User
+
+    User.objects.select_for_update().get(pk=user.pk)
+
+
 def _balance_qs(user):
     from apps.commerce.models import TokenGrant
 
@@ -31,7 +38,7 @@ def _balance_qs(user):
         user=user,
         remaining__gt=0,
         expired_at__isnull=True,
-    )
+    ).filter(Q(expires_at__isnull=True) | Q(expires_at__gt=timezone.now()))
 
 
 def get_balance(user) -> int:
@@ -76,21 +83,18 @@ def grant_tokens(
     actor=None,
     request=None,
     idempotency_key="",
+    purchase_quote=None,
 ):
     from apps.commerce.models import TokenGrant, TokenLedgerEntry
 
     if amount <= 0:
         raise ValueError("amount must be > 0")
 
-    if stripe_session_id:
-        existing = TokenGrant.objects.filter(stripe_session_id=stripe_session_id).first()
-        if existing:
-            return existing
-
+    _lock_wallet_owner(user)
     now = timezone.now()
     cost = Decimal(str(unit_cost_gbp)) if unit_cost_gbp is not None else None
 
-    grant = TokenGrant.objects.create(
+    grant_values = dict(
         user=user,
         source=source,
         amount=amount,
@@ -99,9 +103,20 @@ def grant_tokens(
         granted_at=now,
         expires_at=expires_at,
         source_ref=source_ref,
-        stripe_session_id=stripe_session_id,
         note=note,
+        purchase_quote=purchase_quote,
     )
+    if stripe_session_id:
+        # The unique provider session is the durable idempotency key. Using
+        # get_or_create lets the database arbitrate simultaneous deliveries;
+        # a preliminary existence check alone races with another webhook.
+        grant, created = TokenGrant.objects.get_or_create(
+            stripe_session_id=stripe_session_id, defaults=grant_values
+        )
+        if not created:
+            return grant
+    else:
+        grant = TokenGrant.objects.create(**grant_values)
 
     balance = get_balance(user)
 
@@ -149,6 +164,7 @@ def spend_tokens(
     if tokens <= 0:
         raise ValueError("tokens must be > 0")
 
+    _lock_wallet_owner(user)
     grants = list(
         TokenGrant.objects.select_for_update()
         .filter(user=user, remaining__gt=0, expired_at__isnull=True)
@@ -180,12 +196,12 @@ def spend_tokens(
         to_consume -= take
 
     weighted_cost = None
+    funded_gbp_minor = None
     if cost_parts:
-        total_qty = sum(q for q, _ in cost_parts)
-        if total_qty > 0:
-            weighted_cost = sum(Decimal(str(q)) * Decimal(str(c)) for q, c in cost_parts) / Decimal(
-                str(total_qty)
-            )
+        if tokens > 0:
+            paid_cost = sum(Decimal(str(q)) * Decimal(str(c)) for q, c in cost_parts)
+            funded_gbp_minor = int(paid_cost.quantize(Decimal("1"), rounding=ROUND_HALF_UP))
+            weighted_cost = paid_cost / Decimal(str(tokens))
             weighted_cost = weighted_cost.quantize(Decimal("0.0001"), rounding=ROUND_HALF_UP)
 
     spend = TokenSpend.objects.create(
@@ -194,6 +210,7 @@ def spend_tokens(
         target_id=target_id,
         tokens_total=tokens,
         weighted_unit_cost_gbp=weighted_cost,
+        funded_gbp_minor=funded_gbp_minor,
         course_id=course_id,
         instructor_id=instructor_id,
         entitlement=entitlement,
@@ -242,6 +259,7 @@ def admin_adjust(*, user, amount: int, note: str, actor, request=None, idempoten
     if not getattr(actor, "is_staff", False):
         raise PermissionError("Staff only.")
 
+    _lock_wallet_owner(user)
     if amount > 0:
         grant = grant_tokens(
             user=user,
@@ -262,6 +280,7 @@ def admin_adjust(*, user, amount: int, note: str, actor, request=None, idempoten
         grants = list(
             TokenGrant.objects.select_for_update()
             .filter(user=user, remaining__gt=0, expired_at__isnull=True)
+            .filter(Q(expires_at__isnull=True) | Q(expires_at__gt=timezone.now()))
             .order_by("-expires_at", "-granted_at", "-id")
         )
 

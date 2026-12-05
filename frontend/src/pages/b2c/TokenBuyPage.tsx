@@ -54,6 +54,7 @@ export function TokenBuyPage() {
 function Packs({ onReview }: { onReview: (item: ReviewItem) => void }) {
   const { data, isLoading, error, refetch } = useTokenPacks()
   const rate = useTokenRate()
+  const { data: currencies } = useCurrencies()
 
   if (isLoading)
     return (
@@ -72,6 +73,7 @@ function Packs({ onReview }: { onReview: (item: ReviewItem) => void }) {
       <h2 className="text-sm font-semibold text-muted">Token packs</h2>
       <div className="stagger mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {data.map((p) => {
+          const exponent = currencies?.find((c) => c.code === p.currency)?.exponent ?? new Intl.NumberFormat('en-GB', { style: 'currency', currency: p.currency }).resolvedOptions().maximumFractionDigits
           // The configured token rate is GBP-based.  Savings are only comparable
           // when the pack is also quoted in GBP; other currencies may include FX.
           const standardMinor = rate.data && p.currency === 'GBP' ? Math.round(p.token_amount / Number(rate.data.tokens_per_gbp_minor)) : null
@@ -84,8 +86,7 @@ function Packs({ onReview }: { onReview: (item: ReviewItem) => void }) {
               <span className="text-sm text-muted">tokens</span>
             </div>
             <p className="mt-1 text-sm font-medium">{p.name}</p>
-            <p className="mt-4 text-2xl font-bold tracking-tight">{money(p.amount_minor, p.currency)}</p>
-            <p className="mt-1 text-xs text-muted">{money(Math.round(p.amount_minor / p.token_amount), p.currency)} per token</p>
+            <p className="mt-4 text-2xl font-bold tracking-tight">{money(p.amount_minor, p.currency, exponent)}</p>
             {savingMinor != null && savingMinor > 0 ? <p className="mt-2 text-xs font-medium text-success">Save {money(savingMinor, p.currency)} ({savingPercent}%) against standard token value</p> : null}
             <Button
               className="mt-4"
@@ -119,8 +120,10 @@ function CustomTopUp({ onReview }: { onReview: (item: ReviewItem) => void }) {
   const { data: currencies } = useCurrencies()
   const [amount, setAmount] = useState('')
 
-  const exponent = currencies?.find((c) => c.code === currency)?.exponent ?? 2
+  const currencyDetails = currencies?.find((c) => c.code === currency)
+  const exponent = currencyDetails?.exponent ?? 2
   const factor = 10 ** exponent
+  const precisionValid = exponent === 0 ? /^\d+$/.test(amount) : new RegExp(`^\\d+(?:\\.\\d{0,${exponent}})?$`).test(amount)
   const amountMinor = Math.round((parseFloat(amount) || 0) * factor)
 
   // Preview only. tokens_per_gbp_minor is tokens per 1 minor unit of GBP; for non-GBP the
@@ -132,7 +135,7 @@ function CustomTopUp({ onReview }: { onReview: (item: ReviewItem) => void }) {
   const max = limits.data?.max_minor
   const belowMin = min != null && amountMinor > 0 && amountMinor < min
   const aboveMax = max != null && amountMinor > max
-  const canSubmit = amountMinor > 0 && !belowMin && !aboveMax && !!rate.data
+  const canSubmit = !!currencyDetails && precisionValid && amountMinor > 0 && !belowMin && !aboveMax && !!rate.data
 
   const submit = () => {
     if (!canSubmit) return
@@ -168,7 +171,7 @@ function CustomTopUp({ onReview }: { onReview: (item: ReviewItem) => void }) {
                   type="number"
                   inputMode="decimal"
                   min="0"
-                  step="0.01"
+                  step={1 / factor}
                   value={amount}
                   onChange={(e) => setAmount(e.target.value)}
                   placeholder="0.00"
@@ -189,6 +192,7 @@ function CustomTopUp({ onReview }: { onReview: (item: ReviewItem) => void }) {
               </p>
               {belowMin ? <p className="text-sm text-danger">That's below the minimum of {money(min!, currency, exponent)}.</p> : null}
               {aboveMax ? <p className="text-sm text-danger">That's above the maximum of {money(max!, currency, exponent)}.</p> : null}
+              {amount && !precisionValid ? <p className="text-sm text-danger">Enter an amount with {exponent === 0 ? 'no decimal places' : `up to ${exponent} decimal places`}.</p> : null}
               {estTokens != null && amountMinor > 0 ? (
                 <div className="flex items-center gap-2 rounded-md bg-primary-soft px-3 py-2 text-sm text-primary-soft-text">
                   <Coins className="size-4" /> About <strong>{count(estTokens)}</strong> tokens (the exact amount is confirmed by LearnHub at payment)
