@@ -24,6 +24,7 @@ export function CourseActivityRates({ workspace, data, change }: Props) {
   const [reason, setReason] = useState('')
   const [message, setMessage] = useState('')
   const [progress, setProgress] = useState('')
+  const [fileErrors, setFileErrors] = useState<{ id: string; title: string; message: string }[]>([])
   const generation = useRef(0)
   const stopReading = useRef(false)
   useEffect(() => () => { generation.current++; stopReading.current = true }, [])
@@ -50,16 +51,19 @@ export function CourseActivityRates({ workspace, data, change }: Props) {
   async function calculate(readFiles = true) {
     const call = ++generation.current
     let value: RatePreview
-    try { value = await api.preview.mutateAsync(policy) } catch { return }
+    setMessage('Calculating activity prices…')
+    try { value = await api.preview.mutateAsync(policy) } catch { setMessage('Activity prices could not be calculated. Review the error below.'); return }
     if (call !== generation.current) return
     setResult(value)
+    setFileErrors(previous => previous.filter(file => value.items.some(item => item.id === file.id && item.basis === 'missing')))
+    setMessage(`${value.items.length - value.missing} activities priced. ${value.missing} need a measurement or a reviewed price. Apply the calculated prices to update this draft.`)
     setReviewKey(key)
     setWeek(previous => value.sections[previous] ? previous : value.items[0]?.week_id ?? '')
     const missing = value.items.filter(item => item.basis === 'missing' && item.can_measure)
     if (readFiles && missing.length) await measureFiles(missing)
   }
   function apply() {
-    if (!fresh || !result || result.missing) return
+    if (!fresh || !result) return
     const prices = new Map(result.items.map(item => [item.id, item.token_price]))
     const visible = new Set(workspace.activities.filter(item => !item.hidden && !item.removed).map(item => item.id))
     const components = data.components.map(component => {
@@ -68,22 +72,30 @@ export function CourseActivityRates({ workspace, data, change }: Props) {
       return component
     })
     change({ ...data, components, token_policy: { ...policy, review_hash: result.review_hash },
-      full_course_tokens: policy.use_activity_total ? components.reduce((sum, c) => sum + (c.token_price ?? 0), 0) : data.full_course_tokens })
-    setMessage('Prices applied to this draft.')
+      full_course_tokens: policy.use_activity_total && !result.missing ? components.reduce((sum, c) => sum + (c.token_price ?? 0), 0) : data.full_course_tokens })
+    setMessage(result.missing
+      ? `Calculated prices applied to this draft. ${result.missing} activities still need review. The whole-course total can be updated after all measurements are resolved.`
+      : 'Prices applied to this draft. Save the draft, then review and publish.')
   }
   async function measureFiles(items: RatePreview['items']) {
     const call = generation.current
     stopReading.current = false
-    let failed = 0
+    const failures: typeof fileErrors = []
+    setFileErrors([])
     for (const [index, item] of items.entries()) {
       if (stopReading.current || call !== generation.current) break
       setProgress(`Reading file counts · ${index + 1} of ${items.length}`)
-      try { await api.measure.mutateAsync(item.id) } catch { failed++ }
+      try { await api.measure.mutateAsync(item.id) } catch (error) {
+        failures.push({ id: item.id, title: item.title, message: error instanceof Error ? error.message : 'The source file could not be read.' })
+      }
     }
     if (call !== generation.current) return
     setProgress('')
-    setMessage(failed ? `${failed} activities need a reviewed price or a source count.` : 'File counts updated.')
+    setFileErrors(failures)
     await calculate(false)
+    setMessage(failures.length
+      ? `${failures.length} files could not be measured. Review the file errors below, then enter a verified quantity or price.`
+      : 'File reading finished. Review and apply the calculated prices.')
   }
   const missingFiles = result?.items.filter(item => item.basis === 'missing' && item.can_measure) ?? []
   const lines = (result?.items ?? []).filter(item => item.week_id === week && (!missingOnly || item.basis === 'missing'))
@@ -105,7 +117,9 @@ export function CourseActivityRates({ workspace, data, change }: Props) {
       {progress && <div className="flex items-center gap-2"><p role="status">{progress}</p><Button variant="ghost" onClick={() => { stopReading.current = true }}>Stop after this file</Button></div>}
       {result && <div className="grid gap-4 rounded-xl border border-border p-4">
         <TokenCashEquivalent tokens={result.total} />
-        <p><strong>{result.total.toLocaleString()} tokens</strong> across {result.items.length} selected activities · {result.missing} need review</p>
+        <p><strong>{result.total.toLocaleString()} tokens</strong> {result.missing ? 'subtotal for measured activities' : `across ${result.items.length} selected activities`} · {result.missing} need review</p>
+        <p className="text-sm text-muted">The activity list below updates when you apply these prices to the draft. Each activity price rounds up to a whole token.</p>
+        {!!result.missing && <p role="status">Apply the available prices now, then review the missing activities before publishing. The whole-course total updates when every selected activity has a price.</p>}
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="Review section">{p => <NativeSelect {...p} value={week} onChange={e => setWeek(e.target.value)}>{workspace.weeks.filter(w => result.sections[w.id]).map(w => <option key={w.id} value={w.id}>{sectionTitle(w.title)} · {result.sections[w.id].total} tokens</option>)}</NativeSelect>}</Field>
           <label className="flex items-center gap-3"><input type="checkbox" checked={missingOnly} onChange={e => setMissingOnly(e.target.checked)} />Show only missing measurements</label>
@@ -127,10 +141,11 @@ export function CourseActivityRates({ workspace, data, change }: Props) {
             }} />}</Field>
           </div>)}</div>
         {!fresh && <p role="status">Preview again to review the updated rules.</p>}
-        <Button className="justify-self-start" disabled={!fresh || !!result.missing || !!progress} onClick={apply}>Apply reviewed prices to draft</Button>
+        <Button className="justify-self-start" disabled={!fresh || !!progress || api.preview.isPending} onClick={apply}>Apply reviewed prices to draft</Button>
       </div>}
       {(Object.keys(overrides).length > 0 || Object.keys(quantities).length > 0) && <Field label="Reason for manual activity pricing">{p => <Input {...p} value={policy.review_reason} onChange={e => update({ ...policy, review_reason: e.target.value })} />}</Field>}
       {message && <p role="status">{message}</p>}
+      {fileErrors.length > 0 && <div role="alert" className="grid gap-2 rounded-xl border border-border p-4"><p className="font-medium">Files needing review</p>{fileErrors.map(file => <p key={file.id} className="text-sm"><strong>{file.title}</strong> · {file.message}</p>)}</div>}
       {errors.map(e => <p role="alert" key={e!.message}>{e!.message}</p>)}
     </Card>
     <CourseTokenOffer source={workspace.source} regular={data.full_course_tokens} policy={policy} change={update} audience={api.audience} />

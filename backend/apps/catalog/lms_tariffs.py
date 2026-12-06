@@ -289,7 +289,6 @@ def apply_review(row, data, payload, *, publishing=False):
                 status=409,
             )
         policy["review_hash"] = ""
-        return
     if (
         publishing
         and (policy.get("overrides") or policy.get("quantities"))
@@ -305,7 +304,7 @@ def apply_review(row, data, payload, *, publishing=False):
             item["token_price"] = None
         elif item["component_id"] in prices:
             item["token_price"] = prices[item["component_id"]]
-    if policy["use_activity_total"]:
+    if policy["use_activity_total"] and not result["missing"]:
         total = sum(item["token_price"] or 0 for item in data["components"])
         if not 1 <= total <= LIMIT:
             raise ServiceError(
