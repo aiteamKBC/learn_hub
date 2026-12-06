@@ -64,6 +64,11 @@ class ActivityRateTests(SchemaTransactionTestCase):
         policy = self.policy({"video": {"unit": "minute", "rate": "5"}})
         preview = lms_tariffs.preview(self.row, {"components": [item]}, policy)
         self.assertEqual(preview["total"], 10)
+        policy["rules"]["video"]["rate"] = "0.2"
+        self.assertEqual(lms_tariffs.preview(self.row, {"components": [item]}, policy)["total"], 1)
+        policy["rules"]["video"]["rate"] = "1.2"
+        self.assertEqual(lms_tariffs.preview(self.row, {"components": [item]}, policy)["total"], 3)
+        policy["rules"]["video"]["rate"] = "5"
         text = {
             "type": "reading",
             "settings": {"readingContent": "<p>one two</p><p>three</p>"},
@@ -90,9 +95,15 @@ class ActivityRateTests(SchemaTransactionTestCase):
             "title": "Read",
             "type": "reading",
             "week_id": "w",
-            "assets": [{"id": "one", "kind": "document", "uri": "fixture:v1"}],
+            "assets": [{"id": "one", "kind": "reading", "uri": "legacy-materials/original.pdf"}],
         }
         outline = {"components": [activity]}
+        candidate = lms_tariffs.preview(
+            self.row,
+            outline,
+            self.policy({"reading": {"rate": "0.2", "unit": "page", "charging": "proportional"}}),
+        )
+        self.assertTrue(candidate["items"][0]["can_measure"])
         with (
             patch.object(lms_review, "outline", return_value=outline),
             patch("apps.catalog.lms_review_preview.media", return_value={"url": "mock-file"}),

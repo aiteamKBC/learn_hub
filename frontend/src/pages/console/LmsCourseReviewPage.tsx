@@ -2,7 +2,7 @@ import { LearningDetails } from '@/components/learning/LearningTools'
 import { PreparationChecklist, ReviewTeam } from './LmsCoursePreparation'
 import { CourseInstalments } from './CourseInstalments'
 import { ArrowLeft, BookOpen, ChevronDown, Eye, EyeOff, ListTree, PanelLeftClose, Save, Search } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useParams, useSearchParams } from 'react-router-dom'
 import { ApiError } from '@/api/client'
 import { Button } from '@/components/ui/button'
@@ -37,6 +37,7 @@ type Section = keyof typeof SECTIONS
 function CourseWorkspace({ workspace, source }: { workspace: ReviewWorkspace; source: string }) {
   const [params, setParams] = useSearchParams()
   const section = ((params.get('section') ?? '') in SECTIONS ? params.get('section') : 'content') as Section
+  const workspaceElement = useRef<HTMLDivElement>(null)
   const [draft, setDraft] = useState<ReviewData | null>(null)
   const [draftBase, setDraftBase] = useState<{ version: number; signature: string; fingerprint: string } | null>(null)
   const [pricesComplete, setPricesComplete] = useState(false)
@@ -70,7 +71,7 @@ function CourseWorkspace({ workspace, source }: { workspace: ReviewWorkspace; so
   const dirty = draft !== null && JSON.stringify(data) !== JSON.stringify(baseData)
   const concurrentDraft = draftBase !== null && (draftBase.version !== workspace.version || draftBase.fingerprint !== workspace.source_fingerprint || draftBase.signature !== workspace.base_signature)
   useUnsavedChanges(dirty || editing || instalmentDirty)
-  const set = (key: string, value: string) => { if (key === 'section' && section === 'instalments' && value !== section && instalmentDirty && !window.confirm('Leave without saving the instalment plan edits?')) return; setParams(previous => { const next = new URLSearchParams(previous); next.set(key, value); return next }, { replace: true, preventScrollReset: true }) }
+  const set = (key: string, value: string) => { if (key === 'section' && section === 'pricing' && value !== section && !validateFields()) return; if (key === 'section' && section === 'instalments' && value !== section && instalmentDirty && !window.confirm('Leave without saving the instalment plan edits?')) return; setParams(previous => { const next = new URLSearchParams(previous); next.set(key, value); return next }, { replace: true, preventScrollReset: true }) }
   const back = params.get('back')
   const backPath = back?.startsWith('/console/courses?') ? back : '/console/courses?tab=lms-content'
   const selectedId = params.get('activity') ?? ''
@@ -81,7 +82,21 @@ function CourseWorkspace({ workspace, source }: { workspace: ReviewWorkspace; so
   const instalmentCourseId = workspace.current.presentation.course_id
   const change = (next: ReviewData) => { if (!draftBase) setDraftBase({ version: workspace.version, signature: workspace.base_signature, fingerprint: workspace.source_fingerprint }); setDraft(next) }
   const error = (failure: Error) => toast.error(failure.message)
-  const persist = () => save.mutate({ expected_version: draftBase?.version ?? workspace.version, base_signature: draftBase?.signature ?? workspace.base_signature, source_fingerprint: draftBase?.fingerprint ?? workspace.source_fingerprint, partial_prices: !pricesComplete, data }, { onSuccess: () => { setDraft(null); setDraftBase(null); setPricesComplete(false); toast.success('Draft saved. Public course unchanged.') }, onError: error })
+  function validateFields() {
+    const invalid = workspaceElement.current?.querySelector<HTMLElement>('input:invalid, textarea:invalid, [aria-invalid="true"]')
+    if (invalid) {
+      invalid.scrollIntoView({ block: 'center', behavior: 'smooth' })
+      invalid.focus()
+      if (invalid instanceof HTMLInputElement) invalid.reportValidity()
+      toast.message('Review the highlighted field before saving. Complete dates with a time and check price limits.')
+      return false
+    }
+    return true
+  }
+  const persist = () => {
+    if (!validateFields()) return
+    save.mutate({ expected_version: draftBase?.version ?? workspace.version, base_signature: draftBase?.signature ?? workspace.base_signature, source_fingerprint: draftBase?.fingerprint ?? workspace.source_fingerprint, partial_prices: !pricesComplete, data }, { onSuccess: () => { setDraft(null); setDraftBase(null); setPricesComplete(false); toast.success('Draft saved. Public course unchanged.') }, onError: error })
+  }
   const publishSaved = () => publish.mutate({ expected_version: workspace.version, reason: 'Reviewed course content, prices and placement.' }, { onSuccess: () => { setDraft(null); setDraftBase(null); setPricesComplete(false); toast.success('Course published') }, onError: error })
   const selectedPrice = data.components.find(item => item.component_id === selectedId) ?? week.data?.pages.flatMap(page => page.prices).find(item => item.component_id === selectedId)
   const changePrice = (patch: { token_price?: number | null; estimated_minutes?: number | null }) => { if (selectedPrice) change({ ...data, components: [...data.components.filter(item => item.component_id !== selectedId), { ...selectedPrice, ...patch }] }) }
@@ -100,7 +115,7 @@ function CourseWorkspace({ workspace, source }: { workspace: ReviewWorkspace; so
       {weekId === item.id ? <div className="course-outline-activities">{week.error ? <ErrorState message={week.error.message} onRetry={() => void week.refetch()} /> : week.isPending ? <Skeleton className="h-32" /> : <nav aria-label={sectionTitle(item.title)}>{visibleActivities.map(activity => <button type="button" key={activity.id} aria-current={selectedId === activity.id ? 'page' : undefined} className="course-outline-activity" onClick={() => pickActivity(activity.id)}><ActivityIcon kind={activity.kind} /><span><strong>{activity.title}</strong><small>{activityType(activity.kind).label}{activity.duration_seconds ? ` · ${duration(activity.duration_seconds)}` : ''}</small>{activity.hidden || activity.removed ? <small className="course-outline-status"><EyeOff />{activity.removed ? 'Removed here' : 'Hidden here'}</small> : null}</span></button>)}</nav>}{!week.isPending && !week.error && !visibleActivities.length ? <p className="p-3 text-sm text-muted">No activities match your search in this section.</p> : null}{week.hasNextPage ? <Button variant="ghost" loading={week.isFetchingNextPage} onClick={() => void week.fetchNextPage()}>More activities</Button> : null}{!preview && item.origin !== 'local' ? <LearningDetails title="Section sync settings"><WeekSyncPolicy source={source} workspace={workspace} week={item.id} disabled={dirty || editing || busy} /></LearningDetails> : null}</div> : null}
     </section>)}</div>
   </div>
-  return <div className={cn("lms-review-workspace course-workspace grid gap-4 text-base leading-relaxed [&_input]:min-w-0 [&_input]:text-base [&_input[type=file]]:w-full [&_textarea]:text-base [&_[role=combobox]]:min-w-0 [&_[role=combobox]]:text-base [&_label]:text-base", !outlineOpen && section === 'content' && 'is-focused')}>
+  return <div ref={workspaceElement} className={cn("lms-review-workspace course-workspace grid gap-4 text-base leading-relaxed [&_input]:min-w-0 [&_input]:text-base [&_input[type=file]]:w-full [&_textarea]:text-base [&_[role=combobox]]:min-w-0 [&_[role=combobox]]:text-base [&_label]:text-base", !outlineOpen && section === 'content' && 'is-focused')}>
     <header className="lms-review-heading">
       <Button asChild variant="secondary"><Link to={backPath}><ArrowLeft />Back to courses</Link></Button>
       <div className="min-w-0 flex-1"><h1 className="text-xl font-bold leading-snug sm:text-2xl">{data.presentation.title || workspace.source.source_title}</h1><div className="lms-review-status"><span role="status" className={dirty ? 'text-warning' : undefined}>{dirty ? 'Unsaved changes' : workspace.saved_at ? 'Draft saved' : 'Review and save your draft'}</span><span className="inline-flex items-center gap-1.5">{workspace.is_public ? <Eye className="size-3.5" /> : <EyeOff className="size-3.5" />}{workspace.is_public ? 'Shown to learners' : 'Hidden from learners'}</span></div></div>

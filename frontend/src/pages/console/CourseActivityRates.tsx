@@ -3,7 +3,7 @@ import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Field, Input, NativeSelect } from '@/components/ui/input'
 import { sectionTitle } from '@/components/learning/CourseWorkspace'
-import { useActivityRates, type Rate, type RatePreview, type TokenPolicy } from '@/features/console/lms-tariffs'
+import { activityRateError, useActivityRates, type Rate, type RatePreview, type TokenPolicy } from '@/features/console/lms-tariffs'
 import type { ReviewData, ReviewWorkspace } from '@/features/console/lms-review'
 import { ActivityRuleFields } from './ActivityRuleFields'
 import { TokenCashEquivalent } from './TokenCashEquivalent'
@@ -48,7 +48,7 @@ export function CourseActivityRates({ workspace, data, change }: Props) {
     else delete next[kind]
     updateRules(next)
   }
-  async function calculate(readFiles = true) {
+  async function calculate(readFiles = false) {
     const call = ++generation.current
     let value: RatePreview
     setMessage('Calculating activity prices…')
@@ -71,7 +71,7 @@ export function CourseActivityRates({ workspace, data, change }: Props) {
       if (prices.has(component.component_id)) return { ...component, token_price: prices.get(component.component_id) }
       return component
     })
-    change({ ...data, components, token_policy: { ...policy, review_hash: result.review_hash },
+    change({ ...data, components, token_policy: { ...policy, review_hash: result.missing ? '' : result.review_hash },
       full_course_tokens: policy.use_activity_total && !result.missing ? components.reduce((sum, c) => sum + (c.token_price ?? 0), 0) : data.full_course_tokens })
     setMessage(result.missing
       ? `Calculated prices applied to this draft. ${result.missing} activities still need review. The whole-course total can be updated after all measurements are resolved.`
@@ -80,13 +80,15 @@ export function CourseActivityRates({ workspace, data, change }: Props) {
   async function measureFiles(items: RatePreview['items']) {
     const call = generation.current
     stopReading.current = false
+    setMessage('')
     const failures: typeof fileErrors = []
     setFileErrors([])
     for (const [index, item] of items.entries()) {
       if (stopReading.current || call !== generation.current) break
-      setProgress(`Reading file counts · ${index + 1} of ${items.length}`)
+      setProgress(`Reading file counts · ${index + 1} of ${items.length} · ${item.title}`)
       try { await api.measure.mutateAsync(item.id) } catch (error) {
         failures.push({ id: item.id, title: item.title, message: error instanceof Error ? error.message : 'The source file could not be read.' })
+        setFileErrors([...failures])
       }
     }
     if (call !== generation.current) return
@@ -108,12 +110,13 @@ export function CourseActivityRates({ workspace, data, change }: Props) {
         <div className="mt-3 grid gap-3 sm:max-w-md">
           <Button variant="secondary" disabled={!Object.keys(api.defaults.data?.rules ?? {}).length} onClick={() => updateRules({ ...rules, ...Object.fromEntries(Object.entries(api.defaults.data?.rules ?? {}).filter(([k]) => kinds.includes(k))) })}>Use defaults for this course</Button>
           <Field label="Reason for changing platform defaults">{p => <Input {...p} value={reason} onChange={e => setReason(e.target.value)} />}</Field>
-          <Button variant="secondary" disabled={reason.trim().length < 3} loading={api.saveDefaults.isPending} onClick={() => api.saveDefaults.mutate({ rules: { ...api.defaults.data?.rules, ...rules }, reason: reason.trim() }, { onSuccess: () => { setReason(''); setMessage('Platform default rates saved.') } })}>Save selected rates as defaults</Button>
+          <Button variant="secondary" disabled={reason.trim().length < 3 || Object.values(rules).some(rule => activityRateError(rule))} loading={api.saveDefaults.isPending} onClick={() => api.saveDefaults.mutate({ rules: { ...api.defaults.data?.rules, ...rules }, reason: reason.trim() }, { onSuccess: () => { setReason(''); setMessage('Platform default rates saved.') } })}>Save selected rates as defaults</Button>
         </div>
       </details>
-      <label className="flex items-center gap-3"><input type="checkbox" checked={!!policy.use_activity_total} onChange={e => update({ ...policy, use_activity_total: e.target.checked })} />Use the sum of individual prices as the regular whole-course price</label>
-      <div className="flex flex-wrap gap-2"><Button variant="secondary" disabled={!!progress || !Object.keys(rules).length || Object.values(rules).some(r => !Number(r.rate))} loading={api.preview.isPending} onClick={() => void calculate()}>Preview activity prices</Button>
+      <label className="flex items-center gap-3"><input type="checkbox" checked={!!policy.use_activity_total} onChange={e => update({ ...policy, use_activity_total: e.target.checked, review_hash: '' })} />Use the sum of individual prices as the regular whole-course price</label>
+      <div className="flex flex-wrap gap-2"><Button variant="secondary" disabled={!!progress || !Object.keys(rules).length || Object.values(rules).some(rule => activityRateError(rule))} loading={api.preview.isPending} onClick={() => void calculate()}>Preview activity prices</Button>
         {missingFiles.length > 0 && <Button variant="secondary" disabled={!!progress || !fresh} onClick={() => void measureFiles(missingFiles)}>Read missing file counts ({missingFiles.length})</Button>}</div>
+      {missingFiles.length > 0 && !progress && <p className="text-sm text-muted">{missingFiles.length} activities have source files available to measure. Read them to obtain their page or slide counts. Other missing measurements need a verified quantity or price.</p>}
       {progress && <div className="flex items-center gap-2"><p role="status">{progress}</p><Button variant="ghost" onClick={() => { stopReading.current = true }}>Stop after this file</Button></div>}
       {result && <div className="grid gap-4 rounded-xl border border-border p-4">
         <TokenCashEquivalent tokens={result.total} />

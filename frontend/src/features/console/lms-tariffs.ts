@@ -7,6 +7,12 @@ export type Rate = components['schemas']['ActivityRate']
 export type TokenOffer = components['schemas']['TokenUnlockOffer']
 export type RatePreview = components['schemas']['TariffPreviewOut']
 
+export function activityRateError(rule: Rate): string | null {
+  if (!Number.isInteger(rule.block_size) || rule.block_size < 1 || rule.block_size > 100000) return 'Enter a whole number of units from 1 to 100,000.'
+  if (!/^(?:0|[1-9][0-9]{0,8})(?:\.[0-9]{1,4})?$/.test(rule.rate) || Number(rule.rate) <= 0) return 'Enter a positive token rate with up to four decimal places.'
+  return null
+}
+
 export function useLmsRateDefaults() {
   const client = useQueryClient()
   const defaults = useQuery({ queryKey: ['console', 'lms-token-rates'],
