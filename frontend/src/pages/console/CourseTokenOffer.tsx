@@ -1,3 +1,4 @@
+import { TokenCashEquivalent } from './TokenCashEquivalent'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -35,6 +36,7 @@ export function CourseTokenOffer({ source, regular, policy, change, audience }: 
       setEndMode('open')
     }} />Offer a discount on the full course</label>
     {offer && <>
+      <TokenCashEquivalent tokens={final} />
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Discount type">{p => <NativeSelect {...p} value={offer.mode} onChange={e => update({ mode: e.target.value as TokenOffer['mode'] })}><option value="percent">Percentage off</option><option value="price">Fixed offer price in tokens</option></NativeSelect>}</Field>
         <Field label={offer.mode === 'price' ? 'Offer price in tokens' : 'Percentage off'}>{p => <Input {...p} type="number" min={1} max={offer.mode === 'percent' ? 99 : 1000000000} value={offer.value || ''} onChange={e => update({ value: Number(e.target.value) })} />}</Field>

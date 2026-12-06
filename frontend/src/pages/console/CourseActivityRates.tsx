@@ -6,6 +6,7 @@ import { sectionTitle } from '@/components/learning/CourseWorkspace'
 import { useActivityRates, type Rate, type RatePreview, type TokenPolicy } from '@/features/console/lms-tariffs'
 import type { ReviewData, ReviewWorkspace } from '@/features/console/lms-review'
 import { ActivityRuleFields } from './ActivityRuleFields'
+import { TokenCashEquivalent } from './TokenCashEquivalent'
 import { CourseTokenOffer } from './CourseTokenOffer'
 
 type Props = { workspace: ReviewWorkspace; data: ReviewData; change: (data: ReviewData) => void }
@@ -103,6 +104,7 @@ export function CourseActivityRates({ workspace, data, change }: Props) {
         {missingFiles.length > 0 && <Button variant="secondary" disabled={!!progress || !fresh} onClick={() => void measureFiles(missingFiles)}>Read missing file counts ({missingFiles.length})</Button>}</div>
       {progress && <div className="flex items-center gap-2"><p role="status">{progress}</p><Button variant="ghost" onClick={() => { stopReading.current = true }}>Stop after this file</Button></div>}
       {result && <div className="grid gap-4 rounded-xl border border-border p-4">
+        <TokenCashEquivalent tokens={result.total} />
         <p><strong>{result.total.toLocaleString()} tokens</strong> across {result.items.length} selected activities · {result.missing} need review</p>
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="Review section">{p => <NativeSelect {...p} value={week} onChange={e => setWeek(e.target.value)}>{workspace.weeks.filter(w => result.sections[w.id]).map(w => <option key={w.id} value={w.id}>{sectionTitle(w.title)} · {result.sections[w.id].total} tokens</option>)}</NativeSelect>}</Field>
