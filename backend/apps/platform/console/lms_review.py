@@ -301,6 +301,7 @@ class ConsoleReviewVersionIn(Schema):
 
 class ConsoleReviewPublishIn(ConsoleReviewVersionIn):
     reason: str = Field(..., min_length=8, max_length=500)
+    allow_unresolved_warnings: bool = False
 
 
 class ConsoleReviewActivityOut(Schema):
@@ -643,7 +644,13 @@ def lms_review_discard(request, source_id: UUID, data: ConsoleReviewVersionIn, c
 def lms_review_publish(request, source_id: UUID, data: ConsoleReviewPublishIn, compact: bool = False):
     staff(request)
     result = service.publish(source_id=source_id, actor=request.user, request=request, **data.model_dump())
-    audit_request(request, "lms_review.published", "lms_course", source_id, {"version": result["version"]})
+    audit_request(
+        request,
+        "lms_review.published",
+        "lms_course",
+        source_id,
+        {"version": result["version"], "allow_unresolved_warnings": data.allow_unresolved_warnings},
+    )
     return review_out(source_id, service.compact(result) if compact else result)
 
 

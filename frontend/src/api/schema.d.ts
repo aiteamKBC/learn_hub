@@ -27129,6 +27129,7 @@ export interface components {
             expected_version: number;
             /** Reason */
             reason: string;
+            allow_unresolved_warnings?: boolean;
         };
         /** ConsoleReviewActivityOut */
         ConsoleReviewActivityOut: {

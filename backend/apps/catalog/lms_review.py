@@ -591,7 +591,9 @@ def _apply_offers(row, data, payload):
 
 
 @transaction.atomic
-def publish(*, source_id, expected_version, actor, reason, request=None):
+def publish(
+    *, source_id, expected_version, actor, reason, request=None, allow_unresolved_warnings=False
+):
     from apps.commerce import pricing_service
     from apps.commerce.models import CoursePrice, PriceTier
 
@@ -632,13 +634,15 @@ def publish(*, source_id, expected_version, actor, reason, request=None):
     from .lms_token_campaigns import publish_terms
 
     data = deepcopy(saved["data"])
-    apply_review(row, data, payload, publishing=True)
+    apply_review(
+        row, data, payload, publishing=True, allow_unreviewed=allow_unresolved_warnings
+    )
     terms = publish_terms(row, data, payload)
     validate_data(data, payload)
     from .lms_course_setup import publication_issues
 
     issues = publication_issues(data["presentation"])
-    if issues:
+    if issues and not allow_unresolved_warnings:
         raise ServiceError(
             "home_setup_incomplete"
             if any(i.startswith("home_") for i in issues)
@@ -732,7 +736,13 @@ def publish(*, source_id, expected_version, actor, reason, request=None):
                 "limit": campaign.get("cap"),
             },
         )
-    lms_management.publish(row, visible=True, revision_id=row.latest_revision_id, actor=actor)
+    lms_management.publish(
+        row,
+        visible=True,
+        revision_id=row.latest_revision_id,
+        actor=actor,
+        allow_unresolved_warnings=allow_unresolved_warnings,
+    )
     stage_plan = data.get("stage_payment_plan") or {}
     if stage_plan.get("enabled"):
         from apps.commerce.instalments import configure_plan

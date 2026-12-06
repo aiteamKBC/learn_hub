@@ -381,21 +381,28 @@ def preview(row, payload, policy):
     }
 
 
-def apply_review(row, data, payload, *, publishing=False):
+def apply_review(row, data, payload, *, publishing=False, allow_unreviewed=False):
     policy = data.get("token_policy")
     if policy is None:
         return
     from .lms_token_campaigns import validate_offer
 
     result = preview(row, payload, policy)
-    if policy["rules"] and (result["missing"] or policy.get("review_hash") != result["review_hash"]):
+    stale_review = policy.get("review_hash") != result["review_hash"]
+    if policy["rules"] and stale_review and not allow_unreviewed:
         if publishing:
             raise ServiceError(
                 "token_review_required",
-                "Review measured prices and resolve missing quantities before publication.",
+                "Review measured prices before publication.",
                 status=409,
             )
         policy["review_hash"] = ""
+    if policy["rules"] and result["missing"] and publishing and not allow_unreviewed:
+        raise ServiceError(
+            "token_review_required",
+            "Review measured prices and resolve missing quantities, or explicitly confirm publication with unpriced activities.",
+            status=409,
+        )
     if (
         publishing
         and (policy.get("overrides") or policy.get("quantities"))

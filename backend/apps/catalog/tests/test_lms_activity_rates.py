@@ -153,6 +153,40 @@ class ActivityRateTests(SchemaTransactionTestCase):
         self.assertEqual(next_result["missing"], 0)
         self.assertNotEqual(result["review_hash"], next_result["review_hash"])
 
+    def test_manual_price_override_resolves_missing_measurement_and_updates_activity_total(self):
+        outline = {"components": [{"id": "read", "title": "Unmeasured reading", "week_id": "w", "type": "reading"}]}
+        policy = self.policy(
+            {"reading": {"unit": "word", "rate": "2"}},
+            overrides={"read": 3},
+            review_reason="Admin checked the material.",
+            use_activity_total=True,
+        )
+        preview = lms_tariffs.preview(self.row, outline, policy)
+        self.assertEqual(preview["items"][0]["token_price"], 3)
+        self.assertEqual(preview["items"][0]["basis"], "reviewed")
+        self.assertEqual(preview["missing"], 0)
+        policy["review_hash"] = preview["review_hash"]
+        data = {
+            "token_policy": policy,
+            "components": [{"component_id": "read", "token_price": None}],
+            "full_course_tokens": 99,
+        }
+        lms_tariffs.apply_review(self.row, data, outline, publishing=True)
+        self.assertEqual(data["components"][0]["token_price"], 3)
+        self.assertEqual(data["full_course_tokens"], 3)
+
+    def test_missing_measurement_can_publish_only_after_explicit_acknowledgement(self):
+        outline = {"components": [{"id": "read", "title": "Unmeasured reading", "week_id": "w", "type": "reading"}]}
+        policy = self.policy({"reading": {"unit": "word", "rate": "2"}})
+        preview = lms_tariffs.preview(self.row, outline, policy)
+        policy["review_hash"] = preview["review_hash"]
+        data = {"token_policy": policy, "components": [{"component_id": "read", "token_price": None}]}
+        with self.assertRaises(ServiceError) as rejected:
+            lms_tariffs.apply_review(self.row, deepcopy(data), outline, publishing=True)
+        self.assertEqual(rejected.exception.code, "token_review_required")
+        lms_tariffs.apply_review(self.row, data, outline, publishing=True, allow_unreviewed=True)
+        self.assertIsNone(data["components"][0]["token_price"])
+
     def test_started_blocks_count_once_per_activity_and_ignore_learner_responses(self):
         from apps.catalog.lms_tariffs import quantity
 

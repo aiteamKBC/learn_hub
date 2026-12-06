@@ -61,7 +61,7 @@ def update(row, changes):
     return row
 
 
-def publish(row, *, visible, revision_id=None, actor):
+def publish(row, *, visible, revision_id=None, actor, allow_unresolved_warnings=False):
     if visible:
         from .lms_bunny import require_eligible
 
@@ -76,9 +76,10 @@ def publish(row, *, visible, revision_id=None, actor):
             not row.source_present
             or row.archived_at
             or not revision.supported
-            or errors
-            or row.delivery_kind == "review"
-            or (not is_live(revision) and row.delivery_kind != "recorded")
+            or (
+                (errors or row.delivery_kind == "review" or (not is_live(revision) and row.delivery_kind != "recorded"))
+                and not allow_unresolved_warnings
+            )
         ):
             raise ServiceError(
                 "not_ready",
