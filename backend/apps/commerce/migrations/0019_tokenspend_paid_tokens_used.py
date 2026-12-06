@@ -4,15 +4,14 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
-        ('commerce', '0018_tokenspend_funded_gbp_minor'),
+        ("commerce", "0018_tokenspend_funded_gbp_minor"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='tokenspend',
-            name='paid_tokens_used',
+            model_name="tokenspend",
+            name="paid_tokens_used",
             field=models.PositiveIntegerField(blank=True, null=True),
         ),
     ]

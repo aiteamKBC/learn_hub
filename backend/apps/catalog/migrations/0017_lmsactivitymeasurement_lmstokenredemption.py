@@ -9,42 +9,75 @@ import core.models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
-        ('catalog', '0016_lms_scoped_purchases'),
+        ("catalog", "0016_lms_scoped_purchases"),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
 
     operations = [
         migrations.CreateModel(
-            name='LmsActivityMeasurement',
+            name="LmsActivityMeasurement",
             fields=[
-                ('id', models.UUIDField(db_default=core.models.UUIDv7(), editable=False, primary_key=True, serialize=False)),
-                ('created_at', models.DateTimeField(db_default=django.db.models.functions.datetime.Now(), editable=False)),
-                ('updated_at', models.DateTimeField(auto_now=True)),
-                ('component_id', models.CharField(max_length=200)),
-                ('revision', models.CharField(max_length=64)),
-                ('metrics', models.JSONField(default=dict)),
-                ('source_course', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, to='catalog.lmscourse')),
+                (
+                    "id",
+                    models.UUIDField(
+                        db_default=core.models.UUIDv7(), editable=False, primary_key=True, serialize=False
+                    ),
+                ),
+                (
+                    "created_at",
+                    models.DateTimeField(
+                        db_default=django.db.models.functions.datetime.Now(), editable=False
+                    ),
+                ),
+                ("updated_at", models.DateTimeField(auto_now=True)),
+                ("component_id", models.CharField(max_length=200)),
+                ("revision", models.CharField(max_length=64)),
+                ("metrics", models.JSONField(default=dict)),
+                (
+                    "source_course",
+                    models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, to="catalog.lmscourse"),
+                ),
             ],
             options={
-                'db_table': 'catalog"."lms_activity_measurements',
-                'constraints': [models.UniqueConstraint(fields=('source_course', 'component_id'), name='uq_lms_activity_measure')],
+                "db_table": 'catalog"."lms_activity_measurements',
+                "constraints": [
+                    models.UniqueConstraint(
+                        fields=("source_course", "component_id"), name="uq_lms_activity_measure"
+                    )
+                ],
             },
         ),
         migrations.CreateModel(
-            name='LmsTokenRedemption',
+            name="LmsTokenRedemption",
             fields=[
-                ('id', models.UUIDField(db_default=core.models.UUIDv7(), editable=False, primary_key=True, serialize=False)),
-                ('created_at', models.DateTimeField(db_default=django.db.models.functions.datetime.Now(), editable=False)),
-                ('updated_at', models.DateTimeField(auto_now=True)),
-                ('campaign_id', models.UUIDField()),
-                ('entitlement_id', models.UUIDField(unique=True)),
-                ('user', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, to=settings.AUTH_USER_MODEL)),
+                (
+                    "id",
+                    models.UUIDField(
+                        db_default=core.models.UUIDv7(), editable=False, primary_key=True, serialize=False
+                    ),
+                ),
+                (
+                    "created_at",
+                    models.DateTimeField(
+                        db_default=django.db.models.functions.datetime.Now(), editable=False
+                    ),
+                ),
+                ("updated_at", models.DateTimeField(auto_now=True)),
+                ("campaign_id", models.UUIDField()),
+                ("entitlement_id", models.UUIDField(unique=True)),
+                (
+                    "user",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT, to=settings.AUTH_USER_MODEL
+                    ),
+                ),
             ],
             options={
-                'db_table': 'catalog"."lms_token_redemptions',
-                'constraints': [models.UniqueConstraint(fields=('campaign_id', 'user'), name='uq_lms_token_buyer')],
+                "db_table": 'catalog"."lms_token_redemptions',
+                "constraints": [
+                    models.UniqueConstraint(fields=("campaign_id", "user"), name="uq_lms_token_buyer")
+                ],
             },
         ),
     ]

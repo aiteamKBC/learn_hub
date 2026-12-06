@@ -448,7 +448,11 @@ def lms_set_token_rate_defaults(request, data: TariffDefaultsIn):
     with transaction.atomic():
         set_setting(key="lms.activity_token_rates", value=rules, by=request.user, is_public=False)
         audit_request(
-            request, "lms_token_rates.changed", "lms_activity_rates", "default", {"rules": rules, "reason": data.reason}
+            request,
+            "lms_token_rates.changed",
+            "lms_activity_rates",
+            "default",
+            {"rules": rules, "reason": data.reason},
         )
     return {"rules": rules, "units": UNITS}
 
