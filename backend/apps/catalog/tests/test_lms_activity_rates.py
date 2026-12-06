@@ -148,6 +148,7 @@ class ActivityRateTests(SchemaTransactionTestCase):
             )
         self.assertEqual(published["current"]["full_course_tokens"], 8)
         self.assertEqual(LmsTokenOffer.objects.get(source_course=self.row, is_active=True).token_price, 8)
+
         edited = deepcopy(policy)
         edited["rules"]["reading"]["rate"] = "9"
         self.row.refresh_from_db()
@@ -160,3 +161,25 @@ class ActivityRateTests(SchemaTransactionTestCase):
                 reason="Unreviewed change",
             )
         self.assertEqual(LmsTokenOffer.objects.get(source_course=self.row, is_active=True).token_price, 8)
+
+    def test_partial_calculation_replaces_old_prices_in_draft_and_blocks_publication(self):
+        policy = self.policy(
+            {"reading": {"unit": "page", "rate": "2"}, "quiz": {"unit": "activity", "rate": "7"}},
+            use_activity_total=True,
+        )
+        state = self.save(token_policy=policy)
+        prices = {item["component_id"]: item["token_price"] for item in state["data"]["components"]}
+        self.assertIsNone(prices["c1"])
+        self.assertEqual(prices["c2"], 7)
+        self.assertEqual(state["data"]["full_course_tokens"], 20)
+        self.assertFalse(state["data"]["token_policy"]["review_hash"])
+        reloaded = lms_review.workspace(self.row)
+        self.assertEqual(reloaded["data"]["components"], state["data"]["components"])
+        with self.assertRaisesMessage(ServiceError, "Review measured prices"):
+            lms_review.publish(
+                source_id=self.row.pk,
+                expected_version=state["version"],
+                actor=self.staff,
+                reason="Cannot publish missing quantities",
+            )
+        self.assertFalse(LmsTokenOffer.objects.filter(source_course=self.row).exists())
