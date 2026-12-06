@@ -28,7 +28,8 @@ export function CourseTokenOffer({ source, regular, policy, change, audience }: 
   const update = (changes: Partial<TokenOffer>) => {
     if (offer) change({ ...policy, offer: { ...offer, ...changes } })
   }
-  const final = regular && offer?.value ? (offer.mode === 'price' ? offer.value : Math.ceil(regular * (100 - offer.value) / 100)) : null
+  const pendingTotal = policy.use_activity_total && !policy.review_hash
+  const final = !pendingTotal && regular && offer?.value ? (offer.mode === 'price' ? offer.value : Math.ceil(regular * (100 - offer.value) / 100)) : null
   return <Card className="grid gap-5 p-5 sm:p-7">
     <h2 className="text-xl font-semibold">Whole-course token offer</h2>
     <label className="flex items-center gap-3"><input type="checkbox" checked={!!offer} onChange={event => {
@@ -36,18 +37,19 @@ export function CourseTokenOffer({ source, regular, policy, change, audience }: 
       setEndMode('open')
     }} />Offer a discount on the full course</label>
     {offer && <>
+      {pendingTotal && <p role="status">The whole-course total is awaiting reviewed activity prices. Calculate and apply all selected activity prices to preview this offer.</p>}
       <TokenCashEquivalent tokens={final} />
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Discount type">{p => <NativeSelect {...p} value={offer.mode} onChange={e => update({ mode: e.target.value as TokenOffer['mode'] })}><option value="percent">Percentage off</option><option value="price">Fixed offer price in tokens</option></NativeSelect>}</Field>
         <Field label={offer.mode === 'price' ? 'Offer price in tokens' : 'Percentage off'}>{p => <Input {...p} type="number" min={1} max={offer.mode === 'percent' ? 99 : 1000000000} value={offer.value || ''} onChange={e => update({ value: Number(e.target.value) })} />}</Field>
       </div>
-      {regular && final !== null && final > 0 && final < regular
+      {pendingTotal ? null : regular && final !== null && final > 0 && final < regular
         ? <p className="rounded-xl bg-surface-2 p-4"><s>{regular.toLocaleString()}</s> <strong>{final.toLocaleString()} tokens</strong> · {Math.floor((regular - final) * 10000 / regular) / 100}% off the full course</p>
         : <p role="status">Set a regular whole-course token price and a lower offer price.</p>}
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Starts at (local time)">{p => <Input {...p} type="datetime-local" value={localTime(offer.starts_at)} onChange={e => update({ starts_at: e.target.value ? new Date(e.target.value).toISOString() : null })} />}</Field>
         <Field label="Offer ends">{p => <NativeSelect {...p} value={endMode} onChange={e => { setEndMode(e.target.value); update({ ends_at: e.target.value === 'date' ? new Date((offer.starts_at ? Date.parse(offer.starts_at) : Date.now()) + 86400000).toISOString() : null, days: e.target.value === 'days' ? 7 : null }) }}><option value="open">No time limit</option><option value="date">On a date</option><option value="days">After a number of days</option></NativeSelect>}</Field>
-        {endMode === 'date' && <Field label="Ends at (local time)">{p => <Input {...p} type="datetime-local" value={localTime(offer.ends_at)} onChange={e => { if (!e.target.value) setEndMode('open'); update({ ends_at: e.target.value ? new Date(e.target.value).toISOString() : null }) }} />}</Field>}
+        {endMode === 'date' && <Field label="Ends at (local time)">{p => <Input {...p} type="datetime-local" required min={localTime(offer.starts_at) || undefined} value={localTime(offer.ends_at)} onChange={e => { update({ ends_at: e.target.value ? new Date(e.target.value).toISOString() : null }) }} />}</Field>}
         {endMode === 'days' && <Field label="Days from offer start">{p => <Input {...p} type="number" min={1} max={3650} value={offer.days ?? ''} onChange={e => update({ days: e.target.value ? Number(e.target.value) : null })} />}</Field>}
         <Field label="First successful buyers (optional)">{p => <Input {...p} type="number" min={1} value={offer.first_buyers ?? ''} placeholder="Unlimited" onChange={e => update({ first_buyers: e.target.value ? Number(e.target.value) : null })} />}</Field>
         <Field label="Eligible learners">{p => <NativeSelect {...p} value={offer.audience ?? ''} onChange={e => update({ audience: (e.target.value || null) as TokenOffer['audience'], audience_percent: e.target.value ? 10 : null, roster: [] })}><option value="">All learners</option>{source.source_cohort_id && <option value="cohort">Cohort · {source.source_cohort || source.source_cohort_id}</option>}{source.source_group_id && <option value="group">Group · {source.source_group || source.source_group_id}</option>}</NativeSelect>}</Field>

@@ -72,8 +72,6 @@ def validate_rules(rules):
         if not kind or len(kind) > 80 or rule["unit"] not in UNITS.get(kind, ("activity",)):
             raise ServiceError("invalid_unit", f"Choose a supported unit for {kind}.")
         rate = Decimal(rule["rate"])
-        if rule.get("charging", "blocks") == "blocks" and rate != rate.to_integral_value():
-            raise ServiceError("invalid_rate", "Use a whole number of tokens per started block.")
         if rate <= 0:
             raise ServiceError("invalid_rate", "Use a positive rate, or mark individual activities free.")
 
@@ -237,7 +235,7 @@ def preview(row, payload, policy):
                 denominator *= 60 if rule["unit"] == "minute" else 3600
             if rule.get("charging", "blocks") == "blocks":
                 blocks = (numerator / denominator).to_integral_value(rounding=ROUND_CEILING)
-                price = int(blocks * rate)
+                price = int((blocks * rate).to_integral_value(rounding=ROUND_CEILING))
             else:
                 price = int((numerator * rate / denominator).to_integral_value(rounding=ROUND_CEILING))
             basis = "reviewed_quantity" if entered is not None else "measured"

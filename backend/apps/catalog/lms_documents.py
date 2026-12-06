@@ -46,8 +46,10 @@ def selected(source_id, component_id, asset_id):
 
 
 def document_asset(asset):
-    return asset["kind"] in {"document", "powerpoint"} or (
-        asset["kind"] == "external_link" and legacy_file_reference(asset["uri"])
+    return (
+        asset["kind"] in {"document", "powerpoint"}
+        or (asset["kind"] == "reading" and urlsplit(asset["uri"]).path.lower().endswith(".pdf"))
+        or (asset["kind"] == "external_link" and legacy_file_reference(asset["uri"]))
     )
 
 
