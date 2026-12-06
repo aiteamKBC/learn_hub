@@ -2,7 +2,7 @@
 
 from apps.catalog import services as cat
 from apps.catalog.models import Course, Lecture, LectureResource, VideoLibrary
-from apps.commerce.models import PriceTier
+from apps.commerce.models import CoursePrice, PriceTier
 from apps.identity.models import User
 from core.tenancy import tenant_context
 from core.tests.base import SchemaTransactionTestCase
@@ -28,6 +28,8 @@ class TokenPricingColumnsTests(SchemaTransactionTestCase):
         v = self.course.versions.get()
         sec = cat.add_section(version=v, title="S")
         self.lec = cat.add_lecture(section=sec, kind="article", title="L0", body="hi")
+        with tenant_context(user_id=self.staff.id, staff=True):
+            CoursePrice.objects.create(course=self.course, is_free=True)
         cat.submit(version=v, by=self.staff)
         self.course.refresh_from_db()
 

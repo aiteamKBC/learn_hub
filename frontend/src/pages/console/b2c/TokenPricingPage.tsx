@@ -35,6 +35,7 @@ import {
 } from '@/features/b2c/console'
 import { dateTime } from '@/features/console/money-ui'
 import { useCurrencies } from '@/features/commerce/api'
+import { ActivityRatesTab } from './ActivityRatesTab'
 import { count, money } from '@/lib/format'
 import { gbpForTokenInput, moneyGbp, moneyUsd, tokensFromGbp, tokenValueGbp } from '@/lib/token-value'
 
@@ -49,6 +50,7 @@ export function TokenPricingPage() {
         <TabsList>
           <TabsTrigger value="rate">Token value</TabsTrigger>
           <TabsTrigger value="packs">Packs</TabsTrigger>
+          <TabsTrigger value="activity-rules">Activity rules</TabsTrigger>
           <TabsTrigger value="courses">Course pricing</TabsTrigger>
           <TabsTrigger value="topup">Top-up limits</TabsTrigger>
           <TabsTrigger value="bonus">Bonus campaigns</TabsTrigger>
@@ -57,6 +59,7 @@ export function TokenPricingPage() {
         <TabsContent value="packs">
           <PacksTab />
         </TabsContent>
+        <TabsContent value="activity-rules"><ActivityRatesTab /></TabsContent>
         <TabsContent value="courses">
           <CoursesTab />
         </TabsContent>
@@ -943,6 +946,8 @@ function BonusTab() {
 
 // ------------------------------------------------------------------ audit
 const AUDIT_ACTION_LABELS: Record<string, string> = {
+  'lms_token_rates.changed': 'LMS activity rates updated',
+  'course.token_terms.published': 'LMS course token prices published',
   'course.price.update': 'Course pricing updated',
   'course.token_distribution.apply': 'Lecture prices distributed',
   'lecture.token_price.update': 'Lecture price updated',

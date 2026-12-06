@@ -137,7 +137,9 @@ def extension(data, mime, kind):
     )
 
 
-def convert(data, suffix):
+def convert(data, suffix, *, presentation=False):
+    if presentation and suffix != ".ppt":
+        raise ValueError("Presentation conversion requires an original PPT file.")
     if suffix == ".pdf":
         return data
     binary = (
@@ -161,7 +163,8 @@ def convert(data, suffix):
             raise ServiceError(
                 "document_conversion_failed", "The document preview could not be prepared.", status=503
             )
-        source, target = directory / ("material" + suffix), directory / "material.pdf"
+        output_format = "pptx" if presentation else "pdf"
+        source, target = directory / ("material" + suffix), directory / ("material." + output_format)
         source.write_bytes(data)
         try:
             if binary:
@@ -179,7 +182,7 @@ def convert(data, suffix):
                         "--norestore",
                         "--nodefault",
                         "--convert-to",
-                        "pdf",
+                        output_format,
                         "--outdir",
                         str(directory),
                         str(source),
@@ -195,8 +198,9 @@ def convert(data, suffix):
                     return "'" + str(value).replace("'", "''") + "'"
 
                 app = "PowerPoint.Application" if suffix in {".ppt", ".pptx"} else "Word.Application"
+                save_format = 24 if presentation else 32  # PowerPoint Open XML presentation or PDF
                 opening = (
-                    f"$deck=$app.Presentations.Open({literal(source)},$true,$false,$false);$deck.SaveAs({literal(target)},32)"
+                    f"$deck=$app.Presentations.Open({literal(source)},$true,$false,$false);$deck.SaveAs({literal(target)},{save_format})"
                     if app.startswith("PowerPoint")
                     else f"$deck=$app.Documents.Open({literal(source)},$false,$true,$false);$deck.ExportAsFixedFormat({literal(target)},17)"
                 )
@@ -216,7 +220,10 @@ def convert(data, suffix):
             if not target.is_file() or not 0 < target.stat().st_size <= MAX_PDF:
                 raise ValueError()
             result = target.read_bytes()
-            if not result.startswith(b"%PDF-"):
+            if presentation:
+                if extension(result, "", "powerpoint") != ".pptx":
+                    raise ValueError()
+            elif not result.startswith(b"%PDF-"):
                 raise ValueError()
             return result
         except (OSError, subprocess.SubprocessError, ValueError):

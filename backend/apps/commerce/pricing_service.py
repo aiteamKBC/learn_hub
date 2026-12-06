@@ -74,6 +74,7 @@ def set_course_price(
     full_course_token_price=UNSET,
     mode=UNSET,
     allow_override: bool = False,
+    reviewed_lms_policy: bool = False,
     actor,
     reason: str,
     request=None,
@@ -110,6 +111,7 @@ def set_course_price(
         # Manual-mode floor: must not undercut sum of per-lecture token prices (if any).
         if (
             full_course_token_price is not None
+            and not reviewed_lms_policy
             and (mode if mode is not UNSET else course.token_pricing_mode) == "manual"
         ):
             # Lectures reachable via the live version
@@ -314,7 +316,8 @@ def distribute_course_token_price(
     selected_lectures = [lec for lec in lectures if lec.kind in type_weights]
     excluded_lectures = [lec for lec in lectures if lec.kind not in type_weights]
     if not selected_lectures:
-        raise ValidationError("Choose at least one component type to include in the distribution.")
+        available = ", ".join(sorted({lec.kind for lec in lectures}))
+        raise ValidationError(f"Choose at least one component type available in this course ({available}).")
     invalid_weights = [kind for kind, weight in type_weights.items() if float(weight) < 0]
     if invalid_weights:
         raise ValidationError(f"Weights must be non-negative: {sorted(invalid_weights)}")

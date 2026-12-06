@@ -20,3 +20,26 @@ class LmsTokenOffer(BaseModel):
     class Meta:
         db_table = table("catalog", "lms_token_offers")
         indexes = [models.Index(fields=["source_course", "is_active", "id"], name="ix_lms_token_offers")]
+
+
+class LmsActivityMeasurement(BaseModel):
+    source_course = models.ForeignKey("catalog.LmsCourse", on_delete=models.CASCADE)
+    component_id = models.CharField(max_length=200)
+    revision = models.CharField(max_length=64)
+    metrics = models.JSONField(default=dict)
+
+    class Meta:
+        db_table = table("catalog", "lms_activity_measurements")
+        constraints = [
+            models.UniqueConstraint(fields=["source_course", "component_id"], name="uq_lms_activity_measure")
+        ]
+
+
+class LmsTokenRedemption(BaseModel):
+    campaign_id = models.UUIDField()
+    user = models.ForeignKey("identity.User", on_delete=models.PROTECT)
+    entitlement_id = models.UUIDField(unique=True)
+
+    class Meta:
+        db_table = table("catalog", "lms_token_redemptions")
+        constraints = [models.UniqueConstraint(fields=["campaign_id", "user"], name="uq_lms_token_buyer")]

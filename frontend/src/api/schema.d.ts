@@ -9412,6 +9412,75 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/console/lms-token-rates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lms Token Rate Defaults */
+        get: operations["apps_platform_console_lms_review_lms_token_rate_defaults"];
+        /** Lms Set Token Rate Defaults */
+        put: operations["apps_platform_console_lms_review_lms_set_token_rate_defaults"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/lms-sources/{source_id}/review/activity-rates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Lms Activity Rate Preview */
+        post: operations["apps_platform_console_lms_review_lms_activity_rate_preview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/lms-sources/{source_id}/review/activities/{component_id}/measure": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Lms Measure Activity */
+        post: operations["apps_platform_console_lms_review_lms_measure_activity"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/lms-sources/{source_id}/review/offer-audience": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Lms Offer Audience */
+        post: operations["apps_platform_console_lms_review_lms_offer_audience"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/console/lms-sources/{source_id}/review/token-allocation": {
         parameters: {
             query?: never;
@@ -13338,6 +13407,11 @@ export interface components {
             viewer: components["schemas"]["ViewerOut"];
             /** Full Course Token Price */
             full_course_token_price?: number | null;
+            /**
+             * Reviewed Lms Token Pricing
+             * @default false
+             */
+            reviewed_lms_token_pricing: boolean;
             /** Token Pricing Mode */
             token_pricing_mode?: string | null;
             /**
@@ -13686,6 +13760,26 @@ export interface components {
             full_access: boolean;
             /** Full Course Token Price */
             full_course_token_price?: number | null;
+            token_quote?: components["schemas"]["LmsTokenQuoteOut"] | null;
+        };
+        /** LmsTokenQuoteOut */
+        LmsTokenQuoteOut: {
+            /** Regular */
+            regular: number;
+            /** Offer Price */
+            offer_price: number | null;
+            /** Price */
+            price: number;
+            /** Discount Percent */
+            discount_percent: number;
+            /** Upgrade Credit */
+            upgrade_credit: number;
+            /** Remaining */
+            remaining: number | null;
+            /** Ends At */
+            ends_at: string | null;
+            /** Version */
+            version: string;
         };
         /** LmsTokenUnlockOut */
         LmsTokenUnlockOut: {
@@ -13708,6 +13802,8 @@ export interface components {
         LmsFullTokenUnlockIn: {
             /** Expected Price */
             expected_price: number;
+            /** Expected Version */
+            expected_version?: string | null;
         };
         /** LmsTokenUnlockIn */
         LmsTokenUnlockIn: {
@@ -26433,6 +26529,157 @@ export interface components {
             /** Is Active */
             is_active: boolean;
         };
+        /** ActivityRate */
+        ActivityRate: {
+            /**
+             * Unit
+             * @enum {string}
+             */
+            unit: "minute" | "hour" | "page" | "slide" | "question" | "word" | "activity";
+            /**
+             * Block Size
+             * @default 1
+             */
+            block_size: number;
+            /**
+             * Charging
+             * @default blocks
+             * @enum {string}
+             */
+            charging: "blocks" | "proportional";
+            /** Rate */
+            rate: string;
+        };
+        /** TariffDefaultsOut */
+        TariffDefaultsOut: {
+            /** Rules */
+            rules: {
+                [key: string]: components["schemas"]["ActivityRate"];
+            };
+            /** Units */
+            units: {
+                [key: string]: string[];
+            };
+        };
+        /** TariffDefaultsIn */
+        TariffDefaultsIn: {
+            /** Rules */
+            rules: {
+                [key: string]: components["schemas"]["ActivityRate"];
+            };
+            /** Reason */
+            reason: string;
+        };
+        /** TariffItemOut */
+        TariffItemOut: {
+            /** Id */
+            id: string;
+            /** Week Id */
+            week_id: string;
+            /** Title */
+            title: string;
+            /** Kind */
+            kind: string;
+            /** Unit */
+            unit: string;
+            /** Quantity */
+            quantity: number | null;
+            /** Token Price */
+            token_price: number | null;
+            /**
+             * Basis
+             * @enum {string}
+             */
+            basis: "measured" | "missing" | "reviewed" | "reviewed_quantity";
+            /** Can Measure */
+            can_measure: boolean;
+        };
+        /** TariffPreviewOut */
+        TariffPreviewOut: {
+            /** Items */
+            items: components["schemas"]["TariffItemOut"][];
+            /** Sections */
+            sections: {
+                [key: string]: components["schemas"]["TariffSectionOut"];
+            };
+            /** Review Hash */
+            review_hash: string;
+            /** Total */
+            total: number;
+            /** Missing */
+            missing: number;
+        };
+        /** TariffSectionOut */
+        TariffSectionOut: {
+            /** Total */
+            total: number;
+            /** Missing */
+            missing: number;
+        };
+        /** CourseTokenPolicy */
+        CourseTokenPolicy: {
+            /** Rules */
+            rules?: {
+                [key: string]: components["schemas"]["ActivityRate"];
+            };
+            /** Overrides */
+            overrides?: {
+                [key: string]: number;
+            };
+            /** Quantities */
+            quantities?: {
+                [key: string]: number;
+            };
+            /**
+             * Review Reason
+             * @default
+             */
+            review_reason: string;
+            /**
+             * Use Activity Total
+             * @default false
+             */
+            use_activity_total: boolean;
+            /**
+             * Review Hash
+             * @default
+             */
+            review_hash: string;
+            offer?: components["schemas"]["TokenUnlockOffer"] | null;
+        };
+        /** TokenUnlockOffer */
+        TokenUnlockOffer: {
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "price" | "percent";
+            /** Value */
+            value: number;
+            /** Starts At */
+            starts_at?: string | null;
+            /** Ends At */
+            ends_at?: string | null;
+            /** Days */
+            days?: number | null;
+            /** First Buyers */
+            first_buyers?: number | null;
+            /** Audience */
+            audience?: ("cohort" | "group") | null;
+            /** Audience Percent */
+            audience_percent?: number | null;
+            /** Roster */
+            roster?: string[];
+        };
+        /** AudiencePreviewOut */
+        AudiencePreviewOut: {
+            /** Members */
+            members: number;
+            /** Limit */
+            limit: number | null;
+            /** Used */
+            used: number;
+        };
         /** ConsoleTokenAllocationItem */
         ConsoleTokenAllocationItem: {
             /** Component Id */
@@ -26621,6 +26868,7 @@ export interface components {
         };
         /** ConsoleReviewData */
         ConsoleReviewData: {
+            token_policy?: components["schemas"]["CourseTokenPolicy"] | null;
             presentation: components["schemas"]["ConsoleReviewPresentation"];
             /** Cash Price */
             cash_price: string;
@@ -33100,7 +33348,7 @@ export interface operations {
                     "application/json": string;
                 };
             };
-            /** @description Requested Range Not Satisfiable */
+            /** @description Range Not Satisfiable */
             416: {
                 headers: {
                     [name: string]: unknown;
@@ -45396,6 +45644,127 @@ export interface operations {
             };
         };
     };
+    apps_platform_console_lms_review_lms_token_rate_defaults: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TariffDefaultsOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_lms_review_lms_set_token_rate_defaults: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TariffDefaultsIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TariffDefaultsOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_lms_review_lms_activity_rate_preview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CourseTokenPolicy"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TariffPreviewOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_lms_review_lms_measure_activity: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: string;
+                component_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: number;
+                    };
+                };
+            };
+        };
+    };
+    apps_platform_console_lms_review_lms_offer_audience: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CourseTokenPolicy"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AudiencePreviewOut"];
+                };
+            };
+        };
+    };
     apps_platform_console_lms_review_lms_token_allocation: {
         parameters: {
             query?: never;
@@ -45750,7 +46119,7 @@ export interface operations {
                     "application/json": string;
                 };
             };
-            /** @description Requested Range Not Satisfiable */
+            /** @description Range Not Satisfiable */
             416: {
                 headers: {
                     [name: string]: unknown;

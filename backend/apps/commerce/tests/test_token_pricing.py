@@ -15,6 +15,7 @@ from apps.catalog.models import Lecture, LectureResource, MediaAsset, VideoLibra
 from apps.commerce import pricing_service as ps
 from apps.commerce.models import (
     BonusCampaign,
+    CoursePrice,
     PriceTier,
     TokenRate,
     TopUpPolicy,
@@ -48,10 +49,10 @@ class _Base(SchemaTransactionTestCase):
             )
             v = course.versions.get()
             sec = cat.add_section(version=v, title="S")
-            # Articles only — pass `cat.submit`'s readiness check.
             lectures = [
                 cat.add_lecture(section=sec, kind="article", title=f"L{i}", body="body") for i in range(4)
             ]
+            CoursePrice.objects.create(course=course, is_free=True)
             cat.submit(version=v, by=self.staff)
             course.refresh_from_db()
         return course, lectures
@@ -145,7 +146,7 @@ class DistributionTests(_Base):
                 reason="x",
             )
 
-    def test_missing_lecture_type_weight_raises(self):
+    def test_selection_with_no_matching_lecture_type_lists_available_types(self):
         course, _ = self._course("dist-missing")
         with self.assertRaises(ValidationError) as cm:
             ps.distribute_course_token_price(
@@ -155,7 +156,6 @@ class DistributionTests(_Base):
                 actor=self.staff,
                 reason="x",
             )
-        # Must list the missing types in the error
         self.assertIn("article", str(cm.exception))
 
     def test_sum_equals_total_and_deterministic(self):
@@ -397,24 +397,25 @@ class FullCourseFloorTests(_Base):
         with tenant_context(user_id=self.staff.id, staff=True):
             ps.set_lecture_token_price(lectures[0], 60, actor=self.staff, reason="init")
             ps.set_lecture_token_price(lectures[1], 50, actor=self.staff, reason="init")
-            with self.assertRaises(ValidationError):
+            with self.assertRaisesMessage(ValidationError, "below the sum"):
                 ps.set_course_price(
                     course,
                     full_course_token_price=100,
+                    allow_override=True,
                     mode="manual",
                     actor=self.staff,
                     reason="try",
                 )
-            # At the floor is OK.
             ps.set_course_price(
                 course,
-                full_course_token_price=150,
+                full_course_token_price=110,
+                allow_override=True,
                 mode="manual",
                 actor=self.staff,
                 reason="ok",
             )
             course.refresh_from_db()
-            self.assertEqual(course.full_course_token_price, 150)
+            self.assertEqual(course.full_course_token_price, 110)
 
 
 # ============================================================================= republish survival
@@ -428,7 +429,8 @@ class RepublishTests(_Base):
             # Create a new draft version — studio clones lectures by lecture_key.
             new_version = cat.create_draft(course=course, by=self.staff)
             report = ps.migrate_token_pricing_on_republish(old_version, new_version, actor=None)
-        self.assertGreaterEqual(report["copied"], 1)
+        # create_draft already copied both fields. Repeating the operation is idempotent.
+        self.assertEqual(report["copied"], 0)
         # The new lecture with the same lecture_key as lectures[0] must carry the price.
         new_lec = Lecture.objects.get(version=new_version, lecture_key=lectures[0].lecture_key)
         self.assertEqual(new_lec.token_price, 42)

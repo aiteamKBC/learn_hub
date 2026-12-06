@@ -723,4 +723,4 @@ class InstructorPermission(BaseModel):
 
 
 from .lms_models import LmsConnection, LmsContentRevision, LmsCourse, LmsSyncRun  # noqa: E402,F401
-from .lms_offer_models import LmsTokenOffer  # noqa: E402,F401
+from .lms_offer_models import LmsActivityMeasurement, LmsTokenOffer, LmsTokenRedemption  # noqa: E402,F401

@@ -117,6 +117,11 @@ def signature(row, rows=None, *, legacy=False):
             "price": price,
             **({"cash_configuration": lms_cash_pricing.configuration(row)} if not legacy else {}),
             "tokens": course.full_course_token_price if course else None,
+            **(
+                {"token_terms": row.mapping_info["token_terms_version"]}
+                if row.mapping_info.get("token_terms_version")
+                else {}
+            ),
             "cash_tier": course.cash_price_tier_id if course else None,
             "content_overrides": row.mapping_info.get("content_overrides"),
             "visibility": (
@@ -170,6 +175,9 @@ def merge_saved(data, baseline, current, automatic=()):
     result["cash_price"], result["cash_price_minor"] = cash
     result["pricing"] = choose(
         "pricing", data.get("pricing"), baseline.get("pricing"), current.get("pricing")
+    )
+    result["token_policy"] = choose(
+        "token_policy", data.get("token_policy"), baseline.get("token_policy"), current.get("token_policy")
     )
     previous = {item["component_id"]: item for item in baseline["components"]}
     wanted = {item["component_id"]: item for item in data["components"]}
@@ -233,7 +241,10 @@ def current_data(row, payload, rows):
         if price and price.tier_id
         else None,
         "pricing": lms_cash_pricing.initial(row) if manual else None,
-        "full_course_tokens": row.course.full_course_token_price if row.course_id else None,
+        "full_course_tokens": row.mapping_info.get(
+            "token_regular_price", row.course.full_course_token_price if row.course_id else None
+        ),
+        "token_policy": row.mapping_info.get("token_policy"),
         "components": [
             {
                 "component_id": c["id"],
@@ -432,6 +443,13 @@ def save_draft(
             "components": [wanted.get(item["component_id"], item) for item in state["data"]["components"]],
             "bundles": state["data"]["bundles"],
         }
+    from .lms_tariffs import apply_review
+
+    if data.get("token_policy") is None:
+        data["token_policy"] = (previous.get("data") or {}).get("token_policy") or row.mapping_info.get(
+            "token_policy"
+        )
+    apply_review(row, data, payload)
     validate_data(data, payload)
     if (
         not matches_signature(row, base_signature)
@@ -568,7 +586,12 @@ def publish(*, source_id, expected_version, actor, reason, request=None):
         raise ServiceError(
             "curriculum_changed", "The LMS content changed. Review it before publishing.", status=409
         )
-    data = saved["data"]
+    from .lms_tariffs import apply_review
+    from .lms_token_campaigns import publish_terms
+
+    data = deepcopy(saved["data"])
+    apply_review(row, data, payload, publishing=True)
+    terms = publish_terms(row, data, payload)
     validate_data(data, payload)
     from .lms_course_setup import publication_issues
 
@@ -637,17 +660,41 @@ def publish(*, source_id, expected_version, actor, reason, request=None):
     # checkout retains CoursePrice; the explicitly reviewed token price is audited.
     pricing_service.set_course_price(
         row.course,
-        price_tier=None,
+        price_tier=pricing_service.UNSET if terms else None,
         full_course_token_price=data["full_course_tokens"],
         actor=actor,
         reason=reason,
         allow_override=True,
+        reviewed_lms_policy=bool(terms),
         request=request,
     )
+    if terms and terms["token_terms_version"] != row.mapping_info.get("token_terms_version"):
+        from apps.platform.services import audit
+
+        policy = terms["token_policy"]
+        offer = policy.get("offer") or {}
+        campaign = terms.get("token_campaign") or {}
+        audit(
+            "course.token_terms.published",
+            "lms_token_terms",
+            str(row.pk),
+            actor_id=actor.pk,
+            data={
+                "reason": policy.get("review_reason") or reason,
+                "version": terms["token_terms_version"],
+                "regular": data["full_course_tokens"],
+                "rules": policy["rules"],
+                "prices": terms["token_activity_prices"],
+                "offer": {k: v for k, v in offer.items() if k != "roster"},
+                "audience_size": len(campaign.get("members", [])),
+                "limit": campaign.get("cap"),
+            },
+        )
     lms_management.publish(row, visible=True, revision_id=row.latest_revision_id, actor=actor)
     managed = _apply_offers(row, data, payload)
     row.mapping_info = {
         **row.mapping_info,
+        **terms,
         "review_offer_ids": managed,
         "review_estimates": {
             c["component_id"]: c["estimated_minutes"]

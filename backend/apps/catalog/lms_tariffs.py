@@ -1,0 +1,316 @@
+"""Measured, opt-in activity pricing for LMS course review drafts."""
+
+import hashlib
+import re
+from decimal import ROUND_CEILING, Decimal
+from typing import Annotated, Literal
+
+from ninja import Field, Schema
+from pydantic import AwareDatetime, ConfigDict, StrictInt
+
+from core.errors import ServiceError
+
+from . import lms_review
+from .lms_offer_models import LmsActivityMeasurement
+
+LIMIT = 10**9
+TIME = ("minute", "hour", "activity")
+UNITS = {
+    "video": TIME,
+    "live": TIME,
+    "podcast": TIME,
+    "audio": TIME,
+    "live_session": TIME,
+    "recording_placeholder": TIME,
+    "reading": ("page", "word", "activity"),
+    "article": ("page", "word", "activity"),
+    "pdf": ("page", "activity"),
+    "document": ("page", "activity"),
+    "download": ("page", "activity"),
+    "presentation": ("slide", "activity"),
+    "powerpoint": ("slide", "activity"),
+    "quiz": ("question", "page", "activity"),
+}
+
+
+class TariffSchema(Schema):
+    model_config = ConfigDict(extra="forbid")
+
+
+class ActivityRate(TariffSchema):
+    unit: Literal["minute", "hour", "page", "slide", "question", "word", "activity"]
+    block_size: StrictInt = Field(1, ge=1, le=100000)
+    charging: Literal["blocks", "proportional"] = "blocks"
+    rate: str = Field(pattern=r"^(?:0|[1-9][0-9]{0,8})(?:\.[0-9]{1,4})?$")
+
+
+class TokenUnlockOffer(TariffSchema):
+    mode: Literal["price", "percent"]
+    value: StrictInt = Field(ge=1, le=LIMIT)
+    starts_at: AwareDatetime | None = None
+    ends_at: AwareDatetime | None = None
+    days: StrictInt | None = Field(None, ge=1, le=3650)
+    first_buyers: StrictInt | None = Field(None, ge=1, le=LIMIT)
+    audience: Literal["cohort", "group"] | None = None
+    audience_percent: StrictInt | None = Field(None, ge=1, le=100)
+    # Staff-provided roster from the selected delivery, verified against local accounts.
+    roster: list[Annotated[str, Field(max_length=320)]] = Field(default_factory=list, max_length=10000)
+
+
+class CourseTokenPolicy(TariffSchema):
+    rules: dict[str, ActivityRate] = Field(default_factory=dict, max_length=100)
+    overrides: dict[str, StrictInt] = Field(default_factory=dict, max_length=10000)
+    quantities: dict[str, StrictInt] = Field(default_factory=dict, max_length=10000)
+    review_reason: str = Field("", max_length=300)
+    use_activity_total: bool = False
+    review_hash: str = Field("", max_length=64)
+    offer: TokenUnlockOffer | None = None
+
+
+def validate_rules(rules):
+    for kind, rule in rules.items():
+        if not kind or len(kind) > 80 or rule["unit"] not in UNITS.get(kind, ("activity",)):
+            raise ServiceError("invalid_unit", f"Choose a supported unit for {kind}.")
+        rate = Decimal(rule["rate"])
+        if rule.get("charging", "blocks") == "blocks" and rate != rate.to_integral_value():
+            raise ServiceError("invalid_rate", "Use a whole number of tokens per started block.")
+        if rate <= 0:
+            raise ServiceError("invalid_rate", "Use a positive rate, or mark individual activities free.")
+
+
+def positive(value):
+    return value if type(value) is int and 0 < value <= LIMIT else None
+
+
+def file_revision(row, item):
+    return lms_review.digest(
+        [
+            row.content_inventory_revision,
+            row.inventory_revision,
+            str(row.latest_revision_id),
+            item.get("assets", []),
+            item.get("settings", {}),
+        ]
+    )
+
+
+def measure_file(row, component_id):
+    from io import BytesIO
+    from xml.etree.ElementTree import ParseError
+    from zipfile import ZipFile
+
+    from defusedxml import ElementTree
+    from defusedxml.common import DefusedXmlException
+    from pypdf import PdfReader
+    from pypdf.errors import PyPdfError
+
+    from . import lms_documents, lms_review_preview
+
+    item = next(
+        (
+            c
+            for c in lms_review.outline(row)["components"]
+            if c["id"] == component_id and not c.get("local_removed") and not c.get("local_hidden")
+        ),
+        None,
+    )
+    if not item:
+        raise ServiceError("activity_missing", "Choose a visible course activity.", status=404)
+    revision = file_revision(row, item)
+    cached = LmsActivityMeasurement.objects.filter(
+        source_course=row, component_id=component_id, revision=revision
+    ).first()
+    if cached:
+        return cached.metrics.get("counts", cached.metrics)
+    assets = [a for a in item.get("assets", []) if lms_documents.document_asset(a)]
+    if not 1 <= len(assets) <= 20:
+        raise ServiceError("measurement_missing", "Review a page or slide count for this activity.")
+    totals, files = {}, []
+    for asset in assets:
+        grant = lms_review_preview.media(row.pk, component_id, asset["id"])
+        data, mime = lms_documents.read_file(grant["url"])
+        suffix = lms_documents.extension(data, mime, asset["kind"])
+        try:
+            if suffix in {".pptx", ".ppt"}:
+                deck = lms_documents.convert(data, suffix, presentation=True) if suffix == ".ppt" else data
+                with ZipFile(BytesIO(deck)) as archive:
+                    root = ElementTree.fromstring(archive.read("ppt/presentation.xml"), forbid_dtd=True)
+                    count = len(root.findall("./{*}sldIdLst/{*}sldId"))
+                unit = "slide"
+            elif suffix == ".pdf":
+                count, unit = len(PdfReader(BytesIO(data)).pages), "page"
+            else:
+                raise ServiceError(
+                    "measurement_missing", "Verify this original file and enter a reviewed price."
+                )
+        except (PyPdfError, ValueError, KeyError, ParseError, DefusedXmlException, RecursionError):
+            raise ServiceError(
+                "measurement_missing", "The file could not be measured. Review its price."
+            ) from None
+        if not positive(count):
+            raise ServiceError("measurement_missing", "The source has no usable pages or slides.")
+        totals[unit] = totals.get(unit, 0) + count
+        files.append(
+            {"asset": asset["id"], "sha256": hashlib.sha256(data).hexdigest(), "unit": unit, "count": count}
+        )
+    LmsActivityMeasurement.objects.update_or_create(
+        source_course=row,
+        component_id=component_id,
+        defaults={"revision": revision, "metrics": {"counts": totals, "files": files}},
+    )
+    return totals
+
+
+def quantity(item, unit, metrics):
+    settings = item.get("settings") or {}
+    if unit == "activity":
+        return Decimal(1)
+    if unit == "word":
+        from core import html
+
+        body = item.get("local_body", settings.get("readingContent", ""))
+        words = re.sub(
+            r"</?(?:p|div|li|br|h[1-6]|tr|td|section)\b[^>]*>", " ", body or "", flags=re.IGNORECASE
+        )
+        return positive(len(html.plain(words, limit=len(words)).split()))
+    if unit in ("minute", "hour"):
+        seconds = lms_review.duration(item)
+        return Decimal(seconds) / (60 if unit == "minute" else 3600) if seconds else None
+    quiz = item.get("quiz_summary") or {}
+    if unit == "question":
+        return positive(quiz.get("question_count"))
+    if unit == "page" and item["type"] == "quiz":
+        # The LearnHub quiz player delivers one question per page.
+        return (
+            positive(quiz.get("page_count"))
+            or positive(settings.get("pageCount"))
+            or positive(quiz.get("question_count"))
+        )
+    key = "slideCount" if unit == "slide" else "pageCount"
+    return positive(settings.get(key)) or positive(metrics.get(unit))
+
+
+def preview(row, payload, policy):
+    rules, overrides = policy["rules"], policy["overrides"]
+    validate_rules(rules)
+    measured = {m.component_id: m for m in LmsActivityMeasurement.objects.filter(source_course=row)}
+    from .lms_documents import document_asset
+
+    quizzes = {str(q["id"]): len(q["questions"]) for q in payload.get("quizzes", []) if "questions" in q}
+    rows, sections, evidence = [], {}, []
+    for item in payload["components"]:
+        key, kind = item["id"], item["type"]
+        if kind not in rules or item.get("local_removed") or item.get("local_hidden"):
+            continue
+        if kind == "quiz" and not (item.get("quiz_summary") or {}).get("question_count"):
+            questions = (item.get("quiz") or {}).get("questions")
+            count = (
+                len(questions)
+                if questions is not None
+                else quizzes.get(str((item.get("settings") or {}).get("linkedQuizId")))
+            )
+            item = {**item, "quiz_summary": {**(item.get("quiz_summary") or {}), "question_count": count}}
+        rule = rules[kind]
+        cached = measured.get(key)
+        metrics = cached.metrics if cached and cached.revision == file_revision(row, item) else {}
+        entered = policy.get("quantities", {}).get(key)
+        if entered is not None and not positive(entered):
+            raise ServiceError("invalid_quantity", "Enter a positive reviewed quantity.")
+        amount = (
+            entered if entered is not None else quantity(item, rule["unit"], metrics.get("counts", metrics))
+        )
+        if rule["unit"] in ("page", "slide") or key in overrides or entered is not None:
+            evidence.append((key, file_revision(row, item), metrics.get("files", [])))
+        price = overrides.get(key)
+        if price is not None:
+            if type(price) is not int or not 0 <= price <= LIMIT:
+                raise ServiceError(
+                    "invalid_override", "Enter a whole-number activity price from zero to one billion."
+                )
+            basis = "reviewed"
+        elif amount:
+            rate = Decimal(rule["rate"])
+            denominator = rule.get("block_size", 1)
+            numerator = Decimal(amount)
+            if entered is None and rule["unit"] in ("minute", "hour"):
+                numerator = Decimal(lms_review.duration(item))
+                denominator *= 60 if rule["unit"] == "minute" else 3600
+            if rule.get("charging", "blocks") == "blocks":
+                blocks = (numerator / denominator).to_integral_value(rounding=ROUND_CEILING)
+                price = int(blocks * rate)
+            else:
+                price = int((numerator * rate / denominator).to_integral_value(rounding=ROUND_CEILING))
+            basis = "reviewed_quantity" if entered is not None else "measured"
+        else:
+            basis = "missing"
+        if price is not None and price > LIMIT:
+            raise ServiceError("price_too_large", "Reduce the rate for this activity.")
+        section = sections.setdefault(item["week_id"], {"total": 0, "missing": 0})
+        section["total"] += price or 0
+        section["missing"] += int(price is None)
+        rows.append(
+            {
+                "id": key,
+                "week_id": item["week_id"],
+                "title": item["title"],
+                "kind": kind,
+                "unit": rule["unit"],
+                "quantity": float(amount) if amount else None,
+                "token_price": price,
+                "basis": basis,
+                "can_measure": rule["unit"] in ("page", "slide")
+                and any(document_asset(a) for a in item.get("assets", [])),
+            }
+        )
+    fingerprint = lms_review.digest(
+        [rules, evidence, [(r["id"], r["unit"], r["quantity"], r["token_price"], r["basis"]) for r in rows]]
+    )
+    return {
+        "items": rows,
+        "sections": sections,
+        "review_hash": fingerprint,
+        "total": sum(s["total"] for s in sections.values()),
+        "missing": sum(s["missing"] for s in sections.values()),
+    }
+
+
+def apply_review(row, data, payload, *, publishing=False):
+    policy = data.get("token_policy")
+    if policy is None:
+        return
+    from .lms_token_campaigns import validate_offer
+
+    result = preview(row, payload, policy)
+    if policy["rules"] and (result["missing"] or policy.get("review_hash") != result["review_hash"]):
+        if publishing:
+            raise ServiceError(
+                "token_review_required",
+                "Review measured prices and resolve missing quantities before publication.",
+                status=409,
+            )
+        policy["review_hash"] = ""
+        return
+    if (
+        publishing
+        and (policy.get("overrides") or policy.get("quantities"))
+        and len(policy.get("review_reason", "").strip()) < 3
+    ):
+        raise ServiceError("reason_required", "Enter a reason for reviewed quantities and price overrides.")
+    prices = {r["id"]: r["token_price"] for r in result["items"]}
+    visible = {
+        i["id"] for i in payload["components"] if not i.get("local_hidden") and not i.get("local_removed")
+    }
+    for item in data["components"]:
+        if item["component_id"] not in visible:
+            item["token_price"] = None
+        elif item["component_id"] in prices:
+            item["token_price"] = prices[item["component_id"]]
+    if policy["use_activity_total"]:
+        total = sum(item["token_price"] or 0 for item in data["components"])
+        if not 1 <= total <= LIMIT:
+            raise ServiceError(
+                "token_total_invalid", "The combined course price must be between 1 and one billion tokens."
+            )
+        data["full_course_tokens"] = total
+    if policy.get("offer"):
+        validate_offer(row, policy["offer"], data.get("full_course_tokens"))

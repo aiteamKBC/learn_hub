@@ -20,6 +20,17 @@ class LmsPublicTokenOfferOut(Schema):
     owned: bool
 
 
+class LmsTokenQuoteOut(Schema):
+    regular: int
+    offer_price: int | None
+    price: int
+    discount_percent: float
+    upgrade_credit: int
+    remaining: int | None
+    ends_at: str | None
+    version: str
+
+
 class LmsPublicTokenOffersOut(Schema):
     items: list[LmsPublicTokenOfferOut]
     next_cursor: UUID | None = None
@@ -27,6 +38,7 @@ class LmsPublicTokenOffersOut(Schema):
     access_id: UUID | None = None
     full_access: bool = False
     full_course_token_price: int | None = None
+    token_quote: LmsTokenQuoteOut | None = None
 
 
 class LmsTokenUnlockIn(Schema):
@@ -36,7 +48,8 @@ class LmsTokenUnlockIn(Schema):
 
 class LmsFullTokenUnlockIn(Schema):
     model_config = ConfigDict(extra="forbid")
-    expected_price: StrictInt = Field(..., ge=1)
+    expected_price: StrictInt = Field(..., ge=0)
+    expected_version: str | None = Field(None, max_length=64)
 
 
 class LmsTokenUnlockOut(Schema):
@@ -63,22 +76,26 @@ def register(router):
                 archived_at__isnull=True,
                 source_present=True,
                 published_revision__supported=True,
-            ).values_list("pk", flat=True)[:2]
+            ).select_related("course")[:2]
         )
         if len(materials) != 1:
             return {"items": []}
-        access, selected = owned_access(request.user, materials[0])
+        from apps.catalog.lms_token_campaigns import quote
+
+        source = materials[0]
+        access, selected = owned_access(request.user, source.pk)
         if access is None and request.user.is_authenticated:
             from apps.platform.access import resolve
 
             if resolve(request.user, "course", course.pk).allowed:
                 selected = None
         rows = LmsTokenOffer.objects.filter(
-            source_course_id=materials[0], course=course, is_active=True
+            source_course_id=source.pk, course=course, is_active=True
         ).order_by("-id")
         if cursor:
             rows = rows.filter(id__lt=cursor)
         page = list(rows[:101])
+        terms = quote(source, request.user, selected)
         return {
             "items": [
                 {
@@ -92,10 +109,11 @@ def register(router):
                 for row in page[:100]
             ],
             "next_cursor": page[99].pk if len(page) > 100 else None,
-            "source_course_id": materials[0],
+            "source_course_id": source.pk,
             "access_id": access.pk if access else None,
             "full_access": selected is None,
-            "full_course_token_price": course.full_course_token_price,
+            "full_course_token_price": terms["price"] if terms else course.full_course_token_price,
+            "token_quote": terms,
         }
 
     @router.post("/lms-offers/{course_id}/unlock-course", response=LmsTokenUnlockOut)
@@ -107,7 +125,11 @@ def register(router):
 
         try:
             return unlock_full(
-                user=request.user, course_id=course_id, expected_price=data.expected_price, request=request
+                user=request.user,
+                course_id=course_id,
+                expected_price=data.expected_price,
+                expected_version=data.expected_version,
+                request=request,
             )
         except (AlreadyUnlocked, NoPriceSet) as error:
             raise ServiceError("offer_unavailable", str(error), status=409) from None
