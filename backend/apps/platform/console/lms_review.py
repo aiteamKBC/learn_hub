@@ -129,6 +129,7 @@ class ConsoleReviewWeek(Schema):
 
 
 class ConsoleReviewActivity(Schema):
+    pricing_kind: str | None = None
     id: str
     week_id: str
     title: str
@@ -397,6 +398,8 @@ class TariffItemOut(Schema):
     token_price: int | None
     basis: Literal["measured", "missing", "reviewed", "reviewed_quantity"]
     can_measure: bool
+    measurement_source: str | None = None
+    missing_reason: str | None = None
 
 
 class TariffSectionOut(Schema):

@@ -264,6 +264,7 @@ def current_data(row, payload, rows):
 
 def workspace(row):
     from .lms_overrides import describe, raw_outline
+    from .lms_tariffs import pricing_kind
 
     payload = outline(row)
     rows = offers(row)
@@ -329,6 +330,7 @@ def workspace(row):
                 "week_id": c["week_id"],
                 "title": html.plain(c["title"]),
                 "kind": c["type"],
+                "pricing_kind": pricing_kind(c),
                 "duration_seconds": duration(c),
                 "question_count": int((c.get("quiz_summary") or {}).get("question_count") or 0),
                 "asset_count": len(c.get("assets", [])),

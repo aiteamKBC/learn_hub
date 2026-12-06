@@ -3,7 +3,7 @@ import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Field, Input, NativeSelect } from '@/components/ui/input'
 import { sectionTitle } from '@/components/learning/CourseWorkspace'
-import { activityRateError, useActivityRates, type Rate, type RatePreview, type TokenPolicy } from '@/features/console/lms-tariffs'
+import { activityRateError, activityRuleKey, reviewedQuantityError, useActivityRates, type Rate, type RatePreview, type TokenPolicy } from '@/features/console/lms-tariffs'
 import type { ReviewData, ReviewWorkspace } from '@/features/console/lms-review'
 import { ActivityRuleFields } from './ActivityRuleFields'
 import { TokenCashEquivalent } from './TokenCashEquivalent'
@@ -29,14 +29,16 @@ export function CourseActivityRates({ workspace, data, change }: Props) {
   const stopReading = useRef(false)
   useEffect(() => () => { generation.current++; stopReading.current = true }, [])
   const quantities = policy.quantities ?? {}
+  const invalidQuantities = workspace.activities.some(item => quantities[item.id] != null && reviewedQuantityError(rules[activityRuleKey(item, rules)]?.unit ?? 'activity', quantities[item.id]))
   const key = JSON.stringify([rules, overrides, quantities])
   const fresh = result && key === reviewKey
-  const kinds = Object.keys(workspace.counts).sort()
+  const kinds = [...new Set([...Object.keys(workspace.counts), ...workspace.activities.map(item => item.pricing_kind).filter((kind): kind is string => !!kind)])].sort()
+  const counts = Object.fromEntries(kinds.map(kind => [kind, workspace.activities.filter(item => kind === 'pdf' ? item.pricing_kind === kind : activityRuleKey(item, rules) === kind).length]))
   const units = (kind: string) => api.defaults.data?.units[kind] ?? ['activity']
   const update = (value: TokenPolicy) => change({ ...data, token_policy: value })
   function updateRules(next: Record<string, Rate>) {
     const changedUnits = new Set(workspace.activities
-      .filter(item => rules[item.kind]?.unit !== next[item.kind]?.unit)
+      .filter(item => rules[activityRuleKey(item, rules)]?.unit !== next[activityRuleKey(item, next)]?.unit)
       .map(item => item.id))
     const keep = (entries: Record<string, number>) =>
       Object.fromEntries(Object.entries(entries).filter(([id]) => !changedUnits.has(id)))
@@ -105,7 +107,8 @@ export function CourseActivityRates({ workspace, data, change }: Props) {
   return <>
     <Card className="grid gap-5 p-5 sm:p-7">
       <div><h2 className="text-xl font-semibold">Activity pricing rules</h2><p className="mt-2 text-muted">Choose content types and set a rate per block. For example, 61 seconds uses two started minutes. Proportional pricing charges for the exact duration and rounds up the final token price.</p></div>
-      <div className="divide-y divide-border">{kinds.map(kind => <ActivityRuleFields key={kind} kind={kind} count={workspace.counts[kind]} units={units(kind)} rule={rules[kind]} change={value => setRule(kind, value)} />)}</div>
+      <div className="divide-y divide-border">{kinds.map(kind => <ActivityRuleFields key={kind} kind={kind} count={counts[kind]} units={units(kind)} rule={rules[kind]} change={value => setRule(kind, value)} />)}</div>
+      {kinds.includes('pdf') && <p className="text-sm text-muted">An enabled PDF rate applies to reading activities linked to PDFs. Remaining reading activities use the Reading rate. Each activity is priced once.</p>}
       <details><summary className="cursor-pointer font-medium">Platform default rates</summary>
         <div className="mt-3 grid gap-3 sm:max-w-md">
           <Button variant="secondary" disabled={!Object.keys(api.defaults.data?.rules ?? {}).length} onClick={() => updateRules({ ...rules, ...Object.fromEntries(Object.entries(api.defaults.data?.rules ?? {}).filter(([k]) => kinds.includes(k))) })}>Use defaults for this course</Button>
@@ -114,7 +117,7 @@ export function CourseActivityRates({ workspace, data, change }: Props) {
         </div>
       </details>
       <label className="flex items-center gap-3"><input type="checkbox" checked={!!policy.use_activity_total} onChange={e => update({ ...policy, use_activity_total: e.target.checked, review_hash: '' })} />Use the sum of individual prices as the regular whole-course price</label>
-      <div className="flex flex-wrap gap-2"><Button variant="secondary" disabled={!!progress || !Object.keys(rules).length || Object.values(rules).some(rule => activityRateError(rule))} loading={api.preview.isPending} onClick={() => void calculate()}>Preview activity prices</Button>
+      <div className="flex flex-wrap gap-2"><Button variant="secondary" disabled={!!progress || invalidQuantities || !Object.keys(rules).length || Object.values(rules).some(rule => activityRateError(rule))} loading={api.preview.isPending} onClick={() => void calculate()}>Preview activity prices</Button>
         {missingFiles.length > 0 && <Button variant="secondary" disabled={!!progress || !fresh} onClick={() => void measureFiles(missingFiles)}>Read missing file counts ({missingFiles.length})</Button>}</div>
       {missingFiles.length > 0 && !progress && <p className="text-sm text-muted">{missingFiles.length} activities have source files available to measure. Read them to obtain their page or slide counts. Other missing measurements need a verified quantity or price.</p>}
       {progress && <div className="flex items-center gap-2"><p role="status">{progress}</p><Button variant="ghost" onClick={() => { stopReading.current = true }}>Stop after this file</Button></div>}
@@ -127,10 +130,11 @@ export function CourseActivityRates({ workspace, data, change }: Props) {
           <Field label="Review section">{p => <NativeSelect {...p} value={week} onChange={e => setWeek(e.target.value)}>{workspace.weeks.filter(w => result.sections[w.id]).map(w => <option key={w.id} value={w.id}>{sectionTitle(w.title)} · {result.sections[w.id].total} tokens</option>)}</NativeSelect>}</Field>
           <label className="flex items-center gap-3"><input type="checkbox" checked={missingOnly} onChange={e => setMissingOnly(e.target.checked)} />Show only missing measurements</label>
         </div>
-        <div className="max-h-96 divide-y divide-border overflow-y-auto">{lines.map(item =>
-          <div key={item.id} className="grid items-center gap-2 py-3 sm:grid-cols-[minmax(0,1fr)_9rem_9rem]">
-            <div><p className="break-words font-medium">{item.title}</p><p className="text-sm text-muted">{item.basis === 'missing' ? 'Needs review' : item.basis === 'reviewed' ? 'Reviewed price' : `${item.basis === 'reviewed_quantity' ? 'Reviewed' : 'Measured'} · ${item.quantity?.toLocaleString(undefined, { maximumFractionDigits: 4 })} ${item.unit}(s) · ${rules[item.kind]?.rate} tokens per ${rules[item.kind]?.block_size} ${item.unit}(s)`}{item.token_price != null && ` · ${item.token_price} tokens`}</p></div>
-            <Field label="Reviewed quantity">{p => <Input {...p} aria-label={`Reviewed quantity for ${item.title}`} type="number" min={1} step={1} placeholder={item.unit} value={quantities[item.id] ?? ''} onChange={e => {
+        <div className="max-h-96 divide-y divide-border overflow-y-auto">{lines.map(item => {
+          const quantityError = quantities[item.id] == null ? null : reviewedQuantityError(item.unit, quantities[item.id])
+          return <div key={item.id} className="grid items-center gap-2 py-3 sm:grid-cols-[minmax(0,1fr)_9rem_9rem]">
+            <div><p className="break-words font-medium">{item.title}</p><p className="text-sm text-muted">{item.basis === 'missing' ? 'Needs review' : item.basis === 'reviewed' ? 'Reviewed price' : `${item.basis === 'reviewed_quantity' ? 'Reviewed' : 'Measured'} · ${item.quantity?.toLocaleString(undefined, { maximumFractionDigits: 4 })} ${item.unit}(s) · ${rules[item.kind]?.rate} tokens per ${rules[item.kind]?.block_size} ${item.unit}(s)`}{item.token_price != null && ` · ${item.token_price} tokens`}</p>{item.measurement_source && <p className="text-sm text-muted">{item.measurement_source}</p>}{item.missing_reason && <p className="text-sm text-warning">{item.missing_reason}</p>}</div>
+            <Field label="Reviewed quantity">{p => <Input {...p} aria-label={`Reviewed quantity for ${item.title}`} type="number" aria-invalid={!!quantityError} min={item.unit === 'minute' || item.unit === 'hour' ? 0.0001 : 1} max={1000000000} step={item.unit === 'minute' || item.unit === 'hour' ? '0.0001' : '1'} placeholder={item.unit} value={quantities[item.id] ?? ''} onChange={e => {
               const next = { ...quantities }
               if (!e.target.value) delete next[item.id]
               else next[item.id] = Number(e.target.value)
@@ -142,7 +146,8 @@ export function CourseActivityRates({ workspace, data, change }: Props) {
               else next[item.id] = Number(e.target.value)
               update({ ...policy, overrides: next, review_hash: '' })
             }} />}</Field>
-          </div>)}</div>
+            {quantityError && <p role="alert" className="text-sm text-danger sm:col-span-3">{quantityError}</p>}
+          </div>})}</div>
         {!fresh && <p role="status">Preview again to review the updated rules.</p>}
         <Button className="justify-self-start" disabled={!fresh || !!progress || api.preview.isPending} onClick={apply}>Apply reviewed prices to draft</Button>
       </div>}

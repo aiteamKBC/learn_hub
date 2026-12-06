@@ -3,7 +3,7 @@ import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Field, Input } from '@/components/ui/input'
 import { ErrorState } from '@/components/ui/misc'
-import { useLmsRateDefaults, type Rate } from '@/features/console/lms-tariffs'
+import { activityRateError, useLmsRateDefaults, type Rate } from '@/features/console/lms-tariffs'
 import { ActivityRuleFields } from '../ActivityRuleFields'
 
 export function ActivityRatesTab() {
@@ -24,7 +24,7 @@ export function ActivityRatesTab() {
       setDraft(next)
     }} />)}</div>
     <Field label="Reason for changing default rates">{p => <Input {...p} value={reason} onChange={e => setReason(e.target.value)} />}</Field>
-    <Button className="justify-self-start" disabled={!draft || reason.trim().length < 3} loading={saveDefaults.isPending} onClick={() => saveDefaults.mutate({ rules, reason: reason.trim() }, { onSuccess: () => { setDraft(null); setReason('') } })}>Save default rates</Button>
+    <Button className="justify-self-start" disabled={!draft || reason.trim().length < 3 || Object.values(rules).some(rule => activityRateError(rule))} loading={saveDefaults.isPending} onClick={() => saveDefaults.mutate({ rules, reason: reason.trim() }, { onSuccess: () => { setDraft(null); setReason('') } })}>Save default rates</Button>
     {saveDefaults.isSuccess && !draft && <p role="status">Default rates saved.</p>}
     {saveDefaults.error && <p role="alert">{saveDefaults.error.message}</p>}
   </Card>
