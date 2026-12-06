@@ -299,7 +299,7 @@ export function CoursesPage({ embedded = false }: { embedded?: boolean } = {}) {
               ) : (
                 <div className="stagger grid gap-3">
                   {items.map((c) => (
-                    <CourseRow key={c.id} course={c} showWishlist />
+                    <CourseRow key={c.id} course={c} showWishlist showEnrolment />
                   ))}
                 </div>
               )}

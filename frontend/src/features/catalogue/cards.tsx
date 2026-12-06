@@ -7,6 +7,14 @@ import { Link } from '@/lib/router'
 
 import type { ProgrammeCardData } from './api'
 
+/** Whether a learner can enrol on the course now, shown over the card's cover.
+ *  Information-only courses are not open; a course with a price (or free) is. */
+export function EnrolmentBadge({ course: c, className = '' }: { course: CourseCardData; className?: string }) {
+  const open = !c.catalogue_only && c.price != null
+  if (!c.catalogue_only && !open) return null
+  return <Badge dot tone={open ? 'success' : 'neutral'} className={'bg-surface/95 shadow-sm backdrop-blur-sm ' + className}>{open ? 'Open for enrolment' : 'Not open for enrolment'}</Badge>
+}
+
 export function ProgrammeCard({ programme: p }: { programme: ProgrammeCardData }) {
   return <Link to={`/programmes/${p.slug}`} className="group flex min-w-0 flex-col overflow-hidden rounded-2xl border border-border bg-surface shadow-sm transition duration-300 hover:-translate-y-1 hover:border-primary/40 hover:shadow-md motion-reduce:transform-none">
     <CourseThumb src={p.image_url} title={p.title} category={p.category} className="!aspect-[16/10] rounded-none" />
@@ -22,7 +30,10 @@ export function ProgrammeCard({ programme: p }: { programme: ProgrammeCardData }
 
 export function InformationCourseCard({ course: c, row = false }: { course: CourseCardData; row?: boolean }) {
   return <Link to={`/courses/${c.slug}`} className={'group flex min-w-0 flex-col overflow-hidden rounded-2xl border border-border bg-surface shadow-sm transition duration-300 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md motion-reduce:transform-none' + (row ? ' sm:flex-row' : '')}>
-    <CourseThumb src={c.thumbnail_url} title={c.title} category={c.category} className={'!aspect-[16/10] rounded-none' + (row ? ' sm:w-56 sm:shrink-0' : '')} />
+    <div className={'relative' + (row ? ' sm:w-56 sm:shrink-0' : '')}>
+      <CourseThumb src={c.thumbnail_url} title={c.title} category={c.category} className="!aspect-[16/10] rounded-none" />
+      <EnrolmentBadge course={c} className="absolute top-3 right-3" />
+    </div>
     <div className="flex flex-1 flex-col gap-3 p-5">
       {c.category ? <p className="text-[11px] font-semibold tracking-widest text-primary uppercase">{c.category}</p> : null}
       <h3 className="text-lg leading-snug font-semibold tracking-tight group-hover:text-primary">{c.title}</h3>

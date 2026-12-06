@@ -92,7 +92,7 @@ export function MyLearningPage() {
         </div>
       ) : !items.length ? assigned.isLoading || assigned.error || hasAssigned ? null : (
         <Card>
-          <EmptyState icon={<BookOpen />} title="No courses yet" body="Courses you buy, and training your company assigns, appear here." action={<Button asChild><Link to="/courses">Browse courses</Link></Button>} />
+          <EmptyState icon={<BookOpen />} title="No courses yet" body="Courses you buy, and training your company assigns, appear here." action={<Button asChild><Link to="/learn/browse">Browse courses</Link></Button>} />
         </Card>
       ) : (
         <>

@@ -7,7 +7,7 @@ import { cn } from '@/lib/cn'
 import { Skeleton } from '@/components/ui/skeleton'
 import { duration, money } from '@/lib/format'
 import { WishlistHeart } from '@/features/commerce/WishlistHeart'
-import { InformationCourseCard } from '@/features/catalogue/cards'
+import { EnrolmentBadge, InformationCourseCard } from '@/features/catalogue/cards'
 
 import type { CourseCardData } from './api'
 import { Link } from '@/lib/router'
@@ -43,7 +43,10 @@ export function CourseCard({ course }: { course: CourseCardData }) {
       >
         <div className="relative" data-morph="cover">
           <CourseThumb src={course.thumbnail_url} title={course.title} category={course.category} />
-          {course.student_count > 50 ? <Badge tone="warning" className="absolute top-2 left-2 bg-warning-soft/95 shadow-sm">Bestseller</Badge> : null}
+          <div className="absolute top-2 left-2 flex flex-col items-start gap-1.5">
+            <EnrolmentBadge course={course} />
+            {course.student_count > 50 ? <Badge tone="warning" className="bg-warning-soft/95 shadow-sm">Bestseller</Badge> : null}
+          </div>
         </div>
         <div className="flex flex-1 flex-col px-1 pt-3 pb-1">
           <h3 data-morph="title" className="line-clamp-2 text-[15px] leading-snug font-semibold tracking-tight text-text group-hover:text-primary">{course.title}</h3>
