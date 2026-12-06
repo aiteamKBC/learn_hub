@@ -5,6 +5,7 @@ import json
 import math
 from collections import Counter
 from copy import deepcopy
+from datetime import date
 from uuid import UUID
 
 from django.db import transaction
@@ -164,8 +165,8 @@ def merge_saved(data, baseline, current, automatic=()):
             baseline["presentation"].get(field),
             current["presentation"].get(field),
         )
-    for field in ("full_course_tokens", "bundles"):
-        result[field] = choose(field, data[field], baseline[field], current[field])
+    for field in ("full_course_tokens", "bundles", "stage_payment_plan"):
+        result[field] = choose(field, data.get(field), baseline.get(field), current.get(field))
     cash = choose(
         "cash_price",
         [data["cash_price"], data.get("cash_price_minor")],
@@ -346,6 +347,19 @@ def workspace(row):
     }
 
 
+def cash_total(data):
+    """Return the primary checkout currency and amount in minor units."""
+    if data.get("cash_price") == "manual":
+        pricing = data.get("pricing") or {}
+        amount = pricing.get("amount_minor")
+        if amount is None:
+            return pricing.get("currency", "GBP"), None
+        return pricing.get("currency", "GBP"), amount + (pricing.get("coaching_extra_minor") or 0)
+    if data.get("cash_price") == "free":
+        return "GBP", 0
+    return "GBP", data.get("cash_price_minor")
+
+
 def validate_data(data, payload):
     from .lms_selection import validate_ids
     from .lms_tutors import validate as validate_tutor
@@ -414,6 +428,32 @@ def validate_data(data, payload):
             bundle_ids.append(bundle["offer_id"])
     if len(set(bundle_ids)) != len(bundle_ids):
         raise ServiceError("duplicate_offer", "Each saved stage can appear only once.")
+    plan = data.get("stage_payment_plan")
+    if plan and plan.get("enabled"):
+        _, total_minor = cash_total(data)
+        if not total_minor:
+            raise ServiceError("instalment_price_required", "Set a paid whole-course cash price first.")
+        if not data["bundles"] or len(data["bundles"]) > 120:
+            raise ServiceError(
+                "instalment_stages_required", "Create between 1 and 120 stages for instalments."
+            )
+        if total_minor < len(data["bundles"]):
+            raise ServiceError(
+                "instalment_amount_too_small",
+                "The course price must cover at least one minor currency unit per stage.",
+            )
+        try:
+            date.fromisoformat(plan.get("schedule_start", ""))
+        except (TypeError, ValueError):
+            raise ServiceError("instalment_start_required", "Choose the first payment date.") from None
+        visible_ids = {
+            c["id"] for c in payload["components"] if not c.get("local_hidden") and not c.get("local_removed")
+        }
+        assigned = [identity for bundle in data["bundles"] for identity in bundle["component_ids"]]
+        if len(assigned) != len(visible_ids) or set(assigned) != visible_ids:
+            raise ServiceError(
+                "instalment_stage_mapping", "Assign every visible course activity to exactly one stage."
+            )
 
 
 def check_version(row, expected):
@@ -693,6 +733,34 @@ def publish(*, source_id, expected_version, actor, reason, request=None):
             },
         )
     lms_management.publish(row, visible=True, revision_id=row.latest_revision_id, actor=actor)
+    stage_plan = data.get("stage_payment_plan") or {}
+    if stage_plan.get("enabled"):
+        from apps.commerce.instalments import configure_plan
+
+        cash_currency, installment_total = cash_total(data)
+        configure_plan(
+            course=row.course,
+            currency=cash_currency,
+            total_minor=installment_total,
+            count=len(data["bundles"]),
+            schedule_start=date.fromisoformat(stage_plan["schedule_start"]),
+            early_release=stage_plan.get("early_release", "immediate"),
+            retry_count=None,
+            retry_interval_days=None,
+            stages=[
+                {
+                    "title": stage["title"],
+                    "release_month": index + 1,
+                    "lecture_keys": stage["component_ids"],
+                    "instalment_numbers": [index + 1],
+                }
+                for index, stage in enumerate(data["bundles"])
+            ],
+            source_material=row,
+            source_outline=payload,
+            # Collection is deliberately left off until the payment gateway is connected.
+            enabled=False,
+        )
     managed = _apply_offers(row, data, payload)
     row.mapping_info = {
         **row.mapping_info,

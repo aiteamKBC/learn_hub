@@ -29,6 +29,23 @@ def component(identity, minutes=None, kind="video", **extra):
 
 
 class AllocationMathTests(SimpleTestCase):
+    def test_cash_instalments_use_the_course_currency_and_include_coaching(self):
+        self.assertEqual(
+            lms_review.cash_total(
+                {
+                    "cash_price": "manual",
+                    "pricing": {"currency": "USD", "amount_minor": 10000, "coaching_extra_minor": 1500},
+                }
+            ),
+            ("USD", 11500),
+        )
+        self.assertEqual(
+            lms_review.cash_total(
+                {"cash_price": "manual", "pricing": {"currency": "GBP", "amount_minor": None}}
+            ),
+            ("GBP", None),
+        )
+
     def test_time_weights_preserve_exact_total(self):
         result = allocate([component("a", 60), component("b", 30), component("c", 10)], 1000)
         self.assertEqual([p["token_price"] for p in result["items"]], [600, 300, 100])

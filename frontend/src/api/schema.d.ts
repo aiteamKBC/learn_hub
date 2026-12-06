@@ -26887,6 +26887,7 @@ export interface components {
             components: components["schemas"]["ConsoleReviewComponentPrice"][];
             /** Bundles */
             bundles: components["schemas"]["ConsoleReviewBundle"][];
+            stage_payment_plan?: components["schemas"]["ConsoleReviewStagePaymentPlan"] | null;
         };
         /** ConsoleReviewOut */
         ConsoleReviewOut: {
@@ -26960,6 +26961,25 @@ export interface components {
             /** Tutor Id */
             tutor_id?: string | null;
             setup?: components["schemas"]["ConsoleCourseSetup"] | null;
+        };
+        /** ConsoleReviewStagePaymentPlan */
+        ConsoleReviewStagePaymentPlan: {
+            /**
+             * Enabled
+             * @default false
+             */
+            enabled: boolean;
+            /**
+             * Schedule Start
+             * @default
+             */
+            schedule_start: string;
+            /**
+             * Early Release
+             * @default immediate
+             * @enum {string}
+             */
+            early_release: "immediate" | "scheduled";
         };
         /** ConsoleReviewWeek */
         ConsoleReviewWeek: {

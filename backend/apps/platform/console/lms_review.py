@@ -81,6 +81,13 @@ class ConsoleReviewBundle(Schema):
     enabled: bool
 
 
+class ConsoleReviewStagePaymentPlan(Schema):
+    model_config = ConfigDict(extra="forbid")
+    enabled: bool = False
+    schedule_start: str = Field("", max_length=10)
+    early_release: Literal["immediate", "scheduled"] = "immediate"
+
+
 class ConsoleCourseCurrencyPrice(Schema):
     model_config = ConfigDict(extra="forbid")
     currency: str = Field(..., pattern=r"^[A-Z]{3}$")
@@ -119,6 +126,7 @@ class ConsoleReviewData(Schema):
     full_course_tokens: StrictInt | None = Field(None, ge=0, le=1000000000)
     components: list[ConsoleReviewComponentPrice] = Field(..., max_length=10000)
     bundles: list[ConsoleReviewBundle] = Field(..., max_length=200)
+    stage_payment_plan: ConsoleReviewStagePaymentPlan | None = None
 
 
 class ConsoleReviewWeek(Schema):
