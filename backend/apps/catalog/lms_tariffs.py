@@ -2,7 +2,7 @@
 
 import hashlib
 import re
-from decimal import ROUND_CEILING, Decimal
+from decimal import ROUND_CEILING, Decimal, InvalidOperation
 from typing import Annotated, Literal
 
 from ninja import Field, Schema
@@ -22,14 +22,16 @@ UNITS = {
     "audio": TIME,
     "live_session": TIME,
     "recording_placeholder": TIME,
-    "reading": ("page", "word", "activity"),
-    "article": ("page", "word", "activity"),
+    "reading": ("word", "page", "activity"),
+    "article": ("word", "page", "activity"),
     "pdf": ("page", "activity"),
     "document": ("page", "activity"),
     "download": ("page", "activity"),
     "presentation": ("slide", "activity"),
     "powerpoint": ("slide", "activity"),
     "quiz": ("question", "page", "activity"),
+    "assignment": ("hour", "minute", "task", "activity"),
+    "reflection": ("word", "activity"),
 }
 
 
@@ -38,7 +40,7 @@ class TariffSchema(Schema):
 
 
 class ActivityRate(TariffSchema):
-    unit: Literal["minute", "hour", "page", "slide", "question", "word", "activity"]
+    unit: Literal["minute", "hour", "page", "slide", "question", "word", "task", "activity"]
     block_size: StrictInt = Field(1, ge=1, le=100000)
     charging: Literal["blocks", "proportional"] = "blocks"
     rate: str = Field(pattern=r"^(?:0|[1-9][0-9]{0,8})(?:\.[0-9]{1,4})?$")
@@ -60,7 +62,9 @@ class TokenUnlockOffer(TariffSchema):
 class CourseTokenPolicy(TariffSchema):
     rules: dict[str, ActivityRate] = Field(default_factory=dict, max_length=100)
     overrides: dict[str, StrictInt] = Field(default_factory=dict, max_length=10000)
-    quantities: dict[str, StrictInt] = Field(default_factory=dict, max_length=10000)
+    quantities: dict[str, Annotated[float, Field(strict=True, gt=0, le=LIMIT, allow_inf_nan=False)]] = Field(
+        default_factory=dict, max_length=10000
+    )
     review_reason: str = Field("", max_length=300)
     use_activity_total: bool = False
     review_hash: str = Field("", max_length=64)
@@ -159,33 +163,113 @@ def measure_file(row, component_id):
     return totals
 
 
-def quantity(item, unit, metrics):
+def pricing_kind(item):
+    from urllib.parse import urlsplit
+
+    if item["type"] == "reading" and any(
+        asset.get("kind") in {"reading", "document"}
+        and urlsplit(asset.get("uri", "")).path.lower().endswith(".pdf")
+        for asset in item.get("assets", [])
+    ):
+        return "pdf"
+    return item["type"]
+
+
+def positive_number(value):
+    if isinstance(value, bool) or value is None:
+        return None
+    try:
+        number = Decimal(str(value))
+    except (InvalidOperation, ValueError):
+        return None
+    return number if number.is_finite() and 0 < number <= LIMIT else None
+
+
+def study_seconds(item):
+    settings = item.get("settings") or {}
+    if item["type"] == "assignment":
+        policy = item.get("work_requirements") or {}
+        for value in (policy.get("expected_otjh"), item.get("expected_otjh")):
+            hours = positive_number(value)
+            if hours is not None:
+                return hours * 3600, "LMS expected assignment study hours"
+    for key, multiplier in (("durationSeconds", 1), ("durationMinutes", 60)):
+        value = positive_number(settings.get(key))
+        if value is not None and value * multiplier <= 7 * 86400:
+            return value * multiplier, "LMS activity duration"
+    return None, None
+
+
+def measurement(item, unit, metrics):
     settings = item.get("settings") or {}
     if unit == "activity":
-        return Decimal(1)
+        return Decimal(1), "Fixed price for this activity"
     if unit == "word":
         from core import html
 
-        body = item.get("local_body", settings.get("readingContent", ""))
+        body = item.get("local_body", settings.get("readingContent") or settings.get("lessonContent") or "")
         words = re.sub(
             r"</?(?:p|div|li|br|h[1-6]|tr|td|section)\b[^>]*>", " ", body or "", flags=re.IGNORECASE
         )
-        return positive(len(html.plain(words, limit=len(words)).split()))
+        return positive(len(html.plain(words, limit=len(words)).split())), "Words in saved activity text"
     if unit in ("minute", "hour"):
-        seconds = lms_review.duration(item)
-        return Decimal(seconds) / (60 if unit == "minute" else 3600) if seconds else None
+        seconds, source = study_seconds(item)
+        return (seconds / (60 if unit == "minute" else 3600) if seconds is not None else None), source
+    if unit == "task":
+        from apps.learning.lms_work_rules.assignment_topics import topic_has_content
+
+        topics = (item.get("work_requirements") or {}).get("topics") or []
+        identities = {
+            str(topic["id"])
+            for topic in topics
+            if isinstance(topic, dict) and topic.get("id") is not None and topic_has_content(topic)
+        }
+        return positive(len(identities)), "Authored assignment tasks"
     quiz = item.get("quiz_summary") or {}
     if unit == "question":
-        return positive(quiz.get("question_count"))
+        return positive(quiz.get("question_count")), "Authored quiz questions"
     if unit == "page" and item["type"] == "quiz":
         # The LearnHub quiz player delivers one question per page.
         return (
             positive(quiz.get("page_count"))
             or positive(settings.get("pageCount"))
             or positive(quiz.get("question_count"))
-        )
+        ), "Authored quiz pages"
     key = "slideCount" if unit == "slide" else "pageCount"
-    return positive(settings.get(key)) or positive(metrics.get(unit))
+    declared = positive(settings.get(key))
+    if declared is not None:
+        return declared, "LMS declared " + unit + " count"
+    return positive(metrics.get(unit)), "Saved original-file " + unit + " count"
+
+
+def quantity(item, unit, metrics):
+    return measurement(item, unit, metrics)[0]
+
+
+def missing_measurement(item, unit, can_measure):
+    if unit in ("hour", "minute"):
+        if item["type"] == "assignment":
+            return "Expected assignment hours are unavailable in this saved activity. Enter reviewed study time or choose task or activity pricing."
+        return "The activity has no recorded duration. Enter a reviewed duration or choose activity pricing."
+    if unit == "task":
+        return "Assignment task definitions are unavailable or empty in this saved activity. Enter a reviewed task count or choose activity pricing."
+    if unit == "word":
+        return "Activity text is unavailable in this saved data. Enter a reviewed word count or choose activity pricing."
+    if unit == "question":
+        return (
+            "The saved quiz has no usable question count. Enter a reviewed count or choose activity pricing."
+        )
+    if can_measure:
+        return (
+            "This original file has no saved "
+            + unit
+            + " count. Read its file count or enter a reviewed quantity."
+        )
+    return (
+        "No usable "
+        + unit
+        + " count or measurable original file is available. Enter a reviewed quantity or price."
+    )
 
 
 def preview(row, payload, policy):
@@ -198,6 +282,9 @@ def preview(row, payload, policy):
     rows, sections, evidence = [], {}, []
     for item in payload["components"]:
         key, kind = item["id"], item["type"]
+        classified = pricing_kind(item)
+        if classified in rules:
+            kind = classified
         if kind not in rules or item.get("local_removed") or item.get("local_hidden"):
             continue
         if kind == "quiz" and not (item.get("quiz_summary") or {}).get("question_count"):
@@ -212,11 +299,16 @@ def preview(row, payload, policy):
         cached = measured.get(key)
         metrics = cached.metrics if cached and cached.revision == file_revision(row, item) else {}
         entered = policy.get("quantities", {}).get(key)
-        if entered is not None and not positive(entered):
-            raise ServiceError("invalid_quantity", "Enter a positive reviewed quantity.")
-        amount = (
-            entered if entered is not None else quantity(item, rule["unit"], metrics.get("counts", metrics))
-        )
+        amount, source = measurement(item, rule["unit"], metrics.get("counts", metrics))
+        if entered is not None:
+            amount = positive_number(entered)
+            if amount is None:
+                raise ServiceError("invalid_quantity", "Enter a positive reviewed quantity.")
+            if rule["unit"] not in ("minute", "hour") and amount != amount.to_integral_value():
+                raise ServiceError(
+                    "invalid_quantity", "Use a whole-number count for pages, slides, questions and tasks."
+                )
+            source = "Manually reviewed quantity"
         if rule["unit"] in ("page", "slide") or key in overrides or entered is not None:
             evidence.append((key, file_revision(row, item), metrics.get("files", [])))
         price = overrides.get(key)
@@ -231,7 +323,7 @@ def preview(row, payload, policy):
             denominator = rule.get("block_size", 1)
             numerator = Decimal(amount)
             if entered is None and rule["unit"] in ("minute", "hour"):
-                numerator = Decimal(lms_review.duration(item))
+                numerator = study_seconds(item)[0]
                 denominator *= 60 if rule["unit"] == "minute" else 3600
             if rule.get("charging", "blocks") == "blocks":
                 blocks = (numerator / denominator).to_integral_value(rounding=ROUND_CEILING)
@@ -243,6 +335,9 @@ def preview(row, payload, policy):
             basis = "missing"
         if price is not None and price > LIMIT:
             raise ServiceError("price_too_large", "Reduce the rate for this activity.")
+        can_measure = rule["unit"] in ("page", "slide") and any(
+            document_asset(asset) for asset in item.get("assets", [])
+        )
         section = sections.setdefault(item["week_id"], {"total": 0, "missing": 0})
         section["total"] += price or 0
         section["missing"] += int(price is None)
@@ -256,12 +351,26 @@ def preview(row, payload, policy):
                 "quantity": float(amount) if amount else None,
                 "token_price": price,
                 "basis": basis,
-                "can_measure": rule["unit"] in ("page", "slide")
-                and any(document_asset(a) for a in item.get("assets", [])),
+                "can_measure": can_measure,
+                "measurement_source": "Manually reviewed price"
+                if basis == "reviewed"
+                else source
+                if amount is not None
+                else None,
+                "missing_reason": missing_measurement(item, rule["unit"], can_measure)
+                if price is None
+                else None,
             }
         )
     fingerprint = lms_review.digest(
-        [rules, evidence, [(r["id"], r["unit"], r["quantity"], r["token_price"], r["basis"]) for r in rows]]
+        [
+            rules,
+            evidence,
+            [
+                (r["id"], r["unit"], r["quantity"], r["token_price"], r["basis"], r["measurement_source"])
+                for r in rows
+            ],
+        ]
     )
     return {
         "items": rows,

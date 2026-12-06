@@ -21,6 +21,108 @@ class ActivityRateTests(SchemaTransactionTestCase):
     def policy(self, rules, **options):
         return lms_tariffs.CourseTokenPolicy(rules=rules, **options).model_dump(mode="json")
 
+    def test_assignment_hours_tasks_and_reviewed_fractional_time_use_saved_definitions(self):
+        assignment = {
+            "id": "assignment",
+            "week_id": "w",
+            "type": "assignment",
+            "title": "Saved work",
+            "settings": {"durationMinutes": 1},
+            "work_requirements": {
+                "expected_otjh": "3.5",
+                "topics": [
+                    {"id": "1", "question": "Explain the result"},
+                    {"id": "2", "instructions": "Compare evidence"},
+                    {"id": "2", "instructions": "Same task"},
+                    {"id": "3", "name": "Empty placeholder"},
+                ],
+            },
+            "response": {"hours": 100},
+        }
+        original = deepcopy(assignment)
+        payload = {"components": [assignment]}
+        policy = self.policy({"assignment": {"unit": "hour", "rate": "4", "charging": "proportional"}})
+        result = lms_tariffs.preview(self.row, payload, policy)
+        self.assertEqual(result["total"], 14)
+        self.assertEqual(result["items"][0]["quantity"], 3.5)
+        self.assertEqual(result["items"][0]["measurement_source"], "LMS expected assignment study hours")
+        policy["quantities"] = {"assignment": 0.5}
+        self.assertEqual(lms_tariffs.preview(self.row, payload, policy)["total"], 2)
+        policy = self.policy({"assignment": {"unit": "task", "rate": "4"}})
+        self.assertEqual(lms_tariffs.preview(self.row, payload, policy)["total"], 8)
+        assignment["work_requirements"] = {}
+        assignment["settings"] = {}
+        assignment["expected_otjh"] = "2.25"
+        policy = self.policy({"assignment": {"unit": "hour", "rate": "4", "charging": "proportional"}})
+        self.assertEqual(lms_tariffs.preview(self.row, payload, policy)["total"], 9)
+        del assignment["expected_otjh"]
+        result = lms_tariffs.preview(self.row, payload, policy)
+        self.assertIsNone(result["items"][0]["token_price"])
+        self.assertIn("Expected assignment hours", result["items"][0]["missing_reason"])
+        self.assertEqual(original["work_requirements"]["expected_otjh"], "3.5")
+        self.assertEqual(assignment["response"], original["response"])
+
+    def test_quiz_groups_of_ten_and_missing_text_reasons(self):
+        quizzes = [
+            {
+                "id": str(count),
+                "week_id": "w",
+                "type": "quiz",
+                "title": "Quiz",
+                "quiz_summary": {"question_count": count},
+            }
+            for count in (20, 25)
+        ]
+        policy = self.policy({"quiz": {"unit": "question", "block_size": 10, "rate": "5"}})
+        result = lms_tariffs.preview(self.row, {"components": quizzes}, policy)
+        self.assertEqual([item["token_price"] for item in result["items"]], [10, 15])
+        policy["rules"]["quiz"]["charging"] = "proportional"
+        result = lms_tariffs.preview(self.row, {"components": quizzes}, policy)
+        self.assertEqual([item["token_price"] for item in result["items"]], [10, 13])
+        policy["quantities"] = {"20": 2.5}
+        with self.assertRaisesMessage(ServiceError, "whole-number count"):
+            lms_tariffs.preview(self.row, {"components": quizzes}, policy)
+        text = {
+            "id": "text",
+            "week_id": "w",
+            "type": "reading",
+            "title": "Text",
+            "settings": {"lessonContent": "<p>one two</p><p>three</p>"},
+        }
+        policy = self.policy({"reading": {"unit": "word", "block_size": 2, "rate": "3"}})
+        self.assertEqual(lms_tariffs.preview(self.row, {"components": [text]}, policy)["total"], 6)
+        text["settings"] = {}
+        result = lms_tariffs.preview(self.row, {"components": [text]}, policy)
+        self.assertIn("text is unavailable", result["items"][0]["missing_reason"])
+
+    def test_pdf_rule_prices_original_once_and_preserves_legacy_reading_rule(self):
+        pdf = {
+            "id": "pdf",
+            "title": "Saved PDF",
+            "week_id": "w",
+            "type": "reading",
+            "settings": {"pageCount": 3, "readingContent": "<p>one two</p>"},
+            "assets": [{"kind": "reading", "uri": "saved/BOOK.PDF?version=1"}],
+        }
+        text = {
+            "id": "text",
+            "title": "Saved text",
+            "week_id": "w",
+            "type": "reading",
+            "settings": {"readingContent": "<p>one two three</p>"},
+        }
+        payload = {"components": [pdf, text]}
+        original = deepcopy(payload)
+        policy = self.policy({"reading": {"unit": "word", "rate": "1"}, "pdf": {"unit": "page", "rate": "2"}})
+        result = lms_tariffs.preview(self.row, payload, policy)
+        self.assertEqual(
+            [(item["kind"], item["token_price"]) for item in result["items"]], [("pdf", 6), ("reading", 3)]
+        )
+        self.assertEqual(result["total"], 9)
+        legacy = self.policy({"reading": {"unit": "page", "rate": "2"}})
+        self.assertEqual(lms_tariffs.preview(self.row, {"components": [pdf]}, legacy)["total"], 6)
+        self.assertEqual(payload, original)
+
     def test_round_once_units_hidden_and_missing(self):
         def item(key, kind, **data):
             return {"id": key, "title": key, "week_id": "w", "type": kind, **data}

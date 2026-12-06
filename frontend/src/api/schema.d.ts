@@ -26535,7 +26535,7 @@ export interface components {
              * Unit
              * @enum {string}
              */
-            unit: "minute" | "hour" | "page" | "slide" | "question" | "word" | "activity";
+            unit: "minute" | "hour" | "page" | "slide" | "question" | "word" | "task" | "activity";
             /**
              * Block Size
              * @default 1
@@ -26593,6 +26593,10 @@ export interface components {
             basis: "measured" | "missing" | "reviewed" | "reviewed_quantity";
             /** Can Measure */
             can_measure: boolean;
+            /** Measurement Source */
+            measurement_source?: string | null;
+            /** Missing Reason */
+            missing_reason?: string | null;
         };
         /** TariffPreviewOut */
         TariffPreviewOut: {
@@ -26809,6 +26813,8 @@ export interface components {
         };
         /** ConsoleReviewActivity */
         ConsoleReviewActivity: {
+            /** Pricing Kind */
+            pricing_kind?: string | null;
             /** Id */
             id: string;
             /** Week Id */

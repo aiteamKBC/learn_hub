@@ -7,9 +7,19 @@ export type Rate = components['schemas']['ActivityRate']
 export type TokenOffer = components['schemas']['TokenUnlockOffer']
 export type RatePreview = components['schemas']['TariffPreviewOut']
 
+export function activityRuleKey(activity: { kind: string; pricing_kind?: string | null }, rules: Record<string, Rate>) {
+  return activity.pricing_kind && rules[activity.pricing_kind] ? activity.pricing_kind : activity.kind
+}
+
 export function activityRateError(rule: Rate): string | null {
   if (!Number.isInteger(rule.block_size) || rule.block_size < 1 || rule.block_size > 100000) return 'Enter a whole number of units from 1 to 100,000.'
   if (!/^(?:0|[1-9][0-9]{0,8})(?:\.[0-9]{1,4})?$/.test(rule.rate) || Number(rule.rate) <= 0) return 'Enter a positive token rate with up to four decimal places.'
+  return null
+}
+
+export function reviewedQuantityError(unit: string, value: number): string | null {
+  if (!Number.isFinite(value) || value <= 0 || value > 1000000000) return 'Enter a positive reviewed quantity up to one billion.'
+  if (unit !== 'minute' && unit !== 'hour' && !Number.isInteger(value)) return 'Use a whole-number count for this unit.'
   return null
 }
 
