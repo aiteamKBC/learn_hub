@@ -79,6 +79,7 @@ class FxRate(BaseModel):
 
 
 class PriceTier(BaseModel):
+    is_template = models.BooleanField(default=True)
     name = models.CharField(max_length=40, unique=True)  # "Tier 5"
     gbp_minor = models.PositiveIntegerField()  # base price in pence
     sort_order = models.PositiveSmallIntegerField(default=0)
