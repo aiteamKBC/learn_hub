@@ -591,9 +591,7 @@ def _apply_offers(row, data, payload):
 
 
 @transaction.atomic
-def publish(
-    *, source_id, expected_version, actor, reason, request=None, allow_unresolved_warnings=False
-):
+def publish(*, source_id, expected_version, actor, reason, request=None, allow_unresolved_warnings=False):
     from apps.commerce import pricing_service
     from apps.commerce.models import CoursePrice, PriceTier
 
@@ -634,9 +632,7 @@ def publish(
     from .lms_token_campaigns import publish_terms
 
     data = deepcopy(saved["data"])
-    apply_review(
-        row, data, payload, publishing=True, allow_unreviewed=allow_unresolved_warnings
-    )
+    apply_review(row, data, payload, publishing=True, allow_unreviewed=allow_unresolved_warnings)
     terms = publish_terms(row, data, payload)
     validate_data(data, payload)
     from .lms_course_setup import publication_issues

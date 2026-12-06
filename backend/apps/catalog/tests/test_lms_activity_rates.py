@@ -154,7 +154,9 @@ class ActivityRateTests(SchemaTransactionTestCase):
         self.assertNotEqual(result["review_hash"], next_result["review_hash"])
 
     def test_manual_price_override_resolves_missing_measurement_and_updates_activity_total(self):
-        outline = {"components": [{"id": "read", "title": "Unmeasured reading", "week_id": "w", "type": "reading"}]}
+        outline = {
+            "components": [{"id": "read", "title": "Unmeasured reading", "week_id": "w", "type": "reading"}]
+        }
         policy = self.policy(
             {"reading": {"unit": "word", "rate": "2"}},
             overrides={"read": 3},
@@ -176,7 +178,9 @@ class ActivityRateTests(SchemaTransactionTestCase):
         self.assertEqual(data["full_course_tokens"], 3)
 
     def test_missing_measurement_can_publish_only_after_explicit_acknowledgement(self):
-        outline = {"components": [{"id": "read", "title": "Unmeasured reading", "week_id": "w", "type": "reading"}]}
+        outline = {
+            "components": [{"id": "read", "title": "Unmeasured reading", "week_id": "w", "type": "reading"}]
+        }
         policy = self.policy({"reading": {"unit": "word", "rate": "2"}})
         preview = lms_tariffs.preview(self.row, outline, policy)
         policy["review_hash"] = preview["review_hash"]

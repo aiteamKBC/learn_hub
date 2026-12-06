@@ -77,7 +77,11 @@ def publish(row, *, visible, revision_id=None, actor, allow_unresolved_warnings=
             or row.archived_at
             or not revision.supported
             or (
-                (errors or row.delivery_kind == "review" or (not is_live(revision) and row.delivery_kind != "recorded"))
+                (
+                    errors
+                    or row.delivery_kind == "review"
+                    or (not is_live(revision) and row.delivery_kind != "recorded")
+                )
                 and not allow_unresolved_warnings
             )
         ):
