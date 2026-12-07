@@ -170,7 +170,7 @@ def reconcile(access, component, *, scope=None, sessions=None, touch_access=Fals
     from .lms_completion import reviewed
     from .lms_reflection import required
 
-    completed = valid and (override or not required(component) or reviewed(access, component["id"]))
+    completed = valid and (override or not required(component, access) or reviewed(access, component["id"]))
     progress = LmsProgress.objects.filter(
         access=access, revision=access.revision, component_id=component["id"]
     ).first()

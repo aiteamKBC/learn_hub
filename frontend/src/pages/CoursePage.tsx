@@ -461,7 +461,7 @@ export function CoursePage() {
         </nav>
 
         <div className="mt-6 grid min-w-0 grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,7fr)_minmax(320px,3fr)] lg:items-start xl:grid-cols-[minmax(0,7fr)_minmax(360px,3fr)] xl:gap-7">
-          <section aria-labelledby="course-title" className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-6 lg:col-span-2 xl:grid-cols-[400px_minmax(0,1fr)] xl:items-center xl:gap-7">
+          <section aria-labelledby="course-title" className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-6 lg:col-start-1 lg:row-start-1 xl:grid-cols-[400px_minmax(0,1fr)] xl:items-center xl:gap-7">
             <div className="relative isolate aspect-[1.84/1] overflow-hidden rounded-2xl bg-nav shadow-sm" style={{ viewTransitionName: 'course-cover' }}>
               <CourseThumb src={c.thumbnail_url} title={c.title} category={c.category} className="absolute inset-0 size-full rounded-none" />
               {firstPreview ? (
@@ -498,9 +498,9 @@ export function CoursePage() {
             <TeamBuy courseId={c.id} title={c.title} />
           </aside>
 
-          <div className="min-w-0 lg:col-span-2 lg:row-start-2">{!lmsCurriculum.data?.source_course_id && !lmsCurriculum.isLoading ? <CourseStats course={c} /> : null}</div>
+          <div className="min-w-0 lg:col-start-1 lg:row-start-2">{!lmsCurriculum.data?.source_course_id && !lmsCurriculum.isLoading ? <CourseStats course={c} /> : null}</div>
 
-          <nav aria-label="Course sections" className="min-w-0 overflow-x-auto border-b border-border scrollbar-none lg:col-span-2 lg:row-start-3">
+          <nav aria-label="Course sections" className="min-w-0 overflow-x-auto border-b border-border scrollbar-none lg:col-start-1 lg:row-start-3">
             <div className="flex min-w-max">
               {tabs.map(([href, label, Icon]) => <a key={href} href={href} aria-current={activeSection === href ? 'page' : undefined} onClick={() => setActiveSection(href)} className={cn('flex items-center gap-2 border-b-2 px-4 py-3.5 text-[15px] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-primary', activeSection === href ? 'border-primary bg-primary-soft/60 text-primary' : 'border-transparent text-text hover:border-primary/40 hover:text-primary')}><Icon className="size-5" />{label}</a>)}
             </div>

@@ -18,7 +18,14 @@ from .lms_work_rules.reflection_policy import engine, reflection_checks
 from .lms_work_schemas import LmsReflectionAnswers
 
 
-def required(component):
+def required(component, access=None):
+    """Whether this activity needs a reflection before it counts as complete.
+
+    Reflections belong to company (B2B) learning only: a personal (B2C) access, which
+    has no company, never asks for one, so its activities complete without it. Called
+    without an access (course-level publication checks), only the activity is judged."""
+    if access is not None and access.org_id is None:
+        return False
     return component["type"] != "assignment" and (
         component["type"] == "reflection"
         or any(
@@ -41,7 +48,7 @@ def work_component(access, component_id, *, refresh=False):
             status=409,
         )
     component = component_for(access, component_id, refresh=refresh)
-    if not required(component):
+    if not required(component, access):
         raise ServiceError(
             "not_reflection", "This activity does not require a reflection workflow.", status=404
         )

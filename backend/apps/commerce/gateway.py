@@ -84,18 +84,26 @@ def create_payment_intent(
     return {"id": pi.id, "client_secret": pi.client_secret, "status": pi.status}
 
 
+def _plain(obj) -> dict:
+    """Stripe metadata as a plain dict. stripe-python 12+ returns StripeObject, which
+    dict() can no longer iterate; to_dict() is the supported conversion."""
+    if not obj:
+        return {}
+    return obj.to_dict() if hasattr(obj, "to_dict") else dict(obj)
+
+
 def retrieve_payment_intent(pi_id: str) -> dict:
     pi = _client().v1.payment_intents.retrieve(pi_id)
     return {"id": pi.id, "status": pi.status, "amount": pi.amount,
             "amount_received": pi.amount_received, "currency": pi.currency or "",
-            "metadata": dict(pi.metadata or {})}  # fmt: skip
+            "metadata": _plain(pi.metadata)}  # fmt: skip
 
 
 def retrieve_checkout_session(session_id: str) -> dict:
     s = _client().v1.checkout.sessions.retrieve(session_id)
     return {"id": s.id, "url": s.url, "status": s.status, "payment_status": s.payment_status,
             "payment_intent": s.payment_intent or "",
-            "amount_total": s.amount_total, "currency": s.currency or "", "metadata": dict(s.metadata or {})}  # fmt: skip
+            "amount_total": s.amount_total, "currency": s.currency or "", "metadata": _plain(s.metadata)}  # fmt: skip
 
 
 def refund(*, payment_intent: str, amount: int, idempotency_key: str) -> str:
