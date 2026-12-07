@@ -54,6 +54,8 @@ def configure_plan(
     retry_interval_days: int | None,
     stages: list[dict],
     enabled: bool,
+    source_material=None,
+    source_outline=None,
 ) -> CourseInstalmentPlan:
     from .models import Currency
 
@@ -74,9 +76,12 @@ def configure_plan(
         )
     if not stages:
         raise ServiceError("stages_required", "Add and map at least one named content stage.")
-    from apps.catalog.lms_selection import approved_scope, references
+    from apps.catalog.lms_selection import approved_scope, material_for, references
 
-    source_material, source_outline = references(course, refresh=True)
+    if source_outline is None:
+        source_material, source_outline = references(course, refresh=True)
+    elif source_material is None:
+        source_material = material_for(course)
     source_scope = approved_scope(course) if source_material else None
     live_keys = (
         {

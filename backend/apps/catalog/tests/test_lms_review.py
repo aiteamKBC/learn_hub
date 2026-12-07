@@ -250,6 +250,20 @@ class LmsReviewTests(SchemaTransactionTestCase):
         self.assertFalse(self.row.is_public)
         self.assertFalse(CoursePrice.objects.filter(course=self.row.course).exists())
 
+    def test_explicit_unresolved_warning_acknowledgement_allows_publication(self):
+        state = self.save()
+        with patch("apps.catalog.lms_readiness.review", return_value=(["missing_media:c1"], None)):
+            result = lms_review.publish(
+                source_id=self.row.pk,
+                expected_version=state["version"],
+                actor=self.staff,
+                reason="Reviewed course for publication",
+                allow_unresolved_warnings=True,
+            )
+        self.row.refresh_from_db()
+        self.assertTrue(result["is_public"])
+        self.assertTrue(self.row.is_public)
+
     def test_a_cash_tier_change_after_review_cannot_silently_change_the_published_price(self):
         from apps.commerce.models import PriceTier
 

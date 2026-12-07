@@ -74,6 +74,13 @@ class LmsCashPricingTests(SchemaTransactionTestCase):
     def quote(self, code="GBP", country="", now=None):
         return pricing.quote([self.row.course_id], code, country=country, now=now)[self.row.course_id]
 
+    def test_publication_creates_a_private_price_with_template_flag(self):
+        result = self.publish()
+        self.assertTrue(result["is_public"])
+        tier = CoursePrice.objects.select_related("tier").get(course_id=self.row.course_id).tier
+        self.assertFalse(tier.is_template)
+        self.assertEqual(tier.gbp_minor, self.spec["amount_minor"])
+
     def test_draft_has_no_financial_writes_and_incomplete_price_can_be_saved(self):
         before = (PriceTier.objects.count(), Promotion.objects.count(), RegionalPrice.objects.count())
         self.save(cash_price="manual", pricing={**self.spec, "amount_minor": None})

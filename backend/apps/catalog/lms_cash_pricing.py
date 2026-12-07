@@ -267,7 +267,9 @@ def apply(row, data):
         or Course.objects.filter(cash_price_tier=tier).exclude(pk=row.course_id).exists()
     )
     if not tier or shared or not previous or previous.tier_id != tier.pk:
-        tier = PriceTier.objects.create(name=f"{row.title[:22]} {uuid4().hex[:16]}", gbp_minor=gbp_minor)
+        tier = PriceTier.objects.create(
+            name=f"{row.title[:22]} {uuid4().hex[:16]}", gbp_minor=gbp_minor, is_template=False
+        )
         # Preserve stable FX prices when only optional settings were edited.
         if previous and previous.tier_id and previous.tier.gbp_minor == gbp_minor:
             PriceTierAmount.objects.bulk_create(

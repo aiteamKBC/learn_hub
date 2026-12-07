@@ -41,6 +41,30 @@ class LmsPublicTokenOffersOut(Schema):
     token_quote: LmsTokenQuoteOut | None = None
 
 
+class LmsCurriculumActivityOut(Schema):
+    id: str
+    title: str
+    kind: str
+    token_price: int | None = None
+
+
+class LmsCurriculumSectionOut(Schema):
+    id: str
+    title: str
+    activities: list[LmsCurriculumActivityOut]
+
+
+class LmsCurriculumStageOut(Schema):
+    id: str
+    title: str
+    sections: list[LmsCurriculumSectionOut]
+
+
+class LmsPublicCurriculumOut(Schema):
+    source_course_id: UUID | None = None
+    stages: list[LmsCurriculumStageOut] = []
+
+
 class LmsTokenUnlockIn(Schema):
     model_config = ConfigDict(extra="forbid")
     expected_version: StrictInt = Field(..., ge=1)
@@ -60,6 +84,104 @@ class LmsTokenUnlockOut(Schema):
 
 
 def register(router):
+    @router.get("/lms-offers/{course_id}/curriculum", response=LmsPublicCurriculumOut, auth=None)
+    def lms_public_curriculum(request, course_id: UUID):
+        from apps.learning.lms_services import content_outline
+        from core import html
+
+        sources = list(
+            LmsCourse.objects.filter(
+                course_id=course_id,
+                course__owner_org__isnull=True,
+                course__status="published",
+                course__deleted_at__isnull=True,
+                is_public=True,
+                archived_at__isnull=True,
+                source_present=True,
+                published_revision__supported=True,
+            ).select_related("published_revision", "connection")[:2]
+        )
+        if len(sources) != 1:
+            return {"stages": []}
+        source = sources[0]
+        payload = content_outline(source, source.published_revision)
+        visible = [
+            item
+            for item in payload["components"]
+            if not item.get("local_hidden") and not item.get("local_removed")
+        ]
+        prices = {
+            offer.component_ids[0]: offer.token_price
+            for offer in LmsTokenOffer.objects.filter(
+                source_course=source, course_id=course_id, is_active=True
+            ).only("component_ids", "token_price")
+            if len(offer.component_ids) == 1
+        }
+        saved = (source.mapping_info.get("review_workspace") or {}).get("base_data") or {}
+        bundles = saved.get("bundles") or []
+        assigned = set()
+        stages = []
+        for index, bundle in enumerate(bundles):
+            ids = set(bundle.get("component_ids") or []) - assigned
+            assigned.update(ids)
+            sections = []
+            for week in payload["weeks"]:
+                activities = [
+                    {
+                        "id": item["id"],
+                        "title": html.plain(item.get("title", ""), 160),
+                        "kind": item.get("type", "activity"),
+                        "token_price": prices.get(item["id"]),
+                    }
+                    for item in visible
+                    if item["week_id"] == week["id"] and item["id"] in ids
+                ]
+                if activities:
+                    sections.append(
+                        {
+                            "id": week["id"],
+                            "title": html.plain(week.get("title", ""), 160),
+                            "activities": activities,
+                        }
+                    )
+            if sections:
+                stages.append(
+                    {
+                        "id": str(bundle.get("offer_id") or index),
+                        "title": html.plain(bundle.get("title", ""), 160),
+                        "sections": sections,
+                    }
+                )
+        remaining = []
+        for week in payload["weeks"]:
+            activities = [
+                {
+                    "id": item["id"],
+                    "title": html.plain(item.get("title", ""), 160),
+                    "kind": item.get("type", "activity"),
+                    "token_price": prices.get(item["id"]),
+                }
+                for item in visible
+                if item["week_id"] == week["id"] and item["id"] not in assigned
+            ]
+            if activities:
+                remaining.append(
+                    {
+                        "id": week["id"],
+                        "title": html.plain(week.get("title", ""), 160),
+                        "activities": activities,
+                    }
+                )
+        if remaining:
+            stages.append(
+                {
+                    "id": "unassigned",
+                    "title": "Other course content" if stages else "Course content",
+                    "sections": remaining,
+                }
+            )
+        return {"source_course_id": source.pk, "stages": stages}
+
     @router.get("/lms-offers/{course_id}", response=LmsPublicTokenOffersOut, auth=None)
     def lms_public_token_offers(request, course_id: UUID, cursor: UUID | None = None):
         from .lms_token_sales import owned_access

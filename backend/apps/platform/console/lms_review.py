@@ -81,6 +81,13 @@ class ConsoleReviewBundle(Schema):
     enabled: bool
 
 
+class ConsoleReviewStagePaymentPlan(Schema):
+    model_config = ConfigDict(extra="forbid")
+    enabled: bool = False
+    schedule_start: str = Field("", max_length=10)
+    early_release: Literal["immediate", "scheduled"] = "immediate"
+
+
 class ConsoleCourseCurrencyPrice(Schema):
     model_config = ConfigDict(extra="forbid")
     currency: str = Field(..., pattern=r"^[A-Z]{3}$")
@@ -119,6 +126,7 @@ class ConsoleReviewData(Schema):
     full_course_tokens: StrictInt | None = Field(None, ge=0, le=1000000000)
     components: list[ConsoleReviewComponentPrice] = Field(..., max_length=10000)
     bundles: list[ConsoleReviewBundle] = Field(..., max_length=200)
+    stage_payment_plan: ConsoleReviewStagePaymentPlan | None = None
 
 
 class ConsoleReviewWeek(Schema):
@@ -293,6 +301,7 @@ class ConsoleReviewVersionIn(Schema):
 
 class ConsoleReviewPublishIn(ConsoleReviewVersionIn):
     reason: str = Field(..., min_length=8, max_length=500)
+    allow_unresolved_warnings: bool = False
 
 
 class ConsoleReviewActivityOut(Schema):
@@ -635,7 +644,13 @@ def lms_review_discard(request, source_id: UUID, data: ConsoleReviewVersionIn, c
 def lms_review_publish(request, source_id: UUID, data: ConsoleReviewPublishIn, compact: bool = False):
     staff(request)
     result = service.publish(source_id=source_id, actor=request.user, request=request, **data.model_dump())
-    audit_request(request, "lms_review.published", "lms_course", source_id, {"version": result["version"]})
+    audit_request(
+        request,
+        "lms_review.published",
+        "lms_course",
+        source_id,
+        {"version": result["version"], "allow_unresolved_warnings": data.allow_unresolved_warnings},
+    )
     return review_out(source_id, service.compact(result) if compact else result)
 
 

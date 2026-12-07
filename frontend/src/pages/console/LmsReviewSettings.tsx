@@ -54,17 +54,42 @@ export function ReviewPricing({ workspace, data, change, onEditing, onInstalment
   const pendingTotal = data.token_policy?.use_activity_total && !data.token_policy.review_hash
   const prices = new Map(data.components.map(item => [item.component_id, item]))
   const setPrice = (id: string, value: string) => change({ ...data, components: data.components.map(item => item.component_id === id ? { ...item, token_price: value === '' ? null : Number(value) } : item) })
+  const setReviewedPrice = (id: string, value: string) => {
+    const policy = data.token_policy
+    if (!policy) return
+    const overrides = { ...policy.overrides }
+    let price: number | null = null
+    if (value === '') delete overrides[id]
+    else {
+      const parsed = Number(value)
+      if (!Number.isSafeInteger(parsed) || parsed < 0 || parsed > 1_000_000_000) return
+      overrides[id] = parsed
+      price = parsed
+    }
+    change({ ...data, components: data.components.map(item => item.component_id === id ? { ...item, token_price: price } : item), token_policy: { ...policy, overrides, review_reason: policy.review_reason || 'Admin reviewed activity token price.', review_hash: '' } })
+  }
+  const unresolvedPrices = workspace.activities.filter(item => {
+    const key = activityRuleKey(item, data.token_policy?.rules ?? {})
+    return !!data.token_policy?.rules?.[key] && data.token_policy.overrides?.[item.id] === undefined && prices.get(item.id)?.token_price == null && !item.hidden && !item.removed
+  }).length
+  const activitySubtotal = data.components.reduce((sum, item) => sum + (data.token_policy?.overrides?.[item.component_id] ?? item.token_price ?? 0), 0)
   return <div className="grid gap-5">
     <CourseCashPricing workspace={workspace} data={data} change={change} />
     <Card className="grid gap-5 p-5 sm:p-7"><h2 className="text-xl font-semibold">Other purchase options</h2><Field label="Whole course token price (optional)">{props => <Input {...props} type="number" min={0} max={1000000000} disabled={!!data.token_policy?.use_activity_total} value={pendingTotal ? '' : data.full_course_tokens ?? ''} placeholder={pendingTotal ? 'Awaiting calculated activity total' : 'Not offered for tokens'} onChange={event => change({ ...data, full_course_tokens: event.target.value === '' ? null : Number(event.target.value) })} />}</Field><TokenCashEquivalent tokens={pendingTotal ? null : data.full_course_tokens} />{pendingTotal && <p role="status" className="text-sm text-muted">Calculate and apply all activity prices to set the whole-course token total.</p>}<p className="text-sm text-muted">Manage token value and packs separately from this course. <Link className="text-primary underline underline-offset-4" to="/console/token-pricing" target="_blank" rel="noopener noreferrer">Open token pricing in a new tab</Link></p><Field label="Delivery offered to our learners">{props => <NativeSelect {...props} value={data.presentation.delivery_kind} onChange={event => change({ ...data, presentation: { ...data.presentation, delivery_kind: event.target.value } })}><option value="review">Needs review</option><option value="live">Live sessions</option><option value="mix">Live sessions and recordings</option><option value="recorded">Recordings only</option></NativeSelect>}</Field><p className="text-sm text-muted">Individual activity and stage prices below are optional. Existing purchases keep their access.</p></Card>
     <CourseActivityRates workspace={workspace} data={data} change={change} />
     {!Object.keys(data.token_policy?.rules ?? {}).length && <CourseTokenAllocation workspace={workspace} data={data} change={change} />}
-    <Card className="p-5 sm:p-7"><h2 className="text-xl font-semibold">Activity token prices</h2><p className="mt-2 text-muted">Open a section to review its activity prices. Leave a price blank to include the activity only with course or stage access. Apply reviewed prices above to update this draft list. Activities with a pricing rule are adjusted in the rule preview.</p><div className="mt-6 divide-y divide-border">{workspace.weeks.map(week => {
+    <Card className="p-5 sm:p-7"><h2 className="text-xl font-semibold">Activity token prices</h2><p className="mt-2 text-muted">Open a section to review its activity prices. Leave a price blank to include the activity only with course or stage access. Apply reviewed prices above to update this draft list. Activities with a pricing rule are adjusted in the rule preview.</p>{Object.keys(data.token_policy?.rules ?? {}).length ? <p className="mt-3 rounded-xl bg-surface-2 p-4 text-sm">Priced activity subtotal: <strong>{activitySubtotal.toLocaleString()} tokens</strong>{unresolvedPrices ? ` · ${unresolvedPrices} activities still need review; the whole-course total is not changed until all are priced.` : ' · All measured prices are available.'}</p> : null}<div className="mt-6 divide-y divide-border">{workspace.weeks.map(week => {
       const open = pricingWeek === week.id
       const activities = workspace.activities.filter(item => item.week_id === week.id)
       return <section key={week.id} className="py-2">
         <h3><button type="button" className="flex min-h-12 w-full items-center justify-between gap-3 rounded-xl px-3 py-3 text-left font-semibold hover:bg-surface-2" aria-expanded={open} aria-controls={`pricing-week-${week.id}`} onClick={() => setPricingWeek(open ? '' : week.id)}><span className="min-w-0">{sectionTitle(week.title)}<span className="mt-1 block text-sm font-normal text-muted">{activities.length} activities</span></span><ChevronDown className={`size-5 shrink-0 transition-transform ${open ? 'rotate-180' : ''}`} /></button></h3>
-        <div id={`pricing-week-${week.id}`} hidden={!open} className="divide-y divide-border">{open ? activities.map(item => <div key={item.id} className="grid items-center gap-3 py-4 sm:grid-cols-[minmax(0,1fr)_180px]"><div className="min-w-0"><p className="font-medium">{item.title}</p><p className="mt-1 text-sm capitalize text-muted">{item.kind.replaceAll('_', ' ')} · {item.duration_seconds ? duration(item.duration_seconds) : prices.get(item.id)?.estimated_minutes ? `${prices.get(item.id)!.estimated_minutes}m estimate` : 'Duration not set'}</p></div><Input aria-label={`Token price for ${item.title}`} disabled={item.hidden || item.removed || !!data.token_policy?.rules?.[activityRuleKey(item, data.token_policy?.rules ?? {})]} type="number" min={0} max={1000000000} placeholder={data.token_policy?.rules?.[activityRuleKey(item, data.token_policy?.rules ?? {})] ? "Needs review" : "Course only"} value={prices.get(item.id)?.token_price ?? ''} onChange={event => setPrice(item.id, event.target.value)} /></div>) : null}</div>
+        <div id={`pricing-week-${week.id}`} hidden={!open} className="divide-y divide-border">{open ? activities.map(item => {
+          const rule = data.token_policy?.rules?.[activityRuleKey(item, data.token_policy?.rules ?? {})]
+          const override = data.token_policy?.overrides?.[item.id]
+          const needsReview = !!rule && prices.get(item.id)?.token_price == null && override === undefined
+          const editableOverride = !!rule && (needsReview || override !== undefined)
+          return <div key={item.id} className="grid items-center gap-3 py-4 sm:grid-cols-[minmax(0,1fr)_180px]"><div className="min-w-0"><p className="font-medium">{item.title}</p><p className="mt-1 text-sm capitalize text-muted">{item.kind.replaceAll('_', ' ')} · {item.duration_seconds ? duration(item.duration_seconds) : prices.get(item.id)?.estimated_minutes ? `${prices.get(item.id)!.estimated_minutes}m estimate` : 'Duration not set'}</p>{editableOverride ? <p className="mt-1 text-sm text-warning">{override === undefined ? 'Needs review: enter a whole-number manual price, or leave blank to include it only with course or stage access.' : 'Manual override: this price replaces the automatic rule. Clear it to return to Needs review.'}</p> : null}</div>{editableOverride ? <Input aria-label={`Manual token price override for ${item.title}`} type="number" min={0} max={1000000000} step={1} placeholder="Needs review" value={override ?? ''} onChange={event => setReviewedPrice(item.id, event.target.value)} /> : <Input aria-label={`Token price for ${item.title}`} disabled={item.hidden || item.removed || !!rule} type="number" min={0} max={1000000000} placeholder={rule ? "Needs review" : "Course only"} value={prices.get(item.id)?.token_price ?? ''} onChange={event => setPrice(item.id, event.target.value)} />}</div>
+        }) : null}</div>
       </section>
     })}</div></Card>
     <CourseStages workspace={workspace} data={data} change={change} onEditing={onEditing} onInstalments={onInstalments} />
