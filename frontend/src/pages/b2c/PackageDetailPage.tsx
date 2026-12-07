@@ -5,12 +5,14 @@ import { ErrorState, PageHeader } from '@/components/ui/misc'
 import { useCashPackages } from '@/features/b2c/api'
 import type { ReviewItem } from '@/pages/b2c/CheckoutReviewPage'
 import { money } from '@/lib/format'
+import { useCourseBase } from '@/lib/course-links'
 import { Link } from '@/lib/router'
 
 export function PackageDetailPage() {
   const { slug } = useParams()
   const { data, isLoading, error, refetch } = useCashPackages()
   const navigate = useNavigate()
+  const base = useCourseBase()
   const pkg = data?.find(item => item.slug === slug)
   if (isLoading) return <p className="p-8 text-muted">Loading package…</p>
   if (error) return <ErrorState message="Could not load this package." onRetry={() => void refetch()} />
@@ -27,7 +29,7 @@ export function PackageDetailPage() {
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
       <div className="space-y-4">{pkg.courses.map(course => <Card key={course.id} className="overflow-hidden p-5">
         <div className="flex gap-4">{course.thumbnail_url ? <img src={course.thumbnail_url} alt="" className="size-20 rounded-lg object-cover" /> : <div className="flex size-20 items-center justify-center rounded-lg bg-primary-soft text-primary">Course</div>}
-          <div><h2 className="font-semibold"><Link to={`/courses/${course.slug}`} className="hover:text-primary">{course.title}</Link></h2><p className="text-sm text-muted">{course.category} · {course.instructor} · {course.level}</p><p className="text-sm text-muted">{course.lecture_count} lessons · {Math.round(course.duration_sec / 60)} min · {course.access_days ? `${course.access_days} days access` : 'Lifetime access'}</p><p className="font-semibold">{money(course.list_minor, pkg.currency)}</p></div>
+          <div><h2 className="font-semibold"><Link to={`${base}/${course.slug}`} className="hover:text-primary">{course.title}</Link></h2><p className="text-sm text-muted">{course.category} · {course.instructor} · {course.level}</p><p className="text-sm text-muted">{course.lecture_count} lessons · {Math.round(course.duration_sec / 60)} min · {course.access_days ? `${course.access_days} days access` : 'Lifetime access'}</p><p className="font-semibold">{money(course.list_minor, pkg.currency)}</p></div>
         </div>
         {course.description && <div className="mt-4 text-sm text-muted" dangerouslySetInnerHTML={{ __html: course.description }} />}
         <details className="mt-4 border-t border-border pt-3"><summary className="cursor-pointer font-medium">Public curriculum</summary>{(course.curriculum as { title: string; lectures: { title: string; kind: string }[] }[]).map((section, index) => <div key={index} className="mt-3"><h3 className="text-sm font-medium">{section.title}</h3><ul className="ml-5 list-disc text-sm text-muted">{section.lectures.map((lecture, i) => <li key={i}>{lecture.title} · {lecture.kind.replace('_', ' ')}</li>)}</ul></div>)}</details>

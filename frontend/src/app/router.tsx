@@ -241,6 +241,10 @@ export const router = createBrowserRouter([{ element: <SiteRoot />, children: [
     element: <PublicLayout />,
     children: [
       { path: '/', element: <HomePage /> },
+      {
+      // Every page except home renders in the sidebar layout; guests see the explore links.
+      element: <LearnerLayout />,
+      children: [
       { path: '/courses', element: page(<CoursesPage />) },
       { path: '/programmes', element: page(<ProgrammesPage />) },
       { path: '/programmes/:slug', element: page(<ProgrammePage />) },
@@ -269,12 +273,16 @@ export const router = createBrowserRouter([{ element: <SiteRoot />, children: [
       {
         element: (
           <RequireAuth>
-            <LearnerLayout />
+            <Outlet />
           </RequireAuth>
         ),
         children: [
           { path: '/learn', element: page(<MyLearningPage />) },
           { path: '/learn/browse', element: page(<BrowseCoursesPage />) },
+          { path: '/learn/browse/:slug', element: page(<CoursePage />) },
+          // An LMS course opens inside the sidebar layout, like every other learner page.
+          { path: '/learn/materials/:accessId', element: page(<LmsLearningPage />) },
+          { path: '/learn/materials/:accessId/sections/:weekId', element: page(<LmsLearningPage />) },
           { path: '/learn/live', element: page(<LearnerLiveSessionsPage />), handle: { art: 'storyboard' } },
           { path: '/learn/certificates', element: page(<CertificatesPage />), handle: { art: 'guilloche' } },
           { path: '/learn/achievements', element: page(<AchievementsPage />), handle: { art: 'honeycomb' } },
@@ -303,10 +311,11 @@ export const router = createBrowserRouter([{ element: <SiteRoot />, children: [
         ],
       },
       { path: '*', element: <NotFoundPage /> },
+      ],
+      },
     ],
   },
   // the player is full-screen: its own header, no site footer
-  { path: '/learn/materials/:accessId', element: <RequireAuth>{page(<LmsLearningPage />)}</RequireAuth> },
   { path: '/learn/:slug/*', element: <RequireAuth>{page(<PlayerPage />)}</RequireAuth> },
   { path: '/login', element: <RequireGuest>{page(<LoginPage />)}</RequireGuest> },
   { path: '/signup', element: <RequireGuest>{page(<SignupPage />)}</RequireGuest> },

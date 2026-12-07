@@ -41,6 +41,8 @@ class ConsoleLmsCatalogueRow(ConsoleLmsRowOut):
     assigned_tutor_name: str = ""
     bunny_video_count: int
     bunny_collection_count: int
+    # Listed on the catalogue as information only, before full publication.
+    catalogue_preview: bool = False
 
 
 class ConsoleLmsDeliveryCounts(Schema):
@@ -181,6 +183,7 @@ def catalogue_row(row, count=0, tutors=None):
         "assigned_tutor_name": (tutors or {}).get(str(tutor_id), ""),
         "bunny_video_count": videos,
         "bunny_collection_count": len(proof.get("collections", [])) if videos else 0,
+        "catalogue_preview": bool(row.mapping_info.get("catalogue_preview")) and not row.is_public,
     }
 
 
@@ -209,6 +212,7 @@ def lms_catalogue(
                 source_programme=F("mapping_info__source_programme"),
                 bunny_verification=F("mapping_info__bunny_verification"),
                 tutor_id=F("mapping_info__tutor_id"),
+                catalogue_preview=F("mapping_info__catalogue_preview"),
             )
         )
         .defer("latest_revision__payload", "mapping_info")
@@ -238,6 +242,7 @@ def lms_catalogue(
             "source_programme": row.display_mapping.get("source_programme") or "",
             "bunny_verification": row.display_mapping.get("bunny_verification") or {},
             "tutor_id": row.display_mapping.get("tutor_id"),
+            "catalogue_preview": row.display_mapping.get("catalogue_preview") is True,
         }
         if included(row):
             rows.append(catalogue_row(row, counts.get(row.pk, 0), tutors))

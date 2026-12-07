@@ -7,6 +7,7 @@ import { EmptyState, ErrorState, PageHeader } from '@/components/ui/misc'
 import { Skeleton } from '@/components/ui/skeleton'
 import { CourseRow } from '@/features/catalog/CourseRow'
 import { useAddToCart, useRemoveWishlist, useWishlist } from '@/features/commerce/api'
+import { useCourseBase } from '@/lib/course-links'
 import { Link, useNavigate } from '@/lib/router'
 import { authAlert } from '@/lib/auth-alert'
 
@@ -15,6 +16,7 @@ export function WishlistPage() {
   const add = useAddToCart()
   const navigate = useNavigate()
   const remove = useRemoveWishlist()
+  const base = useCourseBase()
   const fail = (e: unknown) => toast.error((e as Error).message)
   return (
     <>
@@ -40,7 +42,7 @@ export function WishlistPage() {
                   <>
                     {c.price && !c.price.free ? <Button size="sm" loading={add.isPending && add.variables === c.id} onClick={() => add.mutate(c.id, { onSuccess: () => authAlert({ kind: 'cart', title: 'Added to your cart', text: c.title, autoClose: 3500, action: { label: 'View cart', onClick: () => navigate('/cart') } }), onError: fail })}>
                       <ShoppingCart /> Add to cart
-                    </Button> : <Button size="sm" asChild><Link to={`/courses/${c.slug}`}>View course</Link></Button>}
+                    </Button> : <Button size="sm" asChild><Link to={`${base}/${c.slug}`}>View course</Link></Button>}
                     <Button size="sm" variant="ghost" loading={remove.isPending && remove.variables === c.id} onClick={() => remove.mutate(c.id, { onError: fail })}>
                       <Heart className="fill-danger text-danger" /> Remove
                     </Button>

@@ -26194,6 +26194,11 @@ export interface components {
             visible: boolean;
             /** Revision Id */
             revision_id?: string | null;
+            /**
+             * Preview
+             * @default false
+             */
+            preview: boolean;
         };
         /** ConsoleLmsArchiveIn */
         ConsoleLmsArchiveIn: {
@@ -26456,6 +26461,11 @@ export interface components {
             bunny_video_count: number;
             /** Bunny Collection Count */
             bunny_collection_count: number;
+            /**
+             * Catalogue Preview
+             * @default false
+             */
+            catalogue_preview: boolean;
         };
         /** ConsoleLmsDeliveryCounts */
         ConsoleLmsDeliveryCounts: {

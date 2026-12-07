@@ -223,3 +223,56 @@ class CatalogueFlowTests(SchemaTransactionTestCase):
             self.assertNotIn("questions", blocked.json())
         self.client.force_login(self.staff)
         self.assertEqual(self.client.get(url).status_code, 404)
+
+
+class CataloguePreviewTests(SchemaTransactionTestCase):
+    """The console switch can show an unready LMS course as information only."""
+
+    setUp = fixture.LmsReviewTests.setUp
+    source = fixture.LmsReviewTests.source
+
+    def publication(self, **body):
+        return self.client.post(
+            f"/api/v1/console/lms-sources/{self.row.pk}/publication", body, content_type="application/json"
+        )
+
+    def catalogue(self):
+        from django.core.cache import cache
+
+        cache.clear()  # the public list is cached for a minute
+        return self.client.get("/api/v1/catalog/courses").json()["items"]
+
+    def test_preview_lists_information_only_without_selling_and_hides_again(self):
+        self.client.force_login(self.staff)
+        slug = self.row.course.slug
+        self.assertEqual(self.catalogue(), [])
+
+        response = self.publication(visible=True, preview=True)
+        self.assertEqual(response.status_code, 200, response.content)
+        self.row.refresh_from_db()
+        self.assertFalse(self.row.is_public)  # sale and access paths stay closed
+        self.assertIsNone(self.row.published_revision_id)
+        items = self.catalogue()
+        self.assertEqual([item["slug"] for item in items], [slug])
+        self.assertTrue(items[0]["catalogue_only"])
+        self.assertIsNone(items[0]["price"])
+        detail = self.client.get(f"/api/v1/catalog/courses/{slug}")
+        self.assertEqual(detail.status_code, 200, detail.content)
+        self.assertTrue(detail.json()["catalogue_only"])
+        self.assertIsNone(detail.json()["price"])
+        console = self.client.get("/api/v1/console/lms-catalogue").json()["items"][0]
+        self.assertTrue(console["catalogue_preview"])
+        self.assertFalse(console["is_public"])
+
+        response = self.publication(visible=False)
+        self.assertEqual(response.status_code, 200, response.content)
+        self.row.refresh_from_db()
+        self.assertNotIn("catalogue_preview", self.row.mapping_info)
+        self.assertEqual(self.catalogue(), [])
+        self.assertEqual(self.client.get(f"/api/v1/catalog/courses/{slug}").status_code, 404)
+
+    def test_archived_course_cannot_be_previewed(self):
+        self.client.force_login(self.staff)
+        self.row.archived_at = timezone.now()
+        self.row.save(update_fields=["archived_at"])
+        self.assertEqual(self.publication(visible=True, preview=True).status_code, 409)

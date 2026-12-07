@@ -556,14 +556,37 @@ def _apply_offers(row, data, payload):
             is_active=active,
         )
 
+    # New single-activity offers are created in one batch. A first publication can create
+    # an offer for every activity (1,000+); one round trip each took several minutes and
+    # held the course locked long enough to deadlock with the scheduled LMS refresh.
+    from .lms_offer_models import LmsTokenOffer
+
+    created = []
     for component in data["components"]:
         key, price = component["component_id"], component["token_price"]
         old = singles.get(key)
-        if price is not None or old:
+        if old is None and price is not None:
+            created.append(
+                LmsTokenOffer(
+                    source_course=row,
+                    course=row.course,
+                    title=titles[key],
+                    component_ids=[key],
+                    token_price=price,
+                    is_active=True,
+                    version=1,
+                )
+            )
+        elif old:
             offer = save(
                 old, titles[key], [key], price if price is not None else old.token_price, price is not None
             )
             managed.append(str(offer.pk))
+    if created:
+        from .cache import bump
+
+        managed.extend(str(offer.pk) for offer in LmsTokenOffer.objects.bulk_create(created, batch_size=500))
+        bump()  # bulk_create sends no save signals, so clear the catalogue cache here
     for bundle in data["bundles"]:
         old = by_id.get(bundle.get("offer_id"))
         if bundle.get("offer_id") and (not old or old.version != bundle["version"]):

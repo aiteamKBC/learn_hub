@@ -28,17 +28,8 @@ export function PublicLayout() {
   const { pathname } = useLocation()
   const navigate = useNavigate()
   const isHome = pathname === '/'
-  const hasLearnerSidebar = pathname === '/learn'
-    || pathname.startsWith('/learn/')
-    || pathname === '/notifications'
-    || pathname === '/wishlist'
-    || pathname.startsWith('/account')
-    || pathname.startsWith('/wallet')
-    || pathname === '/subscription'
-    || pathname === '/packages'
-    || pathname === '/checkout/review'
-    || pathname.startsWith('/teach')
-    || pathname.startsWith('/support')
+  // Only the home page keeps the top navigation; every other page has the sidebar.
+  const hasLearnerSidebar = !isHome
   // "My learning" is a learner feature: show it only for a plain learner — not platform
   // staff, not an instructor, and not someone who manages a company workspace.
   const isLearner = !!me && !me.is_staff && !me.is_instructor && !(me.memberships ?? []).some((m) => ['owner', 'admin', 'manager'].includes(m.role))

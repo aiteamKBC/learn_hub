@@ -49,7 +49,7 @@ export function useLmsPatch(id: string) {
 
 export function useLmsPublication(id: string) {
   const done = useChanged()
-  return useMutation({ mutationFn: (body: components['schemas']['ConsoleLmsPublishIn']) => unwrap(api.POST('/api/v1/console/lms-sources/{source_id}/publication', { params: { path: { source_id: id } }, body })), onSuccess: done })
+  return useMutation({ mutationFn: (body: Omit<components['schemas']['ConsoleLmsPublishIn'], 'preview'> & { preview?: boolean }) => unwrap(api.POST('/api/v1/console/lms-sources/{source_id}/publication', { params: { path: { source_id: id } }, body: { preview: false, ...body } })), onSuccess: done })
 }
 
 export function useLmsArchive(id: string) {

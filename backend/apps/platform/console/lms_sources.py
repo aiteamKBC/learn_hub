@@ -110,6 +110,8 @@ class ConsoleLmsSyncOut(Schema):
 class ConsoleLmsPublishIn(Schema):
     visible: bool
     revision_id: UUID | None = None
+    # Show on the catalogue as information only, before the publication checks pass.
+    preview: bool = False
 
 
 class ConsoleLmsGrantIn(Schema):
@@ -440,16 +442,35 @@ def lms_patch(request, source_id: UUID, data: ConsoleLmsPatchIn):
 @transaction.atomic
 def lms_publication(request, source_id: UUID, data: ConsoleLmsPublishIn):
     staff(request)
-    row = get_object_or_404(LmsCourse.objects.select_for_update(), pk=source_id)
+    from django.db import OperationalError, connection
+
+    # An LMS refresh can hold this course row for minutes. Wait briefly, then say so,
+    # instead of hanging until the database statement timeout turns it into a 500.
+    with connection.cursor() as cursor:
+        cursor.execute("SET LOCAL lock_timeout = '4s'")
+    try:
+        row = get_object_or_404(LmsCourse.objects.select_for_update(), pk=source_id)
+    except OperationalError as error:
+        raise ServiceError(
+            "course_busy",
+            "This course is being refreshed from the LMS. Try again in a minute.",
+            status=409,
+        ) from error
     from apps.catalog import lms_management
 
-    lms_management.publish(row, visible=data.visible, revision_id=data.revision_id, actor=request.user)
+    lms_management.publish(
+        row, visible=data.visible, revision_id=data.revision_id, actor=request.user, preview=data.preview
+    )
     audit_request(
         request,
         "lms_source.publication",
         "lms_course",
         row.pk,
-        {"visible": row.is_public, "revision_id": str(row.published_revision_id)},
+        {
+            "visible": row.is_public,
+            "preview": bool(row.mapping_info.get("catalogue_preview")),
+            "revision_id": str(row.published_revision_id),
+        },
     )
     return _row(row)
 

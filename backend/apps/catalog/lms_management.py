@@ -61,7 +61,26 @@ def update(row, changes):
     return row
 
 
-def publish(row, *, visible, revision_id=None, actor, allow_unresolved_warnings=False):
+def publish(row, *, visible, revision_id=None, actor, preview=False):
+    """Show or hide a source listing.
+
+    preview=True lists the course on the public catalogue as information only ("Not open
+    for enrolment") before it passes the publication checks. It never sells: the
+    catalogue course stays unpublished and is_public stays False, so every sale and
+    access path (which needs a published course and revision) is unchanged."""
+    if visible and preview:
+        if not row.source_present or row.archived_at:
+            raise ServiceError("unavailable", "Restore this course before showing it.", status=409)
+        if not row.course_id:
+            raise ServiceError(
+                "course_mapping_required", "Choose a catalogue course before showing it.", status=409
+            )
+        if row.is_public:
+            return row
+        row.mapping_info = {**row.mapping_info, "catalogue_preview": True}
+        row.save(update_fields=["mapping_info", "updated_at"])
+        return row
+    row.mapping_info = {k: v for k, v in row.mapping_info.items() if k != "catalogue_preview"}
     if visible:
         from .lms_bunny import require_eligible
 
@@ -71,20 +90,21 @@ def publish(row, *, visible, revision_id=None, actor, allow_unresolved_warnings=
         )
         from apps.catalog.lms_readiness import review
 
-        errors, delivery_scope = review(row, revision, refresh=True)
-        if (
+        unready = (
             not row.source_present
             or row.archived_at
             or not revision.supported
-            or (
-                (
-                    errors
-                    or row.delivery_kind == "review"
-                    or (not is_live(revision) and row.delivery_kind != "recorded")
-                )
-                and not allow_unresolved_warnings
-            )
-        ):
+            or row.delivery_kind == "review"
+            or (not is_live(revision) and row.delivery_kind != "recorded")
+        )
+        errors, delivery_scope = [], None
+        if not unready:
+            # Check the stored content first: it is fast and fails early. Only a course
+            # that passes is re-read from the LMS (slow) to confirm before publishing.
+            errors, delivery_scope = review(row, revision)
+            if not errors:
+                errors, delivery_scope = review(row, revision, refresh=True)
+        if unready or errors:
             raise ServiceError(
                 "not_ready",
                 "Resolve the source content and delivery review before publication.",

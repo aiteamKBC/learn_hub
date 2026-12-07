@@ -43,3 +43,4 @@ backend/celerybeat-schedule*
 output/private-workspace-access-*
 tmp/workspace-preview-*/
 tmp/lms-integration-*/
+.claude/ 
