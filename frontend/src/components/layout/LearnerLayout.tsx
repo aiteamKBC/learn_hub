@@ -1,4 +1,4 @@
-import { Award, Bell, BookOpen, ClipboardCheck, Coins, Compass, Crown, Heart, HeartPulse, LifeBuoy, Package, PenTool, ReceiptText, ScrollText, Settings, Sparkles, Trophy, type LucideIcon, UserRound, Video } from 'lucide-react'
+import { Award, Bell, BookOpen, ClipboardCheck, Coins, Compass, Crown, GraduationCap, Heart, HeartPulse, LifeBuoy, Package, PenTool, ReceiptText, ScrollText, Settings, Sparkles, Trophy, Tag, type LucideIcon, UserRound, Users, Video } from 'lucide-react'
 import { useState } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
 
@@ -7,6 +7,7 @@ import { Logo } from '@/components/ui/logo'
 import { useMe } from '@/features/identity/auth'
 import { useWorkspace } from '@/features/identity/workspace'
 import { cn } from '@/lib/cn'
+import { CourseLinksProvider } from '@/lib/course-links'
 import { Link, NavLink } from '@/lib/router'
 
 import { LearnerHeaderSlotContext } from './learner-header'
@@ -69,6 +70,20 @@ const sections: LearnerNavSection[] = [
   },
 ]
 
+/** The catalogue pages that used to sit in the top navigation (home keeps it). Guests
+ *  see only this section; signed-in learners see it below their own learning. */
+function exploreSection(signedIn: boolean): LearnerNavSection {
+  return {
+    label: 'Explore',
+    items: [
+      ...(signedIn ? [] : [{ to: '/courses', label: 'Browse courses', Icon: Compass }]),
+      { to: '/programmes', label: 'Programmes', Icon: GraduationCap },
+      { to: '/instructors', label: 'Instructors', Icon: Users },
+      { to: '/plans', label: 'Plans', Icon: Tag, end: true },
+    ],
+  }
+}
+
 /** The learner's own area, inside the public header: the desktop sidebar follows
  * the same full-height navy treatment as the admin and business dashboards.
  *
@@ -83,7 +98,7 @@ export function LearnerLayout() {
   const hidePersonal = inCompanyMode || !!me?.memberships.length
   const [slot, setSlot] = useState<HTMLDivElement | null>(null)
   const { pathname } = useLocation()
-  const visibleSections = sections
+  const visibleSections = (me ? [sections[0], exploreSection(true), ...sections.slice(1)] : [exploreSection(false)])
     .map((section) => ({
       ...section,
       items: section.items.filter((item) => {
@@ -134,7 +149,7 @@ export function LearnerLayout() {
         <div className="flex h-16 shrink-0 items-center border-b border-white/10 bg-nav px-5">
           <Link to="/" aria-label="Home"><Logo /></Link>
         </div>
-        <p className="mx-5 mt-2.5 mb-1 inline-flex w-fit rounded-full bg-white/8 px-2.5 py-0.5 text-[10.5px] font-medium tracking-wide text-nav-text uppercase">Learner</p>
+        <p className="mx-5 mt-2.5 mb-1 inline-flex w-fit rounded-full bg-white/8 px-2.5 py-0.5 text-[10.5px] font-medium tracking-wide text-nav-text uppercase">{me ? 'Learner' : 'Explore'}</p>
         <nav data-lenis-prevent aria-label="My learning" className="sidebar-scroll grid flex-1 content-start overflow-y-auto px-3 pt-0.5 pb-3">
           {links(true)}
         </nav>
@@ -147,7 +162,9 @@ export function LearnerLayout() {
         <div ref={setSlot} />
         <div className="min-w-0">
           <LearnerHeaderSlotContext.Provider value={slot}>
-            <Outlet />
+            <CourseLinksProvider value={{ base: me ? '/learn/browse' : '/courses', inWorkspace: true }}>
+              <Outlet />
+            </CourseLinksProvider>
           </LearnerHeaderSlotContext.Provider>
         </div>
       </div>

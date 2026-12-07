@@ -16,6 +16,7 @@ import { CourseRow } from '@/features/catalog/CourseRow'
 import { useProgrammes } from '@/features/catalogue/api'
 import { useDebounced } from '@/features/org/ui'
 import { cn } from '@/lib/cn'
+import { useInWorkspace } from '@/lib/course-links'
 
 const LEVELS = [
   ['', 'Any level'],
@@ -149,7 +150,8 @@ function CourseSearch({ initial, onSearch }: { initial: string; onSearch: (q: st
 
 /** `embedded`: rendered inside the learner workspace (keeps the sidebar, no page-level
  * backdrop and no Back button). Standalone (the public /courses) keeps both. */
-export function CoursesPage({ embedded = false }: { embedded?: boolean } = {}) {
+export function CoursesPage({ embedded: embeddedProp = false }: { embedded?: boolean } = {}) {
+  const embedded = useInWorkspace() || embeddedProp
   const [params, setParams] = useSearchParams()
   const navigate = useNavigate()
   const location = useLocation()

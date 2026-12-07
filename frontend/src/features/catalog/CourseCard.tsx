@@ -10,6 +10,7 @@ import { WishlistHeart } from '@/features/commerce/WishlistHeart'
 import { EnrolmentBadge, InformationCourseCard } from '@/features/catalogue/cards'
 
 import type { CourseCardData } from './api'
+import { useCourseBase } from '@/lib/course-links'
 import { Link } from '@/lib/router'
 
 export function Price({ price, className }: { price: CourseCardData['price']; className?: string }) {
@@ -33,11 +34,12 @@ function nameForMorph(e: React.MouseEvent<HTMLAnchorElement>) {
 }
 
 export function CourseCard({ course }: { course: CourseCardData }) {
+  const base = useCourseBase()
   if (course.catalogue_only) return <InformationCourseCard course={course} />
   return (
     <div className="relative flex flex-col">
       <Link
-        to={`/courses/${course.slug}`}
+        to={`${base}/${course.slug}`}
         onClick={nameForMorph}
         className="group flex flex-1 flex-col rounded-lg border border-border bg-surface p-2.5 shadow-sm transition-all hover:-translate-y-0.5 hover:border-border-strong hover:shadow"
       >

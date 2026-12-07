@@ -26,6 +26,22 @@ def public_deliveries(courses):
     return {row.course_id: row for row in rows if counts[row.course_id] == 1}
 
 
+def preview_deliveries(courses):
+    """LMS previews (information only) for courses with no published delivery."""
+    from .programmes import lms_previews
+
+    if not courses:
+        return {}
+    rows = list(
+        lms_previews([course.pk for course in courses])
+        .select_related("latest_revision")
+        .annotate(source_cover_url=F("source_metadata__cover_image_url"))
+        .defer("source_metadata", "manual_fields", "mapping_info", "latest_revision__payload")
+    )
+    counts = Counter(row.course_id for row in rows)
+    return {row.course_id: row for row in rows if counts[row.course_id] == 1}
+
+
 def overlay(card, material):
     if not material:
         return card

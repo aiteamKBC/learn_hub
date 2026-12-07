@@ -1,7 +1,7 @@
 import { LearningDetails } from '@/components/learning/LearningTools'
 import { Avatar } from '@/components/ui/avatar'
 import { LearnerCourseCoaching } from '@/features/commerce/coaching'
-import { ArrowDown, ArrowLeft, ArrowUp, BookOpen, CheckCircle2, ChevronDown, ExternalLink, ListTree, LockKeyhole, PanelLeftClose, RefreshCw } from 'lucide-react'
+import { ArrowDown, ArrowLeft, ArrowUp, BookOpen, CheckCircle2, ExternalLink, ListTree, LockKeyhole, PanelLeftClose, RefreshCw } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useParams, useSearchParams } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
@@ -12,10 +12,12 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Dialog, DialogContent } from '@/components/ui/dialog'
 import { Logo } from '@/components/ui/logo'
 import { Progress } from '@/components/ui/progress'
+import { SectionCards } from '@/components/learning/SectionCards'
 import { ActivityHeading, ActivityIcon, ActivityNavigation, CourseAudio, activityType, sectionTitle } from '@/components/learning/CourseWorkspace'
 import { cn } from '@/lib/cn'
 import { type LmsQuestion, type LmsQuiz, useLmsActivity, useLmsAsset, useLmsAttempts, useLmsDocument, useLmsLibrary, useLmsPlayer, useLmsPlayerWeek, useLmsProgress, useLmsStartQuiz, useLmsSubmitQuiz } from '@/features/learning/lms'
-import { Link } from '@/lib/router'
+import { useInWorkspace } from '@/lib/course-links'
+import { Link, useNavigate } from '@/lib/router'
 import { toast } from '@/lib/toast'
 import { LmsYouTube } from './LmsYouTube'
 import { LmsDelivery } from './LmsDelivery'
@@ -158,28 +160,31 @@ function Activity({ access, component, context, required }: { access: string; co
 }
 
 export function LmsLearningPage() {
-  const { accessId = '' } = useParams()
+  const { accessId = '', weekId: weekParam } = useParams()
   const [params, setParams] = useSearchParams()
+  const navigate = useNavigate()
+  const inWorkspace = useInWorkspace()
   const query = useLmsPlayer(accessId)
   const [outlineOpen, setOutlineOpen] = useState(true)
   const [drawer, setDrawer] = useState(false)
-  const weekId = params.get('week') ?? ''
+  // A section opens on its own page; ?week= is still read so older links keep working.
+  const weekId = weekParam ?? params.get('week') ?? ''
   const selected = params.get('activity') ?? ''
   const week = useLmsPlayerWeek(accessId, query.data ? weekId : '')
   const activities = week.data?.pages.flatMap(page => page.week.components) ?? []
   const activity = activities.find(item => item.id === selected)
-  const chooseWeek = (id: string) => setParams(previous => {
-    const next = new URLSearchParams(previous)
-    if (weekId === id) next.delete('week'); else next.set('week', id)
-    next.delete('activity')
-    return next
-  }, { preventScrollReset: true })
-  const chooseActivity = (id: string, targetWeek = weekId) => setParams(previous => {
-    const next = new URLSearchParams(previous)
-    if (targetWeek) next.set('week', targetWeek)
-    next.set('activity', id)
-    return next
-  }, { preventScrollReset: true })
+  const coursePath = `/learn/materials/${accessId}`
+  const sectionPath = (id: string) => `${coursePath}/sections/${id}`
+  const chooseWeek = (id: string) => navigate(sectionPath(id))
+  const chooseActivity = (id: string, targetWeek = weekId) => {
+    if (targetWeek && targetWeek !== weekId) return navigate(`${sectionPath(targetWeek)}?activity=${encodeURIComponent(id)}`)
+    setParams(previous => {
+      const next = new URLSearchParams(previous)
+      next.delete('week')
+      next.set('activity', id)
+      return next
+    }, { preventScrollReset: true })
+  }
   const section = query.data?.weeks.find(item => item.id === weekId)
   const index = activities.findIndex(item => item.id === selected)
   const previous = activities[index - 1]
@@ -188,29 +193,34 @@ export function LmsLearningPage() {
   const previousSection = query.data?.weeks[sectionIndex - 1]
   const nextSection = query.data?.weeks[sectionIndex + 1]
   const pick = (id: string) => { chooseActivity(id); setDrawer(false) }
-  const outline = <div className="course-outline" aria-label="Course contents">
-    <div className="course-outline-header"><div><h2><BookOpen />Course contents</h2><p>{query.data?.weeks.length} Sections · {query.data?.component_count} activities</p></div><Button variant="ghost" size="icon-sm" aria-label="Hide course contents" className="hidden min-[1100px]:inline-flex" onClick={() => setOutlineOpen(false)}><PanelLeftClose /></Button></div>
-    <div className="course-outline-scroll" data-lenis-prevent>{query.data?.weeks.map((item, number) => <section key={item.id} className="course-outline-section">
-      <button type="button" aria-expanded={weekId === item.id} className="course-section-trigger" onClick={() => chooseWeek(item.id)}><span className="course-section-number">{number + 1}</span><span className="course-section-text"><strong>{sectionTitle(item.title)}</strong><small>{item.completed_count} of {item.component_count} activities completed</small></span><ChevronDown /></button>
-      {weekId === item.id ? <div className="course-outline-activities">{week.error ? <ErrorState message={week.error.message} onRetry={() => void week.refetch()} /> : !week.data ? <Skeleton className="h-32" /> : <nav aria-label={sectionTitle(item.title)}>{activities.map(child => <button type="button" key={child.id} aria-current={selected === child.id ? 'page' : undefined} className="course-outline-activity" onClick={() => pick(child.id)}><ActivityIcon kind={child.kind} /><span><strong>{child.title}</strong><small>{activityType(child.kind).label}{child.required != null ? ` · ${child.required ? 'Required' : 'Optional'}` : ''}</small><small className={cn('course-outline-status', child.completed && 'is-complete')}>{child.locked ? <><LockKeyhole />Locked</> : child.completed ? <><CheckCircle2 />Completed</> : null}</small></span></button>)}</nav>}{week.hasNextPage ? <Button variant="ghost" loading={week.isFetchingNextPage} onClick={() => void week.fetchNextPage()}>More activities</Button> : null}</div> : null}
-    </section>)}</div>
+  const sectionPct = section?.component_count ? Math.round((section.completed_count / section.component_count) * 100) : 0
+  const firstOpen = activities.find(item => !item.completed && !item.locked) ?? activities[0]
+  const outline = <div className="course-outline" aria-label="Section contents">
+    <div className="course-outline-header"><div className="min-w-0"><Link to={coursePath} className="mb-2 inline-flex items-center gap-1.5 text-sm font-medium text-muted hover:text-primary"><ArrowLeft className="size-4" />All sections</Link><h2><BookOpen />{section ? `Section ${sectionIndex + 1}` : 'Section'}</h2><p>{section ? `${section.completed_count} of ${section.component_count} activities completed` : ''}</p>{section ? <Progress value={sectionPct} label="Section progress" className="mt-2 h-1.5" /> : null}</div><Button variant="ghost" size="icon-sm" aria-label="Hide section contents" className="hidden min-[1100px]:inline-flex" onClick={() => setOutlineOpen(false)}><PanelLeftClose /></Button></div>
+    <div className="course-outline-scroll" data-lenis-prevent>{week.error ? <ErrorState message={week.error.message} onRetry={() => void week.refetch()} /> : !week.data ? <Skeleton className="m-3 h-32" /> : <nav aria-label={section ? sectionTitle(section.title) : 'Section activities'} className="course-outline-activities">{activities.map(child => <button type="button" key={child.id} aria-current={selected === child.id ? 'page' : undefined} className="course-outline-activity" onClick={() => pick(child.id)}><ActivityIcon kind={child.kind} /><span><strong>{child.title}</strong><small>{activityType(child.kind).label}{child.required != null ? ` · ${child.required ? 'Required' : 'Optional'}` : ''}</small><small className={cn('course-outline-status', child.completed && 'is-complete')}>{child.locked ? <><LockKeyhole />Locked</> : child.completed ? <><CheckCircle2 />Completed</> : null}</small></span></button>)}{week.hasNextPage ? <Button variant="ghost" loading={week.isFetchingNextPage} onClick={() => void week.fetchNextPage()}>More activities</Button> : null}</nav>}</div>
   </div>
-  return <div className="course-workspace calm-learning min-h-screen text-base leading-relaxed"><div>
-    <div className="course-brand-bar"><Link to="/learn" aria-label="My learning"><Logo /></Link><Link to="/learn" className="text-sm font-medium"><ArrowLeft className="size-4" />My Learning</Link></div>
+  const teachingTeam = query.data?.teaching_team?.length ? <details className="mb-5 rounded-xl border border-border bg-surface p-4"><summary className="cursor-pointer font-semibold">Your teaching team</summary><div className="mt-4 flex flex-wrap gap-5">{query.data.teaching_team.map(person => <div key={person.id} className="flex items-center gap-3"><Avatar name={person.name} src={person.avatar_url} /><div><p className="font-medium">{person.name}</p><p className="text-sm text-muted">{person.role === 'coach' ? 'Coach' : person.role === 'co_instructor' ? 'Coach' : person.role === 'lead_instructor' ? 'Lead instructor' : 'Instructor'}</p></div></div>)}</div></details> : null
+  return <div className={cn('course-workspace calm-learning text-base leading-relaxed', inWorkspace ? 'is-in-workspace' : 'min-h-screen')}><div>
+    {inWorkspace ? <Link to={weekId ? coursePath : '/learn'} className="mb-4 inline-flex items-center gap-1.5 text-sm font-medium text-muted hover:text-primary"><ArrowLeft className="size-4" />{weekId ? 'All sections' : 'My learning'}</Link> : <div className="course-brand-bar"><Link to="/learn" aria-label="My learning"><Logo /></Link><Link to={weekId ? coursePath : '/learn'} className="text-sm font-medium"><ArrowLeft className="size-4" />{weekId ? 'All sections' : 'My Learning'}</Link></div>}
     {query.error ? <div className="course-body"><ErrorState message={query.error.message} onRetry={() => void query.refetch()} /></div> : !query.data ? <div className="course-body"><Skeleton className="h-24" /><Skeleton className="mt-6 h-[65vh]" /></div> : <>
-      <header className="course-topline"><div className="course-title"><h1>{query.data.title}</h1><p>{query.data.weeks.length} Sections · {query.data.component_count} activities</p></div><div className="course-progress"><div><span>Your progress</span><strong>{Math.round(query.data.progress_pct)}%</strong></div><Progress value={query.data.progress_pct} label="Course progress" className="h-2.5" /><p>{query.data.completed_count} of {query.data.component_count} activities completed</p></div></header>
-      <main className="course-body">{query.data.teaching_team?.length ? <details className="mb-5 rounded-xl border border-border bg-surface p-4"><summary className="cursor-pointer font-semibold">Your teaching team</summary><div className="mt-4 flex flex-wrap gap-5">{query.data.teaching_team.map(person => <div key={person.id} className="flex items-center gap-3"><Avatar name={person.name} src={person.avatar_url} /><div><p className="font-medium">{person.name}</p><p className="text-sm text-muted">{person.role === 'coach' ? 'Coach' : person.role === 'co_instructor' ? 'Coach' : person.role === 'lead_instructor' ? 'Lead instructor' : 'Instructor'}</p></div></div>)}</div></details> : null}<div className={cn('course-columns', !outlineOpen && 'is-outline-hidden')}>
+      <header className="course-topline"><div className="course-title">{section ? <p className="text-sm font-medium text-muted">{query.data.title} · Section {sectionIndex + 1} of {query.data.weeks.length}</p> : null}<h1>{section ? sectionTitle(section.title) : query.data.title}</h1><p>{section ? `${section.component_count} activities` : `${query.data.weeks.length} Sections · ${query.data.component_count} activities`}</p></div><div className="course-progress"><div><span>{section ? 'Section progress' : 'Your progress'}</span><strong>{section ? sectionPct : Math.round(query.data.progress_pct)}%</strong></div><Progress value={section ? sectionPct : query.data.progress_pct} label={section ? 'Section progress' : 'Course progress'} className="h-2.5" /><p>{section ? `${section.completed_count} of ${section.component_count}` : `${query.data.completed_count} of ${query.data.component_count}`} activities completed</p></div></header>
+      {!weekId ? <main className="course-body animate-reveal">
+        {teachingTeam}
+        <LearnerCourseCoaching access={accessId} />
+        <div className="mb-4 flex flex-wrap items-end justify-between gap-3"><div><h2 className="text-xl font-semibold tracking-tight">Course sections</h2><p className="text-sm text-muted">Choose a section to see its activities and start learning.</p></div>{query.data.resume_component_id ? <Button onClick={() => chooseActivity(query.data!.resume_component_id!, query.data!.resume_week_id ?? '')}>Continue learning</Button> : null}</div>
+        {query.data.weeks.length ? <SectionCards weeks={query.data.weeks} resumeWeek={query.data.resume_week_id} open={chooseWeek} /> : <div className="course-content-card"><EmptyState icon={<BookOpen />} title="No sections yet" body="This course has no sections to show yet." /></div>}
+        {query.data.has_delivery ? <div className="mt-6"><LmsDelivery access={accessId} component="" openByDefault={false} /></div> : null}
+        <LmsAchievement access={accessId} />
+      </main> : !section ? <main className="course-body"><div className="course-content-card"><EmptyState icon={<BookOpen />} title="Section not found" body="This section is not part of the course any more." action={<Button asChild variant="secondary"><Link to={coursePath}>All sections</Link></Button>} /></div></main> : <main className="course-body"><div className={cn('course-columns', !outlineOpen && 'is-outline-hidden')}>
         {outlineOpen ? <aside>{outline}</aside> : null}
-        <div className="course-main"><div className="course-view-tools"><Button variant="ghost" className="hidden min-[1100px]:inline-flex" aria-pressed={!outlineOpen} onClick={() => setOutlineOpen(value => !value)}>{outlineOpen ? 'Focus on activity' : 'Show course contents'}</Button></div>
-          <LearnerCourseCoaching access={accessId} />
-          <Button variant="secondary" className="course-mobile-contents" onClick={() => { if (window.matchMedia('(min-width: 1100px)').matches) setOutlineOpen(true); else setDrawer(true) }}><ListTree />Course contents</Button>
-          {activity?.locked ? <div className="course-content-card grid gap-4"><EmptyState icon={<LockKeyhole />} title="This activity is locked" body="Pay its course stage or choose a content offer to unlock this activity." />{query.data.course_slug ? <Button asChild variant="secondary"><Link to={`/courses/${query.data.course_slug}`}>View course access options</Link></Button> : null}<Button asChild variant="ghost"><Link to="/account/instalments">Your course payments</Link></Button></div> : selected && weekId && !week.data ? week.error ? <ErrorState message={week.error.message} onRetry={() => void week.refetch()} /> : <Skeleton className="h-80" /> : selected ? <Activity key={selected} access={accessId} component={selected} context={section ? `${sectionTitle(section.title)}${index >= 0 ? ` · Activity ${index + 1} of ${section.component_count}` : ''}` : undefined} required={activity?.required} /> : <div className="course-content-card"><EmptyState icon={<BookOpen />} title={weekId ? 'Choose an activity' : 'Your next step starts here'} body="Open a section in Course contents to explore your learning activities." action={query.data.resume_component_id ? <Button onClick={() => chooseActivity(query.data!.resume_component_id!, query.data!.resume_week_id ?? '')}>Continue learning</Button> : <Button variant="secondary" onClick={() => { if (query.data?.weeks[0]) { chooseWeek(query.data.weeks[0].id); if (!window.matchMedia('(min-width: 1100px)').matches) setDrawer(true) } }}>Explore course contents</Button>} /></div>}
+        <div className="course-main"><div className="course-view-tools"><Button variant="ghost" className="hidden min-[1100px]:inline-flex" aria-pressed={!outlineOpen} onClick={() => setOutlineOpen(value => !value)}>{outlineOpen ? 'Focus on activity' : 'Show section contents'}</Button></div>
+          <Button variant="secondary" className="course-mobile-contents" onClick={() => { if (window.matchMedia('(min-width: 1100px)').matches) setOutlineOpen(true); else setDrawer(true) }}><ListTree />Section contents</Button>
+          {activity?.locked ? <div className="course-content-card grid gap-4"><EmptyState icon={<LockKeyhole />} title="This activity is locked" body="Pay its course stage or choose a content offer to unlock this activity." />{query.data.course_slug ? <Button asChild variant="secondary"><Link to={`/courses/${query.data.course_slug}`}>View course access options</Link></Button> : null}<Button asChild variant="ghost"><Link to="/account/instalments">Your course payments</Link></Button></div> : selected && !week.data ? week.error ? <ErrorState message={week.error.message} onRetry={() => void week.refetch()} /> : <Skeleton className="h-80" /> : selected ? <Activity key={selected} access={accessId} component={selected} context={`${sectionTitle(section.title)}${index >= 0 ? ` · Activity ${index + 1} of ${section.component_count}` : ''}`} required={activity?.required} /> : <div className="course-content-card"><EmptyState icon={<BookOpen />} title={sectionPct >= 100 ? 'Section completed' : sectionPct > 0 ? 'Pick up where you left off' : 'Ready to start this section'} body="Choose an activity from the section contents, or start with the next one." action={firstOpen ? <Button onClick={() => chooseActivity(firstOpen.id)}>{sectionPct > 0 ? 'Continue' : 'Start learning'}</Button> : null} /></div>}
           {query.data.has_delivery ? <LmsDelivery access={accessId} component={selected} openByDefault={!!activity && ['live_session', 'recording_placeholder'].includes(activity.kind)} /> : null}
           {selected && index >= 0 ? <ActivityNavigation previous={previous?.title ?? (previousSection ? sectionTitle(previousSection.title) : undefined)} next={next?.title ?? (week.hasNextPage ? 'More activities in this section' : nextSection ? sectionTitle(nextSection.title) : undefined)} onPrevious={() => previous ? chooseActivity(previous.id) : previousSection && chooseWeek(previousSection.id)} onNext={() => next ? chooseActivity(next.id) : week.hasNextPage ? void week.fetchNextPage() : nextSection && chooseWeek(nextSection.id)} /> : null}
-          <LmsAchievement access={accessId} />
         </div>
-      </div></main>
-      <Dialog open={drawer} onOpenChange={setDrawer}><DialogContent title="Course contents" side="left" className="course-outline-drawer w-[min(360px,92vw)]">{outline}</DialogContent></Dialog>
+      </div></main>}
+      <Dialog open={drawer} onOpenChange={setDrawer}><DialogContent title="Section contents" side="left" className="course-outline-drawer w-[min(360px,92vw)]">{outline}</DialogContent></Dialog>
     </>}
   </div></div>
 }

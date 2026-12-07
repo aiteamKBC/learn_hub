@@ -13,9 +13,12 @@ import { useCategories, useCourse, useCourses } from '@/features/catalog/api'
 import { CourseCard } from '@/features/catalog/CourseCard'
 import { useCategoryPage, useProgramme, useProgrammes } from '@/features/catalogue/api'
 import { ProgrammeCard } from '@/features/catalogue/cards'
+import { useCourseBase, useInWorkspace } from '@/lib/course-links'
 import { Link } from '@/lib/router'
 
 export function CatalogueFrame({ children }: { children: ReactNode }) {
+  // Inside the sidebar layout the layout already supplies the artwork and padding.
+  if (useInWorkspace()) return <div className="relative">{children}</div>
   return <div className="relative isolate min-h-[70vh] overflow-hidden"><DashboardBackdrop /><div className="relative mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-12 lg:py-16">{children}</div></div>
 }
 
@@ -85,8 +88,9 @@ export function ProgrammePage() {
 
 type CourseDetail = NonNullable<ReturnType<typeof useCourse>['data']>
 export function InformationCoursePage({ course: c }: { course: CourseDetail }) {
+  const base = useCourseBase()
   return <CatalogueFrame>
-    <Link to="/courses" className="mb-7 inline-flex items-center gap-2 text-sm text-muted hover:text-primary"><ArrowLeft className="size-4" /> All courses</Link>
+    <Link to={base} className="mb-7 inline-flex items-center gap-2 text-sm text-muted hover:text-primary"><ArrowLeft className="size-4" /> All courses</Link>
     <Intro eyebrow={c.category ?? 'Professional learning'} title={c.title} caption={c.subtitle} image={c.thumbnail_url}><div className="mt-5 flex flex-wrap gap-2">{c.academic_level ? <Badge tone="primary">{c.academic_level}</Badge> : null}{c.study_duration ? <Badge>{c.study_duration}</Badge> : null}</div>{c.provider ? <p className="mt-4 text-sm text-muted">Course provider · {c.provider}</p> : null}</Intro>
     <div className="grid items-start gap-8 lg:grid-cols-[1fr_300px]"><div className="space-y-8"><section><h2 className="mb-4 text-2xl font-semibold tracking-tight">About this course</h2><RichCopy value={c.description} /></section>{c.outcomes.length ? <section><h2 className="mb-4 text-2xl font-semibold tracking-tight">What you’ll learn</h2><ul className="space-y-3">{c.outcomes.map((text) => <li key={text} className="flex gap-3 text-sm leading-7 text-muted"><Check className="mt-1 size-4 shrink-0 text-primary" />{text}</li>)}</ul></section> : null}{c.outline.length ? <section><h2 className="mb-4 text-2xl font-semibold tracking-tight">Inside the course</h2><div className="divide-y divide-border rounded-2xl border border-border bg-surface px-5">{c.outline.map((part, i) => <details key={`${i}-${part.title}`} className="py-4" open={i === 0}><summary className="cursor-pointer text-base font-semibold">{part.title}</summary><p className="mt-3 text-sm leading-7 text-muted">{part.description}</p></details>)}</div></section> : null}{c.target_audience.length ? <section><h2 className="mb-4 text-2xl font-semibold tracking-tight">Who it’s for</h2>{c.target_audience.map((text) => <p key={text} className="text-sm leading-7 text-muted">{text}</p>)}</section> : null}{c.programmes.length ? <section><h2 className="mb-4 text-2xl font-semibold tracking-tight">Part of these programmes</h2><div className="grid gap-3">{c.programmes.map((p) => <Link key={p.slug} to={`/programmes/${p.slug}`} className="flex items-center justify-between gap-3 rounded-xl border border-border bg-surface p-4 text-sm font-medium hover:text-primary">{p.title}<ArrowRight className="size-4 shrink-0" /></Link>)}</div></section> : null}</div><Card className="p-6 lg:sticky lg:top-24"><Badge tone="primary">Course information</Badge><h2 className="mt-4 text-xl font-semibold">Explore your next step.</h2>{c.study_duration ? <p className="mt-4 flex items-center gap-2 text-sm text-muted"><Clock className="size-4" />{c.study_duration}</p> : null}{c.study_format ? <p className="mt-3 text-sm text-muted">Study format · {c.study_format}</p> : null}<p className="mt-4 text-sm leading-7 text-muted">Learning access and enrolment are not available yet. You can explore the course outline and related programmes.</p><Button className="mt-4 w-full" disabled>Not open for enrolment</Button></Card></div>
   </CatalogueFrame>
