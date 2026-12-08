@@ -5,6 +5,7 @@ import json
 import math
 from collections import Counter
 from copy import deepcopy
+from datetime import date
 from uuid import UUID
 
 from django.db import transaction
@@ -117,6 +118,11 @@ def signature(row, rows=None, *, legacy=False):
             "price": price,
             **({"cash_configuration": lms_cash_pricing.configuration(row)} if not legacy else {}),
             "tokens": course.full_course_token_price if course else None,
+            **(
+                {"token_terms": row.mapping_info["token_terms_version"]}
+                if row.mapping_info.get("token_terms_version")
+                else {}
+            ),
             "cash_tier": course.cash_price_tier_id if course else None,
             "content_overrides": row.mapping_info.get("content_overrides"),
             "visibility": (
@@ -159,8 +165,8 @@ def merge_saved(data, baseline, current, automatic=()):
             baseline["presentation"].get(field),
             current["presentation"].get(field),
         )
-    for field in ("full_course_tokens", "bundles"):
-        result[field] = choose(field, data[field], baseline[field], current[field])
+    for field in ("full_course_tokens", "bundles", "stage_payment_plan"):
+        result[field] = choose(field, data.get(field), baseline.get(field), current.get(field))
     cash = choose(
         "cash_price",
         [data["cash_price"], data.get("cash_price_minor")],
@@ -170,6 +176,9 @@ def merge_saved(data, baseline, current, automatic=()):
     result["cash_price"], result["cash_price_minor"] = cash
     result["pricing"] = choose(
         "pricing", data.get("pricing"), baseline.get("pricing"), current.get("pricing")
+    )
+    result["token_policy"] = choose(
+        "token_policy", data.get("token_policy"), baseline.get("token_policy"), current.get("token_policy")
     )
     previous = {item["component_id"]: item for item in baseline["components"]}
     wanted = {item["component_id"]: item for item in data["components"]}
@@ -233,7 +242,10 @@ def current_data(row, payload, rows):
         if price and price.tier_id
         else None,
         "pricing": lms_cash_pricing.initial(row) if manual else None,
-        "full_course_tokens": row.course.full_course_token_price if row.course_id else None,
+        "full_course_tokens": row.mapping_info.get(
+            "token_regular_price", row.course.full_course_token_price if row.course_id else None
+        ),
+        "token_policy": row.mapping_info.get("token_policy"),
         "components": [
             {
                 "component_id": c["id"],
@@ -253,6 +265,7 @@ def current_data(row, payload, rows):
 
 def workspace(row):
     from .lms_overrides import describe, raw_outline
+    from .lms_tariffs import pricing_kind
 
     payload = outline(row)
     rows = offers(row)
@@ -261,6 +274,10 @@ def workspace(row):
     source_hash = curriculum_fingerprint(raw_outline(row))
     current_signature = signature(row, rows)
     draft = deepcopy(saved.get("data") or initial)
+    if not saved.get("data") and not row.published_revision_id:
+        from .lms_defaults import initial_draft
+
+        draft = initial_draft(row, initial, payload)
     if not draft["presentation"].get("setup"):
         draft["presentation"]["setup"] = initial["presentation"]["setup"]
     conflicts = []
@@ -314,6 +331,7 @@ def workspace(row):
                 "week_id": c["week_id"],
                 "title": html.plain(c["title"]),
                 "kind": c["type"],
+                "pricing_kind": pricing_kind(c),
                 "duration_seconds": duration(c),
                 "question_count": int((c.get("quiz_summary") or {}).get("question_count") or 0),
                 "asset_count": len(c.get("assets", [])),
@@ -329,6 +347,19 @@ def workspace(row):
     }
 
 
+def cash_total(data):
+    """Return the primary checkout currency and amount in minor units."""
+    if data.get("cash_price") == "manual":
+        pricing = data.get("pricing") or {}
+        amount = pricing.get("amount_minor")
+        if amount is None:
+            return pricing.get("currency", "GBP"), None
+        return pricing.get("currency", "GBP"), amount + (pricing.get("coaching_extra_minor") or 0)
+    if data.get("cash_price") == "free":
+        return "GBP", 0
+    return "GBP", data.get("cash_price_minor")
+
+
 def validate_data(data, payload):
     from .lms_selection import validate_ids
     from .lms_tutors import validate as validate_tutor
@@ -338,6 +369,11 @@ def validate_data(data, payload):
         from .lms_course_setup import validate
 
         validate(data["presentation"]["setup"], data["presentation"].get("tutor_id"))
+    if (data.get("pricing") or {}).get("coaching_extra_minor") is not None:
+        from .lms_course_setup import coaching_included
+
+        if not coaching_included(data["presentation"].get("setup") or {}):
+            raise ServiceError("coaching_not_included", "Include coaching before adding a coaching charge.")
     known = {c["id"] for c in payload["components"]}
     if not html.plain(data["presentation"]["title"], 160).strip():
         raise ServiceError("title_required", "Enter a course title.")
@@ -392,6 +428,32 @@ def validate_data(data, payload):
             bundle_ids.append(bundle["offer_id"])
     if len(set(bundle_ids)) != len(bundle_ids):
         raise ServiceError("duplicate_offer", "Each saved stage can appear only once.")
+    plan = data.get("stage_payment_plan")
+    if plan and plan.get("enabled"):
+        _, total_minor = cash_total(data)
+        if not total_minor:
+            raise ServiceError("instalment_price_required", "Set a paid whole-course cash price first.")
+        if not data["bundles"] or len(data["bundles"]) > 120:
+            raise ServiceError(
+                "instalment_stages_required", "Create between 1 and 120 stages for instalments."
+            )
+        if total_minor < len(data["bundles"]):
+            raise ServiceError(
+                "instalment_amount_too_small",
+                "The course price must cover at least one minor currency unit per stage.",
+            )
+        try:
+            date.fromisoformat(plan.get("schedule_start", ""))
+        except (TypeError, ValueError):
+            raise ServiceError("instalment_start_required", "Choose the first payment date.") from None
+        visible_ids = {
+            c["id"] for c in payload["components"] if not c.get("local_hidden") and not c.get("local_removed")
+        }
+        assigned = [identity for bundle in data["bundles"] for identity in bundle["component_ids"]]
+        if len(assigned) != len(visible_ids) or set(assigned) != visible_ids:
+            raise ServiceError(
+                "instalment_stage_mapping", "Assign every visible course activity to exactly one stage."
+            )
 
 
 def check_version(row, expected):
@@ -423,6 +485,13 @@ def save_draft(
             "components": [wanted.get(item["component_id"], item) for item in state["data"]["components"]],
             "bundles": state["data"]["bundles"],
         }
+    from .lms_tariffs import apply_review
+
+    if data.get("token_policy") is None:
+        data["token_policy"] = (previous.get("data") or {}).get("token_policy") or row.mapping_info.get(
+            "token_policy"
+        )
+    apply_review(row, data, payload)
     validate_data(data, payload)
     if (
         not matches_signature(row, base_signature)
@@ -487,14 +556,37 @@ def _apply_offers(row, data, payload):
             is_active=active,
         )
 
+    # New single-activity offers are created in one batch. A first publication can create
+    # an offer for every activity (1,000+); one round trip each took several minutes and
+    # held the course locked long enough to deadlock with the scheduled LMS refresh.
+    from .lms_offer_models import LmsTokenOffer
+
+    created = []
     for component in data["components"]:
         key, price = component["component_id"], component["token_price"]
         old = singles.get(key)
-        if price is not None or old:
+        if old is None and price is not None:
+            created.append(
+                LmsTokenOffer(
+                    source_course=row,
+                    course=row.course,
+                    title=titles[key],
+                    component_ids=[key],
+                    token_price=price,
+                    is_active=True,
+                    version=1,
+                )
+            )
+        elif old:
             offer = save(
                 old, titles[key], [key], price if price is not None else old.token_price, price is not None
             )
             managed.append(str(offer.pk))
+    if created:
+        from .cache import bump
+
+        managed.extend(str(offer.pk) for offer in LmsTokenOffer.objects.bulk_create(created, batch_size=500))
+        bump()  # bulk_create sends no save signals, so clear the catalogue cache here
     for bundle in data["bundles"]:
         old = by_id.get(bundle.get("offer_id"))
         if bundle.get("offer_id") and (not old or old.version != bundle["version"]):
@@ -522,7 +614,7 @@ def _apply_offers(row, data, payload):
 
 
 @transaction.atomic
-def publish(*, source_id, expected_version, actor, reason, request=None):
+def publish(*, source_id, expected_version, actor, reason, request=None, allow_unresolved_warnings=False):
     from apps.commerce import pricing_service
     from apps.commerce.models import CoursePrice, PriceTier
 
@@ -559,12 +651,17 @@ def publish(*, source_id, expected_version, actor, reason, request=None):
         raise ServiceError(
             "curriculum_changed", "The LMS content changed. Review it before publishing.", status=409
         )
-    data = saved["data"]
+    from .lms_tariffs import apply_review
+    from .lms_token_campaigns import publish_terms
+
+    data = deepcopy(saved["data"])
+    apply_review(row, data, payload, publishing=True, allow_unreviewed=allow_unresolved_warnings)
+    terms = publish_terms(row, data, payload)
     validate_data(data, payload)
     from .lms_course_setup import publication_issues
 
     issues = publication_issues(data["presentation"])
-    if issues:
+    if issues and not allow_unresolved_warnings:
         raise ServiceError(
             "home_setup_incomplete"
             if any(i.startswith("home_") for i in issues)
@@ -576,11 +673,23 @@ def publish(*, source_id, expected_version, actor, reason, request=None):
     if "pending_content" in saved:
         row.mapping_info = {**row.mapping_info, "content_overrides": saved["pending_content"]}
     before = presentation(row)
+    from .lms_defaults import proposals
+
+    suggested = proposals(row, current_data(row, payload, offers(row)), payload)
+    original_manual = set(row.manual_fields)
     changes = {key: value for key, value in data["presentation"].items() if value != before[key]}
     changes["delivery_kind"] = data["presentation"]["delivery_kind"]
     tutor_id = changes.pop("tutor_id", data["presentation"].get("tutor_id"))
     setup = changes.pop("setup", data["presentation"].get("setup"))
     lms_management.update(row, changes)
+    for field in suggested["fields"]:
+        if (
+            field in FIELDS
+            and field not in original_manual
+            and data["presentation"].get(field) == suggested["data"]["presentation"].get(field)
+        ):
+            row.manual_fields = [key for key in row.manual_fields if key != field]
+    row.save(update_fields=["manual_fields"])
     from .lms_tutors import assign
 
     assign(row, tutor_id)
@@ -616,17 +725,75 @@ def publish(*, source_id, expected_version, actor, reason, request=None):
     # checkout retains CoursePrice; the explicitly reviewed token price is audited.
     pricing_service.set_course_price(
         row.course,
-        price_tier=None,
+        price_tier=pricing_service.UNSET if terms else None,
         full_course_token_price=data["full_course_tokens"],
         actor=actor,
         reason=reason,
         allow_override=True,
+        reviewed_lms_policy=bool(terms),
         request=request,
     )
-    lms_management.publish(row, visible=True, revision_id=row.latest_revision_id, actor=actor)
+    if terms and terms["token_terms_version"] != row.mapping_info.get("token_terms_version"):
+        from apps.platform.services import audit
+
+        policy = terms["token_policy"]
+        offer = policy.get("offer") or {}
+        campaign = terms.get("token_campaign") or {}
+        audit(
+            "course.token_terms.published",
+            "lms_token_terms",
+            str(row.pk),
+            actor_id=actor.pk,
+            data={
+                "reason": policy.get("review_reason") or reason,
+                "version": terms["token_terms_version"],
+                "regular": data["full_course_tokens"],
+                "rules": policy["rules"],
+                "prices": terms["token_activity_prices"],
+                "offer": {k: v for k, v in offer.items() if k != "roster"},
+                "audience_size": len(campaign.get("members", [])),
+                "limit": campaign.get("cap"),
+            },
+        )
+    lms_management.publish(
+        row,
+        visible=True,
+        revision_id=row.latest_revision_id,
+        actor=actor,
+        allow_unresolved_warnings=allow_unresolved_warnings,
+    )
+    stage_plan = data.get("stage_payment_plan") or {}
+    if stage_plan.get("enabled"):
+        from apps.commerce.instalments import configure_plan
+
+        cash_currency, installment_total = cash_total(data)
+        configure_plan(
+            course=row.course,
+            currency=cash_currency,
+            total_minor=installment_total,
+            count=len(data["bundles"]),
+            schedule_start=date.fromisoformat(stage_plan["schedule_start"]),
+            early_release=stage_plan.get("early_release", "immediate"),
+            retry_count=None,
+            retry_interval_days=None,
+            stages=[
+                {
+                    "title": stage["title"],
+                    "release_month": index + 1,
+                    "lecture_keys": stage["component_ids"],
+                    "instalment_numbers": [index + 1],
+                }
+                for index, stage in enumerate(data["bundles"])
+            ],
+            source_material=row,
+            source_outline=payload,
+            # Collection is deliberately left off until the payment gateway is connected.
+            enabled=False,
+        )
     managed = _apply_offers(row, data, payload)
     row.mapping_info = {
         **row.mapping_info,
+        **terms,
         "review_offer_ids": managed,
         "review_estimates": {
             c["component_id"]: c["estimated_minutes"]

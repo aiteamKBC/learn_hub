@@ -1,20 +1,11 @@
 /**
- * Site-wide smooth scrolling (Lenis) wired to the GSAP ticker so Lenis and ScrollTrigger
- * stay in sync. Mounted once at the app root. Disabled when the viewer prefers reduced
- * motion. Inner scroll areas opt out with `data-lenis-prevent`.
+ * Scroll helpers (anchors, back/forward restore, scroll to top). Smooth wheel scrolling
+ * (Lenis) is switched off, so `lenis` stays null and every helper scrolls natively.
  */
 import type Lenis from 'lenis'
-import { useEffect } from 'react'
 
-import 'lenis/dist/lenis.css'
-
-import { reducedMotion } from '@/lib/motion'
-
-// Module singleton so links/anchors can scroll through Lenis (falls back to native).
-let lenis: Lenis | null = null
-
-const prefersNativeTouchScroll = () =>
-  typeof window !== 'undefined' && (window.matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0)
+// Kept so the helpers would use Lenis again if smooth scrolling were ever turned back on.
+const lenis = null as Lenis | null
 
 /** Jump to the top of the page at once (no animation) — used on navigation so a new
  * route opens at its top. Goes through Lenis when it's running, else native. */
@@ -102,41 +93,9 @@ export function scrollToAnchor(id: string): () => void {
   return cancel
 }
 
+/** Smooth (eased) wheel scrolling is switched off: it made the site feel heavy. The page
+ *  scrolls natively; the helpers above fall back to native scrolling when Lenis is not
+ *  running, so anchors, back/forward and scroll-to-top keep working. */
 export function SmoothScroll() {
-  useEffect(() => {
-    // Native touch scrolling avoids delayed gestures and unnecessary animation work on
-    // phones and tablets. Desktop keeps the enhanced wheel-scrolling experience.
-    if (reducedMotion() || prefersNativeTouchScroll()) return
-    let disposed = false
-    let destroy = () => {}
-    void Promise.all([import('lenis'), import('gsap'), import('gsap/ScrollTrigger')]).then(([lenisModule, gsapModule, triggerModule]) => {
-      if (disposed) return
-      const LenisConstructor = lenisModule.default
-      const { gsap } = gsapModule
-      const { ScrollTrigger } = triggerModule
-      gsap.registerPlugin(ScrollTrigger)
-      const l = new LenisConstructor({
-        duration: 1.25,
-      // Gentle expo ease-out: quick to respond, long calm settle — a clearly "smooth" feel.
-        easing: (t) => (t === 1 ? 1 : 1 - Math.pow(2, -10 * t)),
-        smoothWheel: true,
-        wheelMultiplier: 1,
-      })
-      lenis = l
-      l.on('scroll', ScrollTrigger.update)
-      const onTick = (time: number) => l.raf(time * 1000)
-      gsap.ticker.add(onTick)
-      gsap.ticker.lagSmoothing(0)
-      destroy = () => {
-        gsap.ticker.remove(onTick)
-        l.destroy()
-        if (lenis === l) lenis = null
-      }
-    })
-    return () => {
-      disposed = true
-      destroy()
-    }
-  }, [])
   return null
 }

@@ -54,6 +54,8 @@ def configure_plan(
     retry_interval_days: int | None,
     stages: list[dict],
     enabled: bool,
+    source_material=None,
+    source_outline=None,
 ) -> CourseInstalmentPlan:
     from .models import Currency
 
@@ -74,9 +76,12 @@ def configure_plan(
         )
     if not stages:
         raise ServiceError("stages_required", "Add and map at least one named content stage.")
-    from apps.catalog.lms_selection import approved_scope, references
+    from apps.catalog.lms_selection import approved_scope, material_for, references
 
-    source_material, source_outline = references(course, refresh=True)
+    if source_outline is None:
+        source_material, source_outline = references(course, refresh=True)
+    elif source_material is None:
+        source_material = material_for(course)
     source_scope = approved_scope(course) if source_material else None
     live_keys = (
         {
@@ -454,9 +459,16 @@ def instalment_failed(*, instalment_id, failure_reference: str, manual: bool = F
 def _start_access_window(purchase: CourseInstalmentPurchase) -> None:
     if purchase.access_expires_at is not None:
         return
-    days = purchase.course.access_days
-    if days:
-        expires = timezone.now() + timedelta(days=days)
+    from apps.catalog.access_duration import course_expiry
+    from apps.catalog.access_duration import expires as access_expiry
+
+    saved = purchase.plan.lms_scope.get("delivery") or {}
+    expires = (
+        access_expiry(timezone.now(), saved)
+        if "access_duration" in saved or "access_days" in saved
+        else course_expiry(purchase.course, timezone.now())
+    )
+    if expires is not None:
         CourseInstalmentPurchase.objects.filter(pk=purchase.pk, access_expires_at__isnull=True).update(
             access_expires_at=expires
         )

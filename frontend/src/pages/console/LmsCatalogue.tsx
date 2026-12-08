@@ -12,7 +12,8 @@ import { type CatalogueRow, useLmsCatalogue, useLmsFacets } from '@/features/con
 import { useLmsArchive, useLmsPublication, useLmsSync } from '@/features/console/lms-sources'
 import { useDebounced } from '@/features/org/ui'
 import { shortDate } from '@/lib/format'
-import { Link, useNavigate } from '@/lib/router'
+import { ApiError } from '@/api/client'
+import { Link } from '@/lib/router'
 import { toast } from '@/lib/toast'
 import './LmsCourseLayout.css'
 import { coverImage } from '@/features/catalogue/coverImage'
@@ -40,13 +41,27 @@ function CourseCover({ url, title }: { url: string; title: string }) {
   </div>
 }
 
+type Visibility = 'shown' | 'preview' | 'hidden'
+
 function CatalogueCard({ row, back }: { row: CatalogueRow; back: string }) {
   const publication = useLmsPublication(row.id)
   const archive = useLmsArchive(row.id)
-  const navigate = useNavigate()
   const path = `/console/courses/lms/${row.id}?back=${encodeURIComponent(back)}`
   const title = row.title || row.source_title
   const verified = row.bunny_collection_count > 0 && row.bunny_video_count > 0
+  // The switch answers at once: it moves while the request runs and keeps the result
+  // until the refreshed list arrives, so it never flicks back.
+  const saved: Visibility = row.is_public ? 'shown' : row.catalogue_preview ? 'preview' : 'hidden'
+  const [settled, setSettled] = useState<Visibility | null>(null)
+  useEffect(() => setSettled(null), [saved])
+  const asked = publication.isPending ? publication.variables : undefined
+  const state: Visibility = asked ? (asked.visible ? (asked.preview ? 'preview' : 'shown') : 'hidden') : settled ?? saved
+  const preview = () => publication.mutate({ visible: true, preview: true }, { onSuccess: () => { setSettled('preview'); toast.success('Course shown as a preview') }, onError: error => toast.error(error.message) })
+  // Shown publishes in full when the course passes its checks. Otherwise the admin can
+  // still show it as a preview: listed on Browse courses, but not open for enrolment.
+  const toggle = (on: boolean) => on
+    ? publication.mutate({ visible: true }, { onSuccess: () => { setSettled('shown'); toast.success('Course shown') }, onError: error => toast.error(error.message, error instanceof ApiError && error.code === 'course_busy' ? undefined : { description: 'You can still show it as a preview. Learners will see it on Browse courses, marked "Not open for enrolment", until you finish Review & publish.', action: { label: 'Show as preview', onClick: preview } }) })
+    : publication.mutate({ visible: false }, { onSuccess: () => { setSettled('hidden'); toast.success('Course hidden') }, onError: error => toast.error(error.message) })
   return <Card className="lms-course-card overflow-hidden transition-colors hover:border-primary/40 focus-within:border-primary/50">
     <div className="lms-course-card-layout">
       <div className="min-w-0 p-4 [overflow-wrap:anywhere] sm:p-6">
@@ -58,7 +73,7 @@ function CatalogueCard({ row, back }: { row: CatalogueRow; back: string }) {
       </div>
       <CourseCover url={row.image_url} title={title} />
     </div>
-    <div className="flex flex-wrap items-center gap-3 border-t border-border bg-surface-2/40 px-4 py-3 sm:px-6">{row.archived && row.source_present ? <Button variant="secondary" loading={archive.isPending} onClick={() => archive.mutate(false, { onSuccess: () => toast.success('Listing restored as hidden'), onError: error => toast.error(error.message) })}>Restore local listing</Button> : null}<Button asChild><Link to={path}><BookOpen /> Open course <ChevronRight /></Link></Button><Button asChild variant="secondary"><Link to={`${path}&section=display`}>Pricing and display</Link></Button><Button asChild size="icon" variant="ghost"><Link to={`${path}&section=display`} aria-label={`Edit course image for ${title}`}><ImagePlus /></Link></Button><span className="ml-auto flex items-center gap-2 text-sm text-muted">{row.is_public ? <Eye className="size-4" /> : <EyeOff className="size-4" />}{row.is_public ? 'Shown' : 'Hidden'}<Switch aria-label={`Show ${title}`} checked={row.is_public} disabled={publication.isPending || row.archived || !row.source_present} onCheckedChange={on => on ? navigate(`${path}&section=display`) : publication.mutate({ visible: false }, { onSuccess: () => toast.success('Course hidden'), onError: error => toast.error(error.message) })} /></span></div>
+    <div className="flex flex-wrap items-center gap-3 border-t border-border bg-surface-2/40 px-4 py-3 sm:px-6">{row.archived && row.source_present ? <Button variant="secondary" loading={archive.isPending} onClick={() => archive.mutate(false, { onSuccess: () => toast.success('Listing restored as hidden'), onError: error => toast.error(error.message) })}>Restore local listing</Button> : null}<Button asChild><Link to={path}><BookOpen /> Open course <ChevronRight /></Link></Button><Button asChild variant="secondary"><Link to={`${path}&section=display`}>Pricing and display</Link></Button><Button asChild size="icon" variant="ghost"><Link to={`${path}&section=display`} aria-label={`Edit course image for ${title}`}><ImagePlus /></Link></Button><span className="ml-auto flex items-center gap-2 text-sm text-muted">{state === 'hidden' ? <EyeOff className="size-4" /> : <Eye className="size-4" />}<span aria-live="polite">{publication.isPending ? (state === 'hidden' ? 'Hiding…' : 'Showing…') : { shown: 'Shown', preview: 'Preview', hidden: 'Hidden' }[state]}</span><Switch aria-label={`Show ${title}`} checked={state !== 'hidden'} disabled={publication.isPending || row.archived || !row.source_present} onCheckedChange={toggle} /></span></div>
   </Card>
 }
 

@@ -83,7 +83,7 @@ function useCommerceRefresh() {
 export function useAddToCart() {
   const refresh = useCommerceRefresh()
   return useMutation({
-    mutationFn: (courseId: string) => unwrap(api.POST('/api/v1/commerce/cart', { body: { course_id: courseId } })),
+    mutationFn: (value: string | { courseId: string; includeCoaching: boolean }) => unwrap(api.POST('/api/v1/commerce/cart', { body: typeof value === 'string' ? { course_id: value } : { course_id: value.courseId, include_coaching: value.includeCoaching } })),
     onSuccess: async () => {
       emit('cart:added')
       await refresh()
@@ -153,8 +153,8 @@ type CheckoutResult = { order_id: string; status: string; checkout_url: string |
 export function useCheckout() {
   const refresh = useCommerceRefresh()
   return useMutation({
-    mutationFn: (v: { courseIds: string[]; currency: string; coupon?: string }) =>
-      unwrap(api.POST('/api/v1/commerce/checkout', { body: { course_ids: v.courseIds, currency: v.currency, coupon: v.coupon || null } as never })) as unknown as Promise<CheckoutResult>,
+    mutationFn: (v: { courseIds: string[]; currency: string; coupon?: string; coaching?: Record<string, boolean> }) =>
+      unwrap(api.POST('/api/v1/commerce/checkout', { body: { course_ids: v.courseIds, currency: v.currency, coupon: v.coupon || null, coaching: v.coaching ?? {} } as never })) as unknown as Promise<CheckoutResult>,
     onSuccess: () => refresh(),
   })
 }
@@ -167,8 +167,8 @@ type CheckoutIntentResult = { order_id: string; status: string; client_secret: s
 export function useCheckoutIntent() {
   const refresh = useCommerceRefresh()
   return useMutation({
-    mutationFn: (v: { courseIds: string[]; currency: string; coupon?: string }) =>
-      unwrap(api.POST('/api/v1/commerce/checkout/intent', { body: { course_ids: v.courseIds, currency: v.currency, coupon: v.coupon || null } as never })) as unknown as Promise<CheckoutIntentResult>,
+    mutationFn: (v: { courseIds: string[]; currency: string; coupon?: string; coaching?: Record<string, boolean> }) =>
+      unwrap(api.POST('/api/v1/commerce/checkout/intent', { body: { course_ids: v.courseIds, currency: v.currency, coupon: v.coupon || null, coaching: v.coaching ?? {} } as never })) as unknown as Promise<CheckoutIntentResult>,
     onSuccess: () => refresh(),
   })
 }

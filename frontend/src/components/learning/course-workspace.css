@@ -191,3 +191,10 @@
 .course-audio-error { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; padding: 1rem; border-top: 1px solid var(--border); font-size: .875rem; }
 .dark .course-audio-player { --audio-ink: #b88ce6; --audio-soft: #292135; }
 @media (max-width: 600px) { .course-audio-controls { justify-content: center; } .course-audio-options { width: 100%; justify-items: center; } .course-audio-volume { justify-content: center; } .course-audio-wave { height: 5rem; } }
+
+/* Inside the sidebar layout: the layout supplies the background and padding, so the
+   course header becomes a card and the body drops its own side padding. */
+.course-workspace.is-in-workspace { background: transparent; }
+.is-in-workspace .course-topline { border: 1px solid var(--border); border-radius: 1rem; }
+.is-in-workspace .course-body { padding: 1.25rem 0 0; }
+@media (min-width: 1100px) { .is-in-workspace .course-columns > aside { top: 5.5rem; } }

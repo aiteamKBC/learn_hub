@@ -80,7 +80,9 @@ def enrol(
             Enrollment.Source.FREE,
         )
     ):  # staff set a limited access period on this course (console > Courses)
-        access_expires_at = timezone.now() + timedelta(days=course.access_days)
+        from apps.catalog.access_duration import course_expiry
+
+        access_expires_at = course_expiry(course, timezone.now())
     enrollment = Enrollment.objects.create(
         user=user,
         org_id=org_id,

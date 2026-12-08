@@ -123,10 +123,10 @@ def evidence_done(access, components, progress, submissions, scope, sessions, pr
             continue
         if kind == "live_session" and key in present:
             # The explicit audited manual completion override is a Source rule.
-            if present[key] or not reflection_required(component) or key in accepted:
+            if present[key] or not reflection_required(component, access) or key in accepted:
                 done.add(key)
             continue
-        if reflection_required(component) and kind != "assignment" and key not in accepted:
+        if reflection_required(component, access) and kind != "assignment" and key not in accepted:
             continue
         if kind == "assignment" and key not in marked or kind == "quiz" and key not in passed:
             continue

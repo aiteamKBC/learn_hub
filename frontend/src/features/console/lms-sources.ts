@@ -33,7 +33,7 @@ export function useLmsPreview(id: string, revision: string | null) {
 function useChanged() {
   const client = useQueryClient()
   return () => {
-    for (const key of [['console', 'lms-catalogue'], ['console', 'lms-review'], ['console', 'lms-facets'], ['console', 'lms-sources'], ['console', 'lms-source'], ['console', 'lms-preview'], ['console', 'courses'], ['console', 'programmes'], ['programmes'], ['categories'], ['lms-library'], ['courses'], ['course'], ['catalogue'], ['catalog-stats']]) void client.invalidateQueries({ queryKey: key })
+    for (const key of [['console', 'lms-defaults'], ['console', 'lms-catalogue'], ['console', 'lms-review'], ['console', 'lms-facets'], ['console', 'lms-sources'], ['console', 'lms-source'], ['console', 'lms-preview'], ['console', 'courses'], ['console', 'programmes'], ['programmes'], ['categories'], ['lms-library'], ['courses'], ['course'], ['catalogue'], ['catalog-stats']]) void client.invalidateQueries({ queryKey: key })
   }
 }
 
@@ -49,7 +49,7 @@ export function useLmsPatch(id: string) {
 
 export function useLmsPublication(id: string) {
   const done = useChanged()
-  return useMutation({ mutationFn: (body: components['schemas']['ConsoleLmsPublishIn']) => unwrap(api.POST('/api/v1/console/lms-sources/{source_id}/publication', { params: { path: { source_id: id } }, body })), onSuccess: done })
+  return useMutation({ mutationFn: (body: Omit<components['schemas']['ConsoleLmsPublishIn'], 'preview'> & { preview?: boolean }) => unwrap(api.POST('/api/v1/console/lms-sources/{source_id}/publication', { params: { path: { source_id: id } }, body: { preview: false, ...body } })), onSuccess: done })
 }
 
 export function useLmsArchive(id: string) {

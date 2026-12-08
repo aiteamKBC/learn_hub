@@ -5,7 +5,6 @@ another part changes the allowed IDs; it does not reset attempts or copy lessons
 """
 
 from copy import deepcopy
-from datetime import timedelta
 from uuid import UUID
 
 from django.db import transaction
@@ -181,11 +180,15 @@ def _paid_selection(binding, access, now, paid_items=None):
     )
     if not item or item.lms_scope.get("approved") is not True or not item.order.paid_at:
         return set()
+    if item.lms_scope.get("purchase_kind") == "coaching_upgrade":
+        return set()
     if item.course_id != binding.enrollment.course_id:
         return set()
     assert_delivery(access, item.lms_scope)
-    days = item.lms_scope.get("access_days")
-    if days and item.order.paid_at + timedelta(days=days) <= now:
+    from apps.catalog.access_duration import expires
+
+    end = expires(item.order.paid_at, item.lms_scope)
+    if end and end <= now:
         return set()
     return None
 

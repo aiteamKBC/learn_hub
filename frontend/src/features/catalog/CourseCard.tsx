@@ -7,9 +7,10 @@ import { cn } from '@/lib/cn'
 import { Skeleton } from '@/components/ui/skeleton'
 import { duration, money } from '@/lib/format'
 import { WishlistHeart } from '@/features/commerce/WishlistHeart'
-import { InformationCourseCard } from '@/features/catalogue/cards'
+import { EnrolmentBadge, InformationCourseCard } from '@/features/catalogue/cards'
 
 import type { CourseCardData } from './api'
+import { useCourseBase } from '@/lib/course-links'
 import { Link } from '@/lib/router'
 
 export function Price({ price, className }: { price: CourseCardData['price']; className?: string }) {
@@ -33,17 +34,21 @@ function nameForMorph(e: React.MouseEvent<HTMLAnchorElement>) {
 }
 
 export function CourseCard({ course }: { course: CourseCardData }) {
+  const base = useCourseBase()
   if (course.catalogue_only) return <InformationCourseCard course={course} />
   return (
     <div className="relative flex flex-col">
       <Link
-        to={`/courses/${course.slug}`}
+        to={`${base}/${course.slug}`}
         onClick={nameForMorph}
         className="group flex flex-1 flex-col rounded-lg border border-border bg-surface p-2.5 shadow-sm transition-lift hover:-translate-y-0.5 hover:border-border-strong hover:shadow"
       >
         <div className="relative" data-morph="cover">
           <CourseThumb src={course.thumbnail_url} title={course.title} category={course.category} />
-          {course.student_count > 50 ? <Badge tone="warning" className="absolute top-2 left-2 bg-warning-soft/95 shadow-sm">Bestseller</Badge> : null}
+          <div className="absolute top-2 left-2 flex flex-col items-start gap-1.5">
+            <EnrolmentBadge course={course} />
+            {course.student_count > 50 ? <Badge tone="warning" className="bg-warning-soft/95 shadow-sm">Bestseller</Badge> : null}
+          </div>
         </div>
         <div className="flex flex-1 flex-col px-1 pt-3 pb-1">
           <h3 data-morph="title" className="line-clamp-2 text-[15px] leading-snug font-semibold tracking-tight text-text group-hover:text-primary">{course.title}</h3>

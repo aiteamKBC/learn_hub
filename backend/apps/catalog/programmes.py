@@ -50,6 +50,61 @@ def information_courses():
     ) & ~Q(status__in=(Course.Status.ARCHIVED, Course.Status.UNLISTED))
 
 
+def lms_listing():
+    """Which courses the public catalogue may list.
+
+    A course linked to an LMS course from the console is listed only once that LMS
+    course is published there (visible, present at the source, not archived, Bunny
+    verified). A course with no LMS course behind it is listed only when it is a real
+    published marketplace course, so information-only entries are no longer listed."""
+    from django.db.models import Exists, OuterRef
+
+    from .lms_models import LmsCourse
+
+    bound = LmsCourse.objects.filter(course_id=OuterRef("pk"))
+    published = bound.filter(
+        is_public=True,
+        source_present=True,
+        archived_at__isnull=True,
+        mapping_info__bunny_verification__eligible=True,
+    )
+    return (
+        Q(Exists(published))
+        | Q(Exists(lms_previews()))
+        | (~Q(Exists(bound)) & Q(status=Course.Status.PUBLISHED, live_version__isnull=False))
+    )
+
+
+def lms_previews(course_ids=None):
+    """LMS courses an admin chose to show as information only before publication."""
+    from django.db.models import OuterRef
+
+    from .lms_models import LmsCourse
+
+    rows = LmsCourse.objects.filter(
+        source_present=True,
+        archived_at__isnull=True,
+        is_public=False,
+        mapping_info__catalogue_preview=True,
+    )
+    return (
+        rows.filter(course_id__in=course_ids)
+        if course_ids is not None
+        else rows.filter(course_id=OuterRef("pk"))
+    )
+
+
+def listable():
+    """Courses with a public page: published, a public information entry, or an LMS preview."""
+    from django.db.models import Exists
+
+    return (
+        Q(status=Course.Status.PUBLISHED, live_version__isnull=False)
+        | information_courses()
+        | Q(Exists(lms_previews()))
+    )
+
+
 def entries_for(courses):
     relation = Course._meta.get_field("catalogue_entry")
     entries, missing = {}, []
@@ -125,13 +180,18 @@ def programme_detail(programme, *, console=False):
     if not console:
         modules = [m for m in modules if m.course.deleted_at is None]
     entries = entries_for([m.course for m in modules])
+    listable = set(
+        Course.objects.filter(id__in=[m.course_id for m in modules])
+        .filter(lms_listing())
+        .values_list("id", flat=True)
+    )
     rows = []
     for module in modules:
         course = module.course
         entry = entries.get(course.id)
         available = course.status == "published" and course.live_version_id is not None
-        listed = available or bool(
-            entry and entry.is_public and course.status not in ("archived", "unlisted")
+        listed = course.id in listable and (
+            available or bool(entry and entry.is_public and course.status not in ("archived", "unlisted"))
         )
         rows.append({
             "id": module.id, "course_id": course.id, "slug": course.slug,
@@ -173,6 +233,19 @@ def save_programme(*, by, values, programme=None):
     modules = values.pop("modules", None)
     status = values.pop("status", None)
     title = values.pop("title", None)
+    if title is not None:
+        from .catalogue_names import require_unique
+
+        title = " ".join(html.plain(title, 160).split())
+        if len(title) < 3:
+            raise ServiceError("title_short", "Give the programme a title of at least three characters.")
+        require_unique(
+            programme_rows(),
+            "path__title",
+            title,
+            namespace="programme",
+            exclude=programme.pk if programme else None,
+        )
     if programme is None:
         if not title or not values.get("category_id"):
             raise ServiceError("missing_fields", "Give the programme a title and category.")

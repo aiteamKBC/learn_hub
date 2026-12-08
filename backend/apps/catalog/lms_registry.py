@@ -81,6 +81,8 @@ def initial_mapping(row, *, actor, products, programmes, categories, origins):
     manual = set(row.manual_fields)
     info = dict(row.mapping_info)
     if info.get("initialised"):
+        if row.published_revision_id:
+            return  # Source updates are reviewed in a draft, not published here.
         for field, value in {
             "title": html.plain(row.source_title, limit=160),
             "overview": overview(data),

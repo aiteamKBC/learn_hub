@@ -475,7 +475,7 @@ def complete_watched_components(
 
         if (
             component["type"] in {"quiz", "assignment"}
-            or required(component)
+            or required(component, access)
             and not reviewed(access, component_id)
         ):
             continue

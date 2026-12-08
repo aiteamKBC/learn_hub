@@ -167,8 +167,9 @@ def unlock_material(*, user, material_id: UUID, actor=None, request=None) -> Con
 
 @transaction.atomic
 def unlock_course(
-    *, user, course_id: UUID, actor=None, request=None, expected_price=None
+    *, user, course_id: UUID, actor=None, request=None, expected_price=None, expected_version=None
 ) -> ContentEntitlement:
+    from apps.catalog.access_duration import course_expiry
     from apps.catalog.models import Course
 
     from . import conversion
@@ -177,15 +178,47 @@ def unlock_course(
     if course is None:
         raise ValueError("Course not found.")
 
-    try:
-        token_price = conversion.course_token_price(course)
-    except conversion.NoTokenRate as exc:
-        raise NoPriceSet(str(exc)) from exc
-    if token_price is None or token_price <= 0:
+    from apps.catalog.lms_models import LmsCourse
+    from apps.catalog.lms_selection import approved_scope
+    from apps.catalog.lms_token_campaigns import quote
+    from apps.learning.lms_sale_access import ensure_compatible
+    from apps.learning.lms_token_sales import owned_access
+    from core.errors import ServiceError
+
+    sources = list(
+        LmsCourse.objects.select_for_update()
+        .filter(course_id=course_id)
+        .filter(Q(is_public=True, archived_at__isnull=True) | Q(mapping_info__has_key="token_terms_version"))
+        .order_by("pk")
+    )
+    lms_scope = approved_scope(course)
+    terms = None
+    if not lms_scope and any(source.mapping_info.get("token_policy") for source in sources):
+        raise ServiceError("source_not_published", "This course has no available token delivery.", status=409)
+    if lms_scope:
+        ensure_compatible(user=user, scope=lms_scope, full_purchase=True)
+        row = next((r for r in sources if str(r.pk) == lms_scope["source_course_id"]), None)
+        if row and row.mapping_info.get("token_policy"):
+            from apps.platform.access import resolve
+
+            _, selected = owned_access(user, row.pk)
+            if selected is None or resolve(user, "course", course.pk).allowed:
+                raise AlreadyUnlocked("You already have full access to this course.")
+            terms = quote(row, user, selected, delivery=lms_scope["delivery"])
+            if not terms or expected_version != terms["version"] or expected_price is None:
+                raise ServiceError(
+                    "offer_changed", "Review the current full-course token offer before buying.", status=409
+                )
+    if terms:
+        token_price = terms["price"]
+    else:
+        try:
+            token_price = conversion.course_token_price(course)
+        except conversion.NoTokenRate as exc:
+            raise NoPriceSet(str(exc)) from exc
+    if token_price is None or (token_price <= 0 and not terms):
         raise NoPriceSet("This course does not have a full-course token price.")
     if expected_price is not None and expected_price != token_price:
-        from core.errors import ServiceError
-
         raise ServiceError(
             "offer_changed", "The full course token price changed. Refresh it before unlocking.", status=409
         )
@@ -204,23 +237,21 @@ def unlock_course(
     if existing:
         raise AlreadyUnlocked("You already have full access to this course.")
 
-    from apps.catalog.lms_selection import approved_scope
-    from apps.learning.lms_sale_access import ensure_compatible
-
-    lms_scope = approved_scope(course)
-    if lms_scope:
-        ensure_compatible(user=user, scope=lms_scope, full_purchase=True)
     instructor_id = _instructor_id(course_id)
 
-    spend = wallet.spend_tokens(
-        user=user,
-        scope="course",
-        target_id=course_id,
-        tokens=token_price,
-        course_id=course_id,
-        instructor_id=instructor_id,
-        actor=actor or user,
-        request=request,
+    spend = (
+        wallet.spend_tokens(
+            user=user,
+            scope="course",
+            target_id=course_id,
+            tokens=token_price,
+            course_id=course_id,
+            instructor_id=instructor_id,
+            actor=actor or user,
+            request=request,
+        )
+        if token_price
+        else None
     )
 
     from core.tenancy import tenant_context
@@ -239,13 +270,23 @@ def unlock_course(
             scope=ContentEntitlement.Scope.COURSE,
             target_id=course_id,
             source=ContentEntitlement.Source.FULL_COURSE_TOKEN_UNLOCK,
-            source_ref=spend.id,
-            source_ref_kind="token_spend",
+            source_ref=spend.id if spend else None,
+            source_ref_kind="token_spend" if spend else "",
             granted_at=timezone.now(),
+            expires_at=course_expiry(course, timezone.now()),
         )
 
-    spend.entitlement = ent
-    spend.save(update_fields=["entitlement", "updated_at"])
+    if spend:
+        spend.entitlement = ent
+        spend.save(update_fields=["entitlement", "updated_at"])
+    if terms:
+        from apps.catalog.lms_offer_models import LmsTokenRedemption
+
+        lms_scope["token_quote"] = terms
+        if spend and terms["campaign_id"]:
+            LmsTokenRedemption.objects.create(
+                campaign_id=terms["campaign_id"], user=user, entitlement_id=ent.pk
+            )
 
     if lms_scope:
         from apps.learning.lms_token_sales import enrol_and_bind
@@ -262,7 +303,7 @@ def unlock_course(
             str(course_id),
             {
                 "tokens": token_price,
-                "spend_id": str(spend.id),
+                "spend_id": str(spend.id) if spend else None,
             },
         )
 

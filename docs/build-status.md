@@ -1,104 +1,16 @@
 # Build status
 
-## KBC skills coaches: public /co-instructors page (2026-12-03)
+## Tokens-first phase 1 contract — 5 December 2026
 
-- 12 coaches from the Coach Workspace screen: Med Maher, Patryk Zajac, Femi Falodun, Adeyemi
-  Adeshina, Radwa Samir, Afaan Khan, Omar Badr, Aryan Harikumar, Asmaa Hamazeen, Rukshana
-  Hussain, Randa Elabd and Omar Elshafey. Asmaa's photo was supplied by the user.
-- Data: `apps/catalog/data/kbc_coaches.json`, plus photos in `apps/catalog/data/coaches/<slug>.webp`
-  (the user's portraits, cut out of the KBC frame so they show only the person (no ring, crest
-  or name), 600x800, 20 to 50KB each). Import with
-  `python manage.py import_kbc_coaches`, which uploads to Azure at `public/coaches/<slug>.webp`.
-  It has been run on dev Neon: 11 added, and Femi updated.
-- Coaches are approved in-house `InstructorProfile` rows, so they can be linked to courses later.
-  `social_links["sections"]` says which public page lists a person (`faculty` and/or `coaches`).
-  Femi is on both, and his faculty details are left untouched.
-- API: `GET /api/v1/catalog/coaches` (`CoachCardOut`) and `/coaches/{slug}/photo` (redirect).
-- UI: `/co-instructors` has 4 columns of cards. The portrait fills the top of each card (4:5,
-  like the instructor cards), with the name and "Skills coach" below. There is a "Co-instructors" link in every public nav. The coaching
-  app's Required/Completed/Overdue counts are not shown, because we have no source for them (by
-  the user's choice).
-- Fixed: on screens about 1280px wide, the public header's nav links overlapped the search box.
-- Verified: `test_faculty` now has 10 tests and passes, ruff is clean, `tsc -b` passes, all 12
-  photos load, and dark mode and a 390px phone width work.
-- Open: on 2026-12-03 the shared Neon test database (`--keepdb`) briefly had a `role NOT NULL`
-  column on `instructor_profiles` that our code does not have, which made instructor-creating
-  tests fail. A later run was clean. The catalog suite also had 2 failures and several
-  "course is not ready to publish" errors that do not involve these files. They are not
-  investigated yet.
+Recorded the provisionally agreed business rules, existing-rights transition map, examples and outstanding commercial decisions in `docs/lms-integration/TOKENS-PHASE-1.md`. This is a contract and review baseline; no token-first purchase flow, migration or UI was enabled. Independent example arithmetic passed. A focused isolated-local-PostgreSQL baseline passed 55 existing wallet, top-up, Source token-sale, seat and RLS tests after correcting the synthetic app role's search path; the initial run had three environment errors and the three retries passed. New-flow concurrency, end-to-end payment and UI checks remain future phase gates. No production data or payment was used.
 
-## KBC faculty: public /instructors page and home section (2026-12-03)
+## Tokens-first phase 2 — in progress, 5 December 2026
 
-- Nine KBC tutors (Badewi, Wake, Jenner, Millington, Mead, Falodun, Sevel, Rowland, Thieme) are
-  approved **in-house** `InstructorProfile` rows. Each has a user with no password and a
-  placeholder `*@faculty.kentbusinesscollege.invalid` email, so nobody is ever emailed. Because
-  they are ordinary instructors, a course can later be linked to its tutor through
-  `CourseInstructor` (`lms_tutors.assign` accepts them; a test covers this).
-- Data: `backend/apps/catalog/data/kbc_faculty.json` (bios copied word for word from the KBC site,
-  LinkedIn links, and `lecturer_names` matching `catalog.lms_courses.lecturer_name` for later
-  course linking). Import with `python manage.py import_kbc_faculty`. It is safe to re-run and
-  only adds or refreshes. It has already been run on dev Neon: 9 added.
-- Photos are copied into Azure at `public/instructors/<slug>.jpg`. `avatar_url` is the stable
-  route `/api/v1/catalog/instructors/<slug>/photo`, which redirects to a signed link.
-- API: `GET /api/v1/catalog/instructors` (`FacultyMemberOut`) returns approved, active, in-house
-  profiles only. The 5 demo marketplace instructors are not shown.
-- Frontend: new `/instructors` page, plus shared `FacultyCard` and `useFaculty`. The home
-  Instructors section shows all the tutors and a "View all instructors" button, and it is
-  now always the last section above the footer. Every nav link to Instructors (desktop, mobile
-  menu, marketplace nav, account menu, footer) now opens `/instructors`.
-- Verified: `test_faculty` (6 tests at that point) plus the API contract test pass, ruff is clean, there are
-  no new migrations, and `tsc -b` passes. Checked in the browser: all 9 photos load, light and
-  dark mode work, and a 390px phone has no horizontal scroll.
-- Follow-ups: the photos are 2048px (about 430KB each), so consider resizing them. The home
-  "Instructors" stat still counts tutors on published marketplace courses, so it reads 0.
+Token top-up calculations now respect currency minor-unit precision, capture new checkout quotes on paid grants, verify the payment currency and amount, and preserve old grants without inventing their historic quotes. Simultaneous webhook deliveries use the provider session's database uniqueness, while a checkout attempt identifier distinguishes a retry from a new purchase. Wallet balances exclude grants past their existing expiry; mixed paid/free spending no longer attributes a paid token's cost to every free token, and new spends keep their funded GBP total before unit-cost rounding. Learners can see new grant amounts and the LMS course pricing screen links to global token settings in a separate tab. Migrations `commerce.0017_tokengrant_purchase_quote` and `commerce.0018_tokenspend_funded_gbp_minor` are additive; they have only been applied to the isolated test database.
 
-## HR (HCM) completion against the roadmap and M17 (2026-12-02)
+The phase is not complete: real Stripe sandbox journeys, responsive admin-course validation, bonus issuance and the audited funding-to-payout reconciliation still need verification. Automatic activity-based LMS pricing, learner token-first purchases and publication remain later-phase work; the existing manual LMS pricing workflow has not been replaced. Historic non-GBP pack sessions without a frozen GBP conversion do not have a reliable historical unit cost. No production database or payment was used.
 
-Audit of HR against `docs/evidrise-parity-roadmap.md` and `docs/milestones/M17-hcm-foundation.md`,
-then the confirmed gaps were built. Decisions taken by the user on 2026-12-02 are recorded in
-`client-questions.md` #25 and #26.
-
-### Built
-- **CPD verification:** `GET /hcm/people/{id}/cpd` and `POST /hcm/people/{id}/cpd/{entry}/verify`
-  (HR + company owner/admin only; a second verify keeps the first verifier; audited). HR profile page
-  shows the CPD log with a Verify button; the employee's CPD page already shows "verified".
-- **Remove a qualification:** `DELETE /hcm/people/{id}/qualifications/{mq}` (HR/admin, audited) with a
-  confirm dialog on the HR profile page.
-- **Profiles for every member:** a profile is created when a member is added (`hcm` post_save on
-  `OrgMember`), plus `python manage.py backfill_hcm_profiles [--org <id>]` (insert only, idempotent).
-- **Wellbeing summaries:** `GET /hcm/wellbeing/summary` (HR/admin/executive: company;
-  managers: all their units together, no narrower filter) and `GET /hcm/people/{id}/wellbeing/aggregate` (the person's department).
-  Averages and band counts only, read from `MemberQuarter` (never raw answers), hidden below
-  **5 respondents**. Shown on the HR, HoD and line-manager dashboards and on the HR profile page.
-- **Quarters, activity and jobs (M17):** `GET /hcm/me/quarters` and `GET /hcm/me/activity` (keyset,
-  date range). Celery beat: `hcm.rollup_quarter` 02:00, `hcm.refresh_cpd_cache` 02:15,
-  `hcm.create_next_quarter` 00:05 on 1 Jan/Apr/Jul/Oct, `hcm.wellbeing_reminder` Mondays 09:00 UTC
-  (deduplicated per week, links to `/learn/wellbeing`). Summaries change only overnight, so a
-  before/after read can't reveal one check-in (reviewer finding).
-- **Fix:** the HR profile page treated only owner/admin as HR, so an HR-responsibility user could not
-  edit, award or verify although the API allowed it. It now also accepts company-wide `hr_admin`.
-
-### Checks
-- `python manage.py test apps.hcm`: 29 tests OK (11 new in `apps/hcm/tests/test_hr_completion.py`).
-- ruff check/format clean; `makemigrations --check` clean; `tsc -b` clean; types regenerated.
-- `core` contract + RLS tests pass. 8 engagement/query-budget errors are a pre-existing catalog
-  fixture failure ("The course is not ready to publish", from the main merge), not HR.
-- Not done: browser screenshots of the new cards, full backend suite, E2E scripts.
-
-### Migration to run (user)
-- `engagement/0017_wellbeing_reminder` (inserts one notification template). Run with
-  `python manage.py migrate --database owner`.
-
-### Still open
-- Residual privacy risk: a manager could compare the per-person department aggregate with their
-  team summary when the two groups differ by one person. Needs a product rule (e.g. rounding).
-- HR staff whose company role is below admin see no raw wellbeing rows (RLS admits only
-  owner/admin and `UnitManager`). The user chose not to change the policy now.
-- Nothing writes `MemberActivity` yet, so `/me/activity` and quarter hours stay empty until the
-  player records sessions.
-- Deferred by the product owner: recruitment, candidate assessment, onboarding, quarterly
-  assessment campaigns.
-
+Verification so far: 78 focused wallet, top-up, LMS sale, seat, RLS and instructor-earnings tests passed on local PostgreSQL after per-user wallet serialization; a separate API test confirmed a company member cannot initiate a personal top-up. A mocked-provider checkout-to-webhook test passed for failed and successful payments and duplicate delivery, as requested in lieu of a real sandbox for now. Two-thread tests covered duplicate delivery, distinct concurrent top-ups and insufficient balance under concurrent spending. Ruff, formatting, frontend lint, typecheck, build and `makemigrations --check --dry-run` passed. A mocked browser check displayed a synthetic JPY purchase on the learner wallet without horizontal overflow at widths 1440 and 390; this is not an end-to-end Stripe or admin-course test. The previous broad-release failures remain as documented in the handoff.
 
 ## Original media and learner-demo repairs verified; paired release pending (2026-12-02)
 
@@ -1805,3 +1717,132 @@ then imports stages and saves a disabled instalment plan without a provider call
 Desktop/tablet/390/320px and dark mode pass with no browser errors. No production
 course, price, teaching, financial or learner data is changed by rollout. Exact CI,
 runtime file checks, live read-only acceptance and 32 protected signatures follow.
+
+## LMS source defaults and optional coaching ? local implementation, 5 December 2026
+
+Available LMS-authored title, cover, lecturer, descriptions, outcomes, delivery group
+and explicit sale price now seed an unpublished review draft. A unique approved
+profile matching the source lecturer/coach is linked in the draft only; ambiguous
+or absent profiles require review. Missing authored information is not invented,
+and programme qualification level is kept separate from experience level.
+Existing saved drafts and published presentation are preserved. Staff can review
+source suggestions and select individual fields to replace. Importing a coach
+preserves current assistant instructors, including unsaved selections.
+
+Teaching team separates course coaching inclusion, coach visibility and editing
+permission. Pricing supports an optional positive coaching charge in the primary
+currency, with a base + coaching = total preview. The single published course
+price includes this amount exactly once; turning coaching off clears the charge.
+Explicit currency/country overrides remain final inclusive totals, and token prices
+remain separately configured. Draft saves do not create prices or teaching links.
+
+Source LMS_v2 has an additive, read-only catalogue extension for the module/group
+coach and selected authored description/outcome fields. It excludes staff contacts,
+private notes and learner data. No schema migration or source business write is
+required. This source extension is local and still requires publication approval
+under E:/LMS_v2/AGENTS.md, section 2, before live coach/details can arrive.
+
+Validation: LearnHub isolated PostgreSQL suite 74 PASS; the final defaults suite
+8 PASS (including one new source-price/unlinked-coach case); final compact,
+staff-only defaults endpoint regression 1 PASS. Source hermetic export suites
+24 PASS. Build/typecheck, lint (existing warnings), Ruff, diff checks and no-pending-
+migration check PASS. Built frontend with the real isolated local API passed
+source defaults, assistant preservation, selective import/cancel, reload, hidden
+coach, optional surcharge, local publish and removal of surcharge at 1440, 768,
+390 and 320px plus dark mode; no browser errors. A bounded Source SQL read verified
+module/group coach fallback with read-only transactions and no Source app startup.
+Teams checks NOT REQUIRED (no Teams file/meeting behavior changed); live Teams NOT
+RUN. No production course, pricing, learner or teaching data was changed.
+
+Local LearnHub changes were copied into E:/learn_hub with per-file baseline checks,
+backups and the Git index/unrelated work preserved. No commit/push/merge/deploy for
+this implementation has been performed. Validation receipts and screenshots are
+in tmp/lms-default-drafts-20261205; runtime credentials/fixtures stay untracked.
+
+
+## Course settings and optional Coach purchase ? local implementation, 5 December 2026
+
+Course setup supports days, calendar months and calendar years, plus Lifetime.
+The chosen unit/count is saved in the reviewed setup; the existing access_days
+field remains compatible with native editors. New Source cash receipts pin the
+period and derive expiry at payment; existing enrollment expiry is not rewritten.
+Token full-course grants, package fulfillment and Source instalment access use
+the calendar helper while retaining existing purchased expiry instants/scopes.
+
+Category and Programme selectors create shared records in inline dialogs, then
+select the new ID for the current draft. Programmes start as drafts and retain
+normal publication rules; Standalone course remains available. All programme
+selector pages are read, including beyond the first 100 records. Shared category
+and programme services normalize names and lock each canonical name within the
+write transaction; duplicate create/rename requests are rejected. Catalogue/Home
+cache invalidation is retained. Course-mapping search starts with the course title;
+search edits do not change the title or selected mapping.
+
+Coach is the support role alongside the main instructor. Legacy co_instructor
+values remain accepted and are normalized when reviewed; public labels say Coach.
+Source defaults prefer a unique approved profile matching staff email, otherwise a
+unique normalized full name. The read-only LMS export adds the module tutor email
+and source-assigned Coach's published work contact/coaching booking link. Admins
+review the booking link and choose public visibility/editing permission separately.
+A booking link is required before publishing an explicitly coached course.
+
+Cash shoppers choose Course only or Course + Coach. Server pricing, promotions,
+explicit currency/country totals, cart persistence and both embedded/hosted
+checkout agree. A paid receipt pins the selected coaching entitlement. My Learning
+releases booking links only to the receipt owner with active course access. Existing
+learners can buy a separate coaching upgrade at the configured extra charge (or
+add it free when no extra charge is configured). The upgrade reuses signed-payment
+fulfillment and refund handling, never re-enrolls, extends expiry or resets progress;
+refunding an upgrade removes coaching without revoking course access. Pending
+upgrade checkouts are resumed to avoid duplicate charges. Booking opens the existing
+college/Microsoft booking page; no meeting or Graph synchronization is created here.
+Token/instalment content purchases explain that coaching can be added separately.
+
+Validation: broad 111-case regression run passed 109, with two older coached-course
+fixtures then updated to supply the booking link now required by this feature.
+Final acceptance 18 PASS covers settings, duplicate concurrency, expiry/history,
+prices/currencies/promotions, payment verification, repeated settlement, upgrades
+and refunds. Final source-identity 7 PASS; hermetic Source export 25 PASS.
+Additional stale cash-tier/promotion guards 2 PASS prevent a native price change
+from silently making paid coaching free; affected sales require review instead.
+Build/typecheck, lint (existing warnings), Ruff and scoped migration check PASS.
+Built browser/real isolated API acceptance passes at 1440/768/390/320px and dark:
+inline create/duplicate error/save/reload, search isolation, source coaching contact,
+local reviewed publish, both purchase choices, separate upgrade and gated booking.
+Payments were simulated at the provider boundary; no real charge, refund, booking,
+Teams/Graph operation or production business-data change occurred. Teams suites
+NOT REQUIRED (no trigger-list file edited); live Teams NOT RUN.
+
+One nullable CartItem field is in commerce.0016_cart_coaching_choice, applied only
+in the verified local workspace_review database. The current root branch also has
+pre-existing catalog migration drift for Bunny models: catalog/models.py is unchanged
+from HEAD and no unrelated Bunny migration was generated or included. The global
+migration check therefore remains outstanding for that existing branch difference;
+verify the reviewed main release state before deployment. Local .env and Git index
+are preserved. Nothing from this implementation was committed, pushed, merged or
+deployed. Source publication still follows LMS_v2/AGENTS.md section 2.
+Evidence: tmp/course-access-coach-20261205/validation.json and ui-result.json;
+runtime cookies/fixtures stay untracked. Earlier source-default implementation and
+its validation remain in the previous section and task directory.
+
+## Combined release preparation ? 5 December 2026
+
+Source defaults, course access periods, inline category/programme creation and optional Coach packages/upgrade are collected from the validated local work on a clean main baseline. The tokens-first proposal and research are included for review and teammate handoff; the new pricing model is not implemented in this release. Unrelated Bunny collection WIP and another active Source LMS calendar-week session are excluded pending completion. Final release checks and deployment receipt follow.
+
+## Combined Learning Hub release validation ? 5 December 2026
+
+PR #62 combines the completed course setup/defaults and optional Coach purchase
+work with the researched tokens-first proposal and teammate handoff. Final new
+feature tests: 20 PASS. Shared regressions: 206 executed, 183 PASS and 23 errors
+reproduced identically on unchanged main (20 native fixture/publication errors,
+three missing fakeredis test prerequisites); no new errors among these cases. A
+separate native publication failure also reproduces on unchanged main. No passing
+full-suite claim is made. Build/typecheck, lint, Ruff, formatting and global
+migration check PASS. Updater checks: 12 PASS, two platform skips; home recovery:
+7 PASS. Isolated built-UI flows at 1440/768/390/320px and dark PASS, no real payment
+or booking. Production database target/full backup/restore manifest verified for
+the sole nullable CartItem.include_coaching migration. Source LMS changes and
+tokens-first implementation remain outside this release. Validation artifact:
+docs/lms-integration/COURSE-SETUP-RELEASE-VALIDATION-20261205.json. Final main,
+deployment, runtime hashes and protected-data results are recorded in PR #62 and
+the private/local deployment receipt.

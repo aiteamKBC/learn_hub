@@ -238,6 +238,10 @@ export const router = createBrowserRouter([{ element: <SiteRoot />, children: [
     element: <PublicLayout />,
     children: [
       { path: '/', element: <HomePage /> },
+      {
+      // Every page except home renders in the sidebar layout; guests see the explore links.
+      element: <LearnerLayout />,
+      children: [
       { path: '/courses', element: page(<CoursesPage />) },
       { path: '/programmes', element: page(<ProgrammesPage />) },
       { path: '/programmes/:slug', element: page(<ProgrammePage />) },
@@ -266,21 +270,20 @@ export const router = createBrowserRouter([{ element: <SiteRoot />, children: [
       {
         element: (
           <RequireAuth>
-            <LearnerLayout />
+            <Outlet />
           </RequireAuth>
         ),
         children: [
-          // one sidebar entry, several pages as sections (see learner-hubs.tsx); old addresses redirect
-          { path: '/learn', element: page(<LearningHub />) },
-          { path: '/learn/browse', element: page(<BrowseHub />) },
-          { path: '/learn/live', element: page(<LiveCoachingHub />), handle: { art: 'storyboard' } },
-          { path: '/learn/coaching', element: <Moved to="/learn/live" section="coaching" /> },
-          { path: '/learn/coaching/:planId', element: page(<CoachingPage />), handle: { art: 'bubbles' } },
-          { path: '/coach', element: page(<CoachWorkspacePage />), handle: { art: 'timetable' } },
-          { path: '/coach/:planId', element: page(<CoachWorkspacePage />), handle: { art: 'timetable' } },
-          { path: '/learn/certificates', element: <Moved to="/learn/achievements" section="certificates" /> },
-          { path: '/learn/achievements', element: page(<AchievementsHub />), handle: { art: 'guilloche' } },
-          { path: '/learn/required', element: <Moved to="/learn" section="plans" /> },
+          { path: '/learn', element: page(<MyLearningPage />) },
+          { path: '/learn/browse', element: page(<BrowseCoursesPage />) },
+          { path: '/learn/browse/:slug', element: page(<CoursePage />) },
+          // An LMS course opens inside the sidebar layout, like every other learner page.
+          { path: '/learn/materials/:accessId', element: page(<LmsLearningPage />) },
+          { path: '/learn/materials/:accessId/sections/:weekId', element: page(<LmsLearningPage />) },
+          { path: '/learn/live', element: page(<LearnerLiveSessionsPage />), handle: { art: 'storyboard' } },
+          { path: '/learn/certificates', element: page(<CertificatesPage />), handle: { art: 'guilloche' } },
+          { path: '/learn/achievements', element: page(<AchievementsPage />), handle: { art: 'honeycomb' } },
+          { path: '/learn/required', element: page(<RequiredTrainingPage />), handle: { art: 'checklist' } },
           { path: '/notifications', element: page(<NotificationsPage />), handle: { art: 'signal' } },
           { path: '/billing', element: page(<BillingHub />), handle: { art: 'coins' } },
           { path: '/wishlist', element: <Moved to="/billing" section="wishlist" /> },
@@ -319,10 +322,11 @@ export const router = createBrowserRouter([{ element: <SiteRoot />, children: [
         ],
       },
       { path: '*', element: <NotFoundPage /> },
+      ],
+      },
     ],
   },
   // the player is full-screen: its own header, no site footer
-  { path: '/learn/materials/:accessId', element: <RequireAuth>{page(<LmsLearningPage />)}</RequireAuth> },
   { path: '/learn/:slug/*', element: <RequireAuth>{page(<PlayerPage />)}</RequireAuth> },
   { path: '/login', element: <RequireGuest>{page(<LoginPage />)}</RequireGuest> },
   { path: '/signup', element: <RequireGuest>{page(<SignupPage />)}</RequireGuest> },

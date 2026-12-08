@@ -1,0 +1,85 @@
+{
+  "scope": "Learning Hub only",
+  "baseline": "86a84743a99e7c855cd0e06aa6d2f4a6b7dd093a",
+  "new_feature_acceptance": {
+    "tests": 20,
+    "passed": 20
+  },
+  "shared_regressions": {
+    "tests": 206,
+    "passed": 183,
+    "errors": 23,
+    "identical_errors_on_unchanged_main": true,
+    "new_errors": 0,
+    "baseline_errors": {
+      "apps.commerce.tests.test_token_pricing.AuditTests.test_audit_row_on_lecture_price": "core.errors.ServiceError: The course is not ready to publish.",
+      "apps.commerce.tests.test_token_pricing.DistributionTests.test_apply_clears_prices_for_excluded_component_types": "core.errors.ServiceError: The course is not ready to publish.",
+      "apps.commerce.tests.test_token_pricing.DistributionTests.test_dry_run_does_not_write": "core.errors.ServiceError: The course is not ready to publish.",
+      "apps.commerce.tests.test_token_pricing.DistributionTests.test_missing_lecture_type_weight_raises": "core.errors.ServiceError: The course is not ready to publish.",
+      "apps.commerce.tests.test_token_pricing.DistributionTests.test_no_weights_blocks": "core.errors.ServiceError: The course is not ready to publish.",
+      "apps.commerce.tests.test_token_pricing.DistributionTests.test_sum_equals_total_and_deterministic": "core.errors.ServiceError: The course is not ready to publish.",
+      "apps.commerce.tests.test_token_pricing.FullCourseFloorTests.test_full_course_below_sum_rejected_manual": "core.errors.ServiceError: The course is not ready to publish.",
+      "apps.commerce.tests.test_token_pricing.HistoricalPreservationTests.test_price_change_leaves_entitlement_untouched": "core.errors.ServiceError: The course is not ready to publish.",
+      "apps.commerce.tests.test_token_pricing.PermissionTests.test_non_staff_distribute_denied": "core.errors.ServiceError: The course is not ready to publish.",
+      "apps.commerce.tests.test_token_pricing.PermissionTests.test_non_staff_set_lecture_price_denied": "core.errors.ServiceError: The course is not ready to publish.",
+      "apps.commerce.tests.test_token_pricing.PreviewTests.test_material_preview_on_paid_lecture_without_confirm_fails": "core.errors.ServiceError: The course is not ready to publish.",
+      "apps.commerce.tests.test_token_pricing.RepublishTests.test_token_prices_copy_to_new_version": "core.errors.ServiceError: The course is not ready to publish.",
+      "apps.learning.tests.test_learning.AssignmentTest.test_submit_return_resubmit_pass": "core.errors.ServiceError: This course is not published yet.",
+      "apps.learning.tests.test_learning.CompletionTest.test_full_course_completion_issues_verifiable_certificate": "core.errors.ServiceError: This course is not published yet.",
+      "apps.learning.tests.test_learning.HeartbeatFlushTest.test_end_of_video_beat_is_written_at_once": "ModuleNotFoundError: No module named 'fakeredis'",
+      "apps.learning.tests.test_learning.HeartbeatFlushTest.test_lecture_without_a_length_uses_bunnys": "core.errors.ServiceError: This course is not published yet.",
+      "apps.learning.tests.test_learning.HeartbeatFlushTest.test_redis_buffer_flushes_in_one_batch": "ModuleNotFoundError: No module named 'fakeredis'",
+      "apps.learning.tests.test_learning.HeartbeatFlushTest.test_skipping_to_the_end_does_not_complete": "ModuleNotFoundError: No module named 'fakeredis'",
+      "apps.learning.tests.test_learning.PrivacyTest.test_company_never_sees_personal_learning": "core.errors.ServiceError: The course is not ready to publish.",
+      "apps.learning.tests.test_learning.PrivacyTest.test_progress_events_are_isolated_and_partitions_closed": "core.errors.ServiceError: This course is not published yet.",
+      "apps.learning.tests.test_learning.QuizGradingTest.test_attempt_limit_and_time_limit": "core.errors.ServiceError: This course is not published yet.",
+      "apps.learning.tests.test_learning.QuizGradingTest.test_every_question_type_and_manual_essay": "core.errors.ServiceError: This course is not published yet.",
+      "apps.learning.tests.test_learning.QuizGradingTest.test_partial_credit_and_wrong_answers": "core.errors.ServiceError: This course is not published yet."
+    },
+    "missing_dependency_cases": 3
+  },
+  "separate_native_publication_baseline": {
+    "tests": 2,
+    "passed": 1,
+    "failures": 1,
+    "unchanged_main_failure": "test_publish_copy_republish_keeps_lecture_keys"
+  },
+  "build_typecheck": "PASS",
+  "lint": "PASS; existing warnings",
+  "ruff": "PASS",
+  "format": "PASS",
+  "global_migration_check": "PASS; no drift on clean release main",
+  "browser": {
+    "status": "PASS",
+    "checks": [
+      "Calendar access units; inline shared category/programme creation and duplicate prevention; prefilled editable search preserves title/mapping; real save/reload",
+      "Coach is the unified support role, source booking contact is editable, visibility separate and local reviewed publication succeeds",
+      "basic: real embedded/hosted pricing, locally settled receipt, no premature booking; separate GBP20 upgrade unlocks booking",
+      "coached: real embedded/hosted pricing, locally settled receipt, included coaching booking"
+    ],
+    "built_frontend": true,
+    "real_local_api": true,
+    "simulated_payment_provider": true,
+    "real_payment_or_booking": false,
+    "production_data_changed": false,
+    "browser_errors": [],
+    "widths": [
+      1440,
+      768,
+      390,
+      320
+    ]
+  },
+  "updater_tests": {
+    "discovered": 14,
+    "passed": 12,
+    "platform_skips": 2
+  },
+  "home_recovery_tests": {
+    "passed": 7
+  },
+  "database_change": "commerce.0016_cart_coaching_choice; nullable Boolean, no backfill; full production backup and restore manifest verified before migration",
+  "source_lms_export_enrichment": "not deployed; separate repository outside this release",
+  "tokens_first_plan": "proposal only; not implemented",
+  "teams_live_payments": "not run"
+}

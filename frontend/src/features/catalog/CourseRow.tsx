@@ -6,23 +6,26 @@ import { CourseThumb } from '@/components/ui/course-thumb'
 import { Rating } from '@/components/ui/misc'
 import { Skeleton } from '@/components/ui/skeleton'
 import { duration } from '@/lib/format'
+import { useCourseBase } from '@/lib/course-links'
 import { Link } from '@/lib/router'
 
 import type { CourseCardData } from './api'
 import { Price } from './CourseCard'
 import { WishlistHeart } from '@/features/commerce/WishlistHeart'
-import { InformationCourseCard } from '@/features/catalogue/cards'
+import { EnrolmentBadge, InformationCourseCard } from '@/features/catalogue/cards'
 
 /** A course as a wide row: catalogue list view, cart and wishlist lines. */
-export function CourseRow({ course, aside, actions, showPrice = true, showWishlist = false }: { course: CourseCardData; aside?: ReactNode; actions?: ReactNode; showPrice?: boolean; showWishlist?: boolean }) {
+export function CourseRow({ course, aside, actions, showPrice = true, showWishlist = false, showEnrolment = false }: { course: CourseCardData; aside?: ReactNode; actions?: ReactNode; showPrice?: boolean; showWishlist?: boolean; showEnrolment?: boolean }) {
+  const base = useCourseBase()
   if (course.catalogue_only) return <InformationCourseCard course={course} row />
   return (
     <div className="flex flex-col gap-4 rounded-lg border border-border bg-surface p-3 shadow-sm transition-shadow hover:shadow sm:flex-row">
-      <Link to={`/courses/${course.slug}`} className="shrink-0 sm:w-56" tabIndex={-1} aria-hidden>
+      <Link to={`${base}/${course.slug}`} className="relative shrink-0 sm:w-56" tabIndex={-1} aria-hidden>
         <CourseThumb src={course.thumbnail_url} title={course.title} category={course.category} />
+        {showEnrolment ? <EnrolmentBadge course={course} className="absolute top-2 left-2" /> : null}
       </Link>
       <div className="flex min-w-0 flex-1 flex-col gap-1 sm:py-1">
-        <Link to={`/courses/${course.slug}`} className="w-fit text-base leading-snug font-semibold tracking-tight hover:text-primary">
+        <Link to={`${base}/${course.slug}`} className="w-fit text-base leading-snug font-semibold tracking-tight hover:text-primary">
           {course.title}
         </Link>
         {course.subtitle ? <p className="line-clamp-2 text-sm text-muted">{course.subtitle}</p> : null}

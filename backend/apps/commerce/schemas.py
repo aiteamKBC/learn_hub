@@ -5,6 +5,7 @@ from datetime import datetime
 from uuid import UUID
 
 from ninja import Field, Schema
+from pydantic import StrictBool
 
 from apps.catalog.schemas import CourseCard
 from apps.identity.schemas import OkOut  # noqa: F401 - shared response shape
@@ -32,7 +33,9 @@ class CartLine(Schema):
     course: CourseCard
     list_minor: int
     price_minor: int
-    coaching: CartLineCoaching | None = None
+    coaching_available: bool = False
+    include_coaching: bool | None = None
+    coaching_extra_minor: int | None = None
 
 
 class CartOut(Schema):
@@ -50,12 +53,14 @@ class CartOut(Schema):
 
 class CourseRef(Schema):
     course_id: UUID
+    include_coaching: StrictBool | None = None
 
 
 class CheckoutIn(Schema):
     course_ids: list[UUID] = Field(..., min_length=1, max_length=50)
     currency: str = Field(..., min_length=3, max_length=3)
     coupon: str | None = Field(None, max_length=40)
+    coaching: dict[UUID, StrictBool] = Field(default_factory=dict, max_length=50)
 
 
 class CheckoutOut(Schema):

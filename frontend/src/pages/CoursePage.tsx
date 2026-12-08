@@ -4,6 +4,7 @@ import { useLocation, useParams } from 'react-router-dom'
 import { toast } from '@/lib/toast'
 import { InformationCoursePage } from '@/pages/CataloguePages'
 import { LmsOffers } from '@/pages/shop/LmsOffers'
+import { LmsCurriculum, usePublicLmsCurriculum } from '@/pages/shop/LmsCurriculum'
 
 import { Backdrop } from '@/components/art/backdrops'
 import { Avatar } from '@/components/ui/avatar'
@@ -19,6 +20,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { useCategories, useCourse, useCourses, usePreview, useRelatedCourses } from '@/features/catalog/api'
 import { CourseCard, CourseCardSkeleton } from '@/features/catalog/CourseCard'
 import { useAddToCart, useCheckout, useCourseInstalmentOffer, usePlanEnroll, useStartCourseInstalments } from '@/features/commerce/api'
+import { useCoachingOffer } from '@/features/commerce/coaching'
 import { WishlistHeart } from '@/features/commerce/WishlistHeart'
 import { useAccess } from '@/features/b2c/api'
 import { UnlockButton } from '@/features/b2c/UnlockButton'
@@ -30,6 +32,7 @@ import { CoachingOfferNote } from '@/features/coaching/CoachingOfferNote'
 import { cn } from '@/lib/cn'
 import { useCurrency } from '@/lib/currency'
 import { count, duration, money, shortDate } from '@/lib/format'
+import { useCourseBase, useInWorkspace } from '@/lib/course-links'
 import { Link, useNavigate } from '@/lib/router'
 import { authAlert } from '@/lib/auth-alert'
 
@@ -196,18 +199,28 @@ function CourseStats({ course }: { course: Detail }) {
   const assignments = activities.filter((activity) => activity.kind === 'assignment').length
   const hasAssessment = quizzes + assignments > 0
   const hasCertificate = !!course.cpd_hours
-  const stats = [
+  // LMS courses keep their content in the LMS: show its sections and activity count, and
+  // leave out any figure that would only read 0 or "None".
+  const lms = !course.sections.length && course.outline.length > 0
+  const all: [typeof Layers3, string | number, string][] = lms ? [
+    [Layers3, course.outline.length, 'Sections'],
+    [PlayCircle, course.lecture_count, 'Activities'],
+    [Medal, hasCertificate ? 'Included' : '', 'Certificate'],
+    [Clock, course.total_duration_sec ? duration(course.total_duration_sec) : '', 'Total duration'],
+  ] : [
     [Layers3, course.sections.length, 'Modules'],
     [PlayCircle, lessons, 'Lessons'],
     [HelpCircle, quizzes, 'Quizzes'],
     [ListChecks, assignments, 'Assignments'],
-    [GraduationCap, hasAssessment ? 'Included' : 'None', 'Assessment'],
-    [Medal, hasCertificate ? 'Included' : 'Not listed', 'Certificate'],
-    [Clock, duration(course.total_duration_sec), 'Total duration'],
-  ] as const
+    [GraduationCap, hasAssessment ? 'Included' : '', 'Assessment'],
+    [Medal, hasCertificate ? 'Included' : '', 'Certificate'],
+    [Clock, course.total_duration_sec ? duration(course.total_duration_sec) : '', 'Total duration'],
+  ]
+  const stats = all.filter(([, value]) => value !== 0 && value !== '')
+  if (!stats.length) return null
 
   return (
-    <section aria-label="Course summary" className="grid grid-cols-2 overflow-hidden rounded-xl border border-border bg-surface shadow-sm sm:grid-cols-4 xl:grid-cols-7">
+    <section aria-label="Course summary" className={cn('grid grid-cols-2 overflow-hidden rounded-xl border border-border bg-surface shadow-sm', stats.length > 3 ? 'sm:grid-cols-4' : 'sm:grid-cols-3', stats.length > 4 && 'xl:grid-cols-7')}>
       {stats.map(([Icon, value, label], index) => <div key={label} className={cn('flex min-h-[76px] items-center justify-center gap-2.5 border-border px-2.5 py-3', index > 0 && 'border-l', index > 1 && 'max-sm:border-t', index > 3 && 'max-xl:border-t')}><Icon className="size-6 shrink-0 text-primary" /><div className="min-w-0"><p className="truncate text-[15px] font-bold">{value}</p><p className="text-xs leading-tight text-muted">{label}</p></div></div>)}
     </section>
   )
@@ -219,6 +232,8 @@ function BuyBox({ course }: { course: Detail }) {
   const location = useLocation()
   const { code } = useCurrency()
   const v = course.viewer
+  const coaching = useCoachingOffer(course.id, !v.enrollment_id && !v.is_instructor)
+  const [includeCoaching, setIncludeCoaching] = useState(false)
   const needLogin = () => navigate(`/login?next=${encodeURIComponent(location.pathname)}`)
   const addToCart = useAddToCart()
   const checkout = useCheckout()
@@ -232,12 +247,12 @@ function BuyBox({ course }: { course: Detail }) {
   const b2cEligible = !!me && !v.enrollment_id && !v.is_instructor && !v.plan_access
   const access = useAccess('course', course.id, b2cEligible)
   const alreadyHasAccess = b2cEligible && access.data?.allowed === true
-  const tokenCoursePrice = course.full_course_token_price ?? null
+  const tokenCoursePrice = course.reviewed_lms_token_pricing ? null : course.full_course_token_price ?? null
   const highlights: Array<[LucideIcon, string, string]> = [
     [Clock, 'Duration', duration(course.total_duration_sec)],
     [BarChart3, 'Level', levelLabel(course.level)],
     [Laptop, 'Delivery', course.delivery.includes('mix') ? 'Live and self-paced' : course.delivery.includes('live') ? 'Live online' : 'Online (self-paced)'],
-    [Globe, 'Access', course.access_days ? `${course.access_days} days` : 'No expiry'],
+    [Globe, 'Access', course.access_duration ? `${course.access_duration.count} ${course.access_duration.unit}` : course.access_days ? `${course.access_days} days` : 'No expiry'],
     [Languages, 'Language', 'English'],
   ]
   if (course.cpd_hours) highlights.push([Award, 'Certificate', `${course.cpd_hours} CPD hours`])
@@ -245,15 +260,15 @@ function BuyBox({ course }: { course: Detail }) {
   // Buying with cash unlocks the whole course, and replay is free for as long as access
   // lasts. `access_days` is admin-configured; none set means no expiry.
   const accessLine = course.access_days
-    ? `Full course · rewatch for ${course.access_days} days`
+    ? `Full course · rewatch for ${course.access_duration ? `${course.access_duration.count} ${course.access_duration.unit}` : `${course.access_days} days`}`
     : 'Full course · rewatch any time, no expiry'
 
   const fail = (e: unknown) => toast.error((e as Error).message)
-  const add = () => addToCart.mutate(course.id, { onSuccess: () => authAlert({ kind: 'cart', title: 'Added to your cart', text: course.title, autoClose: 3500, action: { label: 'View cart', onClick: () => navigate('/cart') } }), onError: fail })
+  const add = () => addToCart.mutate(coaching.data?.available ? { courseId: course.id, includeCoaching } : course.id, { onSuccess: () => authAlert({ kind: 'cart', title: 'Added to your cart', text: course.title, autoClose: 3500, action: { label: 'View cart', onClick: () => navigate('/cart') } }), onError: fail })
   // "Buy now" and free courses skip the cart: one course straight to checkout
   const buyNow = () =>
     checkout.mutate(
-      { courseIds: [course.id], currency: course.price?.currency ?? code ?? 'GBP' },
+      { courseIds: [course.id], currency: course.price?.currency ?? code ?? 'GBP', coaching: coaching.data?.available ? { [course.id]: includeCoaching } : {} },
       {
         // free courses need no payment: straight into the player
         onSuccess: (r) =>
@@ -276,6 +291,8 @@ function BuyBox({ course }: { course: Detail }) {
   return (
     <Card className="overflow-hidden rounded-2xl shadow-[0_10px_35px_rgba(31,38,46,0.09)]">
       <div className="p-5 sm:p-6">
+        {coaching.error ? <ErrorState message={coaching.error.message} onRetry={() => void coaching.refetch()} /> : null}
+        {coaching.data?.available ? <fieldset className="mb-5 grid gap-3"><legend className="mb-2 font-semibold">Choose your course option</legend>{[false, true].map(value => <label key={String(value)} className="flex min-h-12 items-center gap-3 rounded-xl border border-border p-3"><input type="radio" name="course-coaching" checked={includeCoaching === value} onChange={() => setIncludeCoaching(value)} /><span className="min-w-0 flex-1">{value ? 'Course + Coach' : 'Course only'}</span><strong>{money((value ? coaching.data.with_minor : coaching.data.without_minor) ?? 0, coaching.data.currency, coaching.data.exponent)}</strong></label>)}</fieldset> : null}
         {v.enrollment_id ? (
           <>
             <p className="text-lg font-bold">You're enrolled</p>
@@ -310,29 +327,33 @@ function BuyBox({ course }: { course: Detail }) {
         ) : free ? (
           <>
             <p className="text-[28px] font-bold tracking-tight">Free</p>
-            <Button size="lg" className="mt-4 h-12 w-full text-base" loading={checkout.isPending} loadingText="Processing…" onClick={() => (me ? buyNow() : needLogin())}>
+            <Button size="lg" className="mt-4 h-12 w-full text-base" loading={checkout.isPending} disabled={coaching.isPending || !!coaching.error} onClick={() => (me ? buyNow() : needLogin())}>
               <PlayCircle /> Enrol for free
             </Button>
           </>
         ) : course.price ? (
           <>
-            <Price price={course.price} className="text-[28px] [&>span:first-child]:text-[28px] [&>span:first-child]:font-bold" />
+            {coaching.data?.available ? <p className="text-[28px] font-bold">{money((includeCoaching ? coaching.data.with_minor : coaching.data.without_minor) ?? 0, coaching.data.currency, coaching.data.exponent)}</p> : <Price price={course.price} className="text-[28px] [&>span:first-child]:text-[28px] [&>span:first-child]:font-bold" />}
             <div className="mt-4">
-              <Button size="lg" className="h-12 w-full bg-primary text-base text-on-primary hover:bg-primary/90" loading={addToCart.isPending} loadingText="Adding…" onClick={() => (me ? (v.in_cart ? navigate('/cart') : add()) : needLogin())}>
+              <Button size="lg" className="h-12 w-full bg-primary text-base text-on-primary hover:bg-primary/90" disabled={coaching.isPending || !!coaching.error} loading={addToCart.isPending} onClick={() => (me ? (v.in_cart ? navigate('/cart') : add()) : needLogin())}>
                 <ShoppingCart /> {v.in_cart ? 'Go to cart' : 'Add to cart'}
               </Button>
             </div>
-            <Button size="lg" variant="secondary" className="mt-3 h-12 w-full border-primary text-base text-primary hover:bg-primary-soft" onClick={() => (me ? navigate(`/checkout/pay/${course.slug}`) : needLogin())}>
+            <Button size="lg" variant="secondary" className="mt-3 h-12 w-full border-primary text-base text-primary hover:bg-primary-soft" disabled={coaching.isPending || !!coaching.error} onClick={() => (me ? navigate(`/checkout/pay/${course.slug}${coaching.data?.available ? `?coaching=${includeCoaching ? '1' : '0'}` : ''}`) : needLogin())}>
               <Zap /> Buy now
             </Button>
             <p className="mt-3 text-center text-xs text-muted">{accessLine} · refunds reviewed by our team</p>
+            {course.reviewed_lms_token_pricing && course.full_course_token_price != null && <a className="mt-3 block text-center text-sm text-primary underline" href="#course-token-offers">View full-course token price and offers</a>}
             {tokenCoursePrice ? (
               <div className="mt-4 border-t border-border pt-4">
                 <p className="mb-2 text-xs font-medium text-muted">Or unlock the whole course with tokens</p>
+                {coaching.data?.available ? <p className="mb-3 text-sm text-muted">Tokens unlock course content. Add coaching separately from My Learning.</p> : null}
                 <UnlockButton scope="course" targetId={course.id} tokenPrice={tokenCoursePrice} title={course.title} size="lg" className="w-full" onUnlocked={() => navigate(`/learn/${course.slug}`)} />
               </div>
             ) : null}
           </>
+        ) : course.reviewed_lms_token_pricing && course.full_course_token_price != null ? (
+          <a className="text-sm text-primary underline" href="#course-token-offers">View full-course token price and offers</a>
         ) : tokenCoursePrice ? (
           <>
             <p className="text-sm text-muted">Unlock this course with tokens.</p>
@@ -347,6 +368,7 @@ function BuyBox({ course }: { course: Detail }) {
         {instalmentOffer.data?.enabled && (!alreadyHasAccess || instalmentOffer.data.existing_learner_allowed) && (!v.enrollment_id || instalmentOffer.data.existing_learner_allowed) ? (
           <div className="mt-4 rounded-lg border border-border bg-surface-2/60 p-4">
             <p className="font-semibold">Pay in fixed monthly instalments</p>
+            {coaching.data?.available ? <p className="mt-2 text-sm text-muted">The instalment plan covers course content. Add coaching separately from My Learning.</p> : null}
             <p className="mt-1 text-sm text-muted">{instalmentOffer.data.instalment_count} payments totalling {money(instalmentOffer.data.total_minor, instalmentOffer.data.currency, instalmentOffer.data.exponent)}. This is a fixed course purchase, not a subscription.</p>
             <ol className="mt-3 grid gap-1 text-xs text-muted">
               {instalmentOffer.data.payments.map((payment) => (
@@ -383,8 +405,9 @@ function BuyBox({ course }: { course: Detail }) {
 }
 
 function CourseSkeleton() {
+  const inWorkspace = useInWorkspace()
   return (
-    <div className="mx-auto max-w-[1500px] px-4 py-6 sm:px-6 lg:px-8">
+    <div className={inWorkspace ? '' : 'mx-auto max-w-[1500px] px-4 py-6 sm:px-6 lg:px-8'}>
       <Skeleton className="h-4 w-72" />
       <div className="mt-7 grid gap-8 lg:grid-cols-[410px_minmax(0,1fr)]">
         <Skeleton className="aspect-[1.84/1] w-full rounded-2xl" />
@@ -397,7 +420,8 @@ function CourseSkeleton() {
 
 export function CoursePage() {
   const { slug = '' } = useParams()
-  const { data: c, error, refetch, isFetching } = useCourse(slug)
+  const { data: c, isLoading, error, refetch } = useCourse(slug)
+  const lmsCurriculum = usePublicLmsCurriculum(c?.id ?? '')
   const related = useRelatedCourses(slug)
   const relatedFallback = useCourses({ sort: 'popular', limit: 6 }, (related.data?.length ?? 0) < 3)
   const { data: cats } = useCategories()
@@ -405,6 +429,10 @@ export function CoursePage() {
   const [activeSection, setActiveSection] = useState('#curriculum')
   const [aboutExpanded, setAboutExpanded] = useState(false)
   const companyAccount = !!useMe().data?.memberships.length
+  // Inside the learner workspace the page keeps the sidebar: the layout already gives
+  // the background and padding, and every catalogue link stays in the workspace.
+  const base = useCourseBase()
+  const inWorkspace = useInWorkspace()
   // Return to the previous page (e.g. the courses list); fall back to the catalogue.
   // first visit: skeleton until there is a course to show (also while the session loads)
   if (!c && !error) return <CourseSkeleton />
@@ -435,27 +463,19 @@ export function CoursePage() {
   ] as const
 
   return (
-    <div className="bg-[#fcfaf8] py-5 sm:py-6 dark:bg-background">
-      <div className="mx-auto w-full max-w-[1500px] px-4 sm:px-6 lg:px-8">
-        {error && !isFetching ? (
-          <div role="alert" className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-danger/30 bg-danger-soft px-3 py-2 text-sm">
-            <span>We couldn’t refresh this course. You are seeing the last saved details.</span>
-            <Button size="sm" variant="secondary" onClick={() => void refetch()}>
-              <RotateCcw /> Try again
-            </Button>
-          </div>
-        ) : null}
+    <div className={inWorkspace ? 'relative' : 'bg-[#fcfaf8] py-5 sm:py-6 dark:bg-background'}>
+      <div className={inWorkspace ? 'w-full' : 'mx-auto w-full max-w-[1500px] px-4 sm:px-6 lg:px-8'}>
         <nav aria-label="Breadcrumb" className="flex items-center gap-2 overflow-hidden text-sm text-muted">
-          <Link to="/" aria-label="Home" className="shrink-0 transition-colors hover:text-primary"><Home className="size-4" /></Link>
+          <Link to={inWorkspace ? '/learn' : '/'} aria-label={inWorkspace ? 'My learning' : 'Home'} className="shrink-0 transition-colors hover:text-primary"><Home className="size-4" /></Link>
           <ChevronRight className="size-3.5 shrink-0 text-subtle" />
-          <Link to="/courses" className="shrink-0 transition-colors hover:text-primary">Courses</Link>
-          {c.category ? <><ChevronRight className="size-3.5 shrink-0 text-subtle" /><Link to={catSlug ? `/courses?category=${catSlug}` : '/courses'} className="shrink-0 transition-colors hover:text-primary">{c.category}</Link></> : null}
+          <Link to={base} className="shrink-0 transition-colors hover:text-primary">{inWorkspace ? 'Browse courses' : 'Courses'}</Link>
+          {c.category ? <><ChevronRight className="size-3.5 shrink-0 text-subtle" /><Link to={catSlug ? `${base}?category=${catSlug}` : base} className="shrink-0 transition-colors hover:text-primary">{c.category}</Link></> : null}
           <ChevronRight className="size-3.5 shrink-0 text-subtle" />
           <span className="truncate font-semibold text-text">{c.title}</span>
         </nav>
 
         <div className="mt-6 grid min-w-0 grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,7fr)_minmax(320px,3fr)] lg:items-start xl:grid-cols-[minmax(0,7fr)_minmax(360px,3fr)] xl:gap-7">
-          <section aria-labelledby="course-title" className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[400px_minmax(0,1fr)] xl:items-center xl:gap-7">
+          <section aria-labelledby="course-title" className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-6 lg:col-start-1 lg:row-start-1 xl:grid-cols-[400px_minmax(0,1fr)] xl:items-center xl:gap-7">
             <div className="relative isolate aspect-[1.84/1] overflow-hidden rounded-2xl bg-nav shadow-sm" style={{ viewTransitionName: 'course-cover' }}>
               <CourseThumb src={c.thumbnail_url} title={c.title} category={c.category} className="absolute inset-0 size-full rounded-none" />
               {firstPreview ? (
@@ -484,15 +504,15 @@ export function CoursePage() {
             </div>
           </section>
 
-          <aside aria-label="Purchase course" className="min-w-0 lg:sticky lg:top-20 lg:col-start-2 lg:row-start-1 lg:row-span-4 lg:self-start">
+          <aside aria-label="Purchase course" className="min-w-0 lg:sticky lg:top-20 lg:z-10 lg:col-start-2 lg:row-start-1 lg:row-span-8 lg:self-start">
             {companyAccount ? (
               <p className="rounded-xl border border-border bg-surface p-4 text-sm text-muted">This is a company account. To buy this course for yourself, sign up with a personal email.</p>
             ) : <BuyBox course={c} />}
-            {!companyAccount ? <LmsOffers course={c} /> : null}
+            {!companyAccount ? <LmsOffers course={c} stageIds={lmsCurriculum.data?.stages.map(stage => stage.id)} /> : null}
             <TeamBuy courseId={c.id} title={c.title} />
           </aside>
 
-          <div className="min-w-0 lg:col-start-1 lg:row-start-2"><CourseStats course={c} /></div>
+          <div className="min-w-0 lg:col-start-1 lg:row-start-2">{!lmsCurriculum.data?.source_course_id && !lmsCurriculum.isLoading ? <CourseStats course={c} /> : null}</div>
 
           <nav aria-label="Course sections" className="min-w-0 overflow-x-auto border-b border-border scrollbar-none lg:col-start-1 lg:row-start-3">
             <div className="flex min-w-max">
@@ -501,11 +521,10 @@ export function CoursePage() {
           </nav>
 
           <div className="min-w-0 lg:col-start-1 lg:row-start-4">
-            <Curriculum sections={c.sections} onPreview={setPreview} />
-            <div className="mt-6"><LiveIntakes slug={c.slug} courseId={c.id} /></div>
+            {lmsCurriculum.isLoading ? <Skeleton className="h-48" /> : lmsCurriculum.error ? <ErrorState message={lmsCurriculum.error.message} onRetry={() => void lmsCurriculum.refetch()} /> : lmsCurriculum.data?.source_course_id ? <LmsCurriculum stages={lmsCurriculum.data.stages} /> : <Curriculum sections={c.sections} onPreview={setPreview} />}
           </div>
 
-          <div id="overview" className="grid min-w-0 grid-cols-1 scroll-mt-24 gap-4 md:grid-cols-3 lg:col-span-2">
+          <div id="overview" className="grid min-w-0 grid-cols-1 scroll-mt-24 gap-4 md:grid-cols-2 lg:col-start-1">
             <section aria-labelledby="about" className="min-w-0 rounded-2xl border border-border bg-surface p-6 shadow-sm">
               <div className="flex items-center gap-3"><span className="flex size-9 items-center justify-center rounded-full bg-primary-soft text-primary"><FileText className="size-5" /></span><h2 id="about" className="text-lg font-bold tracking-tight">About this course</h2></div>
               <div className={cn('mt-3 max-w-none overflow-hidden text-[15px] leading-relaxed text-muted [&_a]:text-primary [&_li]:ml-5 [&_li]:list-disc [&_p]:mb-3', !aboutExpanded && 'max-h-32')} dangerouslySetInnerHTML={{ __html: c.description }} />
@@ -515,21 +534,21 @@ export function CoursePage() {
               <div className="flex items-center gap-3 bg-primary-soft/55 px-5 py-4"><Target className="size-6 text-primary" /><h2 className="text-lg font-bold tracking-tight">What you’ll learn</h2></div>
               {c.outcomes?.length ? <ul className="grid gap-3 p-5">{c.outcomes.map((outcome) => <li key={outcome} className="flex items-start gap-3 text-[15px] leading-relaxed"><Check className="mt-0.5 size-4 shrink-0 text-success" strokeWidth={3} /> <span>{outcome}</span></li>)}</ul> : <p className="p-5 text-[15px] text-muted">Learning outcomes have not been added yet.</p>}
             </section>
-            <section id="instructors" aria-labelledby="instructors-title" className="min-w-0 scroll-mt-24 rounded-2xl border border-border bg-surface p-5 shadow-sm">
+            <section id="instructors" aria-labelledby="instructors-title" className="min-w-0 scroll-mt-24 rounded-2xl border border-border bg-surface p-5 shadow-sm md:col-span-2">
               <div className="flex items-center gap-3"><span className="flex size-9 items-center justify-center rounded-full bg-primary-soft text-primary"><Users className="size-5" /></span><h2 id="instructors-title" className="text-lg font-bold tracking-tight">Instructor{c.instructor_profiles.length > 1 ? 's' : ''}</h2></div>
-              {c.instructor_profiles.length ? <div className="mt-4 grid gap-4">{c.instructor_profiles.map((instructor) => <div key={instructor.id} className="flex items-start gap-3"><Avatar name={instructor.name} src={instructor.avatar_url} size="md" /><div className="min-w-0 flex-1"><p className="break-words text-base font-semibold text-primary">{instructor.slug ? <Link to={`/instructors/${instructor.slug}`} className="hover:underline">{instructor.name}</Link> : instructor.name}</p>{instructor.bio ? <p className="mt-2 line-clamp-4 whitespace-pre-line text-base leading-relaxed text-text">{instructor.bio}</p> : null}<p className="text-xs text-muted">{instructor.role === 'lead_instructor' ? 'Lead instructor' : instructor.role === 'co_instructor' ? 'Assistant instructor' : instructor.role === 'coach' ? 'Coach' : 'Course instructor'}{instructor.headline ? ` · ${instructor.headline}` : ''}</p></div></div>)}</div> : <p className="mt-4 text-sm text-muted">Instructor information is not available yet.</p>}
+              {c.instructor_profiles.length ? <div className="mt-4 grid gap-4">{c.instructor_profiles.map((instructor) => <div key={instructor.id} className="flex items-start gap-3"><Avatar name={instructor.name} src={instructor.avatar_url} size="md" /><div className="min-w-0 flex-1"><p className="break-words text-base font-semibold text-primary">{instructor.slug ? <Link to={`/instructors/${instructor.slug}`} className="hover:underline">{instructor.name}</Link> : instructor.name}</p>{instructor.bio ? <p className="mt-2 line-clamp-4 whitespace-pre-line text-base leading-relaxed text-text">{instructor.bio}</p> : null}<p className="text-xs text-muted">{instructor.role === 'lead_instructor' ? 'Lead instructor' : instructor.role === 'co_instructor' ? 'Coach' : instructor.role === 'coach' ? 'Coach' : 'Course instructor'}{instructor.headline ? ` · ${instructor.headline}` : ''}</p></div></div>)}</div> : <p className="mt-4 text-sm text-muted">Instructor information is not available yet.</p>}
             </section>
           </div>
 
-          <div className="min-w-0 lg:col-span-2"><Reviews course={c} /></div>
+          <div className="min-w-0 lg:col-start-1"><Reviews course={c} /></div>
 
-          <section id="faqs" aria-labelledby="faqs-title" className="min-w-0 scroll-mt-24 rounded-2xl border border-border bg-surface p-6 shadow-sm lg:col-span-2">
+          <section id="faqs" aria-labelledby="faqs-title" className="min-w-0 scroll-mt-24 rounded-2xl border border-border bg-surface p-6 shadow-sm lg:col-start-1">
             <h2 id="faqs-title" className="text-xl font-bold tracking-tight">FAQs</h2>
             <p className="mt-3 text-[15px] text-muted">No FAQs have been added for this course yet.</p>
           </section>
 
-          {relatedLoading || relatedCourses.length > 0 ? <section aria-labelledby="related-courses" className="min-w-0 lg:col-span-2">
-            <div className="mb-4 flex items-center justify-between gap-4"><h2 id="related-courses" className="text-2xl font-bold tracking-tight">Related courses</h2><Link to="/courses" className="text-sm font-semibold text-primary hover:underline">View all courses →</Link></div>
+          {relatedLoading || relatedCourses.length > 0 ? <section aria-labelledby="related-courses" className="min-w-0 lg:col-start-1">
+            <div className="mb-4 flex items-center justify-between gap-4"><h2 id="related-courses" className="text-2xl font-bold tracking-tight">Related courses</h2><Link to={base} className="text-sm font-semibold text-primary hover:underline">View all courses →</Link></div>
             <div className="grid grid-cols-1 items-stretch gap-5 min-[560px]:grid-cols-2 lg:grid-cols-3 [&>div]:min-h-full">
               {relatedLoading ? Array.from({ length: 3 }, (_, index) => <CourseCardSkeleton key={index} />) : relatedCourses.map((course) => <CourseCard key={course.id} course={course} />)}
             </div>

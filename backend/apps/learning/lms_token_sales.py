@@ -50,7 +50,7 @@ def enrol_and_bind(*, user, course, scope, receipt_kind, receipt_id):
 
 
 @transaction.atomic
-def unlock_full(*, user, course_id, expected_price, request=None):
+def unlock_full(*, user, course_id, expected_price, expected_version=None, request=None):
     from apps.catalog.models import Course
     from apps.commerce import unlock, wallet
     from apps.commerce.services import personal_only
@@ -72,7 +72,11 @@ def unlock_full(*, user, course_id, expected_price, request=None):
             status=409,
         )
     entitlement = unlock.unlock_course(
-        user=user, course_id=course.pk, request=request, expected_price=expected_price
+        user=user,
+        course_id=course.pk,
+        request=request,
+        expected_price=expected_price,
+        expected_version=expected_version,
     )
     binding = LmsSaleBinding.objects.get(receipt_kind="course_token", receipt_id=entitlement.pk, user=user)
     return {
@@ -91,6 +95,12 @@ def unlock(*, user, offer_id, expected_version, request=None):
     from apps.platform.models import ContentEntitlement
 
     _personal_only(user)
+    from apps.catalog.lms_models import LmsCourse
+
+    source_id = get_object_or_404(
+        LmsTokenOffer.objects.only("source_course_id"), pk=offer_id
+    ).source_course_id
+    get_object_or_404(LmsCourse.objects.select_for_update(), pk=source_id)
     get_object_or_404(LmsTokenOffer.objects.select_for_update(), pk=offer_id, is_active=True)
     offer = get_object_or_404(
         LmsTokenOffer.objects.select_related("course", "source_course__latest_revision"),
@@ -134,15 +144,19 @@ def unlock(*, user, offer_id, expected_version, request=None):
             "This course is already included in your access. Start learning from the course page.",
             status=409,
         )
-    spend = wallet.spend_tokens(
-        user=user,
-        scope="material",
-        target_id=offer.pk,
-        tokens=offer.token_price,
-        course_id=offer.course_id,
-        instructor_id=_instructor_id(offer.course_id),
-        actor=user,
-        request=request,
+    spend = (
+        wallet.spend_tokens(
+            user=user,
+            scope="material",
+            target_id=offer.pk,
+            tokens=offer.token_price,
+            course_id=offer.course_id,
+            instructor_id=_instructor_id(offer.course_id),
+            actor=user,
+            request=request,
+        )
+        if offer.token_price
+        else None
     )
     # The owning user cannot forge an entitlement. Elevate only the fixed,
     # already-paid receipt write, then restore the request's own RLS context.
@@ -160,18 +174,24 @@ def unlock(*, user, offer_id, expected_version, request=None):
             scope="material",
             target_id=offer.pk,
             source="token_unlock",
-            source_ref=spend.pk,
-            source_ref_kind="token_spend",
+            source_ref=spend.pk if spend else None,
+            source_ref_kind="token_spend" if spend else "",
             granted_at=timezone.now(),
         )
-    spend.entitlement = entitlement
-    spend.save(update_fields=["entitlement", "updated_at"])
+    if spend:
+        spend.entitlement = entitlement
+        spend.save(update_fields=["entitlement", "updated_at"])
     scope = {
         **deepcopy(scope),
         "component_ids": ids,
         "offer_id": str(offer.pk),
         "offer_version": offer.version,
         "tokens_paid": offer.token_price,
+        **(
+            {"token_pricing_agreement": offer.source_course.mapping_info["token_pricing_agreement"]}
+            if offer.source_course.mapping_info.get("token_pricing_agreement")
+            else {}
+        ),
     }
     access = enrol_and_bind(
         user=user, course=offer.course, scope=scope, receipt_kind="token", receipt_id=entitlement.pk

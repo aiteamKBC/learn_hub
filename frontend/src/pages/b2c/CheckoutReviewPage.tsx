@@ -1,5 +1,5 @@
-import { Coins, Crown, Mail, MapPin, Package, Phone, ShieldCheck } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { ArrowLeft, Coins, Crown, Mail, MapPin, Package, Phone, ShieldCheck } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 
 import { toast } from '@/lib/toast'
@@ -17,7 +17,7 @@ import {
   useTopUpCheckout,
 } from '@/features/b2c/api'
 import { useMe, useUpdateMe } from '@/features/identity/auth'
-import { LinkedInIcon } from '@/features/profile/linkedin'
+import { useCurrencies } from '@/features/commerce/api'
 import { count, money } from '@/lib/format'
 import { COUNTRIES } from '@/lib/countries'
 
@@ -65,6 +65,8 @@ export function CheckoutReviewPage() {
 // ------------------------------------------------------------------ item summary card
 
 function ItemSummary({ item }: { item: ReviewItem }) {
+  const { data: currencies } = useCurrencies()
+  const exponent = currencies?.find(c => c.code === item.currency)?.exponent ?? new Intl.NumberFormat('en-GB', { style: 'currency', currency: item.currency }).resolvedOptions().maximumFractionDigits
   const icon =
     item.kind === 'pack' || item.kind === 'topup' ? <Coins className="size-5" /> :
     item.kind === 'package' ? <Package className="size-5" /> :
@@ -92,7 +94,7 @@ function ItemSummary({ item }: { item: ReviewItem }) {
           <p className="font-bold">{title}</p>
           <p className="text-sm text-muted">{subtitle}</p>
         </div>
-        <p className="text-xl font-bold tabular-nums">{money(item.amountMinor, item.currency)}</p>
+        <p className="text-xl font-bold tabular-nums">{money(item.amountMinor, item.currency, exponent)}</p>
       </CardBody>
     </Card>
   )
@@ -101,7 +103,10 @@ function ItemSummary({ item }: { item: ReviewItem }) {
 // ------------------------------------------------------------------ buyer form + confirm
 
 function BuyerForm({ item }: { item: ReviewItem }) {
+  const attemptId = useRef(crypto.randomUUID())
   const { data: me } = useMe()
+  const { data: currencies } = useCurrencies()
+  const exponent = currencies?.find(c => c.code === item.currency)?.exponent ?? new Intl.NumberFormat('en-GB', { style: 'currency', currency: item.currency }).resolvedOptions().maximumFractionDigits
   const updateMe = useUpdateMe()
 
   const packCheckout = usePackCheckout()
@@ -170,6 +175,7 @@ function BuyerForm({ item }: { item: ReviewItem }) {
           successPath: item.successPath,
           cancelPath: item.cancelPath,
           customerEmail,
+          attemptId: attemptId.current,
         })
         onSuccess(r)
       } else if (item.kind === 'topup') {
@@ -180,6 +186,7 @@ function BuyerForm({ item }: { item: ReviewItem }) {
           successPath: item.successPath,
           cancelPath: item.cancelPath,
           customerEmail,
+          attemptId: attemptId.current,
         })
         onSuccess(r)
       } else if (item.kind === 'package') {
@@ -298,8 +305,8 @@ function BuyerForm({ item }: { item: ReviewItem }) {
           </div>
         ) : null}
 
-        <Button className="w-full" size="lg" disabled={!canSubmit} loading={submitting} loadingText="Processing…" onClick={confirm}>
-          {item.kind === 'subscription' ? 'Confirm & continue to payment' : <>Confirm &amp; pay {money(item.amountMinor, item.currency)}</>}
+        <Button className="w-full" size="lg" disabled={!canSubmit} loading={submitting} onClick={confirm}>
+          {item.kind === 'subscription' ? 'Confirm & continue to payment' : <>Confirm &amp; pay {money(item.amountMinor, item.currency, exponent)}</>}
         </Button>
 
         <p className="text-center text-xs text-muted">

@@ -170,12 +170,13 @@ export function DetailSheet({ open, onOpenChange, title, description, children }
  * `reason`, a reason is required (min 3 characters) and passed to `onConfirm`. With
  * `phrase`, the person must type it exactly (irreversible actions, e.g. "DELETE").
  */
-export function ConfirmDialog({ open, onOpenChange, title, body, confirmLabel, tone = 'danger', reason, reasonLabel = 'Reason', phrase, loading, onConfirm }: {
+export function ConfirmDialog({ open, onOpenChange, title, body, confirmLabel, cancelLabel = 'Cancel', tone = 'danger', reason, reasonLabel = 'Reason', phrase, loading, onConfirm }: {
   open: boolean
   onOpenChange: (o: boolean) => void
   title: string
   body?: ReactNode
   confirmLabel: string
+  cancelLabel?: string
   tone?: 'danger' | 'primary'
   reason?: 'required' | 'optional'
   reasonLabel?: string
@@ -220,7 +221,7 @@ export function ConfirmDialog({ open, onOpenChange, title, body, confirmLabel, t
           ) : null}
           <div className="flex flex-wrap justify-end gap-2">
             <Button type="button" variant="secondary" onClick={() => onOpenChange(false)}>
-              Cancel
+              {cancelLabel}
             </Button>
             <Button type="submit" variant={tone} loading={loading} disabled={!reasonOk || !phraseOk}>
               {confirmLabel}

@@ -103,9 +103,17 @@ def initial(row):
         for r in RegionalPrice.objects.filter(course_id=row.course_id, is_active=True).order_by("country"):
             regions[r.country] = r
     promo = owned_promotion(row)
+    meta = ownership(row)
+    extra = meta.get("coaching_extra_minor") if tier and meta.get("tier_id") == str(tier.pk) else None
+    amount = (primary.amount_minor if primary else tier.gbp_minor) if tier else None
+    if extra and amount is not None and amount > extra:
+        amount -= extra
+    else:
+        extra = None
     return {
         "currency": code,
-        "amount_minor": (primary.amount_minor if primary else tier.gbp_minor) if tier else None,
+        "amount_minor": amount,
+        "coaching_extra_minor": extra,
         "currency_prices": [
             {"currency": a.currency_id, "amount_minor": a.amount_minor}
             for a in sorted(amounts, key=lambda a: a.currency_id)
@@ -185,6 +193,15 @@ def validate(spec, *, publishing=False):
     codes = [p["currency"] for p in amounts]
     currencies = {c.code: c for c in Currency.objects.filter(code__in=codes, is_active=True)}
     rates = {}
+    extra = spec.get("coaching_extra_minor")
+    if extra is not None:
+        if type(extra) is not int or not 1 <= extra <= LIMIT:
+            raise ServiceError(
+                "invalid_coaching_charge",
+                "Enter a positive coaching charge, or include coaching at no extra charge.",
+            )
+        if spec["amount_minor"] is not None:
+            amounts[0]["amount_minor"] += extra
     for item in amounts:
         code, amount = item["currency"], item["amount_minor"]
         if code not in currencies:
@@ -239,7 +256,8 @@ def apply(row, data):
     spec = data["pricing"]
     currencies = validate(spec, publishing=True)
     code = spec["currency"]
-    gbp_minor = gbp_equivalent(spec["amount_minor"], currencies[code].exponent, latest_rate(code))
+    primary_total = spec["amount_minor"] + (spec.get("coaching_extra_minor") or 0)
+    gbp_minor = gbp_equivalent(primary_total, currencies[code].exponent, latest_rate(code))
     meta = ownership(row)
     previous = CoursePrice.objects.filter(course_id=row.course_id).select_related("tier").first()
     same_base = bool(previous and previous.tier_id and previous.tier.gbp_minor == gbp_minor)
@@ -249,7 +267,9 @@ def apply(row, data):
         or Course.objects.filter(cash_price_tier=tier).exclude(pk=row.course_id).exists()
     )
     if not tier or shared or not previous or previous.tier_id != tier.pk:
-        tier = PriceTier.objects.create(name=f"{row.title[:22]} {uuid4().hex[:16]}", gbp_minor=gbp_minor)
+        tier = PriceTier.objects.create(
+            name=f"{row.title[:22]} {uuid4().hex[:16]}", gbp_minor=gbp_minor, is_template=False
+        )
         # Preserve stable FX prices when only optional settings were edited.
         if previous and previous.tier_id and previous.tier.gbp_minor == gbp_minor:
             PriceTierAmount.objects.bulk_create(
@@ -268,7 +288,7 @@ def apply(row, data):
     tier.gbp_minor, tier.is_active = gbp_minor, True
     tier.save(update_fields=["gbp_minor", "is_active", "updated_at"])
     explicit = {p["currency"]: p["amount_minor"] for p in spec.get("currency_prices", [])}
-    explicit[code] = spec["amount_minor"]
+    explicit[code] = primary_total
     # Removing an override restores the platform's FX price, never a stale locked value.
     PriceTierAmount.objects.filter(tier=tier, is_locked=True).exclude(currency_id__in=explicit).delete()
     if changed_base:
@@ -336,6 +356,11 @@ def apply(row, data):
             "tier_id": str(tier.pk),
             "currency": code,
             "promotion_id": str(promo.pk) if promo else None,
+            **(
+                {"coaching_extra_minor": spec["coaching_extra_minor"]}
+                if spec.get("coaching_extra_minor")
+                else {}
+            ),
         },
     }
     return tier

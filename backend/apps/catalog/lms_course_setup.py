@@ -10,7 +10,7 @@ from .models import Course, CourseInstructor
 
 def current(row):
     course = row.course if row.course_id else None
-    return {
+    result = {
         "level": course.level if course else "all",
         "language": course.language if course else "en",
         "outcomes": list(course.outcomes) if course else [],
@@ -18,11 +18,41 @@ def current(row):
         "coach_required": bool(row.mapping_info.get("course_setup", {}).get("coach_required")),
         "team": deepcopy(row.mapping_info.get("course_setup", {}).get("team", [])),
     }
+    if "coach_included" in row.mapping_info.get("course_setup", {}):
+        result["coach_included"] = row.mapping_info["course_setup"]["coach_included"]
+    duration = row.mapping_info.get("course_setup", {}).get("access_duration")
+    if duration:
+        from .access_duration import days
+
+        if days(duration) == result["access_days"]:
+            result["access_duration"] = deepcopy(duration)
+    return result
+
+
+def coaching_included(setup):
+    chosen = setup.get("coach_included")
+    return (
+        chosen
+        if chosen is not None
+        else bool(
+            setup.get("coach_required")
+            or any(m["role"] in {"coach", "co_instructor"} for m in setup.get("team", []))
+        )
+    )
 
 
 def validate(value, tutor_id=None):
+    from .access_duration import days
+    from .access_duration import validate as duration
     from .lms_tutors import validate as tutor
     from .services import LANGUAGES
+
+    if value.get("access_duration") is not None:
+        value["access_duration"] = duration(value["access_duration"])
+        value["access_days"] = days(value["access_duration"])
+
+    if value.get("coach_included") is False and value.get("coach_required"):
+        raise ServiceError("invalid_coaching", "A course without coaching cannot require a coach.")
 
     if value["level"] not in Course.Level.values or value["language"] not in LANGUAGES:
         raise ServiceError("invalid_course_details", "Choose a valid course level and language.")
@@ -34,8 +64,13 @@ def validate(value, tutor_id=None):
         )
     for item in value["team"]:
         if item["role"] not in {"co_instructor", "coach"}:
-            raise ServiceError("invalid_teaching_role", "Choose assistant instructor or coach.")
+            raise ServiceError("invalid_teaching_role", "Choose Coach for course support.")
         tutor(item["user_id"])
+        if item.get("booking_url"):
+            from .course_coaching import booking_url
+
+            item["booking_url"] = booking_url(item["booking_url"])
+        item["role"] = "coach"
 
 
 def home_issues(presentation):
@@ -55,7 +90,9 @@ def home_issues(presentation):
         for key, value in required
         if not value or isinstance(value, str) and not html.plain(value).strip()
     ]
-    if details.get("coach_required") and not any(p["role"] == "coach" for p in details.get("team", [])):
+    if details.get("coach_required") and not any(
+        p["role"] in {"coach", "co_instructor"} for p in details.get("team", [])
+    ):
         issues.append("home_coach_required")
     return issues
 
@@ -63,9 +100,17 @@ def home_issues(presentation):
 def publication_issues(presentation):
     issues = home_issues(presentation)
     setup = presentation.get("setup") or {}
-    if setup.get("coach_required") and not any(m["role"] == "coach" for m in setup.get("team", [])):
+    if (setup.get("coach_required") or setup.get("coach_included") is True) and not any(
+        m["role"] in {"coach", "co_instructor"} for m in setup.get("team", [])
+    ):
         if "home_coach_required" not in issues:
             issues.append("course_coach_required")
+    if (
+        setup.get("coach_included") is True
+        and setup.get("team")
+        and not all(member.get("booking_url") for member in setup["team"])
+    ):
+        issues.append("course_coach_booking_required")
     return issues
 
 
@@ -104,7 +149,10 @@ def apply(row, value):
                 },
             }
         )
-        link.can_edit, link.is_visible, link.position = item["can_edit"], True, position
+        shown = item.get("show_to_learners", True)
+        if item["role"] == "coach" and value.get("coach_included") is False:
+            shown = False
+        link.can_edit, link.is_visible, link.position = item["can_edit"], shown, position
         link.save(update_fields=["can_edit", "is_visible", "position"])
     row.mapping_info = {**row.mapping_info, "course_setup": deepcopy(value), "owned_teaching_links": retained}
     if tutor_previous:
@@ -120,8 +168,7 @@ def role_map(row):
     if not row:
         return {}
     result = {
-        str(item["user_id"]): item["role"]
-        for item in row.mapping_info.get("course_setup", {}).get("team", [])
+        str(item["user_id"]): "coach" for item in row.mapping_info.get("course_setup", {}).get("team", [])
     }
     if row.mapping_info.get("tutor_id"):
         result[str(row.mapping_info["tutor_id"])] = "lead_instructor"

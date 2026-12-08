@@ -19,6 +19,7 @@ from core.money import BASE, request_currency
 from core.permissions import OrgRole, org_scope
 
 from . import gateway, services, webhooks
+from .coaching_api import router as coaching_router
 from .instalment_api import router as instalment_router
 from .models import (
     Addon,
@@ -61,6 +62,7 @@ from .token_api import router as token_router
 router = Router(tags=["commerce"])
 router.add_router("/tokens", token_router)
 router.add_router("/instalments", instalment_router)
+router.add_router("/coaching", coaching_router)
 
 
 @router.get("/currencies", response=list[CurrencyOut], auth=None)
@@ -126,7 +128,14 @@ def cart(request, currency: str | None = None, coupon: str | None = None):
     return {
         **empty,
         "lines": [
-            {"course": cards[cid], "list_minor": lst, "price_minor": price, "coaching": offers.get(cid)}
+            {
+                "course": cards[cid],
+                "list_minor": lst,
+                "price_minor": price,
+                "coaching_available": cid in priced.get("coaching_choices", {}),
+                "include_coaching": priced.get("coaching_choices", {}).get(cid, {}).get("included"),
+                "coaching_extra_minor": priced.get("coaching_choices", {}).get(cid, {}).get("extra_minor"),
+            }
             for cid, lst, price in priced["lines"]
         ],
         "coaching_minor": sum(m for m, _ in priced["coaching"].values()),
@@ -154,7 +163,7 @@ def cart_count(request):
 
 @router.post("/cart", response=OkOut, auth=session_auth)
 def add_to_cart(request, body: CourseRef):
-    services.add_to_cart(user=request.user, course_id=body.course_id)
+    services.add_to_cart(user=request.user, course_id=body.course_id, include_coaching=body.include_coaching)
     return {"ok": True}
 
 
@@ -195,7 +204,11 @@ def remove_wishlist(request, course_id: str):
 @router.post("/checkout", response=CheckoutOut, auth=session_auth)
 def checkout(request, body: CheckoutIn):
     result = services.create_order(
-        user=request.user, course_ids=body.course_ids, currency=body.currency.upper(), coupon_code=body.coupon
+        user=request.user,
+        course_ids=body.course_ids,
+        currency=body.currency.upper(),
+        coupon_code=body.coupon,
+        coaching={str(key): value for key, value in body.coaching.items()},
     )
     order = result["order"]
     return {"order_id": order.id, "status": order.status, "checkout_url": result["checkout_url"],
@@ -207,7 +220,11 @@ def checkout_intent(request, body: CheckoutIn):
     """Embedded checkout: create the order and a PaymentIntent, and hand the browser the
     client_secret plus the public key so the Payment Element can render on our own page."""
     result = services.create_order_intent(
-        user=request.user, course_ids=body.course_ids, currency=body.currency.upper(), coupon_code=body.coupon
+        user=request.user,
+        course_ids=body.course_ids,
+        currency=body.currency.upper(),
+        coupon_code=body.coupon,
+        coaching={str(key): value for key, value in body.coaching.items()},
     )
     order = result["order"]
     return {"order_id": order.id, "status": order.status, "client_secret": result["client_secret"],
@@ -223,7 +240,7 @@ def _order_out(order: Order) -> dict:
         "subtotal_minor": order.subtotal_minor, "discount_minor": order.discount_minor,
         "total_minor": order.total_minor, "created_at": order.created_at, "paid_at": order.paid_at,
         "items": [
-            {"id": i.id, "course_id": i.course_id, "course_title": i.course.title, "course_slug": i.course.slug,
+            {"id": i.id, "course_id": i.course_id, "course_title": ("Coaching upgrade · " if i.lms_scope.get("purchase_kind") == "coaching_upgrade" else "") + i.course.title, "course_slug": i.course.slug,
              "gross_minor": i.gross_minor,
              "refunded_at": i.refunded_at,
              "refundable": open_window and i.refunded_at is None and order.status in ("paid", "partially_refunded")}

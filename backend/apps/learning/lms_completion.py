@@ -19,7 +19,7 @@ def complete_reviewed(access, component, *, touch_access=False):
     from .lms_reflection import required
     from .lms_services import refresh_enrollment_progress
 
-    if required(component) and not reviewed(access, component["id"]):
+    if required(component, access) and not reviewed(access, component["id"]):
         return False
     kind = component["type"]
     if kind == "live_session":

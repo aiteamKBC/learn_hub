@@ -562,7 +562,7 @@ def component_content(access, component_id):
         "position_sec": progress.position_sec if progress else 0,
         "completed": bool(progress and progress.completed_at),
         "response": progress.response if progress else "",
-        "reflection_work_required": is_live(access.revision) and reflection_required(component),
+        "reflection_work_required": is_live(access.revision) and reflection_required(component, access),
     }
 
 
@@ -622,7 +622,7 @@ def save_progress(*, user, access_id, component_id, position_sec=None, complete=
     from .lms_completion import reviewed
     from .lms_reflection import required as reflection_required
 
-    has_reflection_work = is_live(access.revision) and reflection_required(component)
+    has_reflection_work = is_live(access.revision) and reflection_required(component, access)
     if complete and has_reflection_work and not reviewed(access, component_id):
         raise ServiceError(
             "completion_requires_evidence",
@@ -706,7 +706,13 @@ def save_progress(*, user, access_id, component_id, position_sec=None, complete=
     if response is not None:
         p.response = html.plain(response[:20000], limit=20000)
     if complete and not p.completed_at:
-        if component.get("reflection_required") and not has_reflection_work and not p.response.strip():
+        # A written reflection is a company (B2B) requirement; personal learners skip it.
+        if (
+            access.org_id is not None
+            and component.get("reflection_required")
+            and not has_reflection_work
+            and not p.response.strip()
+        ):
             raise ServiceError(
                 "reflection_required", "Enter your reflection before completing this activity."
             )

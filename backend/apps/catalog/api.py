@@ -29,6 +29,7 @@ from core.errors import ServiceError
 from core.money import request_currency
 
 from . import lms_catalog, media, programmes, recordings, selectors
+from .access_duration import for_course as course_access_duration
 from .cache import cached
 from .models import Course, CourseInstructor, Lecture, RecordingSource
 from .programme_api import router as programme_router
@@ -67,7 +68,11 @@ def lms_course_cover(request, source_id: str):
     except ValueError:
         raise ServiceError("not_found", "This course image is unavailable.", status=404) from None
     row = LmsCourse.objects.filter(pk=identity, source_present=True).first()
-    allowed = bool(row and row.is_public and not row.archived_at)
+    allowed = bool(
+        row
+        and not row.archived_at
+        and (row.is_public or (row.mapping_info or {}).get("catalogue_preview") is True)
+    )
     if row and not allowed and request.user.is_authenticated:
         from apps.learning.lms_models import LmsAccess
 
@@ -146,23 +151,10 @@ def _public():
     rows = (
         Course.objects.select_related("catalogue_entry")
         .filter(deleted_at__isnull=True, owner_org_id__isnull=True)
-        .filter(Q(status="published", live_version__isnull=False) | programmes.information_courses())
+        .filter(programmes.listable())
         .filter(Q(recording_source__isnull=True) | Q(recording_source__reviewed_at__isnull=False))
     )
-    from django.db.models import Exists, OuterRef
-
-    from .lms_models import LmsCourse
-
-    bound = LmsCourse.objects.filter(course_id=OuterRef("pk"))
-    qualified = bound.filter(
-        is_public=True,
-        source_present=True,
-        archived_at__isnull=True,
-        mapping_info__bunny_verification__eligible=True,
-    )
-    rows = rows.annotate(has_lms_reference=Exists(bound), has_qualified_lms=Exists(qualified)).filter(
-        Q(has_lms_reference=False) | Q(has_qualified_lms=True)
-    )
+    rows = rows.filter(programmes.lms_listing())
     return rows.filter(catalogue_entry__isnull=False) if programmes.kbc_only() else rows
 
 
@@ -203,6 +195,7 @@ def _cards(courses: list[Course], currency: dict, quotes: dict | None = None) ->
     sources = recordings.sources_for(courses)
     entries = programmes.entries_for(courses)
     lms_materials = lms_catalog.public_deliveries(courses)
+    previews = lms_catalog.preview_deliveries([c for c in courses if c.id not in lms_materials])
     if courses:
         ids = [c.id for c in courses]
         for cid in _recorded_ids().filter(course_id__in=ids).values_list("course_id", flat=True):
@@ -217,6 +210,10 @@ def _cards(courses: list[Course], currency: dict, quotes: dict | None = None) ->
         source = sources.get(c.id)
         entry = entries.get(c.id)
         info = programmes.entry_info(entry, c) if entry else {}
+        if c.id in previews and not (c.status == "published" and c.live_version_id):
+            # An LMS preview is information only until the course is fully published.
+            info = {"provider": "", "academic_level": "", "study_duration": "", "study_format": "", **info,
+                    "catalogue_only": True}  # fmt: skip
         if info.get("catalogue_only"):
             q = None
         if source and source.reviewed_at:
@@ -236,7 +233,9 @@ def _cards(courses: list[Course], currency: dict, quotes: dict | None = None) ->
                                    [i.user.avatar_url for i in getattr(c, "visible_instructors", [])]),
             **info,
         })  # fmt: skip
-    return [lms_catalog.overlay(card, lms_materials.get(card["id"])) for card in out]
+    return [
+        lms_catalog.overlay(card, lms_materials.get(card["id"]) or previews.get(card["id"])) for card in out
+    ]
 
 
 @router.get("/categories", response=list[CategoryOut], auth=None)
@@ -444,8 +443,9 @@ def course_detail(request, slug: str, currency: str | None = None):
         Course.objects.select_related("category", "live_version", "cash_price_tier", "catalogue_entry")
         .prefetch_related(_instructor_names(), "topics")
         .filter(slug=slug, deleted_at__isnull=True)
-        .filter(Q(status="published", live_version__isnull=False) | programmes.information_courses())
+        .filter(programmes.listable())
         .filter(Q(recording_source__isnull=True) | Q(recording_source__reviewed_at__isnull=False))
+        .filter(programmes.lms_listing())
         .first(),
         "Course not found.",
     )
@@ -529,6 +529,15 @@ def course_detail(request, slug: str, currency: str | None = None):
         derived_token_price = conversion.course_token_price(course)
     except conversion.NoTokenRate:
         derived_token_price = None
+    reviewed_lms_tokens = bool(material and material.mapping_info.get("token_policy"))
+    if reviewed_lms_tokens:
+        from apps.learning.lms_token_sales import owned_access
+
+        from .lms_token_campaigns import quote
+
+        _, selected = owned_access(request.user, material.pk)
+        terms = quote(material, request.user, selected)
+        derived_token_price = terms["price"] if terms else None
     from .models import LearningPathItem
 
     entry = programmes.entries_for([course]).get(course.id)
@@ -558,8 +567,10 @@ def course_detail(request, slug: str, currency: str | None = None):
         "topics": [t.name for t in course.topics.all()], "instructor_profiles": profiles,
         "rating_breakdown": breakdown, "sections": sections, "viewer": viewer,
         "full_course_token_price": derived_token_price,
+        "reviewed_lms_token_pricing": reviewed_lms_tokens,
         "token_pricing_mode": course.token_pricing_mode, "in_subscription": course.in_subscription,
         "access_days": course.access_days,
+        "access_duration": course_access_duration(course),
         "outline": outline,
         "programmes": [{"slug":item.path.slug,"title":item.path.title} for item in memberships],
         "outcomes": course.outcomes,
@@ -588,8 +599,9 @@ def related_courses(request, slug: str, currency: str | None = None):
         Course.objects.select_related("category")
         .prefetch_related("topics")
         .filter(slug=slug, deleted_at__isnull=True)
-        .filter(Q(status="published", live_version__isnull=False) | programmes.information_courses())
+        .filter(programmes.listable())
         .filter(Q(recording_source__isnull=True) | Q(recording_source__reviewed_at__isnull=False))
+        .filter(programmes.lms_listing())
         .first(),
         "Course not found.",
     )

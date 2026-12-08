@@ -26,6 +26,22 @@ def public_deliveries(courses):
     return {row.course_id: row for row in rows if counts[row.course_id] == 1}
 
 
+def preview_deliveries(courses):
+    """LMS previews (information only) for courses with no published delivery."""
+    from .programmes import lms_previews
+
+    if not courses:
+        return {}
+    rows = list(
+        lms_previews([course.pk for course in courses])
+        .select_related("latest_revision")
+        .annotate(source_cover_url=F("source_metadata__cover_image_url"))
+        .defer("source_metadata", "manual_fields", "mapping_info", "latest_revision__payload")
+    )
+    counts = Counter(row.course_id for row in rows)
+    return {row.course_id: row for row in rows if counts[row.course_id] == 1}
+
+
 def overlay(card, material):
     if not material:
         return card
@@ -107,6 +123,10 @@ def purchase_bindings(courses, *, user=None):
                 )
         from apps.learning.lms_delivery import scope_for
 
+        from .access_duration import for_course
+
+        duration = for_course(by_id[row.course_id])
+
         result[row.course_id] = {
             "lms_source_course_id": row.pk,
             "lms_source_revision_id": row.published_revision_id,
@@ -115,6 +135,7 @@ def purchase_bindings(courses, *, user=None):
                 "approved": True,
                 "delivery_kind": row.delivery_kind,
                 "access_days": by_id[row.course_id].access_days,
+                **({"access_duration": duration} if duration else {}),
             },
         }
         if user is not None:

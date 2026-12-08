@@ -126,6 +126,7 @@ function TokenUseGuide() {
 
 const GRANT_SOURCE_LABEL: Record<string, string> = {
   purchase: 'Purchased',
+  pack: 'Token pack',
   topup: 'Top-up',
   bonus: 'Bonus',
   admin: 'Adjustment',
@@ -168,6 +169,9 @@ function GrantsTab() {
                 <p className="truncate text-xs text-muted">
                   {g.note || 'Token grant'} · {relativeDate(g.granted_at)}
                 </p>
+                {g.purchase_quote ? <p className="mt-1 text-xs text-muted">
+                  Paid {formatPurchaseAmount(g.purchase_quote.amount_minor, g.purchase_quote.currency, g.purchase_quote.currency_exponent)} · {count(g.purchase_quote.paid_tokens)} paid tokens{g.purchase_quote.bonus_tokens ? ` · ${count(g.purchase_quote.bonus_tokens)} bonus tokens` : ''}
+                </p> : null}
               </div>
               <div className="text-right">
                 <p className="text-sm font-semibold tabular-nums">{count(g.remaining)} left</p>
@@ -234,4 +238,10 @@ function LedgerTab() {
 function isSoon(iso: string): boolean {
   const days = (new Date(iso).getTime() - Date.now()) / 86_400_000
   return days <= 7
+}
+
+function formatPurchaseAmount(minor: number, currency: string, exponent: number): string {
+  return new Intl.NumberFormat('en-GB', {
+    style: 'currency', currency, minimumFractionDigits: exponent, maximumFractionDigits: exponent,
+  }).format(minor / 10 ** exponent)
 }
