@@ -16,7 +16,13 @@ def upgrade(*, user, access_id, currency):
     from apps.learning.lms_work import lock_learner
 
     services.personal_only(user)
-    cur = Currency.objects.filter(code=currency, is_active=True, stripe_supported=True).first()
+    from core.money import is_payable
+
+    cur = (
+        Currency.objects.filter(code=currency, is_active=True, stripe_supported=True).first()
+        if is_payable(currency)
+        else None
+    )
     if cur is None:
         raise ServiceError("bad_currency", "This payment currency is not available.")
     lock_learner(f"coaching-upgrade:{user.pk}:{access_id}")

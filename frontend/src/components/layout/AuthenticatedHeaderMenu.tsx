@@ -1,9 +1,11 @@
-import { Bell, Building2, Check, Coins, GraduationCap, LayoutDashboard, LogOut, Menu as MenuIcon, Moon, PenTool, Search, Settings, Shield, ShoppingCart, Sun, User } from 'lucide-react'
+import { Bell, Building2, Check, Coins, Globe, GraduationCap, LayoutDashboard, LogOut, Menu as MenuIcon, Moon, PenTool, Search, Settings, Shield, ShoppingCart, Sun, User } from 'lucide-react'
+import { useMemo, useState } from 'react'
 
+import { flagEmoji, useCountry } from '@/components/layout/CountryMenu'
 import { Avatar } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import { Menu, MenuContent, MenuItem, MenuLabel, MenuSeparator, MenuSub, MenuSubContent, MenuSubTrigger, MenuTrigger } from '@/components/ui/menu'
-import { useCartCount, useCurrencies } from '@/features/commerce/api'
+import { useCartCount, useCountries, useCurrencies } from '@/features/commerce/api'
 import { useUnreadCount } from '@/features/engagement/api'
 import { useLogout, useMe } from '@/features/identity/auth'
 import { useWorkspace } from '@/features/identity/workspace'
@@ -27,7 +29,17 @@ export function AuthenticatedHeaderMenu({ onDark, marketplaceLinks = false, onSe
   const unread = useUnreadCount()
   const { data: currencies } = useCurrencies()
   const { code, setCurrency } = useCurrency()
+  const { data: countries } = useCountries()
+  const { code: country, setCountry } = useCountry()
+  const [countryQ, setCountryQ] = useState('')
   const { dark, setChoice } = useTheme()
+  const currentCountry = useMemo(() => countries?.find((c) => c.code === country) ?? null, [countries, country])
+  const filteredCountries = useMemo(() => {
+    if (!countries) return []
+    const term = countryQ.trim().toLowerCase()
+    if (!term) return countries
+    return countries.filter((c) => c.name.toLowerCase().includes(term) || c.code.toLowerCase().startsWith(term) || c.currency.toLowerCase().includes(term))
+  }, [countries, countryQ])
   const { org, memberships, switchTo } = useWorkspace()
   const logout = useLogout()
   const navigate = useNavigate()
@@ -84,11 +96,11 @@ export function AuthenticatedHeaderMenu({ onDark, marketplaceLinks = false, onSe
         <MenuLabel>Quick controls</MenuLabel>
         <MenuSub>
           <MenuSubTrigger>
-            <Coins /> Currency
+            <Coins /> Pay in
             <span className="ml-auto mr-1 font-semibold tabular text-primary">{currentCurrency}</span>
           </MenuSubTrigger>
-          <MenuSubContent className="max-h-80 overflow-y-auto overscroll-contain">
-            <MenuLabel>Show prices in</MenuLabel>
+          <MenuSubContent className="overflow-y-auto overscroll-contain">
+            <MenuLabel>Pay in</MenuLabel>
             {(currencies ?? []).map((currency) => (
               <MenuItem key={currency.code} onSelect={() => void setCurrency(currency.code)}>
                 <span className={cn('w-10 font-semibold tabular', currency.code === currentCurrency && 'text-primary')}>{currency.code}</span>
@@ -96,6 +108,64 @@ export function AuthenticatedHeaderMenu({ onDark, marketplaceLinks = false, onSe
                 {currency.code === currentCurrency ? <Check className="ml-auto !text-primary" /> : null}
               </MenuItem>
             ))}
+            <MenuSeparator />
+            <div className="px-2 py-1 text-[11px] text-muted">We take payments in GBP or USD only.</div>
+          </MenuSubContent>
+        </MenuSub>
+        <MenuSub>
+          <MenuSubTrigger>
+            {currentCountry ? (
+              <span className="text-base leading-none" aria-hidden>
+                {flagEmoji(currentCountry.code)}
+              </span>
+            ) : (
+              <Globe />
+            )}{' '}
+            Country
+            <span className="ml-auto mr-1 font-semibold tabular text-primary">{currentCountry?.code ?? '—'}</span>
+          </MenuSubTrigger>
+          <MenuSubContent className="w-[min(320px,86vw)] overflow-hidden p-0">
+            <div className="border-b border-border p-2">
+              <input
+                type="search"
+                value={countryQ}
+                onChange={(e) => setCountryQ(e.target.value)}
+                placeholder="Search by country or currency"
+                className="w-full rounded-md border border-border bg-surface-2 px-3 py-1.5 text-sm placeholder:text-muted focus:border-primary focus:outline-none"
+                aria-label="Search countries"
+              />
+              <p className="mt-1 px-1 text-[11px] text-muted">
+                See prices in your local currency (estimate only).
+              </p>
+            </div>
+            <div className="max-h-[min(360px,55vh)] overflow-y-auto overscroll-contain py-1">
+              {filteredCountries.length === 0 ? (
+                <div className="px-4 py-6 text-center text-sm text-muted">No countries match.</div>
+              ) : (
+                filteredCountries.map((c) => {
+                  const selected = c.code === country
+                  return (
+                    <MenuItem
+                      key={c.code}
+                      onSelect={(e) => {
+                        e.preventDefault()
+                        void setCountry(c.code)
+                      }}
+                      className={cn('gap-2.5', selected && 'bg-primary-soft/40')}
+                    >
+                      <span className="text-lg leading-none" aria-hidden>
+                        {flagEmoji(c.code)}
+                      </span>
+                      <span className="min-w-0 flex-1 truncate">
+                        <span className="font-medium">{c.name}</span>
+                        <span className="ml-1.5 text-muted">· {c.currency}</span>
+                      </span>
+                      {selected ? <Check className="size-4 text-primary" /> : null}
+                    </MenuItem>
+                  )
+                })
+              )}
+            </div>
           </MenuSubContent>
         </MenuSub>
         <MenuItem onSelect={() => setChoice(dark ? 'light' : 'dark')}>

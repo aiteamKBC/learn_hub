@@ -88,10 +88,18 @@ def course_live_offer(course_id) -> dict:
 
 
 def create_live_booking(
-    request, course_id, quantity: int, employees: list[dict], source="manual", plan: dict | None = None
+    request,
+    course_id,
+    quantity: int,
+    employees: list[dict],
+    source="manual",
+    plan: dict | None = None,
+    *,
+    currency: str = "GBP",
 ) -> dict:
     from apps.org.models import Organization, OrgMember
 
+    from . import charging
     from .pending import _clean_rows
 
     org_id = getattr(request, "org_id", None)
@@ -116,18 +124,33 @@ def create_live_booking(
 
     snapshot = plan or terms_snapshot(terms)
     whole = bool(snapshot.get("whole"))  # private intake: one price for the company
-    deposit = snapshot["deposit_minor"]
-    total = deposit if whole else deposit * quantity
+    deposit_gbp = snapshot["deposit_minor"]  # per-seat (or whole intake) deposit in pence
+    gbp_total = deposit_gbp if whole else deposit_gbp * quantity
+    # Lock the exchange rate at booking so every future instalment is converted the same
+    # way. If the Stripe checkout fails, this booking is cancelled and the admin starts a
+    # new one, which picks up today's rate again — matching the manager's "lock at first
+    # successful payment" rule.
+    charge_currency = charging.require_payable(currency)
+    fx_rate = charging.rate_for(charge_currency)
+    if whole:
+        # Private intake: Stripe charges the lump sum as one line (qty=1). unit_price is a
+        # per-seat allocation kept on the record for reporting; the real total is total_charge.
+        total_charge = charging.charge_amount_at_rate(gbp_total, charge_currency, fx_rate)
+        unit_charge = total_charge // quantity
+    else:
+        unit_charge = charging.charge_amount_at_rate(deposit_gbp, charge_currency, fx_rate)
+        total_charge = unit_charge * quantity
     with transaction.atomic():
         purchase = SeatPurchase.objects.create(
             org_id=org_id,
             offering=offer,
             buyer=request.user,
             quantity=quantity,
-            unit_price_minor=deposit if not whole else total // quantity,
-            currency="GBP",
-            total_minor=total,
-            gbp_total_minor=total,
+            unit_price_minor=unit_charge,
+            currency=charge_currency,
+            total_minor=total_charge,
+            gbp_total_minor=gbp_total,
+            fx_rate=fx_rate,
             status=SeatPurchase.Status.PENDING,
             payment_plan=SeatPurchase.PaymentPlan.INSTALMENTS,
             programme_months=terms.programme_months,
@@ -160,8 +183,10 @@ def create_live_booking(
         line_items=[
             {
                 "price_data": {
-                    "currency": "gbp",
-                    "unit_amount": deposit,
+                    "currency": charge_currency.lower(),
+                    # Private intakes bill the whole company as one Stripe line (qty=1),
+                    # so the line's unit_amount is the full deposit, not per seat.
+                    "unit_amount": total_charge if whole else unit_charge,
                     "product_data": {
                         "name": f"{offer.course.title}: "
                         + ("private intake" if whole else "live seat")
@@ -189,7 +214,8 @@ def create_live_booking(
         data={
             "course_id": str(course_id),
             "seats": quantity,
-            "deposit": total,
+            "deposit": total_charge,
+            "currency": charge_currency,
             "private": whole,
             "source": source,
         },
@@ -206,6 +232,10 @@ def fulfil_deposit(session: dict, meta: dict) -> None:
     booking = LiveBooking.objects.select_for_update().filter(pk=meta.get("id")).first()
     if booking is None or booking.status != LiveBooking.Status.PENDING_PAYMENT:
         return
+    from .fulfillment import verify_charge
+
+    deposit = SeatPurchase.objects.get(pk=booking.deposit_purchase_id)
+    verify_charge(session, expected_minor=deposit.total_minor, currency=deposit.currency, what="deposit")
     SeatPurchase.objects.filter(pk=booking.deposit_purchase_id).update(
         status=SeatPurchase.Status.PAID,
         payment_intent=session.get("payment_intent") or "",

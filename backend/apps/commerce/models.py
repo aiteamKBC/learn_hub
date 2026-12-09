@@ -503,6 +503,7 @@ class Refund(MixedTenantModel):
     class Status(models.TextChoices):
         PENDING = "pending", "Pending"
         SUCCEEDED = "succeeded", "Refunded"
+        REJECTED = "rejected", "Declined"
         FAILED = "failed", "Failed"
 
     item = models.OneToOneField(OrderItem, on_delete=models.PROTECT, related_name="refund")
@@ -511,6 +512,11 @@ class Refund(MixedTenantModel):
     status = models.CharField(max_length=10, choices=Status.choices, default=Status.PENDING)
     provider_ref = models.CharField(max_length=64, blank=True)
     requested_by = models.ForeignKey(User, on_delete=models.PROTECT, related_name="+")
+    # A learner request is held as PENDING until a staff member approves (settles the money)
+    # or declines it. These record who reviewed it and why.
+    reviewed_by = models.ForeignKey(User, on_delete=models.PROTECT, related_name="+", null=True, blank=True)
+    reviewed_at = models.DateTimeField(null=True, blank=True)
+    review_note = models.CharField(max_length=300, blank=True)
 
     class Meta:
         db_table = table(SCHEMA, "refunds")

@@ -10,13 +10,29 @@ import logging
 from django.db import transaction
 from django.utils import timezone
 
+from core.errors import ServiceError
+
 from .models import SeatPurchase
 
 log = logging.getLogger(__name__)
 
 
+def verify_charge(session: dict, *, expected_minor: int, currency: str, what: str = "purchase") -> None:
+    """B2B-1: the money Stripe actually took must match what we meant to charge, or we do not
+    fulfil. Mirrors the B2C order check (`commerce.services.fulfil_order`). Corporate charges are
+    sent to Stripe as the stored minor amount unchanged (GBP), so Stripe's `amount_total` must
+    equal the stored total and the currency must match. A mismatch is recorded by the webhook and
+    retried, and nothing is marked paid. (When B2B-2 adds non-GBP currencies, the checkout and this
+    check must convert together via `gateway.to_stripe_amount`.)"""
+    if (
+        session.get("amount_total") != expected_minor
+        or (session.get("currency") or "").upper() != currency.upper()
+    ):
+        raise ServiceError("amount_mismatch", f"Paid amount does not match the {what}.")
+
+
 @transaction.atomic
-def fulfil_recorded_purchase(session: dict, meta: dict) -> None:
+def fulfil_recorded_purchase(session: dict, meta: dict, *, verify: bool = True) -> None:
     purchase_id = meta.get("id")
     if not purchase_id:
         log.warning("corporate_recorded: no purchase id in session %s", session.get("id"))
@@ -28,6 +44,12 @@ def fulfil_recorded_purchase(session: dict, meta: dict) -> None:
         return
     if purchase.status == SeatPurchase.Status.PAID:
         return
+    # A basket pays for several purchases in one session, so it checks the group total itself
+    # (verify=False here) — see bundles.fulfil_basket.
+    if verify:
+        verify_charge(
+            session, expected_minor=purchase.total_minor, currency=purchase.currency, what="purchase"
+        )
 
     purchase.status = SeatPurchase.Status.PAID
     purchase.payment_intent = session.get("payment_intent") or ""

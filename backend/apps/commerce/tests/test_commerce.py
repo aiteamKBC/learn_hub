@@ -250,8 +250,9 @@ class CheckoutTest(CommerceBase):
         with tenant_context(user_id=self.sara.id):
             r = services.create_order(user=self.sara, course_ids=[self.free.id], currency="GBP")
             self.assertIsNone(r["checkout_url"])
+            # A payable currency so the order is accepted (manager's decision: GBP or USD only).
             r = services.create_order(
-                user=self.sara, course_ids=[self.python.id], currency="EUR", coupon_code="launch100"
+                user=self.sara, course_ids=[self.python.id], currency="USD", coupon_code="launch100"
             )
             self.assertEqual(r["order"].status, "paid")
             self.assertEqual(Enrollment.objects.filter(user=self.sara).count(), 2)
@@ -282,6 +283,69 @@ class CheckoutTest(CommerceBase):
             Order.objects.filter(pk=order.pk).update(paid_at=timezone.now() - timedelta(days=31))
             with self.assertRaises(ServiceError):
                 services.request_refund(item=order.items.get(course=self.sql), by=self.sara)
+
+    def test_learner_refund_request_waits_for_staff_approval(self, _session):
+        with tenant_context(user_id=self.sara.id):
+            order = services.create_order(user=self.sara, course_ids=[self.python.id], currency="GBP")[
+                "order"
+            ]
+        self.deliver(self.paid_event(order))
+        with tenant_context(user_id=self.sara.id):
+            item = order.items.get(course=self.python)
+            # A learner's request moves no money and touches no access: it is held as pending.
+            with mock.patch("apps.commerce.gateway.refund") as refund:
+                r = services.create_refund_request(item=item, by=self.sara, reason="Changed my mind")
+                refund.assert_not_called()
+            self.assertEqual(r.status, "pending")
+            self.assertEqual(Enrollment.objects.get(user=self.sara, course=self.python).status, "active")
+            self.assertEqual(Order.objects.get(pk=order.pk).status, "paid")
+            item.refresh_from_db()
+            self.assertIsNone(item.refunded_at)
+        # Only staff approval settles the money and removes access.
+        with (
+            tenant_context(**self.STAFF),
+            mock.patch("apps.commerce.gateway.refund", return_value="re_1") as refund,
+        ):
+            settled = services.approve_refund(refund_id=r.id, by=self.staff, note="Approved")
+            refund.assert_called_once()
+            self.assertEqual(refund.call_args.kwargs["amount"], 3499)
+            self.assertEqual(settled.status, "succeeded")
+            self.assertEqual(Enrollment.objects.get(user=self.sara, course=self.python).status, "revoked")
+            self.assertEqual(Order.objects.get(pk=order.pk).status, "refunded")
+            with self.assertRaises(ServiceError):  # a settled request cannot be approved again
+                services.approve_refund(refund_id=r.id, by=self.staff)
+
+    def test_declined_refund_request_leaves_access_and_can_be_asked_again(self, _session):
+        with tenant_context(user_id=self.sara.id):
+            order = services.create_order(user=self.sara, course_ids=[self.python.id], currency="GBP")[
+                "order"
+            ]
+        self.deliver(self.paid_event(order))
+        with tenant_context(user_id=self.sara.id):
+            item = order.items.get(course=self.python)
+            r = services.create_refund_request(item=item, by=self.sara)
+        with tenant_context(**self.STAFF), mock.patch("apps.commerce.gateway.refund") as refund:
+            declined = services.reject_refund(refund_id=r.id, by=self.staff, note="Outside policy")
+            refund.assert_not_called()
+        self.assertEqual(declined.status, "rejected")
+        with tenant_context(user_id=self.sara.id):
+            self.assertEqual(Enrollment.objects.get(user=self.sara, course=self.python).status, "active")
+            self.assertEqual(Order.objects.get(pk=order.pk).status, "paid")
+            again = services.create_refund_request(item=item, by=self.sara, reason="Please reconsider")
+            self.assertEqual(again.status, "pending")
+            self.assertEqual(again.id, r.id)  # the same row, reset to a fresh request
+
+    def test_only_gbp_and_usd_can_be_charged(self, _session):
+        # Manager's decision (2026-12-08): money is taken only in GBP or USD. USD is derived
+        # from the GBP base, so it works; any other active currency (e.g. EUR) is refused.
+        with tenant_context(user_id=self.sara.id):
+            order = services.create_order(user=self.sara, course_ids=[self.python.id], currency="USD")[
+                "order"
+            ]
+            self.assertEqual(order.currency_id, "USD")
+            with self.assertRaises(ServiceError) as cm:
+                services.create_order(user=self.sara, course_ids=[self.sql.id], currency="EUR")
+            self.assertEqual(cm.exception.code, "bad_currency")
 
     @override_settings(STRIPE_WEBHOOK_SECRET="whsec_test")
     def test_webhook_endpoint_rejects_bad_signatures(self, _session):
@@ -384,6 +448,46 @@ class SubscriptionTest(CommerceBase):
             self.assertEqual(Subscription.objects.get(pk=sub.pk).status, "canceled")
             e.refresh_from_db()
             self.assertLessEqual(e.access_expires_at, timezone.now())
+
+    def test_subscriber_can_buy_a_subscribed_course_to_keep_it(self, _session):
+        """A subscription enrolment is not ownership: the learner may buy the course, and the
+        purchase turns the temporary enrolment into a permanent one (access no longer ends
+        with the plan). Before the fix this was refused as 'already owned', and a purchase that
+        slipped through left the enrolment expiring with the subscription."""
+        from apps.catalog.models import Course
+
+        with tenant_context(**self.STAFF):
+            Course.objects.filter(pk=self.python.id).update(in_subscription=True)
+            plan = Plan.objects.create(
+                code="personal-keep", name="Personal", audience="personal",
+                kind=Plan.Kind.UNLIMITED_B2C, interval="month",
+            )  # fmt: skip
+            PlanPrice.objects.create(
+                plan=plan, currency_id="GBP", amount_minor=1999, stripe_price_id="price_keep"
+            )
+        with tenant_context(user_id=self.sara.id):
+            sub = services.start_subscription(user=self.sara, plan=plan, currency="GBP")["subscription"]
+        end = int((timezone.now() + timedelta(days=30)).timestamp())
+        meta = {"kind": "subscription", "id": str(sub.id)}
+        self.deliver({"id": "evt_k1", "type": "checkout.session.completed",
+                      "data": {"object": {"metadata": meta, "subscription": "sub_keep"}}})  # fmt: skip
+        self.deliver({"id": "evt_k2", "type": "customer.subscription.updated", "data": {"object": {
+            "id": "sub_keep", "status": "active", "metadata": meta,
+            "items": {"data": [{"quantity": 1, "current_period_end": end}]}}}})  # fmt: skip
+        with tenant_context(user_id=self.sara.id):
+            e = services.enrol_with_plan(user=self.sara, course=self.python)
+            self.assertEqual(e.source, "subscription")
+            # The subscribed course is buyable, not refused as already owned.
+            order = services.create_order(user=self.sara, course_ids=[self.python.id], currency="GBP")[
+                "order"
+            ]
+        self.deliver(self.paid_event(order, event_id="evt_k3"))
+        with tenant_context(user_id=self.sara.id):
+            e.refresh_from_db()
+            self.assertEqual(e.source, "purchase")  # upgraded from the subscription enrolment
+            self.assertIsNone(e.access_expires_at)  # python has no access_days: kept for good
+            self.assertEqual(e.status, "active")
+            self.assertEqual(Order.objects.get(pk=order.pk).status, "paid")
 
 
 class PlanPricingTest(CommerceBase):

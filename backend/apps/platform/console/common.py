@@ -108,6 +108,10 @@ class ConsoleReasonIn(Schema):
     reason: str = Field(..., min_length=3, max_length=300)
 
 
+class ConsoleNoteIn(Schema):
+    note: str = Field("", max_length=300)  # optional note recorded on the review
+
+
 class ConsoleKpiOut(Schema):
     """One KPI with its value in the previous period (for the change badge)."""
 

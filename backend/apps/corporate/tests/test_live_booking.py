@@ -60,9 +60,13 @@ class LiveBookingTest(SchemaTransactionTestCase):
 
     def _pay(self, booking_id):
         with tenant_context(staff=True):
+            booking = LiveBooking.objects.get(pk=booking_id)
+            total = SeatPurchase.objects.get(pk=booking.deposit_purchase_id).total_minor
             fulfil_deposit(
-                {"id": "cs_live", "payment_status": "paid", "payment_intent": "pi"}, {"id": booking_id}
-            )
+                {"id": "cs_live", "payment_status": "paid", "payment_intent": "pi",
+                 "amount_total": total, "currency": "gbp"},
+                {"id": booking_id},
+            )  # fmt: skip
 
     @patch(STRIPE)
     def test_deposit_places_in_next_intake_and_invites(self, stripe):

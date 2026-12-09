@@ -284,9 +284,11 @@ class TokenTopUpWebhookTest(SchemaTransactionTestCase):
     def test_checkout_converts_currency_minor_units_before_applying_token_rate(self):
         from django.utils import timezone
 
-        # The same GBP 10 equivalent must buy the same number of tokens,
-        # regardless of whether the currency has 0, 2, or 3 minor places.
-        cases = [("JPY", 0, "200", 2000), ("USD", 2, "2", 2000), ("KWD", 3, "0.5", 5000)]
+        # The same GBP 10 equivalent must buy the same number of tokens in every payable
+        # currency. Top-ups are only accepted in GBP or USD (manager's decision, 2026-12-08);
+        # the zero- and three-decimal cases this test used to cover (JPY/KWD) are no longer
+        # reachable, but the per-currency rate -> gbp_minor conversion is still exercised by USD.
+        cases = [("USD", 2, "2", 2000)]
         with tenant_context(staff=True):
             for code, exponent, rate, amount_minor in cases:
                 currency, _ = Currency.objects.update_or_create(

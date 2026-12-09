@@ -14,6 +14,7 @@ import { dateTime, PaymentMethod, SearchBox, Toolbar } from '@/features/console/
 import {
   type ConsoleOrderDetail,
   type ConsoleOrderRow,
+  type ConsoleRefundRow,
   METHOD_LABEL,
   ORDER_STATUSES,
   type OrderFilters,
@@ -23,6 +24,7 @@ import {
   useConsoleOrders,
   useConsoleRefund,
   useConsoleRefunds,
+  useReviewRefund,
   useSalesFacets,
   useSalesOverview,
 } from '@/features/console/sales'
@@ -344,15 +346,21 @@ function OrderDetail({ d }: { d: ConsoleOrderDetail }) {
 }
 
 // ---------------------------------------------------------------- refunds & invoices
+const REFUND_STATUS: Record<string, string> = { pending: 'Awaiting review', succeeded: 'Refunded', rejected: 'Declined', failed: 'Failed' }
+
 function RefundsCard() {
   const [text, setText] = useState('')
   const q = useDebounced(text, 300)
   const list = useConsoleRefunds(q.trim())
   const [, setOrder] = useParam('order')
+  const { approve, reject } = useReviewRefund()
+  const [review, setReview] = useState<{ row: ConsoleRefundRow; action: 'approve' | 'reject' } | null>(null)
   const rows = list.data?.pages.flatMap((p) => p.items) ?? []
+  const isApprove = review?.action === 'approve'
+  const mutation = isApprove ? approve : reject
   return (
     <Card>
-      <CardHeader title="Refunds" description="Every refund, who asked for it and why." />
+      <CardHeader title="Refunds" description="Every refund request, who asked for it and why. Approve a request to pay it and remove access." />
       <Toolbar>
         <SearchBox value={text} onChange={setText} label="Search refunds" placeholder="Customer email or course" className="sm:max-w-xs" />
       </Toolbar>
@@ -366,7 +374,7 @@ function RefundsCard() {
         <>
           <Table className="animate-reveal">
             <thead>
-              <tr><Th>Order</Th><Th>Customer</Th><Th>Course</Th><Th className="text-right">Amount</Th><Th>Reason</Th><Th>By</Th><Th>Status</Th><Th>Date</Th></tr>
+              <tr><Th>Order</Th><Th>Customer</Th><Th>Course</Th><Th className="text-right">Amount</Th><Th>Reason</Th><Th>By</Th><Th>Status</Th><Th>Date</Th><Th className="text-right">Review</Th></tr>
             </thead>
             <tbody className="stagger">
               {rows.map((r) => (
@@ -377,8 +385,18 @@ function RefundsCard() {
                   <Td className="text-right whitespace-nowrap tabular">{money(r.amount_minor, r.currency, r.exponent)}</Td>
                   <Td className="max-w-64 truncate text-muted" title={r.reason}>{r.reason || '—'}</Td>
                   <Td>{r.by_staff ? 'Staff' : 'Learner'}</Td>
-                  <Td><StatusPill status={r.status} /></Td>
+                  <Td><StatusPill status={r.status} label={REFUND_STATUS[r.status]} /></Td>
                   <Td className="whitespace-nowrap text-muted">{dateTime(r.created_at)}</Td>
+                  <Td className="text-right">
+                    {r.status === 'pending' ? (
+                      <div className="flex justify-end gap-2">
+                        <Button size="sm" variant="secondary" onClick={() => setReview({ row: r, action: 'approve' })}>Approve</Button>
+                        <Button size="sm" variant="ghost" onClick={() => setReview({ row: r, action: 'reject' })}>Decline</Button>
+                      </div>
+                    ) : (
+                      <span className="text-muted">—</span>
+                    )}
+                  </Td>
                 </Tr>
               ))}
             </tbody>
@@ -386,6 +404,24 @@ function RefundsCard() {
           <LoadMore shown={rows.length} noun="refunds" hasMore={list.hasNextPage} loading={list.isFetchingNextPage} onMore={() => void list.fetchNextPage()} />
         </>
       )}
+      <ConfirmDialog
+        open={!!review}
+        onOpenChange={(v) => !v && setReview(null)}
+        title={isApprove ? 'Approve this refund?' : 'Decline this refund request?'}
+        tone={isApprove ? 'primary' : 'danger'}
+        body={review ? (isApprove ? <>We refund <strong>{money(review.row.amount_minor, review.row.currency, review.row.exponent)}</strong> for “{review.row.course_title}” to the customer’s card through Stripe, and their access to the course ends. They get a notification. This can’t be undone.</> : <>“{review.row.course_title}” stays paid and the customer keeps their access. They are told it was declined.</>) : null}
+        reason="optional"
+        reasonLabel={isApprove ? 'Note (shown in the audit log)' : 'Reason (shown to the customer)'}
+        confirmLabel={isApprove ? 'Approve refund' : 'Decline request'}
+        loading={mutation.isPending}
+        onConfirm={(note) =>
+          review &&
+          mutation.mutate(
+            { refundId: review.row.id, note },
+            { onSuccess: () => (toast.success(isApprove ? 'Refunded. The customer has been told.' : 'Request declined. The customer has been told.'), setReview(null)), onError: (e) => toast.error((e as Error).message) },
+          )
+        }
+      />
     </Card>
   )
 }

@@ -23,6 +23,7 @@ from ..services import audit_request
 from . import metrics
 from .common import (
     ConsoleKpiOut,
+    ConsoleNoteIn,
     ConsolePointOut,
     ConsoleRangeOut,
     ConsoleReasonIn,
@@ -466,6 +467,24 @@ def refunds(request, q: str | None = None, cursor: str | None = None, limit: int
                        "exponent": r.item.order.currency.exponent, "reason": r.reason, "status": r.status,
                        "by_staff": r.requested_by.is_staff, "created_at": r.created_at} for r in page],
             "next_cursor": keyset.encode(page[-1].id) if len(rows) > limit else None}  # fmt: skip
+
+
+@router.post("/refunds/{refund_id}/approve", response=ConsoleStatusOut)
+def approve_refund(request, refund_id: UUID, body: ConsoleNoteIn):
+    """Approve a learner's pending refund request: money back, access removed, learner told."""
+    staff(request)
+    r = shop.approve_refund(refund_id=refund_id, by=request.user, note=body.note)
+    audit_request(request, "refund.approve", "refund", refund_id, {"note": body.note})
+    return {"status": r.status}
+
+
+@router.post("/refunds/{refund_id}/reject", response=ConsoleStatusOut)
+def reject_refund(request, refund_id: UUID, body: ConsoleNoteIn):
+    """Decline a learner's pending refund request: nothing moves and the learner is told."""
+    staff(request)
+    r = shop.reject_refund(refund_id=refund_id, by=request.user, note=body.note)
+    audit_request(request, "refund.reject", "refund", refund_id, {"note": body.note})
+    return {"status": r.status}
 
 
 class ConsoleInvoiceRowOut(Schema):

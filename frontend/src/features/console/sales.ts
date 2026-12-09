@@ -87,6 +87,28 @@ export function useConsoleRefund(orderId: string) {
   })
 }
 
+/** Review a learner's pending refund request. Approving settles the money and removes
+ * access; rejecting leaves everything in place. Both tell the learner. */
+export function useReviewRefund() {
+  const qc = useQueryClient()
+  const refresh = () => {
+    void qc.invalidateQueries({ queryKey: ['console', 'sales'] })
+    void qc.invalidateQueries({ queryKey: ['console', 'dashboard'] })
+    void qc.invalidateQueries({ queryKey: ['console', 'reports'] })
+  }
+  const approve = useMutation({
+    mutationFn: ({ refundId, note }: { refundId: string; note: string }) =>
+      unwrap(api.POST('/api/v1/console/refunds/{refund_id}/approve', { params: { path: { refund_id: refundId } }, body: { note } })),
+    onSuccess: refresh,
+  })
+  const reject = useMutation({
+    mutationFn: ({ refundId, note }: { refundId: string; note: string }) =>
+      unwrap(api.POST('/api/v1/console/refunds/{refund_id}/reject', { params: { path: { refund_id: refundId } }, body: { note } })),
+    onSuccess: refresh,
+  })
+  return { approve, reject }
+}
+
 export function ordersCsvPath(f: OrderFilters) {
   const q = new URLSearchParams(clean({ ...f, user: undefined }) as Record<string, string>)
   return `/api/v1/console/orders/export.csv${q.size ? `?${q}` : ''}`

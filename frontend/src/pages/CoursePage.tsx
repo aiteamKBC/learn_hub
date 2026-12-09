@@ -330,7 +330,7 @@ function BuyBox({ course }: { course: Detail }) {
           </>
         ) : course.price ? (
           <>
-            {coaching.data?.available ? <p className="text-[28px] font-bold">{money((includeCoaching ? coaching.data.with_minor : coaching.data.without_minor) ?? 0, coaching.data.currency, coaching.data.exponent)}</p> : <Price price={course.price} className="text-[28px] [&>span:first-child]:text-[28px] [&>span:first-child]:font-bold" />}
+            {coaching.data?.available ? <p className="text-[28px] font-bold">{money((includeCoaching ? coaching.data.with_minor : coaching.data.without_minor) ?? 0, coaching.data.currency, coaching.data.exponent)}</p> : <Price price={course.price} className="text-[28px] [&>span:first-child]:text-[28px] [&>span:first-child]:font-bold" withEstimate />}
             <div className="mt-4">
               <Button size="lg" className="h-12 w-full bg-primary text-base text-on-primary hover:bg-primary/90" disabled={coaching.isPending || !!coaching.error} loading={addToCart.isPending} onClick={() => (me ? (v.in_cart ? navigate('/cart') : add()) : needLogin())}>
                 <ShoppingCart /> {v.in_cart ? 'Go to cart' : 'Add to cart'}

@@ -12,6 +12,8 @@ import { ErrorState } from '@/components/ui/misc'
 import { shortDate } from '@/lib/format'
 import { toast } from '@/lib/toast'
 
+import { useCurrency } from '@/lib/currency'
+
 import { useLiveBook, useLiveOffer } from './api'
 import { useEmployeeEntry } from './EmployeeList'
 import { gbp } from './format'
@@ -23,6 +25,7 @@ export function LiveBookForm({ courseId, footer, onRequestPrivate }: { courseId:
   const [qty, setQty] = useState(1)
   const entry = useEmployeeEntry(qty)
   const book = useLiveBook()
+  const { code: payCurrency } = useCurrency()
 
   if (offer.isLoading) return <Skeleton className="h-48" />
   if (offer.error || !offer.data)
@@ -40,7 +43,7 @@ export function LiveBookForm({ courseId, footer, onRequestPrivate }: { courseId:
   const ok = qty >= 1 && entry.rows.length === qty && !entry.invalid
   const pay = () =>
     book.mutate(
-      { course_id: courseId, quantity: qty, employees: entry.rows, employees_source: entry.mode },
+      { course_id: courseId, quantity: qty, employees: entry.rows, employees_source: entry.mode, currency: payCurrency ?? 'GBP' },
       { onSuccess: (r) => window.location.assign(r.checkout_url), onError: (e) => toast.error((e as Error).message) },
     )
 

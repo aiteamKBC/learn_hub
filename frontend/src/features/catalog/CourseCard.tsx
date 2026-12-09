@@ -1,5 +1,6 @@
 import { Clock, PlayCircle } from 'lucide-react'
 
+import { LocalEstimate } from '@/components/LocalEstimate'
 import { Badge } from '@/components/ui/badge'
 import { CourseThumb } from '@/components/ui/course-thumb'
 import { Rating } from '@/components/ui/misc'
@@ -13,15 +14,16 @@ import type { CourseCardData } from './api'
 import { useCourseBase } from '@/lib/course-links'
 import { Link } from '@/lib/router'
 
-export function Price({ price, className }: { price: CourseCardData['price']; className?: string }) {
+export function Price({ price, className, withEstimate = false }: { price: CourseCardData['price']; className?: string; withEstimate?: boolean }) {
   if (!price) return null
   if (price.free) return <span className={className}>Free</span>
   const list = price.list_minor ?? 0
   const now = price.sale_minor ?? list
   return (
-    <span className={className}>
+    <span className={cn('inline-flex flex-wrap items-baseline gap-x-1.5', className)}>
       <span className="font-semibold text-text tabular">{money(now, price.currency, price.exponent)}</span>
-      {price.sale_minor != null ? <span className="ml-1.5 text-[13px] text-subtle line-through tabular">{money(list, price.currency, price.exponent)}</span> : null}
+      {price.sale_minor != null ? <span className="text-[13px] text-subtle line-through tabular">{money(list, price.currency, price.exponent)}</span> : null}
+      {withEstimate ? <LocalEstimate amountMinor={now} sourceCurrency={price.currency} /> : null}
     </span>
   )
 }

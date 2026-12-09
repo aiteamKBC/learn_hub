@@ -19,7 +19,7 @@ from core.permissions import ROLE_RANK, OrgRole
 from .models import CohortCompany, LiveCohort, SeatPurchase
 
 
-def create_live_checkout(request, cohort_company_id) -> dict:
+def create_live_checkout(request, cohort_company_id, *, currency: str = "GBP") -> dict:
     # A passed deadline closes the placement. That write must survive the error the
     # buyer sees, so it happens outside the atomic block that raises.
     org_id = getattr(request, "org_id", None)
@@ -33,11 +33,11 @@ def create_live_checkout(request, cohort_company_id) -> dict:
         raise ServiceError(
             "deadline_passed", "The payment deadline has passed. Contact us to rebook.", status=410
         )
-    return _create_live_checkout(request, cohort_company_id)
+    return _create_live_checkout(request, cohort_company_id, currency=currency)
 
 
 @transaction.atomic
-def _create_live_checkout(request, cohort_company_id) -> dict:
+def _create_live_checkout(request, cohort_company_id, *, currency: str = "GBP") -> dict:
     org_id = getattr(request, "org_id", None)
     if org_id is None:
         raise ServiceError("no_org", "Organization context required.", status=400)
@@ -87,12 +87,15 @@ def _create_live_checkout(request, cohort_company_id) -> dict:
             status=SeatPurchase.Status.VOIDED, updated_at=timezone.now()
         )
 
-    unit_price = offering.price_tier.gbp_minor
-    if unit_price <= 0:  # the admin has not set a live price for this course
+    from . import charging
+
+    currency = charging.require_payable(currency)
+    gbp_unit = offering.price_tier.gbp_minor
+    if gbp_unit <= 0:  # the admin has not set a live price for this course
         raise ServiceError("no_price", "Live training for this course has no price yet.", status=400)
+    unit_price = charging.charge_amount(gbp_unit, currency)  # GBP as-is, USD at the day's rate
     quantity = cc.approved_seats
     total = unit_price * quantity
-    currency = "GBP"
 
     purchase = SeatPurchase.objects.create(
         org_id=org_id,
@@ -102,7 +105,7 @@ def _create_live_checkout(request, cohort_company_id) -> dict:
         unit_price_minor=unit_price,
         currency=currency,
         total_minor=total,
-        gbp_total_minor=total,
+        gbp_total_minor=gbp_unit * quantity,
         status=SeatPurchase.Status.PENDING,
     )
 

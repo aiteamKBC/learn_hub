@@ -354,7 +354,7 @@ export function useLiveOffer(courseId: string) {
 export function useLiveBook() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (body: { course_id: string; quantity: number; employees: SeatEmployee[]; employees_source: 'manual' | 'csv' }) => unwrap(api.POST('/api/v1/corporate/live/book', { body })),
+    mutationFn: (body: { course_id: string; quantity: number; employees: SeatEmployee[]; employees_source: 'manual' | 'csv'; currency?: string | null }) => unwrap(api.POST('/api/v1/corporate/live/book', { body })),
     onSuccess: () => qc.invalidateQueries({ queryKey: key('live-bookings') }),
   })
 }

@@ -368,8 +368,13 @@ def topup_checkout(request, body: TopUpCheckoutIn):
         raise ServiceError("no_rate", "No active token rate. Contact support.", status=503)
 
     from apps.commerce.models import Currency as CurrencyModel
+    from core.money import is_payable
 
-    cur_obj = CurrencyModel.objects.filter(code=code, is_active=True, stripe_supported=True).first()
+    cur_obj = (
+        CurrencyModel.objects.filter(code=code, is_active=True, stripe_supported=True).first()
+        if is_payable(code)
+        else None
+    )
     if cur_obj is None:
         raise ServiceError("unsupported_currency", "This currency is not available for top-ups.", status=400)
 

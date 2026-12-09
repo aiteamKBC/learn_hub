@@ -15,7 +15,7 @@ from apps.platform.services import audit_request
 from core import cursor as keyset
 from core.auth import session_auth
 from core.errors import ServiceError
-from core.money import BASE, request_currency
+from core.money import BASE, PAYABLE, request_currency
 from core.permissions import OrgRole, org_scope
 
 from . import gateway, services, webhooks
@@ -27,8 +27,10 @@ from .models import (
     Currency,
     Invoice,
     Order,
+    OrderItem,
     Plan,
     PlanPrice,
+    Refund,
     Subscription,
     WishlistItem,
 )
@@ -66,7 +68,91 @@ router.add_router("/coaching", coaching_router)
 
 @router.get("/currencies", response=list[CurrencyOut], auth=None)
 def currencies(request):
-    return Currency.objects.filter(is_active=True, stripe_supported=True).order_by("code")
+    # Only GBP and USD can be charged (manager's decision). Other currencies are shown as an
+    # indicative estimate through the /estimate endpoints, never offered as a payment currency.
+    return Currency.objects.filter(code__in=PAYABLE, is_active=True, stripe_supported=True).order_by("code")
+
+
+class CountryOut(Schema):
+    code: str  # ISO 3166-1 alpha-2 (the frontend builds the flag emoji from this)
+    name: str
+    currency: str  # ISO 4217 — for display only
+
+
+class EstimateOut(Schema):
+    country: str  # the country code echoed back
+    currency: str  # the country's currency code
+    exponent: int  # minor-unit exponent of that currency
+    amount_minor: int  # the estimated amount in that currency's minor units
+    rate: str  # the FX rate used ("1 GBP = <rate> <currency>"), or "" if unknown
+    source: str  # "ecb" (daily feed), "manual" (admin), or "unavailable"
+
+
+@router.get("/countries", response=list[CountryOut], auth=None)
+def countries(request):
+    """Every country we can show a local-price estimate in, for the country picker on the
+    frontend. Payments are only ever taken in GBP or USD (see /currencies)."""
+    from .countries import COUNTRIES
+
+    return [{"code": c, "name": n, "currency": cur} for c, (n, cur) in sorted(COUNTRIES.items(), key=lambda x: x[1][0])]  # fmt: skip
+
+
+@router.get("/estimate", response=EstimateOut, auth=None)
+def estimate(request, amount_minor: int, country: str, source_currency: str = "GBP"):
+    """An amount in GBP or USD -> the indicative amount in the given country's currency, at
+    the day's rate. Never used to charge: this is for display next to the real GBP/USD price."""
+    from decimal import Decimal
+
+    from . import pricing
+    from .countries import COUNTRIES
+    from .models import FxRate
+
+    country = country.upper()[:2]
+    source_currency = source_currency.upper()[:3]
+    if source_currency not in PAYABLE:
+        raise ServiceError("bad_source", "Estimates convert from GBP or USD only.", status=400)
+    row = COUNTRIES.get(country)
+    if row is None:
+        raise ServiceError("unknown_country", "That country is not on our list.", status=404)
+    _, cur_code = row
+
+    # Everything is quoted in GBP first, so convert any USD input back to GBP at today's rate.
+    if source_currency == "USD":
+        usd_fx = FxRate.objects.filter(currency_id="USD").order_by("-rate_date").values("rate").first()
+        if not usd_fx or usd_fx["rate"] <= 0:
+            return {"country": country, "currency": cur_code, "exponent": 2,
+                    "amount_minor": 0, "rate": "", "source": "unavailable"}  # fmt: skip
+        gbp_major = pricing.to_major(amount_minor, 2) / usd_fx["rate"]
+        gbp_minor = int((gbp_major * 100).quantize(Decimal(1)))
+    else:
+        gbp_minor = max(0, int(amount_minor))
+
+    cur = Currency.objects.filter(code=cur_code).values("code", "exponent").first()
+    exponent = cur["exponent"] if cur else 2
+    if cur_code == "GBP":
+        return {"country": country, "currency": "GBP", "exponent": exponent,
+                "amount_minor": gbp_minor, "rate": "1.0000", "source": "manual"}  # fmt: skip
+    fx = (
+        FxRate.objects.filter(currency_id=cur_code).order_by("-rate_date").values("rate", "source").first()
+        if cur
+        else None
+    )
+    if not fx:  # a currency with no rate today: show in USD as a fallback (always has a rate)
+        usd = Currency.objects.filter(code="USD").values("exponent").first()
+        usd_exp = usd["exponent"] if usd else 2
+        usd_fx = (
+            FxRate.objects.filter(currency_id="USD").order_by("-rate_date").values("rate", "source").first()
+        )
+        if not usd_fx:
+            return {"country": country, "currency": cur_code, "exponent": exponent,
+                    "amount_minor": 0, "rate": "", "source": "unavailable"}  # fmt: skip
+        amount = pricing.natural_minor(pricing.to_major(gbp_minor, 2) * usd_fx["rate"], usd_exp)
+        return {"country": country, "currency": "USD", "exponent": usd_exp,
+                "amount_minor": amount, "rate": f"{usd_fx['rate']:.4f}", "source": usd_fx["source"]}  # fmt: skip
+    rate: Decimal = fx["rate"]
+    amount = pricing.natural_minor(pricing.to_major(gbp_minor, 2) * rate, exponent)
+    return {"country": country, "currency": cur_code, "exponent": exponent,
+            "amount_minor": amount, "rate": f"{rate:.4f}", "source": fx["source"]}  # fmt: skip
 
 
 @router.get("/plans", response=list[PlanPriceOut], auth=None)
@@ -222,6 +308,23 @@ def checkout_intent(request, body: CheckoutIn):
             "currency": order.currency_id}  # fmt: skip
 
 
+def _item_out(order: Order, i: OrderItem, open_window: bool) -> dict:
+    try:
+        rstatus = i.refund.status
+    except Refund.DoesNotExist:
+        rstatus = "none"
+    # A learner may ask again after a decline, but not while a request is pending or settled.
+    can_request = (
+        open_window
+        and i.refunded_at is None
+        and order.status in ("paid", "partially_refunded")
+        and rstatus in ("none", "rejected")
+    )
+    return {"id": i.id, "course_id": i.course_id, "course_title": ("Coaching upgrade · " if i.lms_scope.get("purchase_kind") == "coaching_upgrade" else "") + i.course.title, "course_slug": i.course.slug,
+            "gross_minor": i.gross_minor, "refunded_at": i.refunded_at,
+            "refundable": can_request, "refund_status": rstatus}  # fmt: skip
+
+
 def _order_out(order: Order) -> dict:
     window = timedelta(days=services.refund_window_days())
     open_window = order.paid_at is not None and timezone.now() - order.paid_at < window
@@ -229,13 +332,7 @@ def _order_out(order: Order) -> dict:
         "id": order.id, "status": order.status, "currency": order.currency_id, "exponent": order.currency.exponent,
         "subtotal_minor": order.subtotal_minor, "discount_minor": order.discount_minor,
         "total_minor": order.total_minor, "created_at": order.created_at, "paid_at": order.paid_at,
-        "items": [
-            {"id": i.id, "course_id": i.course_id, "course_title": ("Coaching upgrade · " if i.lms_scope.get("purchase_kind") == "coaching_upgrade" else "") + i.course.title, "course_slug": i.course.slug,
-             "gross_minor": i.gross_minor,
-             "refunded_at": i.refunded_at,
-             "refundable": open_window and i.refunded_at is None and order.status in ("paid", "partially_refunded")}
-            for i in order.items.all()
-        ],
+        "items": [_item_out(order, i, open_window) for i in order.items.all()],
     }  # fmt: skip
 
 
@@ -246,7 +343,7 @@ def orders(request, cursor: str | None = None, limit: int = 20):
         Order.objects.filter(user=request.user, org__isnull=True)
         .exclude(status__in=["pending", "expired", "failed"])
         .select_related("currency")
-        .prefetch_related("items__course")
+        .prefetch_related("items__course", "items__refund")
         .order_by("-id")
     )
     after = keyset.decode(cursor, 1)
@@ -263,7 +360,7 @@ def orders(request, cursor: str | None = None, limit: int = 20):
 @router.get("/orders/{order_id}", response=OrderOut, auth=session_auth)
 def order(request, order_id: str):
     """Polled by the 'thank you' page until the payment webhook marks the order paid."""
-    qs = Order.objects.select_related("currency").prefetch_related("items__course")
+    qs = Order.objects.select_related("currency").prefetch_related("items__course", "items__refund")
     o = get_object_or_404(qs, pk=order_id, user=request.user)
     if services.sync_order_from_stripe(o):  # paid, but the webhook hasn't arrived yet
         o = qs.get(pk=o.pk)
@@ -272,13 +369,11 @@ def order(request, order_id: str):
 
 @router.post("/orders/items/{item_id}/refund", response=RefundOut, auth=session_auth)
 def refund(request, item_id: str, body: RefundIn):
-    # The staff console retains the authorised refund operation. Learners must not
-    # trigger money movement or access revocation before that review exists.
-    raise ServiceError(
-        "refund_review_required",
-        "Refunds require administrator review. Please contact support.",
-        status=403,
-    )
+    """A learner asks for a refund. It is queued as pending for a staff member to approve
+    or decline; no money moves and access stays until someone approves it."""
+    item = get_object_or_404(OrderItem, pk=item_id, order__user=request.user, order__org__isnull=True)
+    r = services.create_refund_request(item=item, by=request.user, reason=body.reason)
+    return {"status": r.status}
 
 
 @router.post("/plan/enroll", response=PlanEnrollOut, auth=session_auth)

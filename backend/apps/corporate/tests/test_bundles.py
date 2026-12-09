@@ -161,8 +161,12 @@ class BundleTest(SchemaTransactionTestCase):
             {"course_id": str(self.course2.id), "quantity": 2, "employees": self._emps(2, "y")},
         ]
         group = self._post("/basket/checkout", {"lines": lines}).json()["purchase_id"]
-        session = {"id": "cs_paid", "payment_status": "paid", "payment_intent": "pi_1"}
         with tenant_context(staff=True):
+            total = sum(
+                SeatPurchase.objects.filter(checkout_group=group).values_list("total_minor", flat=True)
+            )
+            session = {"id": "cs_paid", "payment_status": "paid", "payment_intent": "pi_1",
+                       "amount_total": total, "currency": "gbp"}  # fmt: skip
             fulfil_basket(session, {"id": group})
             fulfil_basket(session, {"id": group})  # webhook replay
             statuses = set(SeatPurchase.objects.filter(checkout_group=group).values_list("status", flat=True))
@@ -184,7 +188,14 @@ class BundleTest(SchemaTransactionTestCase):
         self.assertEqual(r.status_code, 200, r.content)
         mail.outbox.clear()
         with tenant_context(staff=True):
-            fulfil_basket({"id": "cs_two", "payment_status": "paid"}, {"id": r.json()["purchase_id"]})
+            group = r.json()["purchase_id"]
+            total = sum(
+                SeatPurchase.objects.filter(checkout_group=group).values_list("total_minor", flat=True)
+            )
+            fulfil_basket(
+                {"id": "cs_two", "payment_status": "paid", "amount_total": total, "currency": "gbp"},
+                {"id": group},
+            )
             held = PendingSeat.objects.filter(email="both@example.com", status="pending")
             invites = set(held.values_list("invite_id", flat=True))
             self.assertEqual(held.count(), 2)
