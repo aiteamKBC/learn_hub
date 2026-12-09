@@ -43,18 +43,30 @@ def _start(cohort: LiveCohort | None) -> datetime | None:
 
 
 def schedule_instalments(booking: LiveBooking) -> None:
-    """Called when a booking is placed. Idempotent."""
+    """Called when a booking is placed. Idempotent.
+
+    Instalments inherit the deposit's currency and locked exchange rate, so the admin pays
+    the same per-GBP amount for every part even if ECB drifts between parts.
+    """
+    from . import charging
+    from .models import SeatPurchase
+
     start = _start(booking.cohort)
     if start is None or SeatInstalment.objects.filter(seat_purchase_id=booking.deposit_purchase_id).exists():
         return
+    deposit = SeatPurchase.objects.filter(pk=booking.deposit_purchase_id).only("currency", "fx_rate").first()
+    currency = (deposit.currency if deposit else None) or "GBP"
+    fx_rate = deposit.fx_rate if deposit else None
+    whole = bool(booking.terms.get("whole"))
     covered = int(booking.terms.get("deposit_months") or 0)
     for n, part in enumerate(booking.terms.get("instalments") or [], start=1):
+        gbp_part = int(part["amount_minor"]) * (1 if whole else booking.quantity)
         SeatInstalment.objects.create(
             org_id=booking.org_id,
             seat_purchase_id=booking.deposit_purchase_id,
             sequence=n,
-            amount_minor=int(part["amount_minor"]) * (1 if booking.terms.get("whole") else booking.quantity),
-            currency="GBP",
+            amount_minor=charging.charge_amount_at_rate(gbp_part, currency, fx_rate),
+            currency=currency,
             due_at=_months(start, covered),
             covers_months=int(part["months"]),
         )
@@ -109,13 +121,14 @@ def send_due_reminders(now=None) -> int:
             until = paid_until(b)
             if until is None or now < until - REMIND_BEFORE:
                 continue
+            symbol = "$" if (inst.currency or "GBP").upper() == "USD" else "£"
             notify(
                 [b.buyer_id],
                 "corporate_live_renewal_due",
                 {
                     "course": b.course.title,
                     "date": timezone.localtime(until).strftime("%d %B %Y"),
-                    "amount": f"£{inst.amount_minor / 100:,.2f}",
+                    "amount": f"{symbol}{inst.amount_minor / 100:,.2f}",
                     "seats": b.quantity,
                 },
                 url="/business/live-bookings",
@@ -148,7 +161,7 @@ def pay_next(request, booking_id) -> dict:
         line_items=[
             {
                 "price_data": {
-                    "currency": "gbp",
+                    "currency": (inst.currency or "GBP").lower(),
                     "unit_amount": inst.amount_minor // qty,
                     "product_data": {
                         "name": f"{booking.course.title}: live seats, next {inst.covers_months} months"
@@ -176,6 +189,9 @@ def instalment_paid(session: dict, meta: dict) -> None:
     inst = SeatInstalment.objects.select_for_update().filter(pk=meta.get("id")).first()
     if inst is None or inst.status == SeatInstalment.Status.PAID:
         return
+    from .fulfillment import verify_charge
+
+    verify_charge(session, expected_minor=inst.amount_minor, currency=inst.currency, what="instalment")
     inst.status = SeatInstalment.Status.PAID
     inst.paid_at = timezone.now()
     inst.save(update_fields=["status", "paid_at", "updated_at"])

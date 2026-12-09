@@ -6,7 +6,7 @@ from unittest.mock import MagicMock, patch
 from django.utils import timezone
 
 from apps.catalog.models import Category, Course, CourseVersion
-from apps.commerce.models import CoursePrice, PriceTier
+from apps.commerce.models import CoursePrice, FxRate, PriceTier
 from apps.corporate.checkout import create_recorded_checkout
 from apps.corporate.fulfillment import expire_purchase, fail_purchase, fulfil_recorded_purchase
 from apps.corporate.models import (
@@ -106,6 +106,33 @@ class RecordedCheckoutTest(SchemaTransactionTestCase):
         self.assertIn(f"purchase={p.id}", mock_stripe.call_args.kwargs["success_url"])
 
     @patch("apps.corporate.checkout.gateway.create_checkout_session")
+    def test_checkout_in_usd_converts_from_gbp_and_sends_usd_to_stripe(self, mock_stripe):
+        # B2B multi-currency (2026-12-08): companies pay in GBP or USD only. GBP is the base
+        # price; USD is derived from today's rate and rounded to a natural price.
+        from decimal import Decimal
+
+        mock_stripe.return_value = {"id": "cs_usd", "url": "https://checkout.stripe.com/u"}
+        with tenant_context(staff=True):
+            FxRate.objects.update_or_create(
+                currency_id="USD",
+                rate_date=timezone.now().date(),
+                defaults={"rate": Decimal("1.2500"), "source": "test"},
+            )
+            result = create_recorded_checkout(self._request(), str(self.offering.id), 2, currency="USD")
+            p = SeatPurchase.objects.get(pk=result["purchase_id"])
+        self.assertEqual(p.currency, "USD")
+        # £50 x 2 at 1.25 -> natural price per seat, charged twice. The GBP ledger stays exact.
+        self.assertEqual(p.gbp_total_minor, 10000)
+        self.assertGreaterEqual(p.total_minor, 10000)  # USD >= GBP at 1.25 rate
+        self.assertEqual(mock_stripe.call_args.kwargs["line_items"][0]["price_data"]["currency"], "usd")
+
+    @patch("apps.corporate.checkout.gateway.create_checkout_session")
+    def test_checkout_in_an_unsupported_currency_is_refused(self, _stripe):
+        with tenant_context(staff=True), self.assertRaises(ServiceError) as cm:
+            create_recorded_checkout(self._request(), str(self.offering.id), 1, currency="EUR")
+        self.assertEqual(cm.exception.code, "bad_currency")
+
+    @patch("apps.corporate.checkout.gateway.create_checkout_session")
     def test_manager_cannot_checkout(self, mock_stripe):
         with tenant_context(staff=True):
             with self.assertRaises(ServiceError) as cm:
@@ -180,7 +207,8 @@ class WebhookFulfillmentTest(SchemaTransactionTestCase):
             )
 
     def test_fulfil_marks_paid(self):
-        session = {"id": "cs_wh_test", "payment_intent": "pi_test_123", "payment_status": "paid"}
+        session = {"id": "cs_wh_test", "payment_intent": "pi_test_123", "payment_status": "paid",
+                   "amount_total": 15000, "currency": "gbp"}  # fmt: skip
         meta = {"kind": "corporate_recorded", "id": str(self.purchase.id)}
         with tenant_context(staff=True):
             fulfil_recorded_purchase(session, meta)
@@ -189,13 +217,30 @@ class WebhookFulfillmentTest(SchemaTransactionTestCase):
         self.assertEqual(self.purchase.payment_intent, "pi_test_123")
 
     def test_duplicate_fulfil_is_idempotent(self):
-        session = {"id": "cs_wh_test", "payment_intent": "pi_test_123"}
+        session = {"id": "cs_wh_test", "payment_intent": "pi_test_123",
+                   "amount_total": 15000, "currency": "gbp"}  # fmt: skip
         meta = {"kind": "corporate_recorded", "id": str(self.purchase.id)}
         with tenant_context(staff=True):
             fulfil_recorded_purchase(session, meta)
             fulfil_recorded_purchase(session, meta)
             self.purchase.refresh_from_db()
         self.assertEqual(self.purchase.status, "paid")
+
+    def test_wrong_amount_is_refused(self):
+        # B2B-1: a session whose amount or currency does not match the purchase never fulfils.
+        meta = {"kind": "corporate_recorded", "id": str(self.purchase.id)}
+        with tenant_context(staff=True):
+            with self.assertRaises(ServiceError):
+                fulfil_recorded_purchase(
+                    {"id": "cs_wh_test", "payment_intent": "pi_x", "amount_total": 1, "currency": "gbp"}, meta
+                )
+            with self.assertRaises(ServiceError):
+                fulfil_recorded_purchase(
+                    {"id": "cs_wh_test", "payment_intent": "pi_x", "amount_total": 15000, "currency": "usd"},
+                    meta,
+                )
+            self.purchase.refresh_from_db()
+        self.assertEqual(self.purchase.status, "pending")
 
     def test_expire_marks_expired(self):
         meta = {"kind": "corporate_recorded", "id": str(self.purchase.id)}

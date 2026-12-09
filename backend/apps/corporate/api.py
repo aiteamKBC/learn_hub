@@ -50,6 +50,8 @@ class CorporateCheckoutIn(Schema):
     # payment succeeds, following the platform's approval setting.
     employees: list[CheckoutEmployeeIn] = Field(default_factory=list, max_length=500)
     employees_source: str = "manual"
+    # the buyer's chosen payment currency: GBP or USD. Omit for GBP (default).
+    currency: str | None = None
 
 
 class CorporateCheckoutOut(Schema):
@@ -201,7 +203,7 @@ def checkout(request, offering_id: str, body: CorporateCheckoutIn):
     from .checkout import create_recorded_checkout
 
     return create_recorded_checkout(
-        request, offering_id, body.quantity,
+        request, offering_id, body.quantity, currency=body.currency or "GBP",
         employees=[e.dict() for e in body.employees], source=body.employees_source,
         require_employees=True,
     )  # fmt: skip
@@ -238,6 +240,8 @@ class BasketCheckoutIn(Schema):
     lines: list[BasketLineIn] = Field(..., min_length=1, max_length=20)
     bundle_id: UUID | None = None
     employees_source: str = "manual"
+    # the buyer's chosen payment currency: GBP or USD. Omit for GBP (default).
+    currency: str | None = None
 
 
 @router.get("/bundles", response=list[BundleOut], auth=None)
@@ -258,7 +262,7 @@ def basket_checkout(request, body: BasketCheckoutIn):
     return create_basket_checkout(
         request,
         [{"course_id": ln.course_id, "quantity": ln.quantity, "employees": [e.dict() for e in ln.employees]} for ln in body.lines],
-        bundle_id=body.bundle_id, source=body.employees_source,
+        currency=body.currency or "GBP", bundle_id=body.bundle_id, source=body.employees_source,
     )  # fmt: skip
 
 
@@ -288,6 +292,9 @@ class LiveBookIn(Schema):
     quantity: int = Field(..., ge=1, le=500)
     employees: list[CheckoutEmployeeIn] = Field(..., max_length=500)
     employees_source: str = "manual"
+    # the buyer's chosen payment currency: GBP or USD. Omit for GBP (default).
+    # The chosen rate is locked at booking and reused for every instalment.
+    currency: str | None = None
 
 
 class LiveSeatPersonOut(Schema):
@@ -332,6 +339,7 @@ def live_book(request, body: LiveBookIn):
         body.quantity,
         [e.dict() for e in body.employees],
         source=body.employees_source,
+        currency=body.currency or "GBP",
     )
 
 
@@ -711,11 +719,11 @@ class SessionOut(Schema):
 
 
 @router.post("/live-bookings/{cc_id}/checkout", response=CorporateCheckoutOut)
-def live_checkout(request, cc_id: str):
+def live_checkout(request, cc_id: str, currency: str = "GBP"):
     org_scope(request, OrgRole.ADMIN)
     from .live_checkout import create_live_checkout
 
-    return create_live_checkout(request, cc_id)
+    return create_live_checkout(request, cc_id, currency=currency)
 
 
 @router.post("/live-bookings/{cc_id}/accept-included", response=CorporateOkOut)

@@ -125,9 +125,15 @@ def _owns(user, course_ids) -> set:
         )
     )
     enrolled = set()
-    for enrollment in Enrollment.objects.filter(
-        user=user, org__isnull=True, course_id__in=course_ids, status__in=PAID_ACCESS
-    ).select_related("lms_access"):
+    # A subscription enrolment is temporary access tied to the plan, not ownership: the
+    # learner may still buy the course to keep it (while subscribed, or after it lapses).
+    for enrollment in (
+        Enrollment.objects.filter(
+            user=user, org__isnull=True, course_id__in=course_ids, status__in=PAID_ACCESS
+        )
+        .exclude(source=Enrollment.Source.SUBSCRIPTION)
+        .select_related("lms_access")
+    ):
         bound = getattr(enrollment, "lms_access", None)
         if bound and bound.entitlement_scope.get("commercial_partial"):
             from apps.learning.lms_sale_access import selection
@@ -164,7 +170,13 @@ def price_cart(*, user, course_ids: list, currency: str, coupon_code: str | None
     ids = list(dict.fromkeys(course_ids))  # de-duplicate, keep order
     if not ids or len(ids) > 50:
         raise ServiceError("bad_cart", "Choose between 1 and 50 courses.")
-    cur = Currency.objects.filter(code=currency, is_active=True, stripe_supported=True).first()
+    from core.money import is_payable
+
+    cur = (
+        Currency.objects.filter(code=currency, is_active=True, stripe_supported=True).first()
+        if is_payable(currency)
+        else None
+    )
     if cur is None:
         raise ServiceError("bad_currency", f"Payments in {currency} are not available.")
     courses = {
@@ -468,6 +480,24 @@ def fulfil_order(
         e = learning.enrol(user=user, course=item.course, source=source, source_ref=item.id, **lms_options)
         if e.status == Enrollment.Status.REVOKED:  # bought again after a refund
             Enrollment.objects.filter(pk=e.pk).update(status=Enrollment.Status.ACTIVE, source_ref=item.id)
+        elif e.source == Enrollment.Source.SUBSCRIPTION:
+            # A subscriber bought the course to keep it: turn the temporary subscription
+            # enrolment into a permanent purchase so access no longer ends with the plan.
+            # The access window now follows the course's own rules (LMS binding / access_days).
+            from apps.catalog.access_duration import course_expiry
+
+            keep_until = (
+                expiry
+                if lms_binding
+                else (course_expiry(item.course, now) if item.course.access_days else None)
+            )
+            Enrollment.objects.filter(pk=e.pk).update(
+                source=source,
+                source_ref=item.id,
+                status=Enrollment.Status.ACTIVE,
+                access_expires_at=keep_until,
+                updated_at=now,
+            )
         OrderItem.objects.filter(pk=item.pk).update(enrollment=e)
     CartItem.objects.filter(user_id=order.user_id, course_id__in=normal_courses).delete()
     notify_order_paid(order.id)
@@ -585,30 +615,54 @@ def refund_window_days() -> int:
     return settings.REFUND_WINDOW_DAYS if value is None else int(value)
 
 
-@transaction.atomic
-def request_refund(*, item: OrderItem, by, reason: str = "") -> Refund:
-    """Learner refund within the refund window: money back and access removed. Platform
-    staff may refund at any time (console > Sales, always with a reason)."""
-    order = Order.objects.select_for_update().get(pk=item.order_id)
-    item = OrderItem.objects.get(pk=item.pk)  # re-read under the order lock: no double refunds
+def _check_refundable(order: Order, item: OrderItem, by) -> None:
+    """Guard shared by every refund path. Staff may refund any time; a learner only
+    inside the refund window. Caller holds the order lock."""
     if order.status not in (Order.Status.PAID, Order.Status.PARTIALLY_REFUNDED) or item.refunded_at:
         raise ServiceError("not_refundable", "This purchase cannot be refunded.")
     days = refund_window_days()
     if not by.is_staff and order.paid_at < timezone.now() - timedelta(days=days):
         raise ServiceError("refund_window", f"Refunds are available for {days} days.")
-    refund = Refund.objects.create(
-        item=item, user_id=item.user_id, amount_minor=item.gross_minor, reason=reason[:300], requested_by=by
-    )
+
+
+def _open_refund(item: OrderItem, by, reason: str) -> Refund:
+    """The item's single Refund row, created or reset to a fresh pending request.
+    A request that was declined before can be made again; one already refunded cannot."""
+    refund, created = Refund.objects.get_or_create(
+        item=item,
+        defaults={
+            "user_id": item.user_id, "amount_minor": item.gross_minor,
+            "reason": reason[:300], "requested_by": by, "status": Refund.Status.PENDING,
+        },
+    )  # fmt: skip
+    if not created:
+        if refund.status == Refund.Status.SUCCEEDED:
+            raise ServiceError("not_refundable", "This purchase has already been refunded.")
+        Refund.objects.filter(pk=refund.pk).update(
+            amount_minor=item.gross_minor, reason=reason[:300], requested_by=by,
+            status=Refund.Status.PENDING, reviewed_by=None, reviewed_at=None,
+            review_note="", updated_at=timezone.now(),
+        )  # fmt: skip
+        refund.refresh_from_db()
+    return refund
+
+
+def _settle_refund(*, order: Order, item: OrderItem, refund: Refund, by) -> Refund:
+    """Move the money and remove access for an already-created Refund row. The caller
+    holds the order lock and has checked that the item is still refundable."""
     if item.gross_minor > 0:
         cur = order.currency
-        refund.provider_ref = gateway.refund(
+        provider_ref = gateway.refund(
             payment_intent=order.stripe_payment_intent_id,
             amount=gateway.to_stripe_amount(item.gross_minor, cur.code, cur.exponent),
             idempotency_key=f"refund-{refund.id}",
         )
-    refund.status = Refund.Status.SUCCEEDED
-    refund.save(update_fields=["provider_ref", "status", "updated_at"])
+    else:
+        provider_ref = refund.provider_ref
     now = timezone.now()
+    Refund.objects.filter(pk=refund.pk).update(
+        provider_ref=provider_ref, status=Refund.Status.SUCCEEDED, updated_at=now
+    )
     OrderItem.objects.filter(pk=item.pk).update(refunded_at=now, updated_at=now)
     if item.enrollment_id and item.lms_scope.get("purchase_kind") != "coaching_upgrade":
         from apps.learning.lms_sale_access import other_paid_rights
@@ -622,6 +676,62 @@ def request_refund(*, item: OrderItem, by, reason: str = "") -> Refund:
     order.save(update_fields=["status", "updated_at"])
     notify_item_refunded(item.id)
     _refund_notices(order, item, by)
+    refund.refresh_from_db()
+    return refund
+
+
+@transaction.atomic
+def request_refund(*, item: OrderItem, by, reason: str = "") -> Refund:
+    """Immediate refund: money back and access removed in one step. Platform staff use this
+    from the console (any time, with a reason). Learners use create_refund_request instead,
+    which queues the refund for a staff member to approve or decline."""
+    order = Order.objects.select_for_update().get(pk=item.order_id)
+    item = OrderItem.objects.get(pk=item.pk)  # re-read under the order lock: no double refunds
+    _check_refundable(order, item, by)
+    refund = _open_refund(item, by, reason)
+    return _settle_refund(order=order, item=item, refund=refund, by=by)
+
+
+@transaction.atomic
+def create_refund_request(*, item: OrderItem, by, reason: str = "") -> Refund:
+    """A learner asks for a refund. It is held as pending for a staff member to review;
+    no money moves and access is untouched until someone approves it."""
+    order = Order.objects.select_for_update().get(pk=item.order_id)
+    item = OrderItem.objects.get(pk=item.pk)
+    _check_refundable(order, item, by)
+    refund = _open_refund(item, by, reason)
+    _refund_requested_notice(order, item, by)
+    return refund
+
+
+@transaction.atomic
+def approve_refund(*, refund_id, by, note: str = "") -> Refund:
+    """A staff member approves a pending request: this settles the money and removes access."""
+    refund = Refund.objects.select_for_update().get(pk=refund_id)
+    if refund.status != Refund.Status.PENDING:
+        raise ServiceError("not_pending", "This refund request has already been reviewed.")
+    order = Order.objects.select_for_update().get(pk=refund.item.order_id)
+    item = OrderItem.objects.get(pk=refund.item_id)
+    _check_refundable(order, item, by)
+    Refund.objects.filter(pk=refund.pk).update(
+        reviewed_by=by, reviewed_at=timezone.now(), review_note=note[:300], updated_at=timezone.now()
+    )
+    refund.refresh_from_db()
+    return _settle_refund(order=order, item=item, refund=refund, by=by)
+
+
+@transaction.atomic
+def reject_refund(*, refund_id, by, note: str = "") -> Refund:
+    """A staff member declines a pending request: no money moves and the learner is told."""
+    refund = Refund.objects.select_for_update().get(pk=refund_id)
+    if refund.status != Refund.Status.PENDING:
+        raise ServiceError("not_pending", "This refund request has already been reviewed.")
+    Refund.objects.filter(pk=refund.pk).update(
+        status=Refund.Status.REJECTED, reviewed_by=by, reviewed_at=timezone.now(),
+        review_note=note[:300], updated_at=timezone.now(),
+    )  # fmt: skip
+    _refund_declined_notice(refund.item, note)
+    refund.refresh_from_db()
     return refund
 
 
@@ -638,9 +748,33 @@ def _refund_notices(order: Order, item: OrderItem, by) -> None:
                      url=f"/console/sales?order={order.id}", dedupe=f"self-refund:{item.id}")  # fmt: skip
 
 
+def _refund_requested_notice(order: Order, item: OrderItem, by) -> None:
+    from apps.engagement.notify import notify_staff
+
+    cur = order.currency
+    amount = pricing.format_money(item.gross_minor, cur.code, cur.exponent)
+    title = Course.objects.filter(pk=item.course_id).values_list("title", flat=True).first() or ""
+    notify_staff("refund_requested", {"name": by.full_name or by.email, "course": title, "amount": amount},
+                 url=f"/console/sales?order={order.id}", dedupe=f"refund-request:{item.id}")  # fmt: skip
+
+
+def _refund_declined_notice(item: OrderItem, note: str) -> None:
+    from apps.engagement.notify import notify
+
+    title = Course.objects.filter(pk=item.course_id).values_list("title", flat=True).first() or ""
+    notify([item.user_id], "refund_declined", {"course": title, "note": note or "No reason was given."},
+           url="/account/orders", dedupe=f"refund-declined:{item.id}")  # fmt: skip
+
+
 # ---------------------------------------------------------------- subscriptions & add-ons
 def _price_for(model, code: str, **filters):
-    price = model.objects.filter(currency_id=code, **filters).exclude(stripe_price_id="").first()
+    from core.money import is_payable
+
+    price = (
+        model.objects.filter(currency_id=code, **filters).exclude(stripe_price_id="").first()
+        if is_payable(code)
+        else None
+    )
     if price is None:
         raise ServiceError("bad_currency", f"Not available in {code}.")
     return price

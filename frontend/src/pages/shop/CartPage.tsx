@@ -3,6 +3,7 @@ import { type FormEvent, useState } from 'react'
 import { useNavigate as useRouterNavigate } from 'react-router-dom'
 import { toast } from '@/lib/toast'
 
+import { LocalEstimate } from '@/components/LocalEstimate'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Input, NativeSelect } from '@/components/ui/input'
@@ -121,6 +122,7 @@ export function CartPage() {
               <Card className="p-5 shadow">
                 <p className="text-sm font-medium text-muted">Total</p>
                 <p className="mt-1 text-4xl font-bold tracking-tight tabular">{fmt(cart.total_minor)}</p>
+                <LocalEstimate amountMinor={cart.total_minor} sourceCurrency={cart.currency} className="mt-1 text-sm" tone="long" />
                 {cart.discount_minor ? (
                   <p className="mt-1 text-sm text-muted">
                     <span className="line-through tabular">{fmt(cart.subtotal_minor)}</span> <span className="font-medium text-success">You save {fmt(cart.discount_minor)}</span>

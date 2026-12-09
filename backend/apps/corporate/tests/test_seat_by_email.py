@@ -192,9 +192,10 @@ class SeatRequestTest(SchemaTransactionTestCase):
         )
         mail.outbox.clear()
         self.assertEqual(len(mail.outbox), 0, "nothing before payment")
+        paid = {"payment_intent": "pi_test", "amount_total": sp.total_minor, "currency": "gbp"}
         with tenant_context(staff=True):
-            fulfil_recorded_purchase({"payment_intent": "pi_test"}, {"id": str(sp.id)})
-            fulfil_recorded_purchase({"payment_intent": "pi_test"}, {"id": str(sp.id)})  # webhook replay
+            fulfil_recorded_purchase(paid, {"id": str(sp.id)})
+            fulfil_recorded_purchase(paid, {"id": str(sp.id)})  # webhook replay
         self.assertEqual(len(mail.outbox), 1)
         with tenant_context(staff=True):
             req = SeatRequest.objects.get(org=self.org)
@@ -209,7 +210,10 @@ class SeatRequestTest(SchemaTransactionTestCase):
         sp = self._unpaid_with_plan([{"email": "later@example.com"}])
         mail.outbox.clear()
         with tenant_context(staff=True):
-            fulfil_recorded_purchase({"payment_intent": "pi_x"}, {"id": str(sp.id)})
+            fulfil_recorded_purchase(
+                {"payment_intent": "pi_x", "amount_total": sp.total_minor, "currency": "gbp"},
+                {"id": str(sp.id)},
+            )
             self.assertEqual(SeatRequest.objects.get(org=self.org).status, "pending_approval")
         self.assertEqual(len(mail.outbox), 0)
 

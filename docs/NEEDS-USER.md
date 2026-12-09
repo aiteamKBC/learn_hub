@@ -29,24 +29,30 @@ K02-2. **[blocker] Access expiry is not applied to token entitlements.**
    `expires_at` at unlock time. **Historical entitlements must not be retro-expired** (rule 8).
    **Owner:** K02 backend, alongside K02-1.
 
-REFUND-1. **[blocker] Learner refunds moved real money with no admin approval.**
-   `apps/commerce/services.py` — `request_refund` is named like a request but **issues the refund
-   immediately**: it calls `gateway.refund(...)` (real Stripe money movement), sets the `Refund` row to
-   `SUCCEEDED` and revokes the enrolment, in one learner-triggered call. `pages/shop/OrdersPage.tsx`
-   exposed this as a self-service "Refund" button with an "Refund issued" toast. That contradicts
-   Khaled's rule 7 (*"مراجعة الأدمين قبل الاسترداد"* — admin review **before** the refund).
-   **Interim measure taken:** the learner-facing button now reads "Ask about a refund" and links to
-   `/contact`; the page reports refund status only. `POST /api/v1/commerce/orders/items/{item_id}/refund`
-   now refuses learner self-service before creating a refund, contacting Stripe or revoking access.
-   Staff can still refund through console > Sales exactly as before.
-   **What a proper fix needs** (not done here — admin workflow, out of the current B2C scope):
-   `Refund.Status.PENDING` already exists and is the model default, and `GET /console/refunds` already
-   lists pending rows — but there is **no console endpoint to approve one**. `console/sales.py:417`
-   calls the same `request_refund`, which would hit the `OneToOneField` on `OrderItem` if a pending
-   refund already existed. So making the learner path create a pending row today would strand the
-   request with no way for staff to process it. Needs an approve/reject endpoint plus a status field on
-   the learner's order item so the learner can see where their request stands.
-   **Owner:** admin/console workstream.
+REFUND-1. **DONE (2026-12-07): learner refunds are now a request that staff approve or decline.**
+   The refund approval workflow is built end to end (Khaled's rule 7, *"مراجعة الأدمين قبل الاسترداد"*):
+   - **Backend.** `request_refund` was split: `create_refund_request` (learner) only opens a `PENDING`
+     `Refund` row — no Stripe call, no access change — and notifies staff; `approve_refund` settles the
+     money and revokes access; `reject_refund` declines and tells the learner. The immediate
+     `request_refund` stays for the staff console (unchanged). A declined request can be made again (the
+     single `OneToOne` row is reset to pending). `POST /api/v1/commerce/orders/items/{item_id}/refund`
+     now creates the pending request instead of refusing. New console endpoints:
+     `POST /api/v1/console/refunds/{refund_id}/approve` and `.../reject`.
+   - **Status surfaced.** `OrderItemOut.refund_status` (none / pending / succeeded / rejected) is now
+     returned, and `refundable` means "the learner can ask now" (in window, not already refunded, no
+     pending/settled request).
+   - **Frontend.** The learner Orders page has a real "Request refund" dialog with a reason and shows
+     "Refund pending" / "Refund declined" (with "Ask again"). Console → Sales → Refunds has Approve /
+     Decline buttons on pending rows.
+   - **Notifications.** New wordings `refund_requested` (to staff) and `refund_declined` (to the learner),
+     seeded insert-only in engagement migration `0012_refund_review_notices`.
+   **MIGRATIONS THE USER MUST RUN on Neon (dev and e2e), via the owner connection — both additive (only
+   add columns / rows), nothing altered or dropped:**
+   - `commerce 0021_refund_review_fields` — adds `refunds.reviewed_by`, `reviewed_at`, `review_note`
+     (all nullable/blank) and the new `rejected` status choice (no DB change for the choice).
+   - `engagement 0012_refund_review_notices` — inserts the two notification templates.
+   Command: `cd backend; python manage.py migrate --database owner` (dev, then e2e). Verified on the e2e
+   branch test database.
 
 ENV-1. **[action] Add `STRIPE_PUBLISHABLE_KEY` to `backend/.env`.**
    The new embedded checkout page (`/checkout/pay/:slug`, Stripe Payment Element) needs the

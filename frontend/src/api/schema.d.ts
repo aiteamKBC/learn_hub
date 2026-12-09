@@ -941,6 +941,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/learning/lms-offers/{course_id}/curriculum": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lms Public Curriculum */
+        get: operations["apps_learning_lms_sale_api_lms_public_curriculum"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/learning/lms-offers/{course_id}": {
         parameters: {
             query?: never;
@@ -2132,6 +2149,48 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/commerce/countries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Countries
+         * @description Every country we can show a local-price estimate in, for the country picker on the
+         *     frontend. Payments are only ever taken in GBP or USD (see /currencies).
+         */
+        get: operations["apps_commerce_api_countries"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/commerce/estimate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Estimate
+         * @description An amount in GBP or USD -> the indicative amount in the given country's currency, at
+         *     the day's rate. Never used to charge: this is for display next to the real GBP/USD price.
+         */
+        get: operations["apps_commerce_api_estimate"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/commerce/plans": {
         parameters: {
             query?: never;
@@ -2340,7 +2399,11 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Refund */
+        /**
+         * Refund
+         * @description A learner asks for a refund. It is queued as pending for a staff member to approve
+         *     or decline; no money moves and access stays until someone approves it.
+         */
         post: operations["apps_commerce_api_refund"];
         delete?: never;
         options?: never;
@@ -11250,6 +11313,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/console/refunds/{refund_id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve Refund
+         * @description Approve a learner's pending refund request: money back, access removed, learner told.
+         */
+        post: operations["apps_platform_console_sales_approve_refund"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/console/refunds/{refund_id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reject Refund
+         * @description Decline a learner's pending refund request: nothing moves and the learner is told.
+         */
+        post: operations["apps_platform_console_sales_reject_refund"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/console/invoices": {
         parameters: {
             query?: never;
@@ -13725,6 +13828,45 @@ export interface components {
             /** Programmes */
             programmes: components["schemas"]["CatalogueProgrammeCard"][];
         };
+        /** LmsCurriculumActivityOut */
+        LmsCurriculumActivityOut: {
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
+            /** Kind */
+            kind: string;
+            /** Token Price */
+            token_price?: number | null;
+        };
+        /** LmsCurriculumSectionOut */
+        LmsCurriculumSectionOut: {
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
+            /** Activities */
+            activities: components["schemas"]["LmsCurriculumActivityOut"][];
+        };
+        /** LmsCurriculumStageOut */
+        LmsCurriculumStageOut: {
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
+            /** Sections */
+            sections: components["schemas"]["LmsCurriculumSectionOut"][];
+        };
+        /** LmsPublicCurriculumOut */
+        LmsPublicCurriculumOut: {
+            /** Source Course Id */
+            source_course_id?: string | null;
+            /**
+             * Stages
+             * @default []
+             */
+            stages: components["schemas"]["LmsCurriculumStageOut"][];
+        };
         /** LmsPublicTokenOfferOut */
         LmsPublicTokenOfferOut: {
             /**
@@ -16077,6 +16219,30 @@ export interface components {
             /** Exponent */
             exponent: number;
         };
+        /** CountryOut */
+        CountryOut: {
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Currency */
+            currency: string;
+        };
+        /** EstimateOut */
+        EstimateOut: {
+            /** Country */
+            country: string;
+            /** Currency */
+            currency: string;
+            /** Exponent */
+            exponent: number;
+            /** Amount Minor */
+            amount_minor: number;
+            /** Rate */
+            rate: string;
+            /** Source */
+            source: string;
+        };
         /** PlanPriceOut */
         PlanPriceOut: {
             /**
@@ -16233,6 +16399,8 @@ export interface components {
             refunded_at: string | null;
             /** Refundable */
             refundable: boolean;
+            /** Refund Status */
+            refund_status: string;
         };
         /** OrderOut */
         OrderOut: {
@@ -17650,6 +17818,8 @@ export interface components {
              * @default manual
              */
             employees_source: string;
+            /** Currency */
+            currency?: string | null;
         };
         /** BundleCourseOut */
         BundleCourseOut: {
@@ -17692,6 +17862,8 @@ export interface components {
              * @default manual
              */
             employees_source: string;
+            /** Currency */
+            currency?: string | null;
         };
         /** BasketLineIn */
         BasketLineIn: {
@@ -27139,7 +27311,11 @@ export interface components {
             expected_version: number;
             /** Reason */
             reason: string;
-            allow_unresolved_warnings?: boolean;
+            /**
+             * Allow Unresolved Warnings
+             * @default false
+             */
+            allow_unresolved_warnings: boolean;
         };
         /** ConsoleReviewActivityOut */
         ConsoleReviewActivityOut: {
@@ -29156,6 +29332,14 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+        };
+        /** ConsoleNoteIn */
+        ConsoleNoteIn: {
+            /**
+             * Note
+             * @default
+             */
+            note: string;
         };
         /** ConsoleInvoicePageOut */
         ConsoleInvoicePageOut: {
@@ -32480,6 +32664,28 @@ export interface operations {
             };
         };
     };
+    apps_learning_lms_sale_api_lms_public_curriculum: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                course_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LmsPublicCurriculumOut"];
+                };
+            };
+        };
+    };
     apps_learning_lms_sale_api_lms_public_token_offers: {
         parameters: {
             query?: {
@@ -33385,7 +33591,7 @@ export interface operations {
                     "application/json": string;
                 };
             };
-            /** @description Range Not Satisfiable */
+            /** @description Requested Range Not Satisfiable */
             416: {
                 headers: {
                     [name: string]: unknown;
@@ -34287,6 +34493,50 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CurrencyOut"][];
+                };
+            };
+        };
+    };
+    apps_commerce_api_countries: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CountryOut"][];
+                };
+            };
+        };
+    };
+    apps_commerce_api_estimate: {
+        parameters: {
+            query: {
+                amount_minor: number;
+                country: string;
+                source_currency?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EstimateOut"];
                 };
             };
         };
@@ -36444,7 +36694,9 @@ export interface operations {
     };
     apps_corporate_api_live_checkout: {
         parameters: {
-            query?: never;
+            query?: {
+                currency?: string;
+            };
             header?: never;
             path: {
                 cc_id: string;
@@ -46156,7 +46408,7 @@ export interface operations {
                     "application/json": string;
                 };
             };
-            /** @description Range Not Satisfiable */
+            /** @description Requested Range Not Satisfiable */
             416: {
                 headers: {
                     [name: string]: unknown;
@@ -48481,6 +48733,58 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ConsoleRefundPageOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_sales_approve_refund: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                refund_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsoleNoteIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleStatusOut"];
+                };
+            };
+        };
+    };
+    apps_platform_console_sales_reject_refund: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                refund_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsoleNoteIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleStatusOut"];
                 };
             };
         };

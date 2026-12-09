@@ -16,6 +16,23 @@ export function useCurrencies() {
   return useQuery({ queryKey: ['currencies'], queryFn: () => unwrap(api.GET('/api/v1/commerce/currencies')), staleTime: 30 * 60_000 })
 }
 
+/** Every country we can show a local-price estimate in. Static-ish, cached for the session. */
+export function useCountries() {
+  return useQuery({ queryKey: ['countries'], queryFn: () => unwrap(api.GET('/api/v1/commerce/countries')), staleTime: 24 * 60 * 60_000 })
+}
+
+/** The indicative amount in the chosen country's currency — for display only; payment is still
+ * taken in GBP or USD. `sourceCurrency` is the currency the amount is in (GBP or USD). */
+export function useLocalEstimate(amountMinor: number | null | undefined, country: string | null | undefined, sourceCurrency: string | null | undefined = 'GBP') {
+  const ready = typeof amountMinor === 'number' && amountMinor >= 0 && !!country && !!sourceCurrency
+  return useQuery({
+    queryKey: ['estimate', amountMinor, country, sourceCurrency],
+    queryFn: () => unwrap(api.GET('/api/v1/commerce/estimate', { params: { query: { amount_minor: amountMinor!, country: country!, source_currency: sourceCurrency ?? 'GBP' } } })),
+    enabled: ready,
+    staleTime: 30 * 60_000, // rates are a daily feed; half an hour is plenty
+  })
+}
+
 export function useCourseInstalmentOffer(courseId: string, enabled = true) {
   return useQuery({
     queryKey: ['course-instalment-offer', courseId],

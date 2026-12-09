@@ -14,6 +14,7 @@ from apps.corporate.models import (
     LiveCourseTerms,
     PrivateIntakeRequest,
     SeatInstalment,
+    SeatPurchase,
 )
 from apps.corporate.tests import test_company_http as base
 from apps.engagement.models import Notification
@@ -116,8 +117,14 @@ class PrivateIntakeTest(SchemaTransactionTestCase):
         self.assertEqual(again.json()["error"]["code"], "already_booking")
 
         with tenant_context(staff=True):
-            fulfil_deposit({"payment_status": "paid"}, {"id": r.json()["purchase_id"]})
-            b = LiveBooking.objects.get(pk=r.json()["purchase_id"])
+            booking_id = r.json()["purchase_id"]
+            total = SeatPurchase.objects.get(
+                pk=LiveBooking.objects.get(pk=booking_id).deposit_purchase_id
+            ).total_minor
+            fulfil_deposit(
+                {"payment_status": "paid", "amount_total": total, "currency": "gbp"}, {"id": booking_id}
+            )
+            b = LiveBooking.objects.get(pk=booking_id)
             self.assertEqual((b.status, b.cohort_id), ("placed", cohort.id))
             amounts = list(
                 SeatInstalment.objects.filter(seat_purchase_id=b.deposit_purchase_id)

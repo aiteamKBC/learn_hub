@@ -133,13 +133,18 @@ def save_bundle(request, data: dict, bundle_id=None) -> CourseBundle:
 # ------------------------------------------------------------------ company checkout
 
 
-def create_basket_checkout(request, lines: list[dict], *, bundle_id=None, source="manual") -> dict:
+def create_basket_checkout(
+    request, lines: list[dict], *, currency: str = "GBP", bundle_id=None, source="manual"
+) -> dict:
     """lines: [{course_id, quantity, employees: [{email, full_name, job_title}]}].
     Every seat must have an employee before paying (same rule as one course)."""
     from apps.org.models import Organization, OrgMember
 
+    from . import charging
     from .offerings import ensure_recorded_offering
     from .pending import _clean_rows
+
+    currency = charging.require_payable(currency)
 
     org_id = getattr(request, "org_id", None)
     if org_id is None:
@@ -187,8 +192,9 @@ def create_basket_checkout(request, lines: list[dict], *, bundle_id=None, source
                 f"{offering.course.title}: add an email for every seat before paying ({len(rows)} of {qty}).",
                 status=400,
             )
-        unit = bundle.seat_price_minor if bundle else price.tier.gbp_minor
-        prepared.append((offering, qty, unit, [{**r, "_source": source} for r in rows]))
+        gbp_unit = bundle.seat_price_minor if bundle else price.tier.gbp_minor
+        unit = charging.charge_amount(gbp_unit, currency)  # GBP as-is, USD at the day's rate
+        prepared.append((offering, qty, gbp_unit, unit, [{**r, "_source": source} for r in rows]))
 
     group = uuid.uuid4()
     with transaction.atomic():
@@ -199,15 +205,15 @@ def create_basket_checkout(request, lines: list[dict], *, bundle_id=None, source
                 buyer=request.user,
                 quantity=qty,
                 unit_price_minor=unit,
-                currency="GBP",
+                currency=currency,
                 total_minor=unit * qty,
-                gbp_total_minor=unit * qty,
+                gbp_total_minor=gbp_unit * qty,
                 status=SeatPurchase.Status.PENDING,
                 planned_employees=planned,
                 checkout_group=group,
                 bundle=bundle,
             )
-            for offering, qty, unit, planned in prepared
+            for offering, qty, gbp_unit, unit, planned in prepared
         ]
 
     org = Organization.objects.filter(pk=org_id).first()
@@ -217,13 +223,13 @@ def create_basket_checkout(request, lines: list[dict], *, bundle_id=None, source
         line_items=[
             {
                 "price_data": {
-                    "currency": "gbp",
+                    "currency": currency.lower(),
                     "unit_amount": unit,
                     "product_data": {"name": f"{offering.course.title}: company seats{suffix}"},
                 },
                 "quantity": qty,
             }
-            for offering, qty, unit, _ in prepared
+            for offering, qty, _gbp, unit, _ in prepared
         ],
         metadata={"kind": "corporate_basket", "id": str(group), "org_id": str(org_id)},
         customer_email=request.user.email,
@@ -255,7 +261,7 @@ def create_basket_checkout(request, lines: list[dict], *, bundle_id=None, source
 
 
 def fulfil_basket(session: dict, meta: dict) -> None:
-    from .fulfillment import fulfil_recorded_purchase
+    from .fulfillment import fulfil_recorded_purchase, verify_charge
 
     group = meta.get("id")
     if not group:
@@ -263,13 +269,26 @@ def fulfil_basket(session: dict, meta: dict) -> None:
     from .pending import MAIL_LATER
 
     rows = list(SeatPurchase.objects.filter(checkout_group=group).order_by("created_at", "id"))
+    if not rows:
+        return
+    # The whole basket is one Stripe payment: its total and currency must match the sum of the
+    # group's lines before any seat is fulfilled (B2B-1). A pure replay (all lines already paid)
+    # skips the check and the per-line fulfilment is idempotent.
+    if any(p.status != SeatPurchase.Status.PAID for p in rows):
+        verify_charge(
+            session,
+            expected_minor=sum(p.total_minor for p in rows),
+            currency=rows[0].currency,
+            what="basket",
+        )
     for i, p in enumerate(rows):
         # people also listed in a later course of this payment are emailed once, by that
         # later course, with every course they were given
         later = {(e.get("email") or "").lower() for q in rows[i + 1 :] for e in (q.planned_employees or [])}
         token = MAIL_LATER.set(later)
         try:
-            fulfil_recorded_purchase(session, {"id": str(p.id)})  # idempotent per purchase
+            # the basket's total was verified above; each line is idempotent
+            fulfil_recorded_purchase(session, {"id": str(p.id)}, verify=False)
         finally:
             MAIL_LATER.reset(token)
 

@@ -74,7 +74,8 @@ class OrderItemOut(Schema):
     course_slug: str
     gross_minor: int
     refunded_at: datetime | None
-    refundable: bool
+    refundable: bool  # the learner can ask for a refund now (in window, not already refunded/pending)
+    refund_status: str  # none / pending / succeeded / rejected
 
 
 class OrderOut(Schema):

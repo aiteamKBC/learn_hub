@@ -19,8 +19,9 @@ from .offerings import ensure_recorded_offering
 
 
 def create_recorded_checkout(
-    request, offering_id, quantity: int, *, employees=None, source="manual", require_employees=False
-) -> dict:
+    request, offering_id, quantity: int, *, currency: str = "GBP", employees=None, source="manual",
+    require_employees=False,
+) -> dict:  # fmt: skip
     org_id = getattr(request, "org_id", None)
     if org_id is None:
         raise ServiceError("no_org", "Organization context required.", status=400)
@@ -54,9 +55,13 @@ def create_recorded_checkout(
     if offering is None or course_price is None:
         raise ServiceError("offering_not_found", "This course is not currently for sale.", status=404)
 
-    unit_price = course_price.tier.gbp_minor
-    currency = "GBP"
+    from . import charging
+
+    currency = charging.require_payable(currency)
+    gbp_unit = course_price.tier.gbp_minor
+    unit_price = charging.charge_amount(gbp_unit, currency)  # GBP as-is, USD at the day's rate
     total = unit_price * quantity
+    gbp_total = gbp_unit * quantity  # the canonical GBP value, for reporting / revenue
 
     # the company names every employee before paying (one email per seat)
     if require_employees and len(planned) != quantity:
@@ -74,7 +79,7 @@ def create_recorded_checkout(
         unit_price_minor=unit_price,
         currency=currency,
         total_minor=total,
-        gbp_total_minor=total,
+        gbp_total_minor=gbp_total,
         status=SeatPurchase.Status.PENDING,
     )
 
